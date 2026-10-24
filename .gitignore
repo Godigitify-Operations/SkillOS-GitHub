@@ -1,0 +1,25 @@
+# Build outputs - ignore all bin and obj directories
+**/bin/
+**/obj/
+
+# MSBuild incremental-build caches
+**/*.csproj.lscache
+
+.vs/
+.vscode/
+SkillOS.Api/logs/
+
+# Secrets — never commit
+SkillOS.Api/secrets.json
+Build/.env
+.env
+*.env.local
+
+# Local config (appsettings.json IS committed; secrets go in user secrets, see CLAUDE.md)
+SkillOS.Api/appsettings.Development.json
+SkillOS.Api/appsettings.Production.json
+SkillOS.Api/appsettings.*.local.json
+
+# AI Development Configurations
+.mcp.json
+mcp.json

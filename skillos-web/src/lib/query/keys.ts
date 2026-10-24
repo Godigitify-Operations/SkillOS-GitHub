@@ -1,0 +1,27 @@
+/**
+ * Every query key in one place.
+ *
+ * TanStack Query caches by key, and invalidation matches by key PREFIX. Keeping the keys
+ * hierarchical means one `invalidateQueries` call can refresh a whole family — every page of a list
+ * regardless of its filters, say, which is what you want after a create or a delete. Scattering
+ * inline array literals through components is how caches go stale in ways nobody can trace.
+ *
+ * The shape a feature should follow, so the prefixes actually nest:
+ *
+ *   users: {
+ *     all:     ()             => ["users"] as const,
+ *     lists:   ()             => [...queryKeys.users.all(), "list"] as const,
+ *     list:    (p: Params)    => [...queryKeys.users.lists(), p] as const,
+ *     details: ()             => [...queryKeys.users.all(), "detail"] as const,
+ *     detail:  (id: string)   => [...queryKeys.users.details(), id] as const,
+ *   }
+ *
+ * Note `list` takes the params object and spreads the parent — that is what makes
+ * `invalidateQueries({ queryKey: queryKeys.users.lists() })` match every page at once.
+ */
+export const queryKeys = {
+  me: {
+    permissions: () => ["me", "permissions"] as const,
+    profile: () => ["me", "profile"] as const,
+  },
+} as const;

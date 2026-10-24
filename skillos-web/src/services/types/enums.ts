@@ -1,0 +1,71 @@
+/**
+ * Enums mirroring SkillOS.Domain/Enum/*.
+ *
+ * These integer values are PRIMARY KEYS in the database (seeded by MenuConfiguration /
+ * ModuleConfiguration and referenced by permission rows), and they cross the wire as integers
+ * because the API registers no JsonStringEnumConverter. Never renumber an existing member.
+ */
+
+export const PermissionType = {
+  View: 1,
+  Add: 2,
+  Edit: 3,
+  Delete: 4,
+} as const;
+export type PermissionType = (typeof PermissionType)[keyof typeof PermissionType];
+
+/**
+ * Mirrors `SkillOS.Domain/Enum/MenuTypes.cs`. Members are numbered `{ModuleType}XX`, so the
+ * leading digit names the module a menu belongs to — 1XX Administration, 2XX Learner, 3XX Settings.
+ *
+ * The sidebar does not read this file: navigation comes from the API, which sends each menu's
+ * route, icon and section. What this list is for is `can(MenuType.X, PermissionType.Y)` — naming a
+ * menu when a screen gates a control. It has to stay complete: a menu the API authorizes but this
+ * file does not name cannot be asked about.
+ */
+export const MenuType = {
+  // Administration (1)
+  ManageUsers: 101,
+  ManageRoles: 102,
+  ManageRolePermissions: 103,
+  ManageUserPermissions: 104,
+  ActivityLogs: 105,
+  AdminDashboard: 106,
+  ManageLearners: 107,
+
+  // Learner (2)
+  LearnerDashboard: 201,
+  MyProfile: 202,
+
+  // Settings (3)
+  Settings: 301,
+  SettingsAccount: 302,
+  SettingsNotifications: 303,
+  SettingsPrivacy: 304,
+} as const;
+export type MenuType = (typeof MenuType)[keyof typeof MenuType];
+
+/**
+ * Where a menu is drawn — `SkillOS.Domain/Enum/NavSection.cs`. Portal is the learner's flat
+ * list, Console is grouped by module under a heading, Pinned sits at the foot of the sidebar.
+ */
+export const NavSection = {
+  Portal: 1,
+  Console: 2,
+  Pinned: 3,
+} as const;
+export type NavSection = (typeof NavSection)[keyof typeof NavSection];
+
+/**
+ * Which way a one-time code is delivered — `SkillOS.Domain/Enum/VerificationChannel.cs`.
+ *
+ * `Phone` is declared and cannot be used yet: `SmsChannel.IsEnabled` is hard false on the API, so
+ * `POST /api/auth/verification/send` answers `VERIF_005` (channel unavailable) for it. Declared
+ * anyway because the value is what the column stores, and leaving it out would not stop anyone
+ * sending a `2` — it would only stop this app naming it.
+ */
+export const VerificationChannel = {
+  Email: 1,
+  Phone: 2,
+} as const;
+export type VerificationChannel = (typeof VerificationChannel)[keyof typeof VerificationChannel];

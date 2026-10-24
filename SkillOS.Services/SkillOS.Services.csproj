@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Communication.Email" Version="1.1.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.24.0" />
+    <PackageReference Include="Castle.Core" Version="5.1.1" />
+    <PackageReference Include="ErrorOr" Version="2.0.1" />
+    <PackageReference Include="Fluid.Core" Version="2.31.0" />
+    <PackageReference Include="Mapster" Version="7.4.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.10" />
+    <!-- IHostEnvironment, so VerificationCodeSender can fall back to a log transport in
+         Development. An abstractions package: interfaces only, no host and no runtime weight. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.0" />
+    <!-- Refit, for the one service that calls somebody else's HTTP API (GoogleIdentityClient):
+         Google's token endpoint is declared as an interface and Refit generates the call. The
+         HttpClientFactory flavour brings IHttpClientFactory with it and adds `AddRefitClient`,
+         which is what the Api uses to register the generated implementation — a factory rather
+         than a `new HttpClient()` because Scrutor registers everything here per-scope, and a
+         per-request HttpClient exhausts sockets. -->
+    <PackageReference Include="Refit.HttpClientFactory" Version="14.0.1" />
+    <!-- Refit itself, referenced DIRECTLY even though Refit.HttpClientFactory already depends on
+         it. Refit 14 ships its client generator as a Roslyn analyzer, and analyzer assets do not
+         flow through a transitive package reference — so without this line the generator never
+         runs, no client is emitted for IGoogleTokenApi, and the first Google sign-in fails at DI
+         time with "This interface needs the reflection request builder, which is not installed".
+         A redundant-looking reference that is load-bearing; do not tidy it away. -->
+    <PackageReference Include="Refit" Version="14.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SkillOS.Persistance\SkillOS.Persistance.csproj" />
+  </ItemGroup>
+
+</Project>

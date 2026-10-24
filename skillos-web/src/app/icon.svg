@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The SkillOS cap-and-pencil, reversed out of a brand-blue tile.
+
+  ## Why there is a tile at all
+
+  The mark is portrait — 76 x 127, an aspect of 0.56 — and every icon slot a browser or an OS gives it
+  is square. An earlier version of this file put the bare mark on a transparent square and scaled it to
+  fill the HEIGHT, which is as large as a portrait shape can be drawn in a square: at a 16px tab that is
+  16px tall and 9px wide, inking about 30% of the slot. Beside a tiled favicon (Azure's, GitHub's, most
+  of them) it reads as a smaller icon, because what a reader compares is the inked area and not the
+  glyph. There is no scale that fixes that; only a fill does.
+
+  So the blue square IS the icon at small sizes and the mark is what it resolves into as the slot grows.
+
+  ## The numbers
+
+  Tile 128 x 128, `rx="28"` (21.9%) — a radius in the range platform tiles use, rounded enough to read
+  as a chip and not so round it eats the mark's shoulders. The mark is scaled to **78%** of the tile's
+  height (127 -> 99.8, so `scale(0.7858)`) and centred: `translate(34.14 14.1)`, which leaves 11% of
+  clear space top and bottom. Tighter than that and the cap's corners graze the rounding; looser and
+  the fill stops buying anything.
+
+  `#0340E9` is the brand blue written literally, as it was here before. An icon file is fetched outside
+  the page, so it cannot read the stylesheet's token — and it must NOT follow the dark palette either:
+  a favicon that changes colour with the visitor's theme is a favicon nobody recognises.
+
+  (No double hyphens anywhere in this comment: XML forbids them inside one, and the renderer that turns
+  this file into the PNGs beside it fails on the whole document rather than on the line.)
+
+  ## Keep these three in step
+
+  `icon.svg`, `icon.png` and `apple-icon.png` are one picture in three encodings, and `favicon.ico`
+  carries the same at three more. **This file is the source** and the rasters are rendered from it, so
+  a change here means rendering them again:
+
+    icon.png        512 x 512   this file as-is
+    apple-icon.png  180 x 180   this file with `rx` REMOVED (see below)
+    favicon.ico     16, 32, 48  this file as-is, the three packed into one .ico
+
+  `apple-icon.png` is the one that is NOT rounded: iOS applies its own mask to a touch icon, and a tile
+  that arrives pre-rounded gets its corners cut twice and shows a pale fringe. It is full-bleed blue.
+
+  The mark's paths came from `Assets/Group.svg`. `public/brand/logo.svg` is deliberately not the source
+  — that one is the 299-wide wordmark with the strapline, unreadable below about 96px.
+
+  Next.js emits a `<link>` for each of the four from this directory; nothing has to be registered.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="28" fill="#0340E9"/>
+  <g transform="translate(34.14 14.1) scale(0.7858)" fill="#FFFFFF">
+    <path d="M39.0296 28.7921L22.0395 22.0899C20.8795 24.4836 20.2654 27.2192 20.2654 30.0232C20.2654 40.35 28.6581 48.6936 38.9614 48.6936C49.2647 48.6936 57.6574 40.2816 57.6574 29.9548C57.6574 27.4243 57.1798 25.0307 56.2928 22.8422L39.0296 28.7921Z"/>
+    <path d="M75.9441 13.678L38.9614 0L0 10.8056L6.34573 13.336V31.049H7.5057V13.8148L39.0297 26.2617L75.9441 13.678Z"/>
+    <path d="M6.95982 35.7679C8.46719 35.7679 9.68916 34.5431 9.68916 33.0323C9.68916 31.5215 8.46719 30.2967 6.95982 30.2967C5.45244 30.2967 4.23047 31.5215 4.23047 33.0323C4.23047 34.5431 5.45244 35.7679 6.95982 35.7679Z"/>
+    <path d="M14.8749 40.4868L26.9523 61.8245L35.7544 54.4383L14.8749 40.4868Z"/>
+    <path d="M63.0479 40.4868L50.9705 61.8245L42.1684 54.4383L63.0479 40.4868Z"/>
+    <path d="M14.5338 43.2224L18.6278 51.1556V84.1196L31.1146 101.833H46.6719L59.3633 83.9144V50.6085L63.048 43.2224V84.6667L43.3284 114.348H34.5263L15.0114 84.5983L14.5338 43.2224Z"/>
+    <path d="M35.2086 115.921H42.7826L39.1662 127L35.2086 115.921Z"/>
+    <path d="M33.2298 86.8552L39.0979 92.6683L44.8295 86.8552L40.3261 62.44L42.646 58.7469V57.7211L41.3496 55.6694H36.6415L35.0039 57.7211V58.7469L37.665 62.5084L33.2298 86.8552Z"/>
+  </g>
+</svg>

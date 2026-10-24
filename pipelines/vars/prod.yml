@@ -1,0 +1,133 @@
+# Non-secret configuration for the prod environment.
+#
+# Everything here ends up as an App Service application setting, written by the pipeline and by
+# nothing else — the Bicep templates deliberately declare no app settings at all, so this file is
+# the single source of truth for how the running apps are configured. Change a value here, run the
+# pipeline, and the app has it. (See infra/README.md § Who owns app settings.)
+#
+# What does NOT belong here: anything secret. Secrets live in Key Vault and reach the API as
+# `@Microsoft.KeyVault(...)` references, which the pipeline writes but never resolves — the values
+# themselves are read at runtime by the app's managed identity and never touch an agent. The one
+# value that must exist ON the agent is the frontend's build-time Google Maps key, which is why it
+# comes from the variable group below rather than the vault.
+#
+# A second environment is a copy of this file named after it (stage.yml, dev.yml); the pipeline
+# picks one with its `environment` parameter and nothing else changes.
+
+variables:
+  # --- Variable group ------------------------------------------------------------------------
+  # Pipelines → Library → Variable groups. Holds the values that must be real strings on the agent
+  # and so cannot be Key Vault references, and the ones we would rather not commit:
+  #
+  #   googleMapsApiKey   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY. A BUILD input — `next build` inlines
+  #                      NEXT_PUBLIC_ textually, so the value has to exist here, an App Service
+  #                      setting would never be read, and changing it needs a rebuild. Empty or
+  #                      undefined is fine: the Current Location field becomes a plain text box.
+  #                      It ships in the JS bundle regardless, so protect it with HTTP-referrer and
+  #                      API restrictions in Google Cloud Console, not by hiding it.
+  #
+  # Only values this file does NOT declare belong here. Anything named below is defined after the
+  # group and therefore wins, so a group entry for it would silently do nothing; override those at
+  # queue time instead. A missing group fails the run before it starts, which is the right moment.
+  - group: vg-skillos-prod
+
+  # --- Azure ---------------------------------------------------------------------------------
+  # ARM service connection in Azure DevOps (Project settings → Service connections), using workload
+  # identity federation — so there is no client secret to rotate and nothing to leak.
+  #
+  # It needs Contributor to set app settings and push code, and deliberately no Key Vault data-plane
+  # role: it writes `@Microsoft.KeyVault(...)` references but can never read a secret VALUE, which
+  # is the whole point of the indirection.
+  - name: azureServiceConnection
+    value: svc-skillos-prod
+
+  - name: resourceGroup
+    value: rg-skillos-prod-cin
+  - name: keyVaultName
+    value: kv-skillos-prod-cin
+  - name: appInsightsName
+    value: appi-skillos-prod-cin
+
+  - name: apiAppName
+    value: app-skillos-prod-cin
+  - name: webAppName
+    value: app-skillos-web-prod-cin
+
+  # --- API settings --------------------------------------------------------------------------
+  - name: aspnetcoreEnvironment
+    value: Production
+
+  # Must be a sender that exists on a domain verified in the ACS email service. `DoNotReply` on
+  # techlearns.com is verified (Domain, SPF, DKIM) and is what CLAUDE.md documents the app as
+  # sending from. The Azure-managed fallback is DoNotReply@<guid>.azurecomm.net, which delivers but
+  # lands in spam folders far more often.
+  - name: emailFromAddress
+    value: DoNotReply@techlearns.com
+  - name: emailFromName
+    value: SkillOS
+
+  # Comma-separated browser origins for Cors:AllowedOrigins, expanded into the indexed
+  # Cors__AllowedOrigins__N keys the .NET binder expects.
+  #
+  # LOAD-BEARING. The site's client code calls this API directly, so it must CONTAIN `siteUrl`
+  # spelled exactly — scheme, host, no trailing slash. Wrong, and every authenticated screen and
+  # registration itself fail with only a browser-console message; server-to-server calls send no
+  # Origin and keep working, which is what makes it look like a frontend bug.
+  #
+  # Both hostnames bound to the web app are listed, since either can be the Origin a browser sends.
+  # A spare origin costs nothing; a missing one breaks everything reached through it.
+  - name: corsAllowedOrigins
+    value: https://techlearns.com,https://app-skillos-web-prod-cin.azurewebsites.net
+
+  # --- Continue with Google --------------------------------------------------------------------
+  # ALL THREE OR NONE (GoogleAuthSettings.IsConfigured): this client id, googleRedirectUri below,
+  # and the `google-client-secret` Key Vault secret the backend stage references. In git because a
+  # client id is not a secret — it is on the consent screen and in every authorize URL.
+  #
+  # It is only safe to name here while that vault secret exists. Empty it and the button falls back
+  # to EXT_001 with the rest of signup working; set it against a MISSING secret and App Service
+  # passes the unresolvable `@Microsoft.KeyVault(...)` reference through as a literal string, which
+  # reads as configured and fails every exchange at Google with `invalid_client`. The pipeline
+  # writes the reference either way and cannot check — its service connection cannot read the vault.
+  - name: googleClientId
+    value: '244852031465-ikogn4jh1re2imvmigj4mn7i8dqsj2qn.apps.googleusercontent.com'
+
+  # `siteUrl` + the web app's route handler — not an endpoint on the API, because Google answers a
+  # browser navigation and only that handler can spend the `state` cookie and write the session.
+  # Registered VERBATIM in the Google Cloud console, which does no prefix matching: production and
+  # http://localhost:3000 are separate entries, and renaming the route means re-registering.
+  - name: googleRedirectUri
+    value: https://techlearns.com/api/auth/google
+
+  # --- Frontend settings ---------------------------------------------------------------------
+  # Where the Next.js SERVER reaches the API. Server-side only; never sent to the browser.
+  - name: apiBaseUrl
+    value: https://app-skillos-prod-cin.azurewebsites.net
+
+  # Where the BROWSER reaches the API. Baked into the JS bundle at build time as
+  # NEXT_PUBLIC_API_BASE_URL, because client code calls the API directly rather than through a
+  # proxy route on the Next.js app.
+  #
+  # Same value as apiBaseUrl today and a separate variable anyway: one has to be resolvable from a
+  # student's phone, the other only from the App Service. They diverge the moment the API gets a
+  # private endpoint or an internal hostname, and the failure then is total and browser-only.
+  #
+  # Whatever is here must also be reachable over the public internet AND its ORIGIN — the site's,
+  # not this one — must appear in corsAllowedOrigins above.
+  - name: publicApiBaseUrl
+    value: https://app-skillos-prod-cin.azurewebsites.net
+
+  # Public origin the site is served from, no trailing slash. Only used to build absolute URLs for
+  # SEO metadata — canonicals and OG images. Leave it wrong and crawlers index localhost canonicals
+  # while every page still renders fine, so nothing here will tell you it is wrong.
+  #
+  # The custom domain, not the azurewebsites.net hostname: canonicals should name the address people
+  # visit, and pointing them at the platform hostname invites crawlers to index the site twice.
+  - name: siteUrl
+    value: https://techlearns.com
+
+  - name: sessionCookieName
+    value: skillos_session
+
+  # googleMapsApiKey is deliberately absent from this file — it comes from the variable group at the
+  # top, because it is a build input rather than an app setting. See the note there.

@@ -1,0 +1,71 @@
+# Build and deploy SkillOS — the .NET API, the Next.js frontend, or both.
+#
+# Which of the two run is decided at queue time by the `deploy` parameter, and it is a compile-time
+# `${{ if }}` rather than a runtime `condition:` on purpose: a run that skips the frontend has no
+# frontend stage at all, instead of a grey skipped one you have to read twice to be sure nothing
+# went out.
+#
+# The pipeline also writes every application setting on both App Services (see
+# pipelines/vars/<env>.yml). Nothing else does — the Bicep templates create the sites and stop.
+#
+# ONE ORDERING RULE. The site's browser code calls the API directly, so it depends on the API
+# allowing the site's origin — `corsAllowedOrigins`, written by the BACKEND stage. A frontend-only
+# run therefore cannot introduce a new site origin: deploy `backend` (or `both`) first whenever that
+# value changes, or the new site loads and then fails every authenticated call with nothing in its
+# own logs to say why.
+#
+# It needs two things that live outside this repo: the infrastructure (see infra/README.md § Deploy)
+# and the ARM service connection named by `azureServiceConnection` in the vars file. Both exist for
+# prod; a new environment needs its own.
+
+name: $(Date:yyyyMMdd)$(Rev:.r)
+
+parameters:
+  - name: deploy
+    displayName: Deploy
+    type: string
+    default: both
+    values:
+      - both
+      - backend
+      - frontend
+
+  - name: environment
+    displayName: Environment
+    type: string
+    default: prod
+    values:
+      - prod
+
+  - name: runTests
+    displayName: Run backend tests
+    type: boolean
+    default: true
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+variables:
+  - template: pipelines/vars/${{ parameters.environment }}.yml
+  - name: buildConfiguration
+    value: Release
+  # The .NET SDK and the App Service runtime; both track SkillOS.Api's net10.0 target.
+  - name: dotnetVersion
+    value: 10.0.x
+  # Must match `linuxFxVersion` on the frontend App Service (infra/modules/frontend.bicep). Building
+  # on one major and running on another is how you find out which native module cared.
+  - name: nodeVersion
+    value: 22.x
+
+stages:
+  - ${{ if ne(parameters.deploy, 'frontend') }}:
+      - template: pipelines/stages/backend.yml
+        parameters:
+          runTests: ${{ parameters.runTests }}
+
+  - ${{ if ne(parameters.deploy, 'backend') }}:
+      - template: pipelines/stages/frontend.yml

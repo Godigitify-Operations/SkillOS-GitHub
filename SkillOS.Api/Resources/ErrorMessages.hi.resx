@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- User Errors -->
+  <data name="USER_001" xml:space="preserve">
+    <value>आईडी {0} वाला उपयोगकर्ता नहीं मिला</value>
+  </data>
+  <data name="USER_002" xml:space="preserve">
+    <value>ईमेल {0} वाला उपयोगकर्ता पहले से मौजूद है</value>
+  </data>
+  <data name="USER_003" xml:space="preserve">
+    <value>पासवर्ड अमान्य है</value>
+  </data>
+  <data name="USER_004" xml:space="preserve">
+    <value>इस संसाधन तक पहुँचने के लिए प्रमाणीकरण आवश्यक है</value>
+  </data>
+  <data name="USER_005" xml:space="preserve">
+    <value>आपके पास यह कार्य करने की अनुमति नहीं है</value>
+  </data>
+  <data name="USER_006" xml:space="preserve">
+    <value>उपयोगकर्ता नाम {0} पहले से मौजूद है</value>
+  </data>
+  <data name="USER_007" xml:space="preserve">
+    <value>उपयोगकर्ता नाम आवश्यक है</value>
+  </data>
+  <data name="USER_008" xml:space="preserve">
+    <value>पासवर्ड आवश्यक है</value>
+  </data>
+  <data name="USER_009" xml:space="preserve">
+    <value>उपयोगकर्ता नाम या पासवर्ड गलत है</value>
+  </data>
+  <data name="USER_010" xml:space="preserve">
+    <value>यह खाता निष्क्रिय है। कृपया अपने व्यवस्थापक से संपर्क करें।</value>
+  </data>
+  <data name="USER_011" xml:space="preserve">
+    <value>रिफ्रेश टोकन अमान्य है</value>
+  </data>
+  <data name="USER_012" xml:space="preserve">
+    <value>रिफ्रेश टोकन की समय-सीमा समाप्त हो गई है। कृपया पुनः साइन इन करें।</value>
+  </data>
+  <data name="USER_013" xml:space="preserve">
+    <value>मोबाइल नंबर {0} से पहले से एक खाता मौजूद है</value>
+  </data>
+
+  <!-- Role Errors -->
+  <data name="ROLE_001" xml:space="preserve">
+    <value>आईडी {0} वाली भूमिका नहीं मिली</value>
+  </data>
+  <data name="ROLE_002" xml:space="preserve">
+    <value>भूमिका का नाम आवश्यक है</value>
+  </data>
+  <data name="ROLE_003" xml:space="preserve">
+    <value>{0} नाम की भूमिका पहले से मौजूद है</value>
+  </data>
+  <data name="ROLE_004" xml:space="preserve">
+    <value>भूमिका का नाम {0} वर्णों से अधिक नहीं होना चाहिए</value>
+  </data>
+  <data name="ROLE_005" xml:space="preserve">
+    <value>भूमिका का विवरण {0} वर्णों से अधिक नहीं होना चाहिए</value>
+  </data>
+  <data name="ROLE_006" xml:space="preserve">
+    <value>यह भूमिका एक या अधिक उपयोगकर्ताओं को सौंपी गई है और इसे हटाया नहीं जा सकता</value>
+  </data>
+
+  <!-- Menu Errors -->
+  <data name="MENU_001" xml:space="preserve">
+    <value>आईडी {0} वाला मेन्यू नहीं मिला</value>
+  </data>
+  <data name="MENU_002" xml:space="preserve">
+    <value>आईडी {0} वाला मॉड्यूल नहीं मिला</value>
+  </data>
+  <data name="MENU_003" xml:space="preserve">
+    <value>यह मेन्यू {0} अनुमति का समर्थन नहीं करता</value>
+  </data>
+
+  <!-- Permission Errors -->
+  <data name="PERM_001" xml:space="preserve">
+    <value>अनुरोधित अनुमति नहीं मिली</value>
+  </data>
+  <data name="PERM_002" xml:space="preserve">
+    <value>इस मेन्यू के लिए अनुमति प्रविष्टि पहले से मौजूद है</value>
+  </data>
+  <data name="PERM_003" xml:space="preserve">
+    <value>{0} एक मान्य अनुमति प्रकार नहीं है</value>
+  </data>
+
+  <!-- Field name placeholder — substituted into VAL_* messages when the specific
+       field name is not available from the FluentValidation context. -->
+  <data name="FIELD_Generic" xml:space="preserve">
+    <value>यह फ़ील्ड</value>
+  </data>
+
+  <!-- Validation Errors -->
+  <data name="VAL_001" xml:space="preserve">
+    <value>{0} आवश्यक है</value>
+  </data>
+  <data name="VAL_002" xml:space="preserve">
+    <value>{0} {1} वर्णों से अधिक नहीं होना चाहिए</value>
+  </data>
+  <data name="VAL_003" xml:space="preserve">
+    <value>{0} कम से कम {1} वर्णों का होना चाहिए</value>
+  </data>
+  <data name="VAL_004" xml:space="preserve">
+    <value>{0} मान्य प्रारूप में नहीं है</value>
+  </data>
+  <data name="VAL_005" xml:space="preserve">
+    <value>{0} {1} और {2} के बीच होना चाहिए</value>
+  </data>
+  <data name="VAL_006" xml:space="preserve">
+    <value>{0} एक मान्य ईमेल पता नहीं है</value>
+  </data>
+  <data name="VAL_007" xml:space="preserve">
+    <value>{0} एक मान्य फ़ोन नंबर नहीं है</value>
+  </data>
+  <data name="VAL_008" xml:space="preserve">
+    <value>{0} एक मान्य दिनांक नहीं है</value>
+  </data>
+  <data name="VAL_009" xml:space="preserve">
+    <value>{0} एक मान्य पहचानकर्ता नहीं है</value>
+  </data>
+  <data name="VAL_010" xml:space="preserve">
+    <value>{0} एक मान्य संख्या नहीं है</value>
+  </data>
+  <data name="VAL_011" xml:space="preserve">
+    <value>अनुरोध अमान्य है</value>
+  </data>
+
+  <!-- System Errors -->
+  <data name="SYS_001" xml:space="preserve">
+    <value>डेटाबेस त्रुटि हुई। कृपया पुनः प्रयास करें।</value>
+  </data>
+  <data name="SYS_002" xml:space="preserve">
+    <value>एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें।</value>
+  </data>
+  <data name="SYS_003" xml:space="preserve">
+    <value>सेवा अस्थायी रूप से अनुपलब्ध है। कृपया बाद में पुनः प्रयास करें।</value>
+  </data>
+  <data name="SYS_004" xml:space="preserve">
+    <value>समान मान वाला रिकॉर्ड पहले से मौजूद है।</value>
+  </data>
+
+  <!-- Activity Log Errors -->
+  <data name="LOG_001" xml:space="preserve">
+    <value>अनुरोधित गतिविधि लॉग प्रविष्टि नहीं मिली</value>
+  </data>
+
+  <!-- Notification Errors -->
+  <data name="NOTIF_001" xml:space="preserve">
+    <value>अनुरोधित सूचना नहीं मिली</value>
+  </data>
+  <data name="NOTIF_002" xml:space="preserve">
+    <value>अनुरोधित सूचना नहीं मिली</value>
+  </data>
+  <data name="NOTIF_003" xml:space="preserve">
+    <value>सूचना टेम्पलेट नहीं मिला</value>
+  </data>
+  <data name="NOTIF_004" xml:space="preserve">
+    <value>किसी भी उपलब्ध चैनल पर सूचना नहीं भेजी जा सकी</value>
+  </data>
+
+  <!-- Registration / Verification Errors -->
+  <data name="VERIF_001" xml:space="preserve">
+    <value>इस पते के लिए कोई सत्यापन कोड लंबित नहीं है। कृपया नया कोड मँगाएँ।</value>
+  </data>
+  <data name="VERIF_002" xml:space="preserve">
+    <value>सत्यापन कोड की समय-सीमा समाप्त हो गई है। कृपया नया कोड मँगाएँ।</value>
+  </data>
+  <data name="VERIF_003" xml:space="preserve">
+    <value>सत्यापन कोड सही नहीं है</value>
+  </data>
+  <data name="VERIF_004" xml:space="preserve">
+    <value>बहुत अधिक गलत प्रयास। कृपया नया कोड मँगाएँ।</value>
+  </data>
+  <data name="VERIF_005" xml:space="preserve">
+    <value>इस चैनल पर सत्यापन अभी उपलब्ध नहीं है</value>
+  </data>
+  <data name="VERIF_006" xml:space="preserve">
+    <value>खाता बनाने से पहले कृपया अपना {0} सत्यापित करें</value>
+  </data>
+  <data name="VERIF_007" xml:space="preserve">
+    <value>कोड अभी-अभी भेजा गया है। दूसरा कोड मँगाने से पहले कृपया थोड़ी प्रतीक्षा करें।</value>
+  </data>
+  <data name="VERIF_008" xml:space="preserve">
+    <value>इस पते के लिए बहुत अधिक कोड मँगाए गए हैं। कृपया बाद में पुनः प्रयास करें।</value>
+  </data>
+  <data name="VERIF_009" xml:space="preserve">
+    <value>सत्यापन कोड नहीं भेजा जा सका। कृपया पुनः प्रयास करें।</value>
+  </data>
+
+  <!-- Federated sign-in (Google) Errors -->
+  <data name="EXT_001" xml:space="preserve">
+    <value>Google से साइन इन अभी उपलब्ध नहीं है</value>
+  </data>
+  <data name="EXT_002" xml:space="preserve">
+    <value>Google साइन इन सत्यापित नहीं हो सका। कृपया फिर से शुरू करें।</value>
+  </data>
+  <data name="EXT_003" xml:space="preserve">
+    <value>आपका Google साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</value>
+  </data>
+  <data name="EXT_004" xml:space="preserve">
+    <value>उस Google खाते का ईमेल पता सत्यापित नहीं है। कृपया कोई दूसरा खाता चुनें, या अपने ईमेल पते से साइन अप करें।</value>
+  </data>
+</root>

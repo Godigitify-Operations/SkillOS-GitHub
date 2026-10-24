@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.Core" Version="1.8.23" />
+    <PackageReference Include="Hangfire.PostgreSQL" Version="1.20.9" />
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.23" />
+    <!-- Direct reference only to override the vulnerable Newtonsoft.Json 11.0.1 that
+         Hangfire.Core pulls in transitively (GHSA-5crp-9r3c-p9vr). Not used directly. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SkillOS.Background.Manager\SkillOS.Background.Manager.csproj" />
+    <ProjectReference Include="..\SkillOS.Domain\SkillOS.Domain.csproj" />
+    <ProjectReference Include="..\SkillOS.Persistance\SkillOS.Persistance.csproj" />
+    <ProjectReference Include="..\SkillOS.Services\SkillOS.Services.csproj" />
+  </ItemGroup>
+
+</Project>

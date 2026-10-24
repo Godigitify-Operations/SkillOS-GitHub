@@ -1,0 +1,82 @@
+/**
+ * Every API path in one place. Two rules the whole client depends on:
+ *
+ * 1. **No leading slash, no `/api` prefix.** The transport supplies the base, so `users/{id}`
+ *    becomes `{NEXT_PUBLIC_API_BASE_URL}/api/users/{id}` in the browser and
+ *    `{API_BASE_URL}/api/users/{id}` on the server. A leading slash produces a doubled one, which
+ *    404s.
+ * 2. **Every id-scoped path spells out `{id}`.** The id-taking helpers accept only `PathWithId`, so
+ *    a missing placeholder is a compile error rather than a request to the wrong URL.
+ *
+ * Never build a path by string concatenation in a component.
+ */
+export const API_PATH = {
+  /**
+   * Session endpoints only. The user-management paths went with the Users screen — the .NET API
+   * still serves them; add them back beside their feature rather than leaving them with no caller.
+   */
+  USERS: {
+    /** Handled by this app's own route, not the proxy — see `createAnonymousAuthApi`. */
+    LOGIN: "users/login",
+    REFRESH_TOKEN: "users/refresh-token",
+    PROFILE: "users/profile",
+    MY_PERMISSIONS: "users/me/permissions",
+  },
+
+  /**
+   * The anonymous registration endpoints on the .NET API.
+   *
+   * `SEND_CODE` and `VERIFY_CODE` are called by the **browser**, straight to the API on
+   * `publicDirectHttp` — they take no bearer and answer plain JSON, so nothing about them needed a
+   * server. `REGISTER` is reached only from this app's route handler, because its answer is a token
+   * pair and only a server response can put the refresh half in an httpOnly cookie.
+   */
+  REGISTRATION: {
+    SEND_CODE: "auth/verification/send",
+    VERIFY_CODE: "auth/verification/verify",
+    REGISTER: "auth/register",
+  },
+
+  /**
+   * "Continue with Google" on the .NET API. Anonymous like the registration ones, and reached only
+   * from this app's own route handler — the callback answers with tokens, and only a server response
+   * can put those in an httpOnly cookie.
+   */
+  GOOGLE: {
+    URL: "auth/google/url",
+    CALLBACK: "auth/google/callback",
+  },
+
+  /** This app's own Next.js routes. They set the session cookie and return no API envelope. */
+  APP: {
+    SIGNIN: "auth/signin",
+    LOGOUT: "auth/logout",
+
+    /**
+     * Trades the httpOnly session cookie for a short-lived access token, so everything else the
+     * browser does can go straight to the .NET API. GET reads, POST forces a rotation.
+     *
+     * Fetched by `lib/auth/access-token.ts` directly rather than through a service, because it is
+     * what the transports are built ON — routing it through one would be circular.
+     */
+    TOKEN: "auth/token",
+
+    /**
+     * One path, both legs: POST mints an attempt, GET is the address Google redirects back to. The
+     * GET half is registered verbatim in the Google Cloud console as `Authentication:Google:
+     * RedirectUri`, so this string is not free to rename.
+     */
+    GOOGLE: "auth/google",
+
+    /**
+     * The same path as `REGISTRATION.REGISTER`, one base URL down — `routesHttp` resolves it against
+     * `/api` and the anonymous transport against `{API_BASE_URL}/api`. The handler is a thin
+     * forwarder, so the identical name means one path to follow instead of two to map between.
+     *
+     * The send and verify handlers that used to sit beside it are **gone**, not moved: the browser
+     * calls those two on the .NET API itself now. Adding a forwarder back here needs a reason the
+     * browser cannot cover on its own — a cookie to write, a secret to hold.
+     */
+    REGISTER: "auth/register",
+  },
+} as const;

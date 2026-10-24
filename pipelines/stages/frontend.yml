@@ -1,0 +1,185 @@
+# Build and deploy skillos-web to its Linux App Service, and write the app settings it runs on.
+#
+# The build happens here, not on the server: `output: "standalone"` (skillos-web/next.config.ts)
+# produces a folder that only needs `node server.js`, so the F1 plan's rationed CPU is never spent
+# on an install-and-compile that could fail in production.
+
+stages:
+  - stage: frontend
+    displayName: Frontend
+
+    jobs:
+      - job: build
+        displayName: Build web
+        pool:
+          vmImage: ubuntu-latest
+        variables:
+          webDir: $(Build.SourcesDirectory)/skillos-web
+
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          # bun.lock is the only lockfile in the repo, so bun is the only tool that can reproduce
+          # the dependency tree the app was developed against.
+          - script: npm install --global bun
+            displayName: Install bun
+
+          - script: bun install --frozen-lockfile
+            displayName: Install dependencies
+            workingDirectory: $(webDir)
+
+          # `rm -rf .next` is not superstition: a `.next` left behind by a dev server carries
+          # generated route types that make `next build` fail type-checking on routes that are
+          # perfectly fine. Hosted agents start clean, self-hosted ones do not.
+          - script: |
+              set -euo pipefail
+              rm -rf .next
+              bun run build
+            displayName: Build
+            workingDirectory: $(webDir)
+            env:
+              # `next build` prerenders pages, and prerendering evaluates src/env.ts — which throws
+              # if API_BASE_URL is missing. These are build inputs as much as runtime ones, and the
+              # deploy job sets the same values as app settings so the two never drift.
+              API_BASE_URL: $(apiBaseUrl)
+              SITE_URL: $(siteUrl)
+              SESSION_COOKIE_NAME: $(sessionCookieName)
+              # NEXT_PUBLIC_, so these are inlined into the browser bundle right here. Changing one
+              # later on the App Service does nothing — it has to be rebuilt.
+              #
+              # NEXT_PUBLIC_API_BASE_URL is not optional: src/env.public.ts throws without it, so a
+              # missing value fails THIS step rather than shipping a site whose every authenticated
+              # call resolves against its own origin and 404s.
+              NEXT_PUBLIC_API_BASE_URL: $(publicApiBaseUrl)
+              # From the variable group named in pipelines/vars/prod.yml, not from Key Vault: the
+              # value has to be a real string HERE, and a reference is only resolvable by App
+              # Service. Empty is supported and leaves Current Location a plain text box.
+              NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: $(googleMapsApiKey)
+
+          # The standalone server serves these two automatically once they are beside it, and does
+          # not copy them itself. Forget this and the site answers with unstyled HTML and no images
+          # rather than an error.
+          - script: |
+              set -euo pipefail
+              cp -r public .next/standalone/
+              cp -r .next/static .next/standalone/.next/
+            displayName: Copy public/ and .next/static into the standalone output
+            workingDirectory: $(webDir)
+
+          - task: ArchiveFiles@2
+            displayName: Archive
+            inputs:
+              # includeRootFolder: false — server.js has to sit at the root of the zip, because
+              # `node server.js` runs from /home/site/wwwroot.
+              rootFolderOrFile: $(webDir)/.next/standalone
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/web.zip
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish artifact
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)/web.zip
+              artifact: web
+
+      - job: deploy
+        displayName: Deploy web
+        dependsOn: build
+        condition: succeeded()
+        pool:
+          vmImage: ubuntu-latest
+
+        steps:
+          - checkout: none
+
+          - task: DownloadPipelineArtifact@2
+            displayName: Download artifact
+            inputs:
+              artifact: web
+              path: $(Pipeline.Workspace)/web
+
+          - task: AzureCLI@2
+            displayName: Apply app settings
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+
+                # No Key Vault references here, unlike the API. This site's only sensitive-looking
+                # value is the Google Maps browser key, and that is a BUILD input — see the Build
+                # step. Everything below is read at runtime by src/env.ts.
+                SETTINGS=(
+                  "API_BASE_URL=$API_BASE_URL"
+                  "SITE_URL=$SITE_URL"
+                  "SESSION_COOKIE_NAME=$SESSION_COOKIE_NAME"
+                  # Stop App Service rebuilding a package the agent already built.
+                  "SCM_DO_BUILD_DURING_DEPLOYMENT=false"
+                  "ENABLE_ORYX_BUILD=false"
+                )
+
+                az webapp config appsettings set -g "$RESOURCE_GROUP" -n "$WEB_APP_NAME" \
+                  --settings "${SETTINGS[@]}" -o none
+
+                # The write recycles the worker, and Kudu with it. Let it land before the deploy
+                # step starts its rsync into the live wwwroot: a deploy that begins inside that
+                # window loses the container mid-copy, and the site serves 503 from a half-written
+                # wwwroot with the deployment record stuck open. See CLAUDE.md § Deployment.
+                echo "Applied ${#SETTINGS[@]} settings; settling for ${SETTLE_SECONDS}s."
+                sleep "$SETTLE_SECONDS"
+            env:
+              # WEBSITE_RUN_FROM_PACKAGE is deliberately NOT set, and was tried — Kudu rsynced
+              # regardless, because the documented behaviour is Windows-only. Do not re-add it from
+              # the docs alone. ALLOW_INSECURE_API_TLS is absent because it disables TLS verification
+              # on every call this app makes to the API.
+              RESOURCE_GROUP: $(resourceGroup)
+              WEB_APP_NAME: $(webAppName)
+              API_BASE_URL: $(apiBaseUrl)
+              SITE_URL: $(siteUrl)
+              SESSION_COOKIE_NAME: $(sessionCookieName)
+              SETTLE_SECONDS: "60"
+
+          # `az webapp deploy` rather than AzureWebApp@1, which restated `linuxFxVersion` and the
+          # startup command on every run — a second writer of site config, and so another worker
+          # recycle in the window where one does the most damage. Those live in
+          # infra/modules/frontend.bicep.
+          #
+          # --timeout bounds the wait, because a wedged copy is otherwise indistinguishable from a
+          # slow one and the site is down for all of it. --track-status false because the tracker
+          # never terminates for this app: it waits on a readiness signal this container does not
+          # raise, and turns a good deploy red at the timeout. The health check below is the real
+          # readiness test.
+          - task: AzureCLI@2
+            displayName: Deploy to $(webAppName)
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+
+                az webapp deploy -g "$RESOURCE_GROUP" -n "$WEB_APP_NAME" \
+                  --src-path "$PACKAGE" \
+                  --type zip \
+                  --track-status false \
+                  --timeout 600 \
+                  -o none
+
+                echo "Deployed $PACKAGE to $WEB_APP_NAME"
+            env:
+              RESOURCE_GROUP: $(resourceGroup)
+              WEB_APP_NAME: $(webAppName)
+              PACKAGE: $(Pipeline.Workspace)/web/web.zip
+
+          # -L because `/` is a redirect to /signin, and curl treats a 307 as success without it —
+          # which would pass this check on the strength of a redirect the site can serve while the
+          # page behind it is still broken.
+          - script: |
+              set -euo pipefail
+              curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
+                -o /dev/null "https://$(webAppName).azurewebsites.net/"
+            displayName: Health check

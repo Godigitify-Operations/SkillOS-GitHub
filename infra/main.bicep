@@ -1,0 +1,116 @@
+// Entry point. Deploys one whole environment from nothing:
+//
+//   az deployment sub create --name skillos-prod --location centralindia \
+//     --parameters infra/main.prod.bicepparam
+//
+// Every resource name is derived from (workload, env, region) — see the naming
+// convention in infra/README.md. Adding stage/dev later is a new .bicepparam
+// file with a different `env`, nothing more.
+targetScope = 'subscription'
+
+@description('Deployment environment. Drives every resource name. prod is the only environment that exists today; stage and dev come later by passing a different value.')
+@allowed([
+  'prod'
+  'stage'
+  'dev'
+])
+param env string = 'prod'
+
+@description('Azure region. The app is hosted in India.')
+@allowed([
+  'centralindia'
+  'southindia'
+  'westindia'
+])
+param location string = 'centralindia'
+
+@description('Workload name used in every resource name.')
+param workload string = 'skillos'
+
+@description('App Service plan SKU. One plan runs BOTH the API and the Next.js frontend, so this scales the pair. F1 is free (no Always On — cold starts, Hangfire only runs while the site is warm; 60 CPU-min/day and 15 worker restarts/day shared between the two sites). Move to B1 when real traffic arrives, or when deploys start tripping the quota.')
+param appServicePlanSku string = 'F1'
+
+@description('PostgreSQL admin login. The API connects (and runs EF migrations at startup) as this user.')
+param postgresAdminLogin string = 'skillos_admin'
+
+@description('A customer-managed email domain already verified on the ACS email service, e.g. techlearns.com. It must exist and be verified (Domain, SPF, DKIM) before deploying — this template links it, it cannot create the DNS records. Empty sends from the Azure-managed azurecomm.net domain instead.')
+param emailCustomDomain string = ''
+
+@secure()
+@minLength(16)
+@description('PostgreSQL admin password. Stored only in Key Vault.')
+param postgresAdminPassword string
+
+@secure()
+@minLength(32)
+@description('JwtSettings:SecretKey. 32+ chars; changing it invalidates every issued token.')
+param jwtSecretKey string
+
+@secure()
+@minLength(16)
+@description('Hangfire:DashboardToken — guards the /hangfire dashboard.')
+param hangfireDashboardToken string
+
+@secure()
+@description('Authentication:Google:ClientSecret, the GOCSPX-… half of the OAuth client. Optional and empty by default — no secret is created, and "Continue with Google" stays unconfigured (EXT_001) rather than half-configured. Set it together with googleClientId in pipelines/vars/prod.yml; neither alone does anything.')
+param googleClientSecret string = ''
+
+// Short region codes for resource names. Extend when a new region is allowed above.
+var regionCodes = {
+  centralindia: 'cin'
+  southindia: 'sin'
+  westindia: 'win'
+}
+
+// The shared name suffix: <workload>-<env>-<regioncode>
+var suffix = '${workload}-${env}-${regionCodes[location]}'
+
+// The frontend is its own workload — `skillos-web`, the name of the repo
+// folder it deploys — so it lands on app-skillos-web-prod-cin and cannot be
+// mistaken for the API at a glance in the portal or in a pipeline variable.
+var webWorkload = '${workload}-web'
+var webSuffix = '${webWorkload}-${env}-${regionCodes[location]}'
+
+var tags = {
+  workload: workload
+  environment: env
+  managedBy: 'bicep'
+}
+
+var webTags = union(tags, {
+  workload: webWorkload
+})
+
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: 'rg-${suffix}'
+  location: location
+  tags: tags
+}
+
+module resources 'resources.bicep' = {
+  scope: rg
+  name: 'resources-${env}'
+  params: {
+    location: location
+    suffix: suffix
+    webSuffix: webSuffix
+    tags: tags
+    webTags: webTags
+    appServicePlanSku: appServicePlanSku
+    postgresAdminLogin: postgresAdminLogin
+    postgresAdminPassword: postgresAdminPassword
+    jwtSecretKey: jwtSecretKey
+    hangfireDashboardToken: hangfireDashboardToken
+    googleClientSecret: googleClientSecret
+    emailCustomDomain: emailCustomDomain
+  }
+}
+
+output apiUrl string = resources.outputs.apiUrl
+output webUrl string = resources.outputs.webUrl
+output resourceGroupName string = rg.name
+
+// Consumed by the deployment pipeline, which owns every app setting.
+output keyVaultName string = resources.outputs.keyVaultName
+output appInsightsConnectionString string = resources.outputs.appInsightsConnectionString
+output mailFromSenderDomain string = resources.outputs.mailFromSenderDomain

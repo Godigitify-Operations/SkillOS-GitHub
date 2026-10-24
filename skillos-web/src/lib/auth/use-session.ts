@@ -1,0 +1,79 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { toast } from "sonner";
+import { queryKeys } from "@/lib/query/keys";
+import { SIGN_IN_PATH } from "@/lib/routes";
+import { api } from "@/api/client";
+import { appLogout } from "@/services/app-auth-api";
+import { getErrorMessage } from "@/services/errors";
+import type { MenuType, PermissionType } from "@/services/types/enums";
+import { can as canDo, canSeeMenu as canSeeMenuFn, toPermissionMap } from "./permissions";
+import { buildNavigation, type Navigation } from "./navigation";
+
+/**
+ * The signed-in user and what they can do.
+ *
+ * Sourced from GET /api/users/me/permissions rather than from the JWT: the API deliberately puts
+ * no role or permission claims in the token, and resolves authorization from the database on every
+ * request. That means permission changes take effect immediately — but also that the token tells us
+ * nothing, so we must ask.
+ */
+export function useSession(options?: { enabled?: boolean }) {
+  const query = useQuery({
+    queryKey: queryKeys.me.permissions(),
+    queryFn: ({ signal }) => api.auth.myPermissions(signal),
+    select: (response) => response.data,
+    enabled: options?.enabled ?? true,
+    // Permissions rarely change mid-session, and this gates the whole UI — don't refetch it on
+    // every navigation.
+    staleTime: 5 * 60_000,
+  });
+
+  const permissions = useMemo(() => toPermissionMap(query.data), [query.data]);
+
+  const navigation: Navigation = useMemo(() => buildNavigation(query.data), [query.data]);
+
+  const can = useCallback(
+    (menu: MenuType, permission: PermissionType) => canDo(permissions, menu, permission),
+    [permissions],
+  );
+
+  const canSeeMenu = useCallback((menu: MenuType) => canSeeMenuFn(permissions, menu), [permissions]);
+
+  return {
+    user: query.data,
+    permissions,
+    navigation,
+    can,
+    canSeeMenu,
+    isLoading: query.isLoading,
+    isPending: query.isPending,
+    error: query.error,
+  };
+}
+
+/**
+ * Signs out: drops the session cookie, then leaves for /signin.
+ *
+ * The cookie is httpOnly, so `POST /api/auth/logout` is the only thing that can clear it — there is
+ * no client-side fallback to reach for if it fails. Which is why a failure stops here rather than
+ * navigating anyway: the session would still be valid, `proxy.ts` would bounce /signin straight back
+ * to the dashboard, and the button would look like it had done nothing at all.
+ */
+export function useLogout() {
+  return useCallback(async () => {
+    try {
+      await appLogout();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "We couldn't sign you out. Please try again."));
+      return;
+    }
+
+    // A full reload, not router.push: it discards the entire TanStack Query cache along with the
+    // session. router.push would leave the previous user's data sitting in memory for the next
+    // person to sign in on this machine.
+    window.location.href = SIGN_IN_PATH;
+  }, []);
+}

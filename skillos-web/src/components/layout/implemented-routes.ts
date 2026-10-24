@@ -1,0 +1,18 @@
+import { ADMIN_PATH, HOME_PATH } from "@/lib/routes";
+
+/**
+ * The paths this app has pages for.
+ *
+ * **Whether a screen exists is client knowledge, not server knowledge.** The API says which menus a
+ * user may see and where each one points; only this build knows whether a page answers at that
+ * path. Keeping the list here means shipping a screen is one line in this file rather than a
+ * database migration — and a menu seeded ahead of its screen renders as a "coming soon" row instead
+ * of a link to a 404.
+ *
+ * Add a path the moment its `page.tsx` lands. Remove one only when the page goes.
+ */
+export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([HOME_PATH, ADMIN_PATH]);
+
+export function hasPage(route: string | null): route is string {
+  return route !== null && IMPLEMENTED_ROUTES.has(route);
+}

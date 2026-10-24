@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- User Errors -->
+  <data name="USER_001" xml:space="preserve">
+    <value>User with ID {0} was not found</value>
+  </data>
+  <data name="USER_002" xml:space="preserve">
+    <value>A user with email {0} already exists</value>
+  </data>
+  <data name="USER_003" xml:space="preserve">
+    <value>The password is invalid</value>
+  </data>
+  <data name="USER_004" xml:space="preserve">
+    <value>Authentication is required to access this resource</value>
+  </data>
+  <data name="USER_005" xml:space="preserve">
+    <value>You do not have permission to perform this action</value>
+  </data>
+  <data name="USER_006" xml:space="preserve">
+    <value>A user with username {0} already exists</value>
+  </data>
+  <data name="USER_007" xml:space="preserve">
+    <value>Username is required</value>
+  </data>
+  <data name="USER_008" xml:space="preserve">
+    <value>Password is required</value>
+  </data>
+  <data name="USER_009" xml:space="preserve">
+    <value>The username or password is incorrect</value>
+  </data>
+  <data name="USER_010" xml:space="preserve">
+    <value>This account is inactive. Contact your administrator.</value>
+  </data>
+  <data name="USER_011" xml:space="preserve">
+    <value>The refresh token is invalid</value>
+  </data>
+  <data name="USER_012" xml:space="preserve">
+    <value>The refresh token has expired. Please sign in again.</value>
+  </data>
+  <data name="USER_013" xml:space="preserve">
+    <value>An account already exists with the mobile number {0}</value>
+  </data>
+
+  <!-- Role Errors -->
+  <data name="ROLE_001" xml:space="preserve">
+    <value>Role with ID {0} was not found</value>
+  </data>
+  <data name="ROLE_002" xml:space="preserve">
+    <value>Role name is required</value>
+  </data>
+  <data name="ROLE_003" xml:space="preserve">
+    <value>A role named {0} already exists</value>
+  </data>
+  <data name="ROLE_004" xml:space="preserve">
+    <value>Role name must not exceed {0} characters</value>
+  </data>
+  <data name="ROLE_005" xml:space="preserve">
+    <value>Role description must not exceed {0} characters</value>
+  </data>
+  <data name="ROLE_006" xml:space="preserve">
+    <value>This role is assigned to one or more users and cannot be deleted</value>
+  </data>
+
+  <!-- Menu Errors -->
+  <data name="MENU_001" xml:space="preserve">
+    <value>Menu with ID {0} was not found</value>
+  </data>
+  <data name="MENU_002" xml:space="preserve">
+    <value>Module with ID {0} was not found</value>
+  </data>
+  <data name="MENU_003" xml:space="preserve">
+    <value>This menu does not support the {0} permission</value>
+  </data>
+
+  <!-- Permission Errors -->
+  <data name="PERM_001" xml:space="preserve">
+    <value>The requested permission was not found</value>
+  </data>
+  <data name="PERM_002" xml:space="preserve">
+    <value>A permission entry already exists for this menu</value>
+  </data>
+  <data name="PERM_003" xml:space="preserve">
+    <value>{0} is not a valid permission type</value>
+  </data>
+
+  <!-- Field name placeholder — substituted into VAL_* messages when the specific
+       field name is not available from the FluentValidation context. -->
+  <data name="FIELD_Generic" xml:space="preserve">
+    <value>This field</value>
+  </data>
+
+  <!-- Validation Errors -->
+  <data name="VAL_001" xml:space="preserve">
+    <value>{0} is required</value>
+  </data>
+  <data name="VAL_002" xml:space="preserve">
+    <value>{0} must not exceed {1} characters</value>
+  </data>
+  <data name="VAL_003" xml:space="preserve">
+    <value>{0} must be at least {1} characters</value>
+  </data>
+  <data name="VAL_004" xml:space="preserve">
+    <value>{0} is not in a valid format</value>
+  </data>
+  <data name="VAL_005" xml:space="preserve">
+    <value>{0} must be between {1} and {2}</value>
+  </data>
+  <data name="VAL_006" xml:space="preserve">
+    <value>{0} is not a valid email address</value>
+  </data>
+  <data name="VAL_007" xml:space="preserve">
+    <value>{0} is not a valid phone number</value>
+  </data>
+  <data name="VAL_008" xml:space="preserve">
+    <value>{0} is not a valid date</value>
+  </data>
+  <data name="VAL_009" xml:space="preserve">
+    <value>{0} is not a valid identifier</value>
+  </data>
+  <data name="VAL_010" xml:space="preserve">
+    <value>{0} is not a valid number</value>
+  </data>
+  <data name="VAL_011" xml:space="preserve">
+    <value>The request is invalid</value>
+  </data>
+
+  <!-- System Errors -->
+  <data name="SYS_001" xml:space="preserve">
+    <value>A database error occurred. Please try again.</value>
+  </data>
+  <data name="SYS_002" xml:space="preserve">
+    <value>An unexpected error occurred. Please try again.</value>
+  </data>
+  <data name="SYS_003" xml:space="preserve">
+    <value>The service is temporarily unavailable. Please try again later.</value>
+  </data>
+  <data name="SYS_004" xml:space="preserve">
+    <value>A record with the same value already exists.</value>
+  </data>
+
+  <!-- Activity Log Errors -->
+  <data name="LOG_001" xml:space="preserve">
+    <value>The requested activity log entry was not found</value>
+  </data>
+
+  <!-- Notification Errors -->
+  <data name="NOTIF_001" xml:space="preserve">
+    <value>The requested notification was not found</value>
+  </data>
+  <data name="NOTIF_002" xml:space="preserve">
+    <value>The requested notification was not found</value>
+  </data>
+  <data name="NOTIF_003" xml:space="preserve">
+    <value>The notification template was not found</value>
+  </data>
+  <data name="NOTIF_004" xml:space="preserve">
+    <value>The notification could not be sent on any available channel</value>
+  </data>
+
+  <!-- Registration / Verification Errors -->
+  <data name="VERIF_001" xml:space="preserve">
+    <value>No verification code is waiting for this address. Please request a new one.</value>
+  </data>
+  <data name="VERIF_002" xml:space="preserve">
+    <value>That verification code has expired. Please request a new one.</value>
+  </data>
+  <data name="VERIF_003" xml:space="preserve">
+    <value>That verification code is not correct</value>
+  </data>
+  <data name="VERIF_004" xml:space="preserve">
+    <value>Too many incorrect attempts. Please request a new code.</value>
+  </data>
+  <data name="VERIF_005" xml:space="preserve">
+    <value>Verification is not available on this channel yet</value>
+  </data>
+  <data name="VERIF_006" xml:space="preserve">
+    <value>Please verify your {0} before creating an account</value>
+  </data>
+  <data name="VERIF_007" xml:space="preserve">
+    <value>A code was just sent. Please wait a moment before asking for another.</value>
+  </data>
+  <data name="VERIF_008" xml:space="preserve">
+    <value>Too many codes have been requested for this address. Please try again later.</value>
+  </data>
+  <data name="VERIF_009" xml:space="preserve">
+    <value>The verification code could not be sent. Please try again.</value>
+  </data>
+
+  <!-- Federated sign-in (Google) Errors -->
+  <data name="EXT_001" xml:space="preserve">
+    <value>Signing in with Google is not available right now</value>
+  </data>
+  <data name="EXT_002" xml:space="preserve">
+    <value>That Google sign-in could not be verified. Please start again.</value>
+  </data>
+  <data name="EXT_003" xml:space="preserve">
+    <value>We could not complete your Google sign-in. Please try again.</value>
+  </data>
+  <data name="EXT_004" xml:space="preserve">
+    <value>Google has not verified the email address on that account. Please use a different account, or sign up with your email address.</value>
+  </data>
+</root>
