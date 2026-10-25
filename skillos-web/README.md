@@ -74,7 +74,7 @@ bun x tsc --noEmit # typecheck only
 
 ## Status
 
-The platform layer is in place, cloned from GetScholify's architecture:
+The SkillOS platform layer is in place:
 
 - **Auth** — sign in, register with an emailed six-digit code, Continue with Google, sign out.
 - **Shell** — one portal layout for learners and admins. The sidebar is built from
