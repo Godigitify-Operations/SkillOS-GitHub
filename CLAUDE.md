@@ -165,8 +165,8 @@ handlers; the future Document Vault can build its request/confirm workflow on th
 
 ## Deployment
 
-> **Not provisioned for SkillOS yet.** The pipeline, `pipelines/vars/prod.yml` and `infra/` were
-> copied from GetScholify with names rewritten (`rg-skillos-prod-cin`, `app-skillos-prod-cin`, …).
+> **Not provisioned for SkillOS yet.** The pipeline, `pipelines/vars/prod.yml` and `infra/` are
+> templated with names rewritten (`rg-skillos-prod-cin`, `app-skillos-prod-cin`, …).
 > None of those resources exist; review names, domains and Key Vault secrets before the first run.
 
 `azure-pipelines.yml` (Azure DevOps) builds and deploys the API, the `skillos-web` frontend, or

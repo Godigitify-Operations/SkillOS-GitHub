@@ -26,6 +26,8 @@ export const CONTROL = {
   block_gap: "gap-[calc(var(--auth-u,1rem)*2.6)]",
 } as const;
 
+export const DIAL_CODE = "+91";
+
 /**
  * Wording for `lib/coming-soon` on the signed-out screens: Google sign-in and password reset. Both
  * need someone else to act, which the generic message can't say — inside the app the answer is

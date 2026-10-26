@@ -44,16 +44,20 @@ import type { Transport } from "../core/transport";
  * of what the proxy used to do server-side — and a second 401 ends the session.
  */
 
-/** Loop-guarded: already on /signin, the error just propagates instead. */
+/** Loop-guarded: already on /auth or /signin, the error just propagates instead. */
 function redirectToSignIn(): void {
   if (typeof window === "undefined") return;
   const { pathname, search } = window.location;
-  if (pathname === SIGN_IN_PATH) return;
+  if (pathname === "/auth" || pathname === "/signin") return;
   const next = `${pathname}${search}`;
   // `?next=/dashboard` is exactly where sign-in goes anyway — leave it off rather than putting the
   // default in the URL.
   const isHome = pathname === "/" || pathname === HOME_PATH;
-  window.location.assign(isHome ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`);
+  const target = new URL(SIGN_IN_PATH, window.location.origin);
+  if (!isHome) {
+    target.searchParams.set("next", next);
+  }
+  window.location.assign(target.pathname + target.search);
 }
 
 /**

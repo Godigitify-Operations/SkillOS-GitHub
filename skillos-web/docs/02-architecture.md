@@ -186,7 +186,7 @@ mis-import waiting to happen.
 ## Before you write a component into a feature folder
 
 A control that a *second* screen could plausibly want does not belong in `features/`. Registration's
-OTP dialog, an interest picker and its chip groups all started life feature-local in GetScholify and
+OTP dialog, an interest picker and its chip groups all started life feature-local and
 all three were wanted again within a screen or two, so the rule is now front-loaded:
 
 1. **Check shadcn first.** `npx shadcn view <name>` before writing anything — this project is on the

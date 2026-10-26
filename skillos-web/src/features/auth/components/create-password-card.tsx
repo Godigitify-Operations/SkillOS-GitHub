@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { SIGN_IN_PATH } from "@/lib/routes";
+import { CreatePasswordForm } from "./create-password-form";
+
+export interface CreatePasswordCardProps {
+  onBackToSignIn?: () => void;
+  onSuccess?: () => void;
+}
+
+/**
+ * Dedicated Card component for /create-password route.
+ * Matches Figma visual specifications (Node #1:1849):
+ * - Dimensions: max-w-[430px] rounded-[28px] border border-neutral-100 bg-white
+ * - Centered title & description
+ * - Two password fields: "Create new password" & "Confirm new password"
+ * - Action button: "Change Password"
+ */
+export function CreatePasswordCard({
+  onBackToSignIn,
+  onSuccess,
+}: CreatePasswordCardProps = {}) {
+  const router = useRouter();
+
+  const handleBackToSignIn = () => {
+    if (onBackToSignIn) {
+      onBackToSignIn();
+    } else {
+      router.push(SIGN_IN_PATH);
+    }
+  };
+
+  const handleSuccess = () => {
+    if (onSuccess) {
+      onSuccess();
+    } else {
+      router.push(SIGN_IN_PATH);
+    }
+  };
+
+  return (
+    <Card
+      suppressHydrationWarning
+      className="w-full max-w-[430px] rounded-[28px] border border-neutral-100 bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.03)] sm:p-8"
+    >
+      <CardContent className="space-y-4 p-0">
+        <CreatePasswordForm
+          onBackToSignIn={handleBackToSignIn}
+          onSuccess={handleSuccess}
+        />
+
+        {/* Legal disclaimer */}
+        <p className="pt-0.5 text-center text-[11px] leading-relaxed text-[#84818A]">
+          By continuing you agree to the Techlearns{" "}
+          <Link href="/privacy" className="underline hover:text-neutral-800">
+            Privacy Policy
+          </Link>{" "}
+          and{" "}
+          <Link href="/terms" className="underline hover:text-neutral-800">
+            Terms of Service
+          </Link>
+          .
+        </p>
+      </CardContent>
+    </Card>
+  );
+}

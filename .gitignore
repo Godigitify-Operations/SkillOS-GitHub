@@ -23,3 +23,5 @@ SkillOS.Api/appsettings.*.local.json
 # AI Development Configurations
 .mcp.json
 mcp.json
+.agents/
+

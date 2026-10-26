@@ -8,7 +8,21 @@
  */
 export const HOME_PATH = "/dashboard";
 
-export const SIGN_IN_PATH = "/signin";
+/** Unified Authentication root path */
+export const AUTH_PATH = "/auth";
+
+/** Standardized Auth URLs */
+export const SIGN_IN_PATH = "/auth?mode=signin";
+export const REGISTER_PATH = "/auth?mode=signup";
+
+/** Dedicated Password Recovery Routes */
+export const FORGOT_PASSWORD_PATH = "/forget-password";
+export const CREATE_PASSWORD_PATH = "/create-password";
+
+/** Legacy route aliases preserved for backwards compatibility */
+export const LEGACY_SIGN_IN_PATH = "/signin";
+export const LEGACY_REGISTER_PATH = "/register";
+export const LEGACY_FORGOT_PASSWORD_PATH = "/forgot-password";
 
 /**
  * The marketing landing page. Both signed-out and signed-in visitors may see it — it is the first
@@ -18,9 +32,6 @@ export const SIGN_IN_PATH = "/signin";
  * header's wordmark points here; the portal sidebar's points at `HOME_PATH`.
  */
 export const LANDING_PATH = "/";
-
-/** Account creation. The marketing header, footer and sign-in form all send people here. */
-export const REGISTER_PATH = "/register";
 
 /**
  * The admin console's home, and the prefix every one of its screens hangs off.
