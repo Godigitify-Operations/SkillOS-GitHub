@@ -6,7 +6,7 @@
 
 @theme inline {
   --font-sans: var(--font-poppins), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-poppins: var(--font-poppins), sans-serif;
+  --font-heading: var(--font-poppins), sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);

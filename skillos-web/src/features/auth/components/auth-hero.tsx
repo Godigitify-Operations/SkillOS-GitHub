@@ -8,7 +8,11 @@ import Image from "next/image";
  * 3. Centered headline: "Your future in tech starts with one step"
  * 4. Centered stats badge: "30k+ people joined us, now it's your turn"
  */
-export function AuthHero() {
+interface AuthHeroProps {
+  illustrationSrc?: string;
+}
+
+export function AuthHero({ illustrationSrc = "/auth/auth-illustration.svg" }: AuthHeroProps) {
   return (
     <div className="relative hidden h-full flex-col items-center justify-between overflow-hidden bg-[#5B2D91] px-8 py-10 text-center text-white lg:flex xl:px-14 xl:py-12">
       {/* 1. Top Brand Logo — Slightly smaller & Centered */}
@@ -28,7 +32,7 @@ export function AuthHero() {
         {/* Central 3D Illustration */}
         <div className="relative flex w-full max-w-[440px] items-center justify-center xl:max-w-[490px]">
           <Image
-            src="/auth/auth-illustration.svg"
+            src={illustrationSrc}
             alt="Learning illustration"
             width={480}
             height={300}

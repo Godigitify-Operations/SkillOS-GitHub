@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { HiEye, HiEyeSlash } from "react-icons/hi2";
+import type { UseFormReturn } from "react-hook-form";
+import { toast } from "sonner";
 
 import {
   Card,
@@ -13,56 +12,162 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Spinner } from "@/components/ui/spinner";
-
+import { cn } from "@/lib/utils";
 import { HOME_PATH } from "@/lib/routes";
 import { appLogin } from "@/services/app-auth-api";
-import { getErrorMessage } from "@/services/errors";
-import { GoogleAuthMode } from "@/services/google-api";
-import { comingSoon } from "../constants";
-import { SocialSignIn } from "./social-sign-in";
-import { signInSchema, type SignInFormValues } from "../schemas/auth";
+import { appRegister } from "@/services/app-registration-api";
+import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
+import {
+  GOOGLE_DRAFT_STORAGE_KEY,
+  GoogleAuthMode,
+  type GoogleRegistrationDraft,
+} from "@/services/google-api";
 
-interface SignInCardProps {
+import { DIAL_CODE } from "../constants";
+import { SocialSignIn } from "./social-sign-in";
+import { SignInForm } from "./sign-in-form";
+import { SignUpForm } from "./sign-up-form";
+import type { SignInFormValues, SignUpFormValues } from "../schemas/auth";
+import { useEmailVerification, normalizeEmail } from "../hooks/use-email-verification";
+
+export type AuthMode = "signin" | "signup";
+
+export interface AuthCardProps {
+  initialMode?: AuthMode;
   redirectTo?: string;
   onSuccess?: () => void;
+  onModeChange?: (mode: AuthMode) => void;
+}
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, "");
 }
 
 /**
- * Pixel-perfect SignInCard matching Figma frame 1:2:
- * - Centered "Sign in" title
- * - Google & GitHub social auth buttons
- * - "or" divider
- * - Subtle gray labels ("Email address", "Password")
- * - Password visibility toggle
- * - Right-aligned "Forgot password?"
- * - Purple "Sign in" button (#5B2D91)
- * - Centered "New user? Create an account" link below the button
- * - Centered Terms & Privacy policy notice
+ * Modular AuthCard container coordinating:
+ * - In-place mode switching ("signin" <-> "signup") synchronized with /auth?mode=...
+ * - Dynamic card width: original max-w-[430px] for signin, wide max-w-[480px] for signup
+ * - SocialSignIn integration (stacked for signin, row for signup)
+ * - Delegation of credentials form state to SignInForm and SignUpForm subcomponents
  */
-export function SignInCard({ redirectTo, onSuccess }: SignInCardProps = {}) {
+export function AuthCard({
+  initialMode = "signin",
+  redirectTo,
+  onSuccess,
+  onModeChange,
+}: AuthCardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [showPassword, setShowPassword] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+
+  // Mode state: synchronized with URL query parameter
+  const modeParam = searchParams.get("mode");
+  const [mode, setMode] = useState<AuthMode>(
+    modeParam === "signup" || modeParam === "signin" ? modeParam : initialMode
+  );
+  const [prevModeParam, setPrevModeParam] = useState(modeParam);
+
+  if (modeParam !== prevModeParam) {
+    setPrevModeParam(modeParam);
+    if (modeParam === "signup" || modeParam === "signin") {
+      setMode(modeParam);
+    }
+  }
+
+  const [initialEmail, setInitialEmail] = useState("");
+  const [googleDraft, setGoogleDraft] = useState<GoogleRegistrationDraft | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [isNavigating, startNavigating] = useTransition();
 
-  const form = useForm<SignInFormValues>({
-    resolver: zodResolver(signInSchema),
-    mode: "onTouched",
-    defaultValues: { email: "", password: "" },
+  // Modular email verification hook
+  const verification = useEmailVerification({
+    onAccountExists: (message) => {
+      toast.error(message, {
+        description: "Sign in instead, or register with a different address.",
+        action: {
+          label: "Sign in",
+          onClick: () => {
+            setMode("signin");
+            onModeChange?.("signin");
+            router.replace("/auth?mode=signin", { scroll: false });
+          },
+        },
+      });
+    },
   });
 
-  const isSubmitting = form.formState.isSubmitting || isNavigating;
-  const errors = form.formState.errors;
+  const isBusy = isSubmitting || isNavigating;
 
-  async function onSubmit(values: SignInFormValues) {
-    setFormError(null);
+  // Toggle modes and sync URL
+  const switchToSignUp = useCallback(() => {
+    setMode("signup");
+    onModeChange?.("signup");
+    router.replace("/auth?mode=signup", { scroll: false });
+  }, [onModeChange, router]);
+
+  const switchToSignIn = useCallback(() => {
+    setMode("signin");
+    onModeChange?.("signin");
+    router.replace("/auth?mode=signin", { scroll: false });
+  }, [onModeChange, router]);
+
+  // Google OAuth draft handler
+  const applyGoogleDraft = useCallback(
+    (draft: GoogleRegistrationDraft) => {
+      setMode("signup");
+      setGoogleDraft(draft);
+      verification.setProof({
+        token: draft.emailVerificationToken,
+        destination: normalizeEmail(draft.email),
+        source: "google",
+      });
+    },
+    [verification],
+  );
+
+  // Check stored Google draft on mount
+  const hasReadStoredDraft = useRef(false);
+  useEffect(() => {
+    if (hasReadStoredDraft.current) return;
+    hasReadStoredDraft.current = true;
+
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(GOOGLE_DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(GOOGLE_DRAFT_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+
+    try {
+      const draft = JSON.parse(raw) as GoogleRegistrationDraft;
+      if (draft?.email && draft.emailVerificationToken) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot read of external sessionStorage draft
+        applyGoogleDraft(draft);
+      }
+    } catch {
+      // Malformed draft
+    }
+  }, [applyGoogleDraft]);
+
+  const handleGoogleError = useCallback(
+    (code: string, message: string) => {
+      if (mode === "signup" && code === ErrorCode.EmailAlreadyExists) {
+        toast.error(message, {
+          description: "Sign in instead, or register with a different address.",
+          action: { label: "Sign in", onClick: switchToSignIn },
+        });
+        return;
+      }
+      toast.error(message);
+    },
+    [mode, switchToSignIn],
+  );
+
+  // Handle Sign In submission
+  async function handleSignInSubmit(values: SignInFormValues) {
+    setIsSubmitting(true);
     try {
       await appLogin({
         userName: values.email,
@@ -70,7 +175,8 @@ export function SignInCard({ redirectTo, onSuccess }: SignInCardProps = {}) {
       });
 
       const next = redirectTo ? null : searchParams.get("next");
-      const entry = redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : HOME_PATH);
+      const entry =
+        redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : HOME_PATH);
 
       onSuccess?.();
       startNavigating(() => {
@@ -78,122 +184,141 @@ export function SignInCard({ redirectTo, onSuccess }: SignInCardProps = {}) {
         router.refresh();
       });
     } catch (error) {
-      setFormError(getErrorMessage(error, "Sign in failed. Please check your credentials."));
+      toast.error(getErrorMessage(error, "Sign in failed. Please check your credentials."));
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
-  const handleGoogleError = useCallback((_code: string, message: string) => {
-    setFormError(message);
-  }, []);
+  // Handle Sign Up submission
+  async function handleSignUpSubmit(
+    values: SignUpFormValues,
+    form: UseFormReturn<SignUpFormValues>,
+  ) {
+    if (!verification.proof) {
+      toast.error("Please verify your email address to continue.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await appRegister({
+        fullName: values.fullName,
+        email: values.email,
+        phone: `${DIAL_CODE} ${digitsOnly(values.phone)}`,
+        password: values.password,
+        emailVerificationToken: verification.proof.token,
+      });
+
+      const next = redirectTo ? null : searchParams.get("next");
+      const entry =
+        redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : HOME_PATH);
+
+      onSuccess?.();
+      startNavigating(() => {
+        router.replace(entry);
+        router.refresh();
+      });
+    } catch (error) {
+      const message = getErrorMessage(error, "We couldn't create your account. Please try again.");
+      if (isApiError(error)) {
+        if (error.code === ErrorCode.VerificationNotVerified) {
+          verification.setProof(null);
+          form.setFocus("email");
+        } else if (
+          error.code === ErrorCode.EmailAlreadyExists ||
+          error.code === ErrorCode.UserNameAlreadyExists
+        ) {
+          form.setError("email", { message });
+          form.setFocus("email");
+        } else if (error.code === ErrorCode.PhoneAlreadyExists) {
+          form.setError("phone", { message });
+          form.setFocus("phone");
+        }
+      }
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
-    <Card className="w-full max-w-[430px] rounded-[28px] border border-neutral-100 bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.03)] sm:p-8">
-      {/* 1. Centered Title */}
-      <CardHeader className="p-0 pb-5 text-center">
+    <Card
+      suppressHydrationWarning
+      className={cn(
+        "w-full rounded-[28px] border border-neutral-100 bg-white shadow-[0_4px_24px_rgba(0,0,0,0.03)] transition-[max-width,padding] duration-200",
+        mode === "signup"
+          ? "max-w-[480px] sm:max-w-[495px] p-6 sm:px-8 sm:py-6"
+          : "max-w-[430px] p-6 sm:p-8",
+      )}
+    >
+      {/* Title */}
+      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-5" : "pb-3")}>
         <CardTitle className="text-center text-2xl font-semibold tracking-tight text-[#18181B]">
-          Sign in
+          {mode === "signin" ? "Sign in" : "Sign up"}
         </CardTitle>
       </CardHeader>
 
-      <CardContent className="p-0 space-y-4">
-        {/* 2. Social OAuth Buttons (Google & GitHub) + "or" separator */}
+      <CardContent className={cn("p-0", mode === "signin" ? "space-y-4" : "space-y-3")}>
+        {/* Social OAuth Buttons */}
         <SocialSignIn
-          mode={GoogleAuthMode.SignIn}
+          mode={mode === "signin" ? GoogleAuthMode.SignIn : GoogleAuthMode.Register}
+          layout={mode === "signup" ? "row" : "stacked"}
           next={redirectTo ?? searchParams.get("next") ?? undefined}
+          onDraft={applyGoogleDraft}
           onError={handleGoogleError}
           onSuccess={onSuccess}
           separatorPosition="below"
         />
 
-        {/* Form Error Alert */}
-        {formError && (
-          <Alert variant="destructive" className="rounded-xl py-2.5">
-            <AlertDescription className="text-xs">{formError}</AlertDescription>
-          </Alert>
+        {/* Sub-form components */}
+        {mode === "signin" ? (
+          <SignInForm
+            initialEmail={initialEmail}
+            isBusy={isBusy}
+            onEmailChange={setInitialEmail}
+            onSubmit={handleSignInSubmit}
+          />
+        ) : (
+          <SignUpForm
+            initialEmail={initialEmail}
+            initialDraft={googleDraft}
+            verification={verification}
+            isBusy={isBusy}
+            onSubmit={handleSignUpSubmit}
+          />
         )}
 
-        {/* 3. Credentials Form with Clean Spacing */}
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-1" noValidate>
-          {/* Email Address Field */}
-          <div className="space-y-1.5 text-left">
-            <Label htmlFor="email" className="text-xs font-normal text-[#84818A]">
-              Email address
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="xyz@gmail.com"
-              autoComplete="username"
-              disabled={isSubmitting}
-              className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
-              {...form.register("email")}
-            />
-            {errors.email?.message && (
-              <p className="text-xs text-destructive">{errors.email.message}</p>
-            )}
-          </div>
-
-          {/* Password Field */}
-          <div className="space-y-1.5 text-left">
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Password"
-                autoComplete="current-password"
-                disabled={isSubmitting}
-                className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
-                {...form.register("password")}
-              />
+        {/* In-place mode toggle */}
+        <div className="pt-1 text-center text-xs text-neutral-700">
+          {mode === "signin" ? (
+            <p>
+              New user?{" "}
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={switchToSignUp}
+                className="font-semibold text-[#5B2D91] hover:underline"
               >
-                {showPassword ? <HiEyeSlash className="size-5" /> : <HiEye className="size-5" />}
+                Create an account
               </button>
-            </div>
-            {errors.password?.message && (
-              <p className="text-xs text-destructive">{errors.password.message}</p>
-            )}
-
-            {/* Right-aligned Forgot password */}
-            <div className="flex justify-end pt-0.5">
+            </p>
+          ) : (
+            <p>
+              Already have an account?{" "}
               <button
                 type="button"
-                onClick={() => comingSoon("Password reset")}
-                className="text-xs text-[#84818A] hover:text-[#5B2D91] hover:underline"
+                onClick={switchToSignIn}
+                className="font-semibold text-[#5B2D91] hover:underline"
               >
-                Forgot password?
+                Sign in
               </button>
-            </div>
-          </div>
+            </p>
+          )}
+        </div>
 
-          {/* 4. Purple Sign In Button */}
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-2 h-11 w-full rounded-lg bg-[#5B2D91] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#4C237C]"
-          >
-            {isSubmitting && <Spinner className="mr-2 size-4" />}
-            Sign In
-          </Button>
-        </form>
-
-        {/* 5. New user? Create an account */}
-        <p className="pt-2 text-center text-xs text-neutral-700">
-          New user?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-[#5B2D91] hover:underline"
-          >
-            Create an account
-          </Link>
-        </p>
-
-        {/* 6. Legal disclaimer */}
-        <p className="pt-1 text-center text-[11px] leading-relaxed text-[#84818A]">
+        {/* Legal disclaimer */}
+        <p className="pt-0.5 text-center text-[11px] leading-relaxed text-[#84818A]">
           By continuing you agree to the Techlearns{" "}
           <Link href="/privacy" className="underline hover:text-neutral-800">
             Privacy Policy
@@ -208,3 +333,8 @@ export function SignInCard({ redirectTo, onSuccess }: SignInCardProps = {}) {
     </Card>
   );
 }
+
+export function SignInCard(props: AuthCardProps) {
+  return <AuthCard initialMode="signin" {...props} />;
+}
+

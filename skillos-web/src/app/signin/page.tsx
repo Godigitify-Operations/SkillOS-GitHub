@@ -1,34 +1,19 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { AuthLayout } from "@/features/auth/components/auth-layout";
-import { SignInCard } from "@/features/auth/components/signin-card";
-import { SignInSkeleton } from "@/features/auth/components/signin-skeleton";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Sign in",
-  description:
-    "Sign in to SkillOS to continue your pathway, practice, labs and assessments.",
-  alternates: { canonical: "/signin" },
-  robots: { index: false, follow: true },
-  openGraph: {
-    url: "/signin",
-    title: "Sign in to SkillOS",
-    description:
-      "Continue your pathway, practice, labs and assessments.",
-  },
-  twitter: {
-    title: "Sign in to SkillOS",
-    description:
-      "Continue your pathway, practice, labs and assessments.",
-  },
-};
+interface SignInPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
-export default function SignInPage() {
-  return (
-    <AuthLayout>
-      <Suspense fallback={<SignInSkeleton />}>
-        <SignInCard />
-      </Suspense>
-    </AuthLayout>
-  );
+export default async function SignInPage({ searchParams }: SignInPageProps) {
+  const params = await searchParams;
+  const urlParams = new URLSearchParams();
+  urlParams.set("mode", "signin");
+
+  for (const [key, value] of Object.entries(params)) {
+    if (key !== "mode" && typeof value === "string") {
+      urlParams.set(key, value);
+    }
+  }
+
+  redirect(`/auth?${urlParams.toString()}`);
 }

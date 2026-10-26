@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -20,6 +20,13 @@ import {
 } from "@/services/google-api";
 import { comingSoon } from "../constants";
 
+const ERROR_COPY: Record<string, string> = {
+  [ErrorCode.GoogleNotConfigured]: "Google sign-in is not configured yet.",
+  [ErrorCode.GoogleExchangeFailed]: "Google sign-in didn't complete. Please try again.",
+  [ErrorCode.EmailAlreadyExists]: "An account already uses that email address. Sign in instead.",
+  [ErrorCode.AccountInactive]: "That account is no longer active. Please contact support.",
+};
+
 interface SocialSignInProps {
   /** Which screen the button is on. Sealed into the signed state, so it cannot be changed later. */
   mode: GoogleAuthMode;
@@ -33,11 +40,12 @@ interface SocialSignInProps {
   onSuccess?: () => void;
   /** Position of the 'or' divider line relative to the social buttons. */
   separatorPosition?: "above" | "below" | "none";
+  /** Layout arrangement: "stacked" (vertically stacked) or "row" (side by side in 2 columns). */
+  layout?: "stacked" | "row";
   className?: string;
 }
 
 const POPUP_FEATURES = "popup=yes,width=520,height=640";
-
 
 export function SocialSignIn({
   mode,
@@ -46,50 +54,102 @@ export function SocialSignIn({
   onError,
   onSuccess,
   separatorPosition = "above",
+  layout = "stacked",
   className,
 }: SocialSignInProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isPending, setIsPending] = useState(false);
   const settledRef = useRef(false);
 
   const report = useCallback(
     (code: string) => {
-      const message = "We couldn't sign you in with Google. Please try again.";
+      const message = ERROR_COPY[code] ?? "We couldn't complete your Google sign-in. Please try again.";
       if (onError) onError(code, message);
       else toast.error(message);
     },
     [onError],
   );
 
+  // Full-page redirect fallback arrives with authError in searchParams
+  const authError = searchParams.get("authError");
   useEffect(() => {
-    if (typeof window === "undefined" || !("BroadcastChannel" in window)) return;
+    if (!authError) return;
+    report(authError);
 
-    const channel = new BroadcastChannel(GOOGLE_RESULT_CHANNEL);
-    channel.onmessage = (event: MessageEvent) => {
-      const payload = event.data;
-      if (!payload || typeof payload !== "object") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("authError");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [authError, report]);
 
-      if (payload.type === "success") {
-        settledRef.current = true;
-        setIsPending(false);
+  // Robust outcome handling via BroadcastChannel AND postMessage window fallback
+  useEffect(() => {
+    function handle(raw: unknown) {
+      if (settledRef.current) return;
+
+      if (typeof raw !== "object" || raw === null) return;
+      const message = raw as { source?: string; outcome?: Record<string, unknown> };
+      if (message.source !== "skillos-google" || !message.outcome) return;
+
+      settledRef.current = true;
+      setIsPending(false);
+
+      const outcome = message.outcome;
+
+      // User closed Google consent or cancelled
+      if (outcome.cancelled) return;
+
+      // Google returned an error
+      if (typeof outcome.error === "string") {
+        report(outcome.error);
+        return;
+      }
+
+      // Google returned a registration draft for new user
+      if (outcome.draft) {
+        const draft = outcome.draft as GoogleRegistrationDraft;
+        if (onDraft) {
+          onDraft(draft);
+        } else {
+          try {
+            sessionStorage.setItem(GOOGLE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+          } catch {
+            // Storage disabled or full
+          }
+          router.push("/register");
+        }
+        return;
+      }
+
+      // Google sign in success
+      if (outcome.signedIn) {
         onSuccess?.();
-        const entry = next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : HOME_PATH;
+        const entry =
+          typeof outcome.redirect === "string"
+            ? outcome.redirect
+            : next
+              ? `${HOME_PATH}?${new URLSearchParams({ next })}`
+              : HOME_PATH;
         router.replace(entry);
         router.refresh();
-      } else if (payload.type === "draft") {
-        settledRef.current = true;
-        setIsPending(false);
-        sessionStorage.setItem(GOOGLE_DRAFT_STORAGE_KEY, JSON.stringify(payload.draft));
-        if (onDraft) onDraft(payload.draft);
-        else router.push(`/register?from=google&next=${encodeURIComponent(next ?? "")}`);
-      } else if (payload.type === "error") {
-        settledRef.current = true;
-        setIsPending(false);
-        report(payload.code);
       }
-    };
+    }
 
-    return () => channel.close();
+    function onMessage(event: MessageEvent) {
+      if (event.origin !== window.location.origin) return;
+      handle(event.data);
+    }
+
+    window.addEventListener("message", onMessage);
+
+    const channel =
+      typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(GOOGLE_RESULT_CHANNEL);
+    if (channel) channel.onmessage = (event) => handle(event.data);
+
+    return () => {
+      window.removeEventListener("message", onMessage);
+      channel?.close();
+    };
   }, [next, onDraft, onSuccess, report, router]);
 
   useEffect(() => {
@@ -136,31 +196,33 @@ export function SocialSignIn({
   );
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       {separatorPosition === "above" && separatorNode}
 
-      {/* Google Button */}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => void start()}
-        disabled={isPending}
-        className="h-11 w-full rounded-lg border border-neutral-200 bg-white font-normal text-xs sm:text-sm text-[#202020] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2.5 transition-colors"
-      >
-        {isPending ? <Spinner className="size-4" /> : <FcGoogle className="size-4.5 shrink-0" />}
-        <span>Google</span>
-      </Button>
+      <div className={layout === "row" ? "grid grid-cols-2 gap-3" : "flex flex-col gap-2.5"}>
+        {/* Google Button */}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void start()}
+          disabled={isPending}
+          className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#202020] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors"
+        >
+          {isPending ? <Spinner className="size-4" /> : <FcGoogle className="size-4.5 shrink-0" />}
+          <span>Google</span>
+        </Button>
 
-      {/* GitHub Button */}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => comingSoon("GitHub sign-in")}
-        className="h-11 w-full rounded-lg border border-neutral-200 bg-white font-normal text-xs sm:text-sm text-[#202020] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2.5 transition-colors"
-      >
-        <FaGithub className="size-4.5 shrink-0 text-neutral-900" />
-        <span>GitHub</span>
-      </Button>
+        {/* GitHub Button */}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => comingSoon("GitHub sign-in")}
+          className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#202020] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors"
+        >
+          <FaGithub className="size-4.5 shrink-0 text-neutral-900" />
+          <span>GitHub</span>
+        </Button>
+      </div>
 
       {separatorPosition === "below" && separatorNode}
     </div>

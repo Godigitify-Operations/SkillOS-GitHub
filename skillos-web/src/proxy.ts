@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { routeSignedInLanding } from "@/lib/auth/landing-proxy";
 import { deserializeSession, isRefreshTokenExpired } from "@/lib/auth/session";
-import { HOME_PATH, LANDING_PATH, SIGN_IN_PATH } from "@/lib/routes";
+import { HOME_PATH, LANDING_PATH } from "@/lib/routes";
 
 /**
  * Route guard. `proxy.ts`, not `middleware.ts` — Next.js 16 renamed the convention. Its runtime is
@@ -20,7 +20,14 @@ import { HOME_PATH, LANDING_PATH, SIGN_IN_PATH } from "@/lib/routes";
  * callback has no session by definition, and a redirect to /signin would discard the authorization
  * code on the query string.
  */
-const PUBLIC_PATHS = ["/signin", "/register"];
+const PUBLIC_PATHS = [
+  "/auth",
+  "/signin",
+  "/register",
+  "/forget-password",
+  "/forgot-password",
+  "/create-password",
+];
 
 /**
  * Reachable by **everyone**, and redirected for nobody — the third category, added when `/` became
@@ -55,8 +62,8 @@ export async function proxy(req: NextRequest) {
 
   if (!signedIn && !isPublic) {
     const url = req.nextUrl.clone();
-    url.pathname = SIGN_IN_PATH;
-    url.search = "";
+    url.pathname = "/auth";
+    url.search = "?mode=signin";
     // Remember where they were headed so the landing decision can send them back after sign-in.
     if (pathname !== HOME_PATH) {
       url.searchParams.set("next", `${pathname}${search}`);
