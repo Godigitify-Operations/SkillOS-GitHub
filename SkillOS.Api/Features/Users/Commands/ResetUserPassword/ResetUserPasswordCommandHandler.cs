@@ -30,9 +30,10 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
         user.PasswordHash = hash;
         user.PasswordSalt = salt;
 
-        // Invalidate any outstanding refresh token so existing sessions cannot outlive the reset.
+        // Invalidate any outstanding refresh and access tokens so existing sessions cannot outlive the reset.
         user.RefreshToken          = null;
         user.RefreshTokenExpiresAt = null;
+        user.TokensRevokedBefore   = DateTime.UtcNow;
 
         await _userRepository.UpdateAsync(user, cancellationToken);
 

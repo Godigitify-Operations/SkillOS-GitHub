@@ -58,6 +58,10 @@ export function createAuthApi(http: Http) {
     /** The signed-in user's own record. */
     myProfile: (signal?: AbortSignal) =>
       http.get<UserResponse>(API_PATH.USERS.PROFILE, undefined, signal),
+
+    /** Revokes the refresh token on the .NET API. */
+    logout: () =>
+      http.post<boolean, void>(API_PATH.USERS.LOGOUT, undefined),
   };
 }
 

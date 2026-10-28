@@ -60,11 +60,14 @@ public static class JwtTokenGenerator
         var key         = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+        var now = DateTime.UtcNow;
+
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub,        user.Id.ToString()),
             new(JwtRegisteredClaimNames.UniqueName, user.UserName),
             new(JwtRegisteredClaimNames.Jti,        Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Iat,        new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
             new(ClaimTypes.NameIdentifier,          user.Id.ToString()),
             new(ClaimTypes.Name,                    user.UserName)
         };
@@ -83,7 +86,8 @@ public static class JwtTokenGenerator
             issuer:             _issuer,
             audience:           _audience,
             claims:             claims,
-            expires:            DateTime.UtcNow.AddMinutes(_expirationMinutes),
+            notBefore:          now,
+            expires:            now.AddMinutes(_expirationMinutes),
             signingCredentials: credentials
         );
 

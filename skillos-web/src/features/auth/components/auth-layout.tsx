@@ -4,18 +4,19 @@ import { AuthHero } from "./auth-hero";
 interface AuthLayoutProps {
   children: React.ReactNode;
   heroIllustration?: string;
+  mode?: "signin" | "signup" | "forgot" | "create-password";
 }
 
 /**
  * Clean, lightweight 2-column layout for authentication pages.
- * - Desktop: 50/50 split (Left: AuthHero, Right: Form Container on #FCF9FF).
+ * - Desktop: 50/50 split (Left: AuthHero, Right: Form Container on #F8FAFC).
  * - Mobile/Tablet: Centered card with top brand logo.
  */
-export function AuthLayout({ children, heroIllustration }: AuthLayoutProps) {
+export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps) {
   return (
-    <main className="grid min-h-svh grid-cols-1 bg-[#FCF9FF] lg:h-svh lg:grid-cols-2">
+    <main className="grid min-h-svh grid-cols-1 bg-[#F8FAFC] lg:h-svh lg:grid-cols-2">
       {/* Left Column: Hero (Desktop only) */}
-      <AuthHero illustrationSrc={heroIllustration} />
+      <AuthHero mode={mode} illustrationSrc={heroIllustration} />
 
       {/* Right Column: Form Container */}
       <div className="flex flex-col items-center justify-center overflow-y-auto px-4 py-4 sm:px-6 lg:py-4">

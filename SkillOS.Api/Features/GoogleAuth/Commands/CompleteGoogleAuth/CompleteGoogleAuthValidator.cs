@@ -1,4 +1,5 @@
 using FluentValidation;
+using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.GoogleAuth.Commands.CompleteGoogleAuth;
@@ -8,7 +9,7 @@ namespace SkillOS.Api.Features.GoogleAuth.Commands.CompleteGoogleAuth;
 /// is the MAC's — neither is something a validator can pre-judge, so this stops at "both fields
 /// were sent" and at lengths that keep a megabyte of nonsense out of an HMAC and an HTTP call.
 /// </summary>
-public class CompleteGoogleAuthValidator : AbstractValidator<CompleteGoogleAuthCommand>
+public class CompleteGoogleAuthValidator : LocalizedValidatorBase<CompleteGoogleAuthCommand>
 {
     public CompleteGoogleAuthValidator()
     {

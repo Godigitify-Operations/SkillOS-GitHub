@@ -21,6 +21,7 @@ export const API_PATH = {
     REFRESH_TOKEN: "users/refresh-token",
     PROFILE: "users/profile",
     MY_PERMISSIONS: "users/me/permissions",
+    LOGOUT: "auth/logout",
   },
 
   /**
@@ -35,6 +36,7 @@ export const API_PATH = {
     SEND_CODE: "auth/verification/send",
     VERIFY_CODE: "auth/verification/verify",
     REGISTER: "auth/register",
+    RESET_PASSWORD: "auth/password/reset",
   },
 
   /**

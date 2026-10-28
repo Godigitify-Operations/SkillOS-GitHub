@@ -20,7 +20,7 @@ public class RegisterLearnerCommand : IRequest<ErrorOr<LoginResponse>>
 
     public string Email { get; set; } = string.Empty;
 
-    public string Phone { get; set; } = string.Empty;
+    public string? Phone { get; set; }
 
     // No Location. It is a profile field, not an identity one — Learner.Location still exists and is
     // filled in afterwards. Signup asks for the four things an account cannot be created without, and

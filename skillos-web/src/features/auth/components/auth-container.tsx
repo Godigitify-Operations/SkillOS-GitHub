@@ -45,7 +45,7 @@ export function AuthContainer() {
   const isSignUp = rawMode === "signup";
 
   return (
-    <AuthLayout>
+    <AuthLayout mode={isSignUp ? "signup" : "signin"}>
       <AuthCard
         initialMode={isSignUp ? "signup" : "signin"}
         onModeChange={(nextMode) => {

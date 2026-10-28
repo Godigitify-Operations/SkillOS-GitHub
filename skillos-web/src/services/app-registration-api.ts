@@ -7,6 +7,7 @@ import { ApiError } from "./errors";
 import type { AccessTokenResponse } from "./types/auth-types";
 import type {
   RegisterLearnerRequest,
+  ResetPasswordRequest,
   SendVerificationCodeRequest,
   SendVerificationCodeResponse,
   VerifyCodeRequest,
@@ -51,6 +52,11 @@ export async function appSendVerificationCode(
 export async function appVerifyCode(request: VerifyCodeRequest): Promise<VerifyCodeResponse> {
   const response = await publicApi.registration.verifyCode(request);
   return required(response.data, "Verifying the code");
+}
+
+export async function appResetPassword(request: ResetPasswordRequest): Promise<boolean> {
+  const response = await publicApi.registration.resetPassword(request);
+  return required(response.data, "Resetting password");
 }
 
 /** Creates the account AND establishes the session cookie — the caller is signed in afterwards. */

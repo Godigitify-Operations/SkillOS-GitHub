@@ -2,6 +2,7 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using SkillOS.Api.Utilities;
 using Xunit;
 
@@ -46,7 +47,7 @@ public class AuthSecurityTests
     }
 
     [Fact]
-    public void AuthCookieHelper_AppendsHttpOnlyLaxCookieWithPath()
+    public void AuthCookieHelper_AppendsHttpOnlyNoneSecureCookieWithPath()
     {
         var httpContext = new DefaultHttpContext();
         var rawToken = "sample_raw_token_xyz_98765";
@@ -59,7 +60,8 @@ public class AuthSecurityTests
         Assert.Contains(rawToken, setCookieHeader);
         Assert.Contains("httponly", setCookieHeader, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("path=/api", setCookieHeader, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=lax", setCookieHeader, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=none", setCookieHeader, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", setCookieHeader, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -75,4 +77,39 @@ public class AuthSecurityTests
         Assert.Contains("path=/api", setCookieHeader, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("httponly", setCookieHeader, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void GenerateToken_PopulatesValidFromAndNotBeforeClaims()
+    {
+        var config = SkillOS.Services.Configuration.AppConfiguration.Initialize(new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:SecretKey"] = "ThisIsASecretKeyForTestingJwtTokenGenerator123456!",
+                ["JwtSettings:Issuer"] = "SkillOSTestIssuer",
+                ["JwtSettings:Audience"] = "SkillOSTestAudience",
+                ["JwtSettings:TokenExpirationMinutes"] = "60"
+            })
+            .Build());
+
+        JwtTokenGenerator.Initialize(config);
+
+        var user = new SkillOS.Domain.User.User
+        {
+            Id = Guid.NewGuid(),
+            UserName = "testuser",
+            Email = "test@example.com"
+        };
+
+        var beforeGeneration = DateTime.UtcNow.AddSeconds(-2);
+        var tokenString = JwtTokenGenerator.GenerateToken(user);
+        var afterGeneration = DateTime.UtcNow.AddSeconds(2);
+
+        var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
+        var jwt = handler.ReadJwtToken(tokenString);
+
+        Assert.NotEqual(DateTime.MinValue, jwt.ValidFrom);
+        Assert.True(jwt.ValidFrom >= beforeGeneration && jwt.ValidFrom <= afterGeneration,
+            $"Expected ValidFrom ({jwt.ValidFrom}) to be between {beforeGeneration} and {afterGeneration}");
+    }
 }
+

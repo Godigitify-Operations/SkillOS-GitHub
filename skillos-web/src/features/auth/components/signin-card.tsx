@@ -203,10 +203,14 @@ export function AuthCard({
     setIsSubmitting(true);
 
     try {
+      const phonePayload = values.phone && values.phone.trim() !== ""
+        ? `${DIAL_CODE} ${digitsOnly(values.phone)}`
+        : undefined;
+
       await appRegister({
         fullName: values.fullName,
         email: values.email,
-        phone: `${DIAL_CODE} ${digitsOnly(values.phone)}`,
+        phone: phonePayload,
         password: values.password,
         emailVerificationToken: verification.proof.token,
       });
@@ -247,30 +251,32 @@ export function AuthCard({
     <Card
       suppressHydrationWarning
       className={cn(
-        "w-full rounded-[28px] border border-neutral-100 bg-white shadow-[0_4px_24px_rgba(0,0,0,0.03)] transition-[max-width,padding] duration-200",
+        "w-full rounded-[28px] border border-neutral-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-[max-width,padding] duration-200",
         mode === "signup"
-          ? "max-w-[480px] sm:max-w-[495px] p-6 sm:px-8 sm:py-6"
+          ? "max-w-[490px] sm:max-w-[500px] p-6 sm:px-8 sm:py-7"
           : "max-w-[430px] p-6 sm:p-8",
       )}
     >
       {/* Title */}
-      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-5" : "pb-3")}>
-        <CardTitle className="text-center text-2xl font-semibold tracking-tight text-[#18181B]">
-          {mode === "signin" ? "Sign in" : "Sign up"}
+      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-5" : "pb-4")}>
+        <CardTitle className="text-center text-2xl font-bold tracking-tight text-[#0F172A]">
+          {mode === "signin" ? "Sign in" : "Create your TechLearns Account"}
         </CardTitle>
       </CardHeader>
 
-      <CardContent className={cn("p-0", mode === "signin" ? "space-y-4" : "space-y-3")}>
-        {/* Social OAuth Buttons */}
-        <SocialSignIn
-          mode={mode === "signin" ? GoogleAuthMode.SignIn : GoogleAuthMode.Register}
-          layout={mode === "signup" ? "row" : "stacked"}
-          next={redirectTo ?? searchParams.get("next") ?? undefined}
-          onDraft={applyGoogleDraft}
-          onError={handleGoogleError}
-          onSuccess={onSuccess}
-          separatorPosition="below"
-        />
+      <CardContent className={cn("p-0", mode === "signin" ? "space-y-4" : "space-y-3.5")}>
+        {/* Social OAuth Buttons - Only on Sign In */}
+        {mode === "signin" && (
+          <SocialSignIn
+            mode={GoogleAuthMode.SignIn}
+            layout="stacked"
+            next={redirectTo ?? searchParams.get("next") ?? undefined}
+            onDraft={applyGoogleDraft}
+            onError={handleGoogleError}
+            onSuccess={onSuccess}
+            separatorPosition="below"
+          />
+        )}
 
         {/* Sub-form components */}
         {mode === "signin" ? (
@@ -291,44 +297,46 @@ export function AuthCard({
         )}
 
         {/* In-place mode toggle */}
-        <div className="pt-1 text-center text-xs text-neutral-700">
+        <div className="pt-2 text-center text-xs text-neutral-700">
           {mode === "signin" ? (
             <p>
               New user?{" "}
               <button
                 type="button"
                 onClick={switchToSignUp}
-                className="font-semibold text-[#5B2D91] hover:underline"
+                className="font-semibold text-[#364DD2] hover:text-[#2838A6] hover:underline"
               >
                 Create an account
               </button>
             </p>
           ) : (
-            <p>
-              Already have an account?{" "}
+            <p className="text-xs text-[#475569]">
+              Already have a personal or enterprise account?{" "}
               <button
                 type="button"
                 onClick={switchToSignIn}
-                className="font-semibold text-[#5B2D91] hover:underline"
+                className="font-semibold text-[#364DD2] hover:text-[#5B72F0] hover:underline"
               >
-                Sign in
+                Sign In
               </button>
             </p>
           )}
         </div>
 
-        {/* Legal disclaimer */}
-        <p className="pt-0.5 text-center text-[11px] leading-relaxed text-[#84818A]">
-          By continuing you agree to the Techlearns{" "}
-          <Link href="/privacy" className="underline hover:text-neutral-800">
-            Privacy Policy
-          </Link>{" "}
-          and{" "}
-          <Link href="/terms" className="underline hover:text-neutral-800">
-            Terms of Service
-          </Link>
-          .
-        </p>
+        {/* Legal disclaimer only for signin (signup has agreement checkbox in form) */}
+        {mode === "signin" && (
+          <p className="pt-0.5 text-center text-[11px] leading-relaxed text-[#84818A]">
+            By continuing you agree to the Techlearns{" "}
+            <Link href="/privacy" className="underline hover:text-neutral-800">
+              Privacy Policy
+            </Link>{" "}
+            and{" "}
+            <Link href="/terms" className="underline hover:text-neutral-800">
+              Terms of Service
+            </Link>
+            .
+          </p>
+        )}
       </CardContent>
     </Card>
   );

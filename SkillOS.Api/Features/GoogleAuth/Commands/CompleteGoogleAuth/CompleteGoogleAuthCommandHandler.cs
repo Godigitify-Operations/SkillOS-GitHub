@@ -201,7 +201,7 @@ public class CompleteGoogleAuthCommandHandler
         var refreshTokenExpiresAt = now.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
         var refreshToken = JwtTokenGenerator.GenerateRefreshToken();
 
-        user.RefreshToken = refreshToken;
+        user.RefreshToken = JwtTokenGenerator.HashRefreshToken(refreshToken);
         user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
         await _users.UpdateAsync(user, cancellationToken);
 

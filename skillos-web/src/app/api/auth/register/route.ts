@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   fullName: z.string().trim().min(1).max(200),
   email: z.string().trim().min(1).max(256),
-  phone: z.string().trim().min(1).max(20),
+  phone: z.string().trim().max(20).optional(),
   // No `location` — the API's command has no such field, and a body carrying one would be a
   // silently ignored field rather than a stored one. It belongs to the profile, after signup.
   password: z.string().min(1).max(128),

@@ -37,7 +37,7 @@ export const api = {
  */
 export const publicApi = {
   registration: (() => {
-    const { sendCode, verifyCode } = createRegistrationApi(publicDirectHttp);
-    return { sendCode, verifyCode };
+    const { sendCode, verifyCode, resetPassword } = createRegistrationApi(publicDirectHttp);
+    return { sendCode, verifyCode, resetPassword };
   })(),
 };

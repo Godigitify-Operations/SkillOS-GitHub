@@ -18,35 +18,41 @@ export const signInSchema = z.object({
 export type SignInFormValues = z.infer<typeof signInSchema>;
 
 /**
- * Validation schema for the sign-up form.
+ * Validation schema for the sign-up form matching the new Figma design.
  */
-export const signUpSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(1, "Enter your full name")
-    .max(200, "That name is too long"),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter your email address")
-    .max(256, "That email address is too long")
-    .pipe(z.email("Enter a valid email address")),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Enter your phone number")
-    .refine(
-      (value) => /^[6-9]\d{9}$/.test(value.replace(/\D/g, "")),
-      "Enter a valid 10-digit mobile number"
-    ),
-  password: z
-    .string()
-    .superRefine((value, ctx) => {
-      const issue = passwordIssue(value);
-      if (issue) ctx.addIssue({ code: "custom", message: issue });
-    }),
-});
+export const signUpSchema = z
+  .object({
+    role: z.enum(["student", "pro"]),
+    fullName: z
+      .string()
+      .trim()
+      .min(1, "Enter your legal full name")
+      .max(200, "That name is too long"),
+    email: z
+      .string()
+      .trim()
+      .min(1, "Enter your academic or enterprise email")
+      .max(256, "That email address is too long")
+      .pipe(z.email("Enter a valid email address")),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters")
+      .superRefine((value, ctx) => {
+        const issue = passwordIssue(value);
+        if (issue) ctx.addIssue({ code: "custom", message: issue });
+      }),
+    confirmPassword: z
+      .string()
+      .min(1, "Please re-type your password"),
+    agreeTerms: z
+      .boolean()
+      .refine((val) => val === true, "You must agree to the Terms of Service to continue"),
+    phone: z.string().optional(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
 
@@ -99,6 +105,8 @@ export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
  */
 export const createPasswordSchema = z
   .object({
+    email: z.string().trim().email("Please enter a valid email address").optional(),
+    code: z.string().trim().length(6, "Verification code must be 6 digits").optional(),
     newPassword: z
       .string()
       .min(1, "Password is required")

@@ -68,7 +68,9 @@ public class RegisterLearnerCommandHandler : IRequestHandler<RegisterLearnerComm
         CancellationToken cancellationToken)
     {
         var email = VerificationDestination.NormalizeEmail(request.Email);
-        var phone = VerificationDestination.NormalizePhone(request.Phone);
+        var phone = !string.IsNullOrWhiteSpace(request.Phone)
+            ? VerificationDestination.NormalizePhone(request.Phone)
+            : null;
         var now = DateTime.UtcNow;
 
         // ── Proof of address ─────────────────────────────────────────────────────────────────
@@ -86,6 +88,11 @@ public class RegisterLearnerCommandHandler : IRequestHandler<RegisterLearnerComm
         VerificationCode? phoneProof = null;
         if (request.PhoneVerificationToken is not null)
         {
+            if (string.IsNullOrWhiteSpace(phone))
+            {
+                return NotVerified(VerificationChannel.Phone);
+            }
+
             phoneProof = await LoadProofAsync(
                 request.PhoneVerificationToken.Value, VerificationChannel.Phone, phone, now, cancellationToken);
 
@@ -122,7 +129,7 @@ public class RegisterLearnerCommandHandler : IRequestHandler<RegisterLearnerComm
             return Error.Conflict(ErrorCodes.User.EmailAlreadyExists, _localizer[ErrorCodes.User.EmailAlreadyExists, email]);
         }
 
-        if (await AnyUserAsync(PhoneTaken(phone), cancellationToken))
+        if (!string.IsNullOrWhiteSpace(phone) && await AnyUserAsync(PhoneTaken(phone), cancellationToken))
         {
             return Error.Conflict(ErrorCodes.User.PhoneAlreadyExists, _localizer[ErrorCodes.User.PhoneAlreadyExists, phone]);
         }

@@ -1,9 +1,10 @@
 using FluentValidation;
+using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.GoogleAuth.Commands.StartGoogleAuth;
 
-public class StartGoogleAuthValidator : AbstractValidator<StartGoogleAuthCommand>
+public class StartGoogleAuthValidator : LocalizedValidatorBase<StartGoogleAuthCommand>
 {
     public StartGoogleAuthValidator()
     {

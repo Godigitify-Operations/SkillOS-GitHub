@@ -26,4 +26,5 @@ public enum VerificationChannel
 public enum VerificationPurpose
 {
     Registration = 1,
+    PasswordReset = 2,
 }

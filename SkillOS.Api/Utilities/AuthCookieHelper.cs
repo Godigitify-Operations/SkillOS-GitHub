@@ -5,8 +5,7 @@ namespace SkillOS.Api.Utilities;
 
 /// <summary>
 /// Manages secure HttpOnly cookie storage for refresh tokens.
-/// Mitigates XSS token theft (Risk 2) and CSRF attacks by ensuring
-/// the refresh token cannot be accessed by client-side JavaScript.
+/// Configures SameSite=None and Secure=true for cross-origin browser client requests.
 /// </summary>
 public static class AuthCookieHelper
 {
@@ -14,7 +13,7 @@ public static class AuthCookieHelper
     public const string ApiCookiePath = "/api";
 
     /// <summary>
-    /// Stores the raw refresh token in a secure, HttpOnly, SameSite=Lax cookie.
+    /// Stores the raw refresh token in a secure, HttpOnly, SameSite=None cookie.
     /// </summary>
     public static void AppendRefreshTokenCookie(HttpContext httpContext, string refreshToken, DateTime expiresAt)
     {
@@ -23,8 +22,8 @@ public static class AuthCookieHelper
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = httpContext.Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
+            Secure = true,
+            SameSite = SameSiteMode.None,
             Path = ApiCookiePath,
             Expires = new DateTimeOffset(expiresAt.ToUniversalTime())
         };
@@ -42,8 +41,8 @@ public static class AuthCookieHelper
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = httpContext.Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
+            Secure = true,
+            SameSite = SameSiteMode.None,
             Path = ApiCookiePath,
             Expires = DateTimeOffset.UtcNow.AddDays(-1)
         };

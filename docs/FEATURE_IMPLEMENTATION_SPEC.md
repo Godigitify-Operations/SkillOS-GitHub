@@ -524,7 +524,7 @@ An intelligent tutoring and diagnostic assistant that identifies student coding 
 All features will be implemented into the active .NET 10 solution following strict Clean Architecture and Vertical Slice patterns:
 
 ```
-c:\Users\pauls\Desktop\skillos\
+skillos/
 ├── SkillOS.Domain/
 │   ├── Common/ (BaseEntity, IAggregateRoot, Result)
 │   ├── Entities/
@@ -647,4 +647,4 @@ skillos-web/src/
 
 ---
 
-*This specification document is maintained under [`docs/FEATURE_IMPLEMENTATION_SPEC.md`](file:///c:/Users/pauls/Desktop/skillos/docs/FEATURE_IMPLEMENTATION_SPEC.md) and cross-referenced in [`memory.md`](file:///c:/Users/pauls/Desktop/skillos/memory.md).*
+*This specification document is maintained under [`docs/FEATURE_IMPLEMENTATION_SPEC.md`](docs/FEATURE_IMPLEMENTATION_SPEC.md) and cross-referenced in [`MEMORY.md`](MEMORY.md).*

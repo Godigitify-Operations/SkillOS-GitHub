@@ -3,6 +3,7 @@ import { API_PATH } from "./apipath";
 import type { LoginResponse } from "./types/auth-types";
 import type {
   RegisterLearnerRequest,
+  ResetPasswordRequest,
   SendVerificationCodeRequest,
   SendVerificationCodeResponse,
   VerifyCodeRequest,
@@ -25,6 +26,7 @@ import type {
 
 export type {
   RegisterLearnerRequest,
+  ResetPasswordRequest,
   SendVerificationCodeRequest,
   SendVerificationCodeResponse,
   VerifyCodeRequest,
@@ -56,6 +58,12 @@ export function createRegistrationApi(http: Http) {
      */
     verifyCode: (body: VerifyCodeRequest) =>
       http.post<VerifyCodeResponse, VerifyCodeRequest>(API_PATH.REGISTRATION.VERIFY_CODE, body),
+
+    /**
+     * Self-service password reset using email verification token or direct one-time code.
+     */
+    resetPassword: (body: ResetPasswordRequest) =>
+      http.post<boolean, ResetPasswordRequest>(API_PATH.REGISTRATION.RESET_PASSWORD, body),
 
     /**
      * Creates the account and signs it in — the response is a full `LoginResponse`.

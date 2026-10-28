@@ -42,9 +42,10 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, ErrorOr<bool>
 
         user.RefreshToken = null;
         user.RefreshTokenExpiresAt = null;
+        user.TokensRevokedBefore = DateTime.UtcNow;
         await _userRepository.UpdateAsync(user, cancellationToken);
 
-        _logger.LogInformation("LogoutCommandHandler: User {UserId} logged out and refresh token revoked", userId);
+        _logger.LogInformation("LogoutCommandHandler: User {UserId} logged out and tokens revoked", userId);
         return true;
     }
 }

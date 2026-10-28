@@ -9,6 +9,8 @@ public class VerifyCodeCommand : IRequest<ErrorOr<VerifyCodeResponse>>
 {
     public VerificationChannel Channel { get; set; }
 
+    public VerificationPurpose? Purpose { get; set; }
+
     /// <summary>Must be the same address the code was sent to — normalization makes that comparable.</summary>
     public string Destination { get; set; } = string.Empty;
 

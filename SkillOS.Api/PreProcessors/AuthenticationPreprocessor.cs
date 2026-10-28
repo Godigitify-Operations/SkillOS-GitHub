@@ -192,9 +192,10 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
             };
 
             ClaimsPrincipal principal;
+            SecurityToken validatedToken;
             try
             {
-                principal = tokenHandler.ValidateToken(token, validationParameters, out _);
+                principal = tokenHandler.ValidateToken(token, validationParameters, out validatedToken);
             }
             catch (Exception)
             {
@@ -227,6 +228,27 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
             {
                 _logger.LogWarning("AUTH_FAIL: User {UserId} ({UserName}) is inactive", userId, user.UserName);
                 return null;
+            }
+
+            if (user.TokensRevokedBefore.HasValue)
+            {
+                var tokenIssuedAt = validatedToken.ValidFrom;
+                if (tokenIssuedAt == DateTime.MinValue)
+                {
+                    var iatClaim = principal.FindFirst(JwtRegisteredClaimNames.Iat)?.Value;
+                    if (long.TryParse(iatClaim, out var unixSeconds))
+                    {
+                        tokenIssuedAt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
+                    }
+                }
+
+                if (tokenIssuedAt == DateTime.MinValue ||
+                    new DateTimeOffset(tokenIssuedAt).ToUnixTimeSeconds() < new DateTimeOffset(user.TokensRevokedBefore.Value).ToUnixTimeSeconds())
+                {
+                    _logger.LogWarning("AUTH_FAIL: Access token for user {UserId} was revoked at {RevokedAt} (token issued: {IssuedAt})",
+                        userId, user.TokensRevokedBefore.Value, tokenIssuedAt);
+                    return null;
+                }
             }
 
             return user;

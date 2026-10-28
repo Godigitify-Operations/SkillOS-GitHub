@@ -6,6 +6,7 @@ using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.RateLimiting;
 
 using SkillOS.Api.Utilities;
 
@@ -24,7 +25,11 @@ public class LoginEndpoint : Endpoint<LoginCommand, Results<Ok<ApiResponse<Login
     public override void Configure()
     {
         Post("/api/auth/login", "/api/users/login");
-        Options(x => x.WithTags("Auth", "Users"));
+        Options(x =>
+        {
+            x.WithTags("Auth", "Users");
+            x.RequireRateLimiting("auth-login");
+        });
         Summary(s =>
         {
             s.Summary = "Sign in user";
@@ -35,13 +40,6 @@ public class LoginEndpoint : Endpoint<LoginCommand, Results<Ok<ApiResponse<Login
     public override async Task<Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(LoginCommand req, CancellationToken ct)
     {
         var result = await _mediator.Send(req, ct);
-
-        // Attach secure HttpOnly cookie for web browser SPA clients
-        if (!result.IsError && !string.IsNullOrWhiteSpace(result.Value.RefreshToken))
-        {
-            AuthCookieHelper.AppendRefreshTokenCookie(HttpContext, result.Value.RefreshToken, result.Value.RefreshTokenExpiresAt);
-        }
-
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

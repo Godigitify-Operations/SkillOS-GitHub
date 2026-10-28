@@ -37,10 +37,6 @@ public class LogoutEndpoint : EndpointWithoutRequest<Results<Ok<ApiResponse<bool
     public override async Task<Results<Ok<ApiResponse<bool>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(CancellationToken ct)
     {
         var result = await _mediator.Send(new LogoutCommand(), ct);
-
-        // Always purge the client-side HttpOnly cookie regardless of server revocation status
-        AuthCookieHelper.ClearRefreshTokenCookie(HttpContext);
-
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

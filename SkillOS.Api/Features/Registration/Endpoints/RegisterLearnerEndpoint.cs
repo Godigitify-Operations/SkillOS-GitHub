@@ -40,12 +40,6 @@ public class RegisterLearnerEndpoint : Endpoint<
     {
         var result = await _mediator.Send(req, ct);
 
-        // Attach secure HttpOnly cookie for web browser SPA clients
-        if (!result.IsError && !string.IsNullOrWhiteSpace(result.Value.RefreshToken))
-        {
-            AuthCookieHelper.AppendRefreshTokenCookie(HttpContext, result.Value.RefreshToken, result.Value.RefreshTokenExpiresAt);
-        }
-
         // Location points at the caller's own profile rather than at /api/users/{id}, which needs
         // the ManageUsers permission a learner will never hold — a 201 whose Location answers 403
         // is worse than no Location at all.

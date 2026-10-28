@@ -1,4 +1,4 @@
-import type { VerificationChannel } from "./enums";
+import type { VerificationChannel, VerificationPurpose } from "./enums";
 
 /**
  * Self-service registration DTOs — `SkillOS.Api/Features/Registration/`.
@@ -15,6 +15,8 @@ export interface SendVerificationCodeRequest {
   channel: VerificationChannel;
   /** The address or number as typed. The API normalizes it — see `VerificationDestination`. */
   destination: string;
+  /** Purpose of the verification code: Registration = 1, PasswordReset = 2 */
+  purpose?: VerificationPurpose;
 }
 
 export interface SendVerificationCodeResponse {
@@ -33,6 +35,8 @@ export interface VerifyCodeRequest {
   destination: string;
   /** Exactly six digits; anything else is rejected on shape alone, without spending an attempt. */
   code: string;
+  /** Purpose of the verification code: Registration = 1, PasswordReset = 2 */
+  purpose?: VerificationPurpose;
 }
 
 export interface VerifyCodeResponse {
@@ -45,10 +49,17 @@ export interface VerifyCodeResponse {
   expiresAt: string;
 }
 
+export interface ResetPasswordRequest {
+  email: string;
+  newPassword: string;
+  code?: string;
+  verificationToken?: string;
+}
+
 export interface RegisterLearnerRequest {
   fullName: string;
   email: string;
-  phone: string;
+  phone?: string;
   password: string;
   /** From `verifyCode` on the Email channel. Required. */
   emailVerificationToken: string;
@@ -59,3 +70,4 @@ export interface RegisterLearnerRequest {
    */
   phoneVerificationToken?: string;
 }
+

@@ -41,7 +41,7 @@ export function ogImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "80px",
-          background: "linear-gradient(135deg, #002DAB 0%, #0340E9 100%)",
+          background: "linear-gradient(135deg, #0F1F4B 0%, #364DD2 100%)",
           color: "white",
           fontFamily: "sans-serif",
         }}
@@ -52,7 +52,7 @@ export function ogImage() {
             alignSelf: "flex-start",
             padding: "10px 26px",
             borderRadius: 999,
-            background: "#FE7236",
+            background: "#F97316",
             fontSize: 30,
             fontWeight: 700,
           }}

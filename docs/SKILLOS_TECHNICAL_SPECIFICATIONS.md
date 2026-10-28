@@ -5,7 +5,7 @@
 > **Target Runtimes:** .NET 10 (FastEndpoints + MediatR) & Next.js 16 (React 19 + TypeScript 5.x)  
 > **Primary Datastore:** PostgreSQL 16+ & Redis 7.2+  
 > **Code Sandbox Engine:** Judgebox (Ephemeral Network-Isolated Docker Containers)  
-> **Dedicated API Schemas Document:** [`docs/SKILLOS_API_SCHEMAS.md`](file:///c:/Users/pauls/Desktop/skillos/docs/SKILLOS_API_SCHEMAS.md)
+> **Dedicated API Schemas Document:** [`docs/SKILLOS_API_SCHEMAS.md`](docs/SKILLOS_API_SCHEMAS.md)
 
 ---
 

@@ -69,3 +69,9 @@ export const VerificationChannel = {
   Phone: 2,
 } as const;
 export type VerificationChannel = (typeof VerificationChannel)[keyof typeof VerificationChannel];
+
+export const VerificationPurpose = {
+  Registration: 1,
+  PasswordReset: 2,
+} as const;
+export type VerificationPurpose = (typeof VerificationPurpose)[keyof typeof VerificationPurpose];
