@@ -340,5 +340,6 @@ app.UseSwaggerGen();
 app.UseSwaggerUi();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }));
+app.MapGet("/", () => Results.Ok(new { message = "SkillOS API is running!" }));
 
 app.Run();

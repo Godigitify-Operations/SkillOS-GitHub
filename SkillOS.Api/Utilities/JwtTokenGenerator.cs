@@ -100,4 +100,19 @@ public static class JwtTokenGenerator
         rng.GetBytes(randomNumber);
         return Convert.ToBase64String(randomNumber);
     }
+
+    /// <summary>
+    /// Computes a cryptographically secure SHA-256 hash of a refresh token to safely store in the database.
+    /// Mitigates Database breach risk (Risk 1): even with a full database dump, attackers cannot
+    /// recover the raw refresh token or forge session renewals.
+    /// </summary>
+    public static string HashRefreshToken(string rawRefreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            return string.Empty;
+
+        var bytes = Encoding.UTF8.GetBytes(rawRefreshToken);
+        var hash = SHA256.HashData(bytes);
+        return Convert.ToHexString(hash);
+    }
 }

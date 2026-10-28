@@ -23,7 +23,9 @@ All project guidelines, architectures, and review rules are documented across th
 ## 📌 Active Development State
 
 - **Current Git Branch**: `feat/auth-page`
+- **Latest Commit**: `b364753` (pushed to `origin/feat/auth-page`)
 - **Active Feature Area**: `skillos-web/src/features/auth/`
+- **Asana Integration**: Connected to Project `SkillOS` (`1219842954099005`) in `My workspace` (`1219843343146507`) via MCP server `@roychri/mcp-server-asana`.
 - **Dev Servers**:
   - Web: `bun dev` running on `http://localhost:3000`
   - Backend: `http://localhost:5000` (.NET FastEndpoints)
@@ -118,6 +120,26 @@ All project guidelines, architectures, and review rules are documented across th
 - [x] **Route Guards & Backward Compatibility**:
   - Registered `/auth`, `/forget-password`, `/forgot-password`, `/create-password` in `PUBLIC_PATHS` in [`src/proxy.ts`](file:///c:/Users/pauls/Desktop/skillos/skillos-web/src/proxy.ts).
   - Added redirect handlers from legacy routes (`/signin`, `/register`) to `/auth?mode=...`.
+
+### Milestone 5: Asana Integration & Technical Documentation (Latest)
+- [x] **Configured Asana MCP Server**: Integrated `@roychri/mcp-server-asana` in `~/.gemini/config/mcp_config.json` with user's verified Personal Access Token.
+- [x] **Connected SkillOS Project in Asana**: Mapped workspace `My workspace` (`1219843343146507`) and project `SkillOS` (`1219842954099005`).
+- [x] **Created Skill & Runbook**: Built [`.agents/skills/asana/SKILL.md`](file:///c:/Users/pauls/Desktop/skillos/.agents/skills/asana/SKILL.md) for direct task queries, comments, and updates.
+- [x] **Completed Setup Technical Documentation Task**:
+  - Updated task `Setup Technical Documentation (API Keys, Schemas etc.) on ASANA` (`1219843257193570`) with master architecture specifications, environment keys, database conventions, and module definitions.
+  - Set status to **Done** (`1219843155839097`) and marked task complete.
+- [x] **Populated Technical Specifications Section**: Created 7 dedicated specification tasks under section `SkillOS Technical Specifications / Requirements` (`1219848352379424`):
+  - `SPEC-01: Architecture & Technology Stack` (`1219885189726350`)
+  - `SPEC-02: Authentication & Security Engine` (`1219885190047845`)
+  - `SPEC-03: Corporate Workspace & Credentials Engine` (`1219885177360062`)
+  - `SPEC-04: Code Execution Sandbox & Judgebox Engine` (`1219890749264879`)
+  - `SPEC-05: Competitive Programming Arena & Problem Bank` (`1219885190074126`)
+  - `SPEC-06: Database Schema & Entity Relationships` (`1219892083774080`)
+  - `SPEC-07: Phase 1 Implementation Roadmap & Sprint Plan` (`1219904393688722`)
+- [x] **Marked Completed Development Tasks**:
+  - `Connect Antigravity with Figma using MCP` (`1219842954099026` -> Done)
+  - `Create Authentication Page from Figma` (`1219842954099012` -> Done)
+  - `Auth Page developed (Frontend)` (`1219848352379433` -> Done)
 
 ---
 

@@ -8,7 +8,12 @@ public class LoginValidator : LocalizedValidatorBase<LoginCommand>
 {
     public LoginValidator()
     {
-        RuleFor(x => x.UserName).NotEmpty();
-        RuleFor(x => x.Password).NotEmpty();
+        RuleFor(x => x.LoginIdentifier)
+            .NotEmpty()
+            .WithMessage("Email or username is required.");
+
+        RuleFor(x => x.Password)
+            .NotEmpty()
+            .WithMessage("Password is required.");
     }
 }

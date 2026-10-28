@@ -31,7 +31,20 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, E
 
     public async Task<ErrorOr<LoginResponse>> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.FindFirstAsync(x => x.RefreshToken == request.RefreshToken, cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            _logger.LogWarning("RefreshTokenCommandHandler:Handle: Empty refresh token provided");
+            return Error.Unauthorized(ErrorCodes.User.InvalidRefreshToken, _localizer[ErrorCodes.User.InvalidRefreshToken]);
+        }
+
+        // Risk 1 mitigation: The database only holds SHA-256 hashes. Hash the caller's incoming token
+        // to find the matching user row. Also check unhashed request.RefreshToken for seamless
+        // zero-downtime migration of any pre-existing sessions.
+        var hashedToken = JwtTokenGenerator.HashRefreshToken(request.RefreshToken);
+        var user = await _userRepository.FindFirstAsync(
+            x => x.RefreshToken == hashedToken || x.RefreshToken == request.RefreshToken,
+            cancellationToken);
+
         if (user is null)
         {
             _logger.LogWarning("RefreshTokenCommandHandler:Handle: Refresh token not recognised");
@@ -50,9 +63,10 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, E
         var tokenExpiresAt        = DateTime.UtcNow.AddMinutes(_configuration.Jwt.TokenExpirationMinutes);
         var refreshTokenExpiresAt = DateTime.UtcNow.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
 
-        // Rotate the refresh token on every use so a leaked token cannot be replayed.
-        var refreshToken = JwtTokenGenerator.GenerateRefreshToken();
-        user.RefreshToken          = refreshToken;
+        // Risk 3 mitigation: Rotate the refresh token on every renewal. The previous token is invalidated
+        // instantly, preventing any replay attack or leaked session continuation.
+        var newRefreshToken = JwtTokenGenerator.GenerateRefreshToken();
+        user.RefreshToken          = JwtTokenGenerator.HashRefreshToken(newRefreshToken);
         user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
         await _userRepository.UpdateAsync(user, cancellationToken);
 
@@ -60,7 +74,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, E
         {
             UserId                = user.Id,
             Token                 = JwtTokenGenerator.GenerateToken(user),
-            RefreshToken          = refreshToken,
+            RefreshToken          = newRefreshToken,
             TokenExpiresAt        = tokenExpiresAt,
             RefreshTokenExpiresAt = refreshTokenExpiresAt,
         };

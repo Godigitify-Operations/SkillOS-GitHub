@@ -158,7 +158,7 @@ public class RegisterLearnerCommandHandler : IRequestHandler<RegisterLearnerComm
             PasswordSalt = salt,
             LanguageCode = LanguageCodes.English,
             IsActive = true,
-            RefreshToken = refreshToken,
+            RefreshToken = JwtTokenGenerator.HashRefreshToken(refreshToken),
             RefreshTokenExpiresAt = refreshTokenExpiresAt,
         };
 
