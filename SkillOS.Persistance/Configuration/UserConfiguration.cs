@@ -21,6 +21,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.LanguageCode).HasMaxLength(10);
 
         builder.HasIndex(u => u.UserName).IsUnique();
+        builder.HasIndex(u => u.RefreshToken)
+            .IsUnique()
+            .HasFilter("refresh_token IS NOT NULL");
+        builder.HasIndex(u => u.Phone)
+            .IsUnique()
+            .HasFilter("phone IS NOT NULL AND phone <> ''");
 
         var adminUserName = "admin@techlearns.com";
 

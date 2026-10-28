@@ -22,21 +22,27 @@ namespace SkillOS.Api.Features.Users.Endpoints;
 [SkillOSAuthenticated]
 public class GetUserProfileEndpoint : EndpointWithoutRequest<Results<Ok<ApiResponse<UserResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
+    private readonly IMediator _mediator;
+
+    public GetUserProfileEndpoint(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
     public override void Configure()
     {
-        Get("/api/users/profile");
-        Options(x => x.WithTags("Users"));
+        Get("/api/auth/me", "/api/users/profile");
+        Options(x => x.WithTags("Auth", "Users"));
         Summary(s =>
         {
-            s.Summary = "Get the signed-in user's profile";
-            s.Description = "Returns the profile of the currently authenticated user";
+            s.Summary = "Get current authenticated user profile";
+            s.Description = "Returns the profile and claims of the currently authenticated user";
         });
     }
 
     public override async Task<Results<Ok<ApiResponse<UserResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(CancellationToken ct)
     {
-        var mediator = Resolve<IMediator>();
-        var result = await mediator.Send(new GetUserProfileQuery(), ct);
+        var result = await _mediator.Send(new GetUserProfileQuery(), ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

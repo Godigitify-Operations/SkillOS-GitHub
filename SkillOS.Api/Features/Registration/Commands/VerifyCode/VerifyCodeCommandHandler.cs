@@ -65,10 +65,17 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
         // Get() is AsNoTracking (see BaseRepository), so this row is detached and every write below
         // goes back through UpdateAsync. Ordering is the reason it cannot use FindFirstAsync, which
         // tracks but takes a predicate only.
-        var entity = await _codes.Get()
+        var query = _codes.Get()
             .Where(c => c.Channel == request.Channel
                      && c.Destination == destination
-                     && c.ConsumedAt == null)
+                     && c.ConsumedAt == null);
+
+        if (request.Purpose.HasValue)
+        {
+            query = query.Where(c => c.Purpose == request.Purpose.Value);
+        }
+
+        var entity = await query
             .OrderByDescending(c => c.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -102,7 +109,8 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
         // verification actually succeeded.
         if (entity.VerifiedAt is not null)
         {
-            var taken = await AddressAlreadyRegisteredAsync(request.Channel, destination, cancellationToken);
+            var taken = entity.Purpose == VerificationPurpose.Registration
+                && await AddressAlreadyRegisteredAsync(request.Channel, destination, cancellationToken);
             return taken
                 ? AlreadyRegistered(destination)
                 : new VerifyCodeResponse { VerificationToken = entity.Id, ExpiresAt = entity.ExpiresAt };
@@ -127,10 +135,11 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
                 _localizer[ErrorCodes.Verification.CodeInvalid]);
         }
 
-        // Checked here and nowhere earlier. Ahead of the code check it would answer for any address
+        // Checked here for registration only. Ahead of the code check it would answer for any address
         // anybody typed; behind it, only for one whose code the caller has read. The row is left
         // unverified, so nothing has been proven for an address that cannot be registered anyway.
-        if (await AddressAlreadyRegisteredAsync(request.Channel, destination, cancellationToken))
+        if (entity.Purpose == VerificationPurpose.Registration &&
+            await AddressAlreadyRegisteredAsync(request.Channel, destination, cancellationToken))
         {
             _logger.LogInformation("Verification stopped: {Channel} already belongs to an account.", request.Channel);
             return AlreadyRegistered(destination);

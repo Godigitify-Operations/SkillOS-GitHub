@@ -13,6 +13,8 @@ public class SendVerificationCodeCommand : IRequest<ErrorOr<SendVerificationCode
 {
     public VerificationChannel Channel { get; set; }
 
+    public VerificationPurpose Purpose { get; set; } = VerificationPurpose.Registration;
+
     /// <summary>The email address or mobile number, as typed. Normalized by the handler.</summary>
     public string Destination { get; set; } = string.Empty;
 }

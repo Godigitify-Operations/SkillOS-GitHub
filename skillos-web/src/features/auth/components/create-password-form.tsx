@@ -12,12 +12,17 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { PasswordStrength } from "@/components/form/password-strength";
+import { appResetPassword } from "@/services/app-registration-api";
+import { getErrorMessage } from "@/services/errors";
 import {
   createPasswordSchema,
   type CreatePasswordFormValues,
 } from "../schemas/auth";
 
 export interface CreatePasswordFormProps {
+  initialEmail?: string;
+  initialToken?: string;
+  initialCode?: string;
   isBusy?: boolean;
   onBackToSignIn?: () => void;
   onSubmit?: (values: CreatePasswordFormValues) => Promise<void> | void;
@@ -33,6 +38,9 @@ export interface CreatePasswordFormProps {
  * - Fully accessible with aria-invalid, aria-describedby, and role="alert"
  */
 export function CreatePasswordForm({
+  initialEmail = "",
+  initialToken,
+  initialCode = "",
   isBusy: parentBusy = false,
   onBackToSignIn,
   onSubmit,
@@ -46,6 +54,8 @@ export function CreatePasswordForm({
     resolver: zodResolver(createPasswordSchema),
     mode: "onTouched",
     defaultValues: {
+      email: initialEmail,
+      code: initialCode,
       newPassword: "",
       confirmPassword: "",
     },
@@ -61,8 +71,17 @@ export function CreatePasswordForm({
       if (onSubmit) {
         await onSubmit(values);
       } else {
-        // Fallback default simulation
-        await new Promise((resolve) => setTimeout(resolve, 600));
+        const targetEmail = values.email || initialEmail;
+        if (!targetEmail) {
+          throw new Error("Email address is required to reset password.");
+        }
+
+        await appResetPassword({
+          email: targetEmail,
+          newPassword: values.newPassword,
+          verificationToken: initialToken,
+          code: values.code || initialCode || undefined,
+        });
       }
 
       toast.success("Password changed successfully!", {
@@ -70,8 +89,8 @@ export function CreatePasswordForm({
       });
 
       onSuccess?.();
-    } catch {
-      toast.error("Failed to update password. Please try again.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to update password. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -85,7 +104,7 @@ export function CreatePasswordForm({
           <button
             type="button"
             onClick={onBackToSignIn}
-            className="group inline-flex items-center pb-3 gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#5B2D91]"
+            className="group inline-flex items-center pb-3 gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#364DD2]"
           >
             <FluidArrowLeft
               size={16}
@@ -99,24 +118,69 @@ export function CreatePasswordForm({
 
       {/* Centered Typography Matching Figma */}
       <div className="space-y-1.5 text-center">
-        <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#202020]">
+        <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#0F172A]">
           Create new password
         </h1>
-        <p className="mx-auto max-w-[310px] text-xs sm:text-sm leading-relaxed text-[#47464A]">
+        <p className="mx-auto max-w-[310px] text-xs sm:text-sm leading-relaxed text-[#475569]">
           Please create a new password that you don’t use on any other site.
         </p>
       </div>
 
-      {/* Form Fields: Only New Password + Confirm Password */}
+      {/* Form Fields: Only New Password + Confirm Password (plus Email/Code if unsupplied) */}
       <form
         suppressHydrationWarning
         onSubmit={form.handleSubmit(handleSubmit)}
         className="space-y-3.5 pt-2"
         noValidate
       >
+        {!initialEmail && (
+          <div className="space-y-1 text-left">
+            <Label htmlFor="create-email" className="text-xs font-medium text-[#0F172A]">
+              Email address
+            </Label>
+            <Input
+              id="create-email"
+              type="email"
+              placeholder="xyz@gmail.com"
+              disabled={isBusy}
+              aria-invalid={!!errors.email}
+              className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              {...form.register("email")}
+            />
+            {errors.email?.message && (
+              <p role="alert" className="text-xs text-destructive">
+                {errors.email.message}
+              </p>
+            )}
+          </div>
+        )}
+
+        {!initialToken && !initialCode && (
+          <div className="space-y-1 text-left">
+            <Label htmlFor="create-code" className="text-xs font-medium text-[#0F172A]">
+              Verification code
+            </Label>
+            <Input
+              id="create-code"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="123456"
+              disabled={isBusy}
+              aria-invalid={!!errors.code}
+              className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-center text-base tracking-widest text-[#0F172A] placeholder:tracking-normal placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              {...form.register("code")}
+            />
+            {errors.code?.message && (
+              <p role="alert" className="text-xs text-destructive">
+                {errors.code.message}
+              </p>
+            )}
+          </div>
+        )}
         {/* Create new password */}
         <div className="space-y-1 text-left">
-          <Label htmlFor="create-newPassword" className="text-xs font-normal text-[#84818A]">
+          <Label htmlFor="create-newPassword" className="text-xs font-medium text-[#0F172A]">
             Create new password
           </Label>
           <div className="relative">
@@ -128,7 +192,7 @@ export function CreatePasswordForm({
               disabled={isBusy}
               aria-invalid={!!errors.newPassword}
               aria-describedby={errors.newPassword ? "create-newPassword-error" : undefined}
-              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
               {...form.register("newPassword")}
             />
             <button
@@ -151,7 +215,7 @@ export function CreatePasswordForm({
 
         {/* Confirm new password */}
         <div className="space-y-1 text-left">
-          <Label htmlFor="create-confirmPassword" className="text-xs font-normal text-[#84818A]">
+          <Label htmlFor="create-confirmPassword" className="text-xs font-medium text-[#0F172A]">
             Confirm new password
           </Label>
           <div className="relative">
@@ -163,7 +227,7 @@ export function CreatePasswordForm({
               disabled={isBusy}
               aria-invalid={!!errors.confirmPassword}
               aria-describedby={errors.confirmPassword ? "create-confirmPassword-error" : undefined}
-              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
               {...form.register("confirmPassword")}
             />
             <button
@@ -191,7 +255,7 @@ export function CreatePasswordForm({
         <Button
           type="submit"
           disabled={isBusy}
-          className="mt-3 h-11 w-full rounded-lg bg-[#5B2D91] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#4C237C]"
+          className="mt-3 h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF]"
         >
           {isBusy && <Spinner className="mr-2 size-4" />}
           Change Password

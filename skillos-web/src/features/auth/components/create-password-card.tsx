@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { SIGN_IN_PATH } from "@/lib/routes";
 import { CreatePasswordForm } from "./create-password-form";
@@ -24,6 +24,11 @@ export function CreatePasswordCard({
   onSuccess,
 }: CreatePasswordCardProps = {}) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const email = searchParams.get("email") ?? "";
+  const token = searchParams.get("token") ?? undefined;
+  const code = searchParams.get("code") ?? undefined;
 
   const handleBackToSignIn = () => {
     if (onBackToSignIn) {
@@ -48,6 +53,9 @@ export function CreatePasswordCard({
     >
       <CardContent className="space-y-4 p-0">
         <CreatePasswordForm
+          initialEmail={email}
+          initialToken={token}
+          initialCode={code}
           onBackToSignIn={handleBackToSignIn}
           onSuccess={handleSuccess}
         />

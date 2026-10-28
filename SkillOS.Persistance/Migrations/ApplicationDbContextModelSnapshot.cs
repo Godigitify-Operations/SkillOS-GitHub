@@ -1206,6 +1206,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refresh_token_expires_at");
 
+                    b.Property<DateTime?>("TokensRevokedBefore")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tokens_revoked_before");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1223,6 +1227,14 @@ namespace SkillOS.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedBy");
+
+                    b.HasIndex("Phone")
+                        .IsUnique()
+                        .HasFilter("phone IS NOT NULL AND phone <> ''");
+
+                    b.HasIndex("RefreshToken")
+                        .IsUnique()
+                        .HasFilter("refresh_token IS NOT NULL");
 
                     b.HasIndex("UpdatedBy");
 

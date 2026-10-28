@@ -12,8 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { PasswordStrength } from "@/components/form/password-strength";
-import { appSendVerificationCode, appVerifyCode } from "@/services/app-registration-api";
-import { VerificationChannel } from "@/services/types/enums";
+import { appSendVerificationCode, appVerifyCode, appResetPassword } from "@/services/app-registration-api";
+import { VerificationChannel, VerificationPurpose } from "@/services/types/enums";
 import { getErrorMessage } from "@/services/errors";
 
 import {
@@ -112,6 +112,7 @@ export function ForgotPasswordForm({
       await appSendVerificationCode({
         channel: VerificationChannel.Email,
         destination: values.email,
+        purpose: VerificationPurpose.PasswordReset,
       });
 
       setActiveEmail(values.email);
@@ -142,6 +143,7 @@ export function ForgotPasswordForm({
       await appSendVerificationCode({
         channel: VerificationChannel.Email,
         destination: activeEmail,
+        purpose: VerificationPurpose.PasswordReset,
       });
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       toast.success("New code sent to your email.");
@@ -156,14 +158,22 @@ export function ForgotPasswordForm({
   async function handleResetPassword(values: ResetPasswordFormValues) {
     setIsSubmitting(true);
     try {
-      // 1. Verify the 6-digit code against the backend
-      await appVerifyCode({
+      // 1. Verify the 6-digit code against the backend for PasswordReset purpose
+      const verifyRes = await appVerifyCode({
         channel: VerificationChannel.Email,
         destination: values.email,
         code: values.code,
+        purpose: VerificationPurpose.PasswordReset,
       });
 
-      // 2. Successful reset feedback
+      // 2. Perform self-service password reset
+      await appResetPassword({
+        email: values.email,
+        newPassword: values.newPassword,
+        verificationToken: verifyRes.verificationToken,
+      });
+
+      // 3. Successful reset feedback
       toast.success("Password reset successfully!", {
         description: "You can now sign in with your new password.",
       });
@@ -186,7 +196,7 @@ export function ForgotPasswordForm({
               {/* <button
                 type="button"
                 onClick={onBackToSignIn}
-                className="group inline-flex items-center gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#5B2D91]"
+                className="group inline-flex items-center gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#364DD2]"
               >
                 <FluidArrowLeft
                   size={16}
@@ -197,7 +207,7 @@ export function ForgotPasswordForm({
               </button> */}
             </div>
             <div className="space-y-1 text-center">
-              <h2 className="text-xl font-semibold pb-4 tracking-tight text-[#18181B]">
+              <h2 className="text-xl font-semibold pb-4 tracking-tight text-[#0F172A]">
                 Forgot password?
               </h2>
               <p className="mx-auto max-w-[400px] pb-2 text-xs leading-relaxed text-[#84818A]">
@@ -215,7 +225,7 @@ export function ForgotPasswordForm({
             noValidate
           >
             <div className="space-y-1.5 text-left">
-              <Label htmlFor="forgot-email" className="text-xs font-normal text-[#84818A]">
+              <Label htmlFor="forgot-email" className="text-xs font-medium text-[#0F172A]">
                 Email address
               </Label>
               <Input
@@ -224,7 +234,7 @@ export function ForgotPasswordForm({
                 placeholder="xyz@gmail.com"
                 autoComplete="email"
                 disabled={isBusy}
-                className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+                className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
                 {...requestForm.register("email")}
               />
               {requestForm.formState.errors.email?.message && (
@@ -237,7 +247,7 @@ export function ForgotPasswordForm({
             <Button
               type="submit"
               disabled={isBusy}
-              className="h-11 w-full rounded-lg bg-[#5B2D91] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#4C237C]"
+              className="h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF]"
             >
               {isBusy && <Spinner className="mr-2 size-4" />}
               Send Verification Code
@@ -251,7 +261,7 @@ export function ForgotPasswordForm({
               <button
                 type="button"
                 onClick={onBackToSignIn}
-                className="font-semibold text-[#5B2D91] hover:underline"
+                className="font-semibold text-[#364DD2] hover:text-[#2838A6] hover:underline"
               >
                 Sign in
               </button>
@@ -273,7 +283,7 @@ export function ForgotPasswordForm({
                     onStepChange?.("request");
                   }
                 }}
-                className="group inline-flex items-center gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#5B2D91]"
+                className="group inline-flex items-center gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#364DD2]"
               >
                 <FluidArrowLeft
                   size={16}
@@ -284,10 +294,10 @@ export function ForgotPasswordForm({
               </button>
             </div>
             <div className="space-y-1 text-center">
-              <h2 className="text-xl font-semibold tracking-tight text-[#18181B]">
+              <h2 className="text-xl font-semibold tracking-tight text-[#0F172A]">
                 Reset your password
               </h2>
-              <p className="mx-auto max-w-[340px] text-xs leading-relaxed text-[#84818A]">
+              <p className="mx-auto max-w-[340px] text-xs leading-relaxed text-[#64748B]">
                 Enter the 6-digit code sent to{" "}
                 <strong className="font-medium text-neutral-800">{activeEmail}</strong> and choose
                 a new password.
@@ -305,14 +315,14 @@ export function ForgotPasswordForm({
             {/* 6-Digit Code */}
             <div className="space-y-1 text-left">
               <div className="flex items-center justify-between">
-                <Label htmlFor="reset-code" className="text-xs font-normal text-[#84818A]">
+                <Label htmlFor="reset-code" className="text-xs font-medium text-[#0F172A]">
                   Verification code
                 </Label>
                 <button
                   type="button"
                   onClick={handleResendCode}
                   disabled={resendCooldown > 0 || isBusy}
-                  className="text-xs font-medium text-[#5B2D91] hover:underline disabled:text-neutral-400 disabled:no-underline"
+                  className="text-xs font-medium text-[#364DD2] hover:text-[#2838A6] hover:underline disabled:text-neutral-400 disabled:no-underline"
                 >
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
                 </button>
@@ -325,7 +335,7 @@ export function ForgotPasswordForm({
                 placeholder="123456"
                 autoComplete="one-time-code"
                 disabled={isBusy}
-                className="h-10.5 rounded-lg border-neutral-200 bg-white px-3.5 text-center text-base tracking-widest text-[#18181B] placeholder:tracking-normal placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+                className="h-10.5 rounded-lg border-neutral-200 bg-white px-3.5 text-center text-base tracking-widest text-[#0F172A] placeholder:tracking-normal placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
                 {...resetForm.register("code")}
               />
               {resetForm.formState.errors.code?.message && (
@@ -337,7 +347,7 @@ export function ForgotPasswordForm({
 
             {/* New Password */}
             <div className="space-y-1 text-left">
-              <Label htmlFor="reset-newPassword" className="text-xs font-normal text-[#84818A]">
+              <Label htmlFor="reset-newPassword" className="text-xs font-medium text-[#0F172A]">
                 New password
               </Label>
               <div className="relative">
@@ -347,7 +357,7 @@ export function ForgotPasswordForm({
                   placeholder="Enter new password"
                   autoComplete="new-password"
                   disabled={isBusy}
-                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
                   {...resetForm.register("newPassword")}
                 />
                 <button
@@ -369,7 +379,7 @@ export function ForgotPasswordForm({
 
             {/* Confirm Password */}
             <div className="space-y-1 text-left">
-              <Label htmlFor="reset-confirmPassword" className="text-xs font-normal text-[#84818A]">
+              <Label htmlFor="reset-confirmPassword" className="text-xs font-medium text-[#0F172A]">
                 Confirm password
               </Label>
               <div className="relative">
@@ -379,7 +389,7 @@ export function ForgotPasswordForm({
                   placeholder="Confirm your new password"
                   autoComplete="new-password"
                   disabled={isBusy}
-                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
                   {...resetForm.register("confirmPassword")}
                 />
                 <button
@@ -405,7 +415,7 @@ export function ForgotPasswordForm({
             <Button
               type="submit"
               disabled={isBusy}
-              className="mt-2 h-11 w-full rounded-lg bg-[#5B2D91] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#4C237C]"
+              className="mt-2 h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF]"
             >
               {isBusy && <Spinner className="mr-2 size-4" />}
               Reset Password

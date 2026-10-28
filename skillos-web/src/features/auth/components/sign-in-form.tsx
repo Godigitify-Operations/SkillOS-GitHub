@@ -52,7 +52,7 @@ export function SignInForm({
     >
       {/* Email Address */}
       <div className="space-y-1.5 text-left">
-        <Label htmlFor="signin-email" className="text-xs font-normal text-[#84818A]">
+        <Label htmlFor="signin-email" className="text-xs font-medium text-[#0F172A]">
           Email address
         </Label>
         <Input
@@ -61,7 +61,7 @@ export function SignInForm({
           placeholder="xyz@gmail.com"
           autoComplete="username"
           disabled={isBusy}
-          className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+          className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
           {...form.register("email", {
             onChange: (e) => onEmailChange?.(e.target.value),
           })}
@@ -73,7 +73,7 @@ export function SignInForm({
 
       {/* Password with Accessible Label */}
       <div className="space-y-1.5 text-left">
-        <Label htmlFor="signin-password" className="text-xs font-normal text-[#84818A]">
+        <Label htmlFor="signin-password" className="text-xs font-medium text-[#0F172A]">
           Password
         </Label>
         <div className="relative">
@@ -83,7 +83,7 @@ export function SignInForm({
             placeholder="Password"
             autoComplete="current-password"
             disabled={isBusy}
-            className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#18181B] placeholder:text-neutral-400 focus-visible:border-[#5B2D91] focus-visible:ring-1 focus-visible:ring-[#5B2D91]"
+            className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
             {...form.register("password")}
           />
           <button
@@ -103,7 +103,7 @@ export function SignInForm({
         <div className="flex justify-end pt-0.5">
           <Link
             href={FORGOT_PASSWORD_PATH}
-            className="text-xs text-[#84818A] hover:text-[#5B2D91] hover:underline"
+            className="text-xs text-[#64748B] hover:text-[#364DD2] hover:underline"
           >
             Forgot password?
           </Link>
@@ -114,7 +114,7 @@ export function SignInForm({
       <Button
         type="submit"
         disabled={isBusy}
-        className="mt-2 h-11 w-full rounded-lg bg-[#5B2D91] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#4C237C]"
+        className="mt-2 h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF]"
       >
         {isBusy && <Spinner className="mr-2 size-4" />}
         Sign In

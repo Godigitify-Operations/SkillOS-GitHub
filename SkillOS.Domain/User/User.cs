@@ -14,6 +14,7 @@ public class User : AuditableGuidBase
     public override bool IsActive { get; set; } = true;
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenExpiresAt { get; set; }
+    public DateTime? TokensRevokedBefore { get; set; }
     public string? LanguageCode { get; set; } = Common.LanguageCodes.English;
 
     public virtual ICollection<UserPermission> UserPermissions { get; set; } = new List<UserPermission>();

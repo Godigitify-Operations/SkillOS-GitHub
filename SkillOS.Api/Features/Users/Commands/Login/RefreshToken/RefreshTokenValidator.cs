@@ -8,6 +8,6 @@ public class RefreshTokenValidator : LocalizedValidatorBase<RefreshTokenCommand>
 {
     public RefreshTokenValidator()
     {
-        RuleFor(x => x.RefreshToken).NotEmpty();
+        NotEmpty(x => x.RefreshToken);
     }
 }

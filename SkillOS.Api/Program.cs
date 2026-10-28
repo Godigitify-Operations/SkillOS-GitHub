@@ -25,6 +25,8 @@ using System.Text;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.ExternalAuth.Interfaces;
 using Refit;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder();
 
@@ -213,6 +215,29 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth-login", httpContext =>
+    {
+        // Partition by client IP address to prevent an attacker from starving other users of login permits.
+        var clientIp = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim();
+        if (string.IsNullOrEmpty(clientIp))
+        {
+            clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: clientIp,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+    });
+});
+
 // Add FastEndpoints with global preprocessor
 builder.Services.AddFastEndpoints(o =>
 {
@@ -225,6 +250,7 @@ builder.Services.SwaggerDocument(o => o.AutoTagPathSegmentIndex = 0); // Define 
 
 // Add Hangfire Configuration
 builder.Services.AddHangfireConfiguration(appConfig.ConnectionStrings.DefaultConnection);
+builder.Services.AddHangfireWorkerServer();
 builder.Services.AddHangfireBackgroundServices();
 
 var app = builder.Build();
@@ -280,6 +306,9 @@ app.UseRouting();
 
 // CORS must be after UseRouting and before UseAuthentication/UseAuthorization
 app.UseCors("AllowFrontend");
+
+// Enforce rate limits on sensitive endpoints (e.g. login)
+app.UseRateLimiter();
 
 // Add authentication and authorization middleware (must be after UseRouting and before UseFastEndpoints)
 app.UseAuthentication();
@@ -340,5 +369,6 @@ app.UseSwaggerGen();
 app.UseSwaggerUi();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }));
+app.MapGet("/", () => Results.Ok(new { message = "SkillOS API is running!" }));
 
 app.Run();

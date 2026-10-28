@@ -11,6 +11,8 @@
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);
+  --color-brand-light: var(--brand-light);
+  --color-brand-soft: var(--brand-soft);
   --color-brand-accent: var(--brand-accent);
   --color-brand-tint: var(--brand-tint);
   --color-brand-indigo: var(--brand-indigo);
@@ -285,12 +287,25 @@
  * lightened, and treating it as one would drift both away from the artwork.
  */
 :root {
-  --brand: oklch(0.4776 0.2556 263.72);
-  --brand-deep: oklch(0.3797 0.2024 263.5);
-  --brand-accent: oklch(0.7125 0.1855 41.67);
-  --brand-tint: oklch(0.9619 0.0179 272.31);
-  --brand-indigo: oklch(0.5106 0.2301 276.97);
-  --brand-night: oklch(0.3588 0.1354 278.7);
+  /*
+   * Brand palette from brand colour.pdf:
+   *   --brand          #364DD2  Primary / Brand Blue: CTAs, links, active states
+   *   --brand-light    #5B72F0  Button hover state
+   *   --brand-soft     #E8EDFF  Soft Blue / Brand 10%: hero backgrounds, chip fills
+   *   --brand-deep     #0F1F4B  Navy: dark contrast sections, dark hero panel
+   *   --brand-accent   #F97316  Accent Orange
+   *   --brand-tint     #E8EDFF  Brand 10% tint
+   *   --brand-indigo   #364DD2  Brand Blue
+   *   --brand-night    #0F1F4B  Navy
+   */
+  --brand: #364DD2;
+  --brand-light: #5B72F0;
+  --brand-soft: #E8EDFF;
+  --brand-deep: #0F1F4B;
+  --brand-accent: #F97316;
+  --brand-tint: #E8EDFF;
+  --brand-indigo: #364DD2;
+  --brand-night: #0F1F4B;
   /*
    * #0B0118 — the near-black every section heading on the marketing home page is set in, sampled from
    * `Assets/Home Page.png`. It is NOT `--foreground` (#262626) and it is emphatically not
@@ -426,23 +441,23 @@
   --console-alert: oklch(0.4171 0.1702 27.38);
   --console-alert-tint: oklch(0.9183 0.0418 25.23);
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
   --primary: var(--brand);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8EDFF;
+  --secondary-foreground: #364DD2;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #E8EDFF;
+  --accent-foreground: #364DD2;
+  --destructive: #EF4444;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
   --ring: var(--brand);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -461,16 +476,14 @@
 }
 
 .dark {
-  /*
-   * #0340E9 on a near-black background sits well below 4.5:1 for text, so dark mode lightens the
-   * brand rather than reusing it. --brand-deep goes the other way and gets DARKER, because it is a
-   * background the artwork sits on, not a foreground.
-   */
-  --brand: oklch(0.6523 0.1844 266.25);
-  --brand-deep: oklch(0.3 0.16 263.5);
-  --brand-tint: oklch(0.28 0.0344 272.31);
-  --brand-indigo: oklch(0.7 0.155 276.97);
-  --brand-night: oklch(0.78 0.09 278.7);
+  --brand: #5B72F0;
+  --brand-light: #A7B7FF;
+  --brand-soft: #1E293B;
+  --brand-deep: #0F1F4B;
+  --brand-accent: #FB923C;
+  --brand-tint: #1E293B;
+  --brand-indigo: #5B72F0;
+  --brand-night: #CBD5E1;
   /* A heading colour has to inverse completely: near-black ink on white becomes near-white on black.
      Keeping the violet undertone would tint every heading on the page mauve. */
   --ink: oklch(0.985 0 0);
@@ -541,7 +554,7 @@
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: var(--brand);
-  --primary-foreground: oklch(0.145 0 0);
+  --primary-foreground: #FFFFFF;
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);

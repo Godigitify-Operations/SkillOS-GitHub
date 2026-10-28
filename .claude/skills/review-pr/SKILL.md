@@ -15,8 +15,7 @@ step; each one feeds the next.
 - SkillOS is a **single monorepo** — one ADO repo holds backend, frontend, pipelines and infra:
   - Organization: `https://dev.azure.com/GODIGITIFY`
   - Project: `SkillOS`
-  - Repo: `SkillOS` (remote `origin`)
-  - Local clone: `c:/Users/goyat/Desktop/SkillOS`
+  - Local clone: repository root
 - Areas inside the repo (a single PR can touch several):
 
   | Changed path | Area | Review with |
@@ -68,7 +67,7 @@ You need accurate **right-side (new file) line numbers** so comments land on the
 changed code. Use the local clone:
 
 ```bash
-cd c:/Users/goyat/Desktop/SkillOS
+cd <repo-root>
 git fetch origin <targetBranch> <sourceBranch>
 # changed files
 git diff --name-status origin/<targetBranch>...origin/<sourceBranch>

@@ -47,7 +47,7 @@
   Next.js emits a `<link>` for each of the four from this directory; nothing has to be registered.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <rect width="128" height="128" rx="28" fill="#0340E9"/>
+  <rect width="128" height="128" rx="28" fill="#364DD2"/>
   <g transform="translate(34.14 14.1) scale(0.7858)" fill="#FFFFFF">
     <path d="M39.0296 28.7921L22.0395 22.0899C20.8795 24.4836 20.2654 27.2192 20.2654 30.0232C20.2654 40.35 28.6581 48.6936 38.9614 48.6936C49.2647 48.6936 57.6574 40.2816 57.6574 29.9548C57.6574 27.4243 57.1798 25.0307 56.2928 22.8422L39.0296 28.7921Z"/>
     <path d="M75.9441 13.678L38.9614 0L0 10.8056L6.34573 13.336V31.049H7.5057V13.8148L39.0297 26.2617L75.9441 13.678Z"/>

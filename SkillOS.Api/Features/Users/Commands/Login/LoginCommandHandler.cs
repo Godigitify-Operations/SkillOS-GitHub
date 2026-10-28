@@ -37,21 +37,21 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ErrorOr<LoginRe
         // screen earlier — as "invalid credentials", which reads as a forgotten password rather
         // than as a casing rule nobody was told about. Lowering both sides rather than only the
         // input keeps any mixed-case username an administrator created working too.
-        var userName = request.UserName.Trim();
-        var user = await _userRepository.FindSingleAsync(
-            x => x.UserName.ToLower() == userName.ToLower(), cancellationToken);
+        var identifier = request.LoginIdentifier.ToLower();
+        var user = await _userRepository.FindFirstAsync(
+            x => x.UserName.ToLower() == identifier || (x.Email != null && x.Email.ToLower() == identifier), cancellationToken);
 
         // A missing user and a bad password return the SAME error — distinguishing them would let an
         // unauthenticated caller enumerate valid usernames.
         if (user == null || !PasswordHasher.VerifyPassword(request.Password, user.PasswordHash, user.PasswordSalt))
         {
-            _logger.LogWarning("LoginCommandHandler:Handle: Invalid credentials for {UserName}", request.UserName);
+            _logger.LogWarning("LoginCommandHandler:Handle: Invalid credentials for {Identifier}", request.LoginIdentifier);
             return Error.Unauthorized(ErrorCodes.User.InvalidCredentials, _localizer[ErrorCodes.User.InvalidCredentials]);
         }
 
         if (!user.IsActive)
         {
-            _logger.LogWarning("LoginCommandHandler:Handle: Inactive account {UserName}", request.UserName);
+            _logger.LogWarning("LoginCommandHandler:Handle: Inactive account {UserName}", user.UserName);
             return Error.Unauthorized(ErrorCodes.User.AccountInactive, _localizer[ErrorCodes.User.AccountInactive]);
         }
 
@@ -59,7 +59,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ErrorOr<LoginRe
         var refreshTokenExpiresAt = DateTime.UtcNow.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
 
         var refreshToken = JwtTokenGenerator.GenerateRefreshToken();
-        user.RefreshToken          = refreshToken;
+        user.RefreshToken          = JwtTokenGenerator.HashRefreshToken(refreshToken);
         user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
         await _userRepository.UpdateAsync(user, cancellationToken);
 

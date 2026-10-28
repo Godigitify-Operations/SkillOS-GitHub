@@ -71,7 +71,7 @@ export function ForgotPasswordCard({
           initialEmail={effectiveEmail}
           onStepChange={onStepChange}
           onBackToSignIn={handleBack}
-          onNavigateToCreatePassword={handleNavigateToCreatePassword}
+          onNavigateToCreatePassword={onNavigateToCreatePassword}
           onChangeEmail={handleChangeEmail}
           onSuccessReset={() => router.push(SIGN_IN_PATH)}
         />

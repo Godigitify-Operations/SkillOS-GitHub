@@ -60,11 +60,14 @@ public static class JwtTokenGenerator
         var key         = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+        var now = DateTime.UtcNow;
+
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub,        user.Id.ToString()),
             new(JwtRegisteredClaimNames.UniqueName, user.UserName),
             new(JwtRegisteredClaimNames.Jti,        Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Iat,        new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
             new(ClaimTypes.NameIdentifier,          user.Id.ToString()),
             new(ClaimTypes.Name,                    user.UserName)
         };
@@ -83,7 +86,8 @@ public static class JwtTokenGenerator
             issuer:             _issuer,
             audience:           _audience,
             claims:             claims,
-            expires:            DateTime.UtcNow.AddMinutes(_expirationMinutes),
+            notBefore:          now,
+            expires:            now.AddMinutes(_expirationMinutes),
             signingCredentials: credentials
         );
 
@@ -99,5 +103,20 @@ public static class JwtTokenGenerator
         using var rng = RandomNumberGenerator.Create();
         rng.GetBytes(randomNumber);
         return Convert.ToBase64String(randomNumber);
+    }
+
+    /// <summary>
+    /// Computes a cryptographically secure SHA-256 hash of a refresh token to safely store in the database.
+    /// Mitigates Database breach risk (Risk 1): even with a full database dump, attackers cannot
+    /// recover the raw refresh token or forge session renewals.
+    /// </summary>
+    public static string HashRefreshToken(string rawRefreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            return string.Empty;
+
+        var bytes = Encoding.UTF8.GetBytes(rawRefreshToken);
+        var hash = SHA256.HashData(bytes);
+        return Convert.ToHexString(hash);
     }
 }

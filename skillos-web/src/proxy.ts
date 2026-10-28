@@ -42,7 +42,7 @@ const PUBLIC_PATHS = [
  * which for `"/"` is every URL in the app — it would turn the guard off site-wide. Marketing pages
  * are therefore listed one by one; add each new one here as it ships.
  */
-const MARKETING_PATHS: readonly string[] = [LANDING_PATH];
+const MARKETING_PATHS: readonly string[] = ["/home", "/privacy", "/terms"];
 
 
 export async function proxy(req: NextRequest) {
@@ -52,6 +52,16 @@ export async function proxy(req: NextRequest) {
   const raw = req.cookies.get(cookieName)?.value;
   const session = raw ? deserializeSession(raw) : null;
   const signedIn = session !== null && !isRefreshTokenExpired(session);
+
+  // Directly open auth page when accessing root "/"
+  if (pathname === "/") {
+    if (signedIn) {
+      return NextResponse.redirect(home(req));
+    }
+    const url = req.nextUrl.clone();
+    url.pathname = "/auth";
+    return NextResponse.redirect(url);
+  }
 
   // Before either redirect, and deliberately so: a marketing page is exempt from BOTH of them.
   if (MARKETING_PATHS.includes(pathname)) {

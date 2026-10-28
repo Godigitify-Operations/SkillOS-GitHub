@@ -41,6 +41,10 @@ public static class HangfireConfigurationExtension
     /// The caller has the bound value already.
     /// </param>
     /// <returns>The service collection for chaining</returns>
+    /// <summary>
+    /// Configures Hangfire client with PostgreSQL storage for scheduling/enqueueing jobs.
+    /// Does NOT run background worker dispatchers in this process.
+    /// </summary>
     public static IServiceCollection AddHangfireConfiguration(this IServiceCollection services, string? connectionString)
     {
         services.AddHangfire(config =>
@@ -59,8 +63,16 @@ public static class HangfireConfigurationExtension
             });
         });
 
-        services.AddHangfireServer();
+        return services;
+    }
 
+    /// <summary>
+    /// Starts the Hangfire background job execution server with worker threads.
+    /// Call this ONLY from a dedicated worker process, NOT from the web API.
+    /// </summary>
+    public static IServiceCollection AddHangfireWorkerServer(this IServiceCollection services)
+    {
+        services.AddHangfireServer();
         return services;
     }
 

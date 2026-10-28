@@ -15,11 +15,13 @@ public class RegisterLearnerValidator : LocalizedValidatorBase<RegisterLearnerCo
         EmailAddress(x => x.Email);
         MaximumLength(x => x.Email, 256);
 
-        NotEmpty(x => x.Phone);
-        MaximumLength(x => x.Phone, 20);
-        RuleFor(x => x.Phone)
-            .Matches(@"^\+?[\d\s\-()]{7,20}$")
-            .WithErrorCode(ErrorCodes.Validation.InvalidPhone);
+        When(x => !string.IsNullOrWhiteSpace(x.Phone), () =>
+        {
+            MaximumLength(x => x.Phone, 20);
+            RuleFor(x => x.Phone!)
+                .Matches(@"^\+?[\d\s\-()]{7,20}$")
+                .WithErrorCode(ErrorCodes.Validation.InvalidPhone);
+        });
 
         // Mirrors the register form's client-side rules exactly. Both exist: the client's version
         // is there so a mistake costs no round trip, and this one is there because the client is

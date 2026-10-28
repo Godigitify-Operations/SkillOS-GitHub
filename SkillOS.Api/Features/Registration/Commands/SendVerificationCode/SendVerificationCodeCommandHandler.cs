@@ -32,7 +32,10 @@ namespace SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
 public class SendVerificationCodeCommandHandler
     : IRequestHandler<SendVerificationCodeCommand, ErrorOr<SendVerificationCodeResponse>>
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> DestinationLocks = new();
+
     private readonly IVerificationCodeRepository _codes;
+    private readonly IUserRepository _users;
     private readonly IVerificationCodeSender _sender;
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<SendVerificationCodeCommandHandler> _logger;
@@ -40,12 +43,14 @@ public class SendVerificationCodeCommandHandler
 
     public SendVerificationCodeCommandHandler(
         IVerificationCodeRepository codes,
+        IUserRepository users,
         IVerificationCodeSender sender,
         IStringLocalizer localizer,
         ILogger<SendVerificationCodeCommandHandler> logger,
         AppConfiguration configuration)
     {
         _codes = codes;
+        _users = users;
         _sender = sender;
         _localizer = localizer;
         _logger = logger;
@@ -68,75 +73,109 @@ public class SendVerificationCodeCommandHandler
                 _localizer[ErrorCodes.Verification.ChannelUnavailable]);
         }
 
-        var now = DateTime.UtcNow;
+        var lockKey = $"{request.Channel}:{destination}";
+        var gate = DestinationLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
 
-        var recent = await _codes.Get()
-            .AsNoTracking()
-            .Where(c => c.Channel == request.Channel
-                     && c.Destination == destination
-                     && c.CreatedAt > now.AddHours(-1))
-            .Select(c => c.CreatedAt)
-            .ToListAsync(cancellationToken);
-
-        if (recent.Count >= _settings.MaxSendsPerHour)
+        try
         {
-            _logger.LogWarning(
-                "Verification send limit reached for {Channel} destination (last hour: {Count}).",
-                request.Channel, recent.Count);
+            // Anti-enumeration: For password reset, if the account does not exist, do NOT leak 404.
+            // Return a generic success response without generating or sending a code.
+            if (request.Purpose == Domain.Enum.VerificationPurpose.PasswordReset)
+            {
+                var userExists = await _users.Get()
+                    .AnyAsync(u => (u.Email != null && u.Email.ToLower() == destination)
+                                || u.UserName.ToLower() == destination, cancellationToken);
 
-            return Error.Validation(
-                ErrorCodes.Verification.SendLimitReached,
-                _localizer[ErrorCodes.Verification.SendLimitReached]);
+                if (!userExists)
+                {
+                    _logger.LogInformation("Password reset code requested for non-existent account: {Destination}", destination);
+                    return new SendVerificationCodeResponse
+                    {
+                        ExpiresAt = DateTime.UtcNow.AddMinutes(_settings.CodeExpiryMinutes),
+                        ResendAvailableAt = DateTime.UtcNow.AddSeconds(_settings.ResendCooldownSeconds),
+                    };
+                }
+            }
+
+            var now = DateTime.UtcNow;
+
+            var recent = await _codes.Get()
+                .AsNoTracking()
+                .Where(c => c.Channel == request.Channel
+                         && c.Destination == destination
+                         && c.CreatedAt > now.AddHours(-1))
+                .Select(c => c.CreatedAt)
+                .ToListAsync(cancellationToken);
+
+            if (recent.Count >= _settings.MaxSendsPerHour)
+            {
+                _logger.LogWarning(
+                    "Verification send limit reached for {Channel} destination (last hour: {Count}).",
+                    request.Channel, recent.Count);
+
+                return Error.Validation(
+                    ErrorCodes.Verification.SendLimitReached,
+                    _localizer[ErrorCodes.Verification.SendLimitReached]);
+            }
+
+            var lastSentAt = recent.Count > 0 ? recent.Max() : (DateTime?)null;
+            if (lastSentAt is not null && lastSentAt.Value.AddSeconds(_settings.ResendCooldownSeconds) > now)
+            {
+                return Error.Validation(
+                    ErrorCodes.Verification.ResendTooSoon,
+                    _localizer[ErrorCodes.Verification.ResendTooSoon]);
+            }
+
+            var code = VerificationDestination.GenerateCode();
+            var (hash, salt) = PasswordHasher.HashPasswordWithSalt(code);
+
+            var entity = new VerificationCode
+            {
+                // v4 rather than the CreateVersion7 used elsewhere — this id is handed to the client as
+                // a bearer token, and v7 leaks the issue time into it. See the note on VerificationCode.
+                Id = Guid.NewGuid(),
+                Channel = request.Channel,
+                Purpose = request.Purpose,
+                Destination = destination,
+                CodeHash = hash,
+                CodeSalt = salt,
+                ExpiresAt = now.AddMinutes(_settings.CodeExpiryMinutes),
+                IsActive = true,
+            };
+
+            // Saved BEFORE the send, deliberately. The row is what the rate limit counts, so a caller
+            // who hammers a failing provider still gets throttled — save-after-send would leave the
+            // most expensive path (repeated provider calls) completely unmetered. The cost is that a
+            // failed send burns one of the hour's five attempts, which is the right way round.
+            await _codes.AddAsync(entity, cancellationToken);
+
+            var dispatch = await _sender.SendAsync(
+                request.Channel, destination, code, _settings.CodeExpiryMinutes, cancellationToken);
+
+            if (!dispatch.IsDelivered)
+            {
+                _logger.LogError("Verification code for {Channel} was not delivered: {Reason}",
+                    request.Channel, dispatch.Reason);
+
+                return dispatch.IsChannelAvailable
+                    ? Error.Failure(ErrorCodes.Verification.DeliveryFailed, _localizer[ErrorCodes.Verification.DeliveryFailed])
+                    : Error.Validation(ErrorCodes.Verification.ChannelUnavailable, _localizer[ErrorCodes.Verification.ChannelUnavailable]);
+            }
+
+            return new SendVerificationCodeResponse
+            {
+                ExpiresAt = entity.ExpiresAt,
+                ResendAvailableAt = now.AddSeconds(_settings.ResendCooldownSeconds),
+            };
         }
-
-        var lastSentAt = recent.Count > 0 ? recent.Max() : (DateTime?)null;
-        if (lastSentAt is not null && lastSentAt.Value.AddSeconds(_settings.ResendCooldownSeconds) > now)
+        finally
         {
-            return Error.Validation(
-                ErrorCodes.Verification.ResendTooSoon,
-                _localizer[ErrorCodes.Verification.ResendTooSoon]);
+            gate.Release();
+            if (gate.CurrentCount == 1)
+            {
+                DestinationLocks.TryRemove(new KeyValuePair<string, SemaphoreSlim>(lockKey, gate));
+            }
         }
-
-        var code = VerificationDestination.GenerateCode();
-        var (hash, salt) = PasswordHasher.HashPasswordWithSalt(code);
-
-        var entity = new VerificationCode
-        {
-            // v4 rather than the CreateVersion7 used elsewhere — this id is handed to the client as
-            // a bearer token, and v7 leaks the issue time into it. See the note on VerificationCode.
-            Id = Guid.NewGuid(),
-            Channel = request.Channel,
-            Purpose = Domain.Enum.VerificationPurpose.Registration,
-            Destination = destination,
-            CodeHash = hash,
-            CodeSalt = salt,
-            ExpiresAt = now.AddMinutes(_settings.CodeExpiryMinutes),
-            IsActive = true,
-        };
-
-        // Saved BEFORE the send, deliberately. The row is what the rate limit counts, so a caller
-        // who hammers a failing provider still gets throttled — save-after-send would leave the
-        // most expensive path (repeated provider calls) completely unmetered. The cost is that a
-        // failed send burns one of the hour's five attempts, which is the right way round.
-        await _codes.AddAsync(entity, cancellationToken);
-
-        var dispatch = await _sender.SendAsync(
-            request.Channel, destination, code, _settings.CodeExpiryMinutes, cancellationToken);
-
-        if (!dispatch.IsDelivered)
-        {
-            _logger.LogError("Verification code for {Channel} was not delivered: {Reason}",
-                request.Channel, dispatch.Reason);
-
-            return dispatch.IsChannelAvailable
-                ? Error.Failure(ErrorCodes.Verification.DeliveryFailed, _localizer[ErrorCodes.Verification.DeliveryFailed])
-                : Error.Validation(ErrorCodes.Verification.ChannelUnavailable, _localizer[ErrorCodes.Verification.ChannelUnavailable]);
-        }
-
-        return new SendVerificationCodeResponse
-        {
-            ExpiresAt = entity.ExpiresAt,
-            ResendAvailableAt = now.AddSeconds(_settings.ResendCooldownSeconds),
-        };
     }
 }

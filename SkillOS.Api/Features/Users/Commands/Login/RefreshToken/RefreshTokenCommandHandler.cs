@@ -31,7 +31,19 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, E
 
     public async Task<ErrorOr<LoginResponse>> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.FindFirstAsync(x => x.RefreshToken == request.RefreshToken, cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            _logger.LogWarning("RefreshTokenCommandHandler:Handle: Empty refresh token provided");
+            return Error.Unauthorized(ErrorCodes.User.InvalidRefreshToken, _localizer[ErrorCodes.User.InvalidRefreshToken]);
+        }
+
+        // The database only holds SHA-256 hashes. Hash the caller's incoming token to find the matching user row.
+        var hashedToken = JwtTokenGenerator.HashRefreshToken(request.RefreshToken);
+
+        var user = await _userRepository.FindFirstAsync(
+            x => x.RefreshToken == hashedToken,
+            cancellationToken);
+
         if (user is null)
         {
             _logger.LogWarning("RefreshTokenCommandHandler:Handle: Refresh token not recognised");
@@ -50,17 +62,29 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, E
         var tokenExpiresAt        = DateTime.UtcNow.AddMinutes(_configuration.Jwt.TokenExpirationMinutes);
         var refreshTokenExpiresAt = DateTime.UtcNow.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
 
-        // Rotate the refresh token on every use so a leaked token cannot be replayed.
-        var refreshToken = JwtTokenGenerator.GenerateRefreshToken();
-        user.RefreshToken          = refreshToken;
-        user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
-        await _userRepository.UpdateAsync(user, cancellationToken);
+        // Rotate the refresh token on every renewal atomically using Compare-And-Swap (CAS).
+        // This guarantees distributed race safety across multiple server instances without in-memory state.
+        var newRefreshToken = JwtTokenGenerator.GenerateRefreshToken();
+        var newHashedToken = JwtTokenGenerator.HashRefreshToken(newRefreshToken);
+
+        var rotated = await _userRepository.RotateRefreshTokenAsync(
+            user.Id,
+            hashedToken,
+            newHashedToken,
+            refreshTokenExpiresAt,
+            cancellationToken);
+
+        if (!rotated)
+        {
+            _logger.LogWarning("RefreshTokenCommandHandler:Handle: Concurrent rotation race detected for user {UserId}", user.Id);
+            return Error.Unauthorized(ErrorCodes.User.InvalidRefreshToken, _localizer[ErrorCodes.User.InvalidRefreshToken]);
+        }
 
         return new LoginResponse
         {
             UserId                = user.Id,
             Token                 = JwtTokenGenerator.GenerateToken(user),
-            RefreshToken          = refreshToken,
+            RefreshToken          = newRefreshToken,
             TokenExpiresAt        = tokenExpiresAt,
             RefreshTokenExpiresAt = refreshTokenExpiresAt,
         };
