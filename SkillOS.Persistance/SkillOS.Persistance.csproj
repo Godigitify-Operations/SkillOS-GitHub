@@ -26,4 +26,10 @@
     <ProjectReference Include="..\SkillOS.Domain\SkillOS.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Seeding\Data\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

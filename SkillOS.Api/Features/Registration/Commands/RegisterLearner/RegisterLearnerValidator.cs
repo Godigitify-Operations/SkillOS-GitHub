@@ -8,20 +8,33 @@ public class RegisterLearnerValidator : LocalizedValidatorBase<RegisterLearnerCo
 {
     public RegisterLearnerValidator()
     {
-        NotEmpty(x => x.FullName);
+        NotEmpty(x => x.FirstName);
+        MaximumLength(x => x.FirstName, 100);
+
+        NotEmpty(x => x.LastName);
+        MaximumLength(x => x.LastName, 100);
+
         MaximumLength(x => x.FullName, 200);
+        RuleFor(x => x.GetResolvedFullName())
+            .MaximumLength(200)
+            .WithErrorCode(ErrorCodes.Validation.MaxLength)
+            .WithMessage("Combined full name cannot exceed 200 characters.");
 
         NotEmpty(x => x.Email);
         EmailAddress(x => x.Email);
         MaximumLength(x => x.Email, 256);
 
-        When(x => !string.IsNullOrWhiteSpace(x.Phone), () =>
-        {
-            MaximumLength(x => x.Phone, 20);
-            RuleFor(x => x.Phone!)
-                .Matches(@"^\+?[\d\s\-()]{7,20}$")
-                .WithErrorCode(ErrorCodes.Validation.InvalidPhone);
-        });
+        NotEmpty(x => x.Phone);
+        MaximumLength(x => x.Phone, 20);
+        RuleFor(x => x.Phone)
+            .Matches(@"^\+?[1-9][\d\s\-().]{6,19}$")
+            .Must(p =>
+            {
+                if (string.IsNullOrWhiteSpace(p)) return false;
+                var normalized = VerificationDestination.NormalizePhone(p);
+                return System.Text.RegularExpressions.Regex.IsMatch(normalized, @"^\+?[1-9]\d{6,14}$");
+            })
+            .WithErrorCode(ErrorCodes.Validation.InvalidPhone);
 
         // Mirrors the register form's client-side rules exactly. Both exist: the client's version
         // is there so a mistake costs no round trip, and this one is there because the client is
@@ -36,5 +49,10 @@ public class RegisterLearnerValidator : LocalizedValidatorBase<RegisterLearnerCo
             .Matches(@"[^A-Za-z0-9]").WithErrorCode(ErrorCodes.Validation.InvalidFormat);
 
         NotEmpty(x => x.EmailVerificationToken);
+
+        RuleFor(x => x.AgreeTerms)
+            .Equal(true)
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .WithMessage("You must agree to the Terms of Service.");
     }
 }

@@ -1,0 +1,81 @@
+{
+  "School": [
+    "Class 11-12 (PCM with Computer Science)",
+    "Class 11-12 (PCM with Informatics Practices - IP)",
+    "Class 11-12 (Commerce with Mathematics)",
+    "Class 11-12 (PCB / General Science)",
+    "Class 9-10 (Foundation & STEM)",
+    "CBSE Curriculum (Computer Science / AI)",
+    "ICSE / ISC Board (Computer Science)",
+    "State Board / PUC / Intermediate (MPC / MEC)",
+    "Other"
+  ],
+  "Diploma": [
+    "Diploma in Computer Science & Engineering (DCSE)",
+    "Diploma in Information Technology (DIT)",
+    "Diploma in Artificial Intelligence & Machine Learning",
+    "Diploma in Electronics & Communication Engineering (ECE)",
+    "Polytechnic in Computer Engineering",
+    "Diploma in Cyber Security & Networking",
+    "Diploma in Cloud Computing & Big Data",
+    "Diploma in Electrical & Electronics Engineering (EEE)",
+    "Other"
+  ],
+  "Undergraduate": [
+    "B.Tech Computer Science & Engineering (CSE)",
+    "B.Tech CSE (Artificial Intelligence & Machine Learning - AIML)",
+    "B.Tech CSE (Data Science)",
+    "B.Tech CSE (Cyber Security)",
+    "B.Tech CSE (Software Engineering / Full-Stack)",
+    "B.Tech Information Technology (IT)",
+    "B.Tech AI & Robotics",
+    "B.Tech CSE (Internet of Things & Automation - IoT)",
+    "B.Tech Electronics & Communication Engineering (ECE)",
+    "B.Tech Electrical & Electronics Engineering (EEE)",
+    "BCA (Bachelor of Computer Applications)",
+    "B.Sc Computer Science",
+    "B.Sc Information Technology (IT)",
+    "B.Sc Data Science & Analytics",
+    "B.E. Computer Engineering",
+    "B.Voc (Software Development)",
+    "Other"
+  ],
+  "Postgraduate": [
+    "M.Tech Computer Science & Engineering (CSE)",
+    "M.Tech Artificial Intelligence & Data Science",
+    "MCA (Master of Computer Applications)",
+    "M.Sc Computer Science",
+    "M.Sc Information Technology (IT)",
+    "M.Sc Data Science & Artificial Intelligence",
+    "M.Tech Cyber Security & Digital Forensics",
+    "M.Tech Software Engineering",
+    "M.Tech VLSI & Embedded Systems",
+    "MBA (Technology Management / Business Analytics / Systems)",
+    "Other"
+  ],
+  "Working Professional": [
+    "Full-Stack Web Development (MERN / Next.js / Java Spring)",
+    "Backend & Distributed Systems (Java / Spring Boot / Go / .NET)",
+    "Frontend Engineering (React / Next.js / TypeScript)",
+    "AI, Machine Learning & Generative AI Engineering",
+    "DevOps, SRE & Cloud Engineering (AWS / Azure / GCP)",
+    "Data Engineering (PySpark / Snowflake / Databricks)",
+    "Cyber Security & Application Security (AppSec / SOC)",
+    "Mobile App Development (Android / iOS / Flutter)",
+    "QA Automation & SDET (Selenium / Playwright / API)",
+    "Embedded Systems & IoT Engineering",
+    "Salesforce & Enterprise Cloud Development",
+    "Other"
+  ],
+  "Career Switcher": [
+    "Transition from Non-IT / Non-Tech to Software Engineering",
+    "Transition from Core Engineering (Mechanical / Civil / EEE) to IT",
+    "Transition to Full-Stack Web Development",
+    "Transition to Data Analytics & Business Intelligence (Power BI / SQL)",
+    "Transition to Cloud & DevOps Engineering",
+    "Transition to QA / Software Testing & Automation",
+    "Transition to AI / Machine Learning",
+    "Transition to Technical Product Management / Business Analyst (BA)",
+    "Other"
+  ]
+}

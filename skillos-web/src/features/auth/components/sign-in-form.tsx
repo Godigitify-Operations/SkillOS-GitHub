@@ -61,7 +61,7 @@ export function SignInForm({
           placeholder="xyz@gmail.com"
           autoComplete="username"
           disabled={isBusy}
-          className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+          className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 transition-colors focus:border-[#364DD2] focus:ring-2 focus:ring-[#364DD2]/20 focus-visible:border-[#364DD2] focus-visible:ring-2 focus-visible:ring-[#364DD2]/20 active:border-[#364DD2] outline-none"
           {...form.register("email", {
             onChange: (e) => onEmailChange?.(e.target.value),
           })}
@@ -83,7 +83,7 @@ export function SignInForm({
             placeholder="Password"
             autoComplete="current-password"
             disabled={isBusy}
-            className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+            className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 transition-colors focus:border-[#364DD2] focus:ring-2 focus:ring-[#364DD2]/20 focus-visible:border-[#364DD2] focus-visible:ring-2 focus-visible:ring-[#364DD2]/20 active:border-[#364DD2] outline-none"
             {...form.register("password")}
           />
           <button

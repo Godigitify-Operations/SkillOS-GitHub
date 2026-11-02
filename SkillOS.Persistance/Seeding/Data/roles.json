@@ -1,0 +1,74 @@
+[
+  {
+    "category": "Software Engineering & Development",
+    "roles": [
+      "Software Development Engineer (SDE 1 / SDE 2)",
+      "Full-Stack Software Engineer (Java / MERN / Python)",
+      "Backend Software Engineer (Java Spring Boot / Go / Node.js)",
+      "Frontend Software Engineer (React / Next.js / TypeScript)",
+      "Java / J2EE Enterprise Software Engineer",
+      ".NET / C# Enterprise Software Engineer",
+      "API & Microservices Architecture Engineer"
+    ]
+  },
+  {
+    "category": "AI, Machine Learning & Data Sciences",
+    "roles": [
+      "AI & Machine Learning Engineer",
+      "Generative AI & LLM Applications Developer",
+      "Data Scientist",
+      "Data Engineer (PySpark / SQL / Big Data)",
+      "Data Analyst & Business Intelligence (Power BI / Tableau)",
+      "Computer Vision & Deep Learning Engineer",
+      "Natural Language Processing (NLP) Specialist"
+    ]
+  },
+  {
+    "category": "Cloud, DevOps & Site Reliability",
+    "roles": [
+      "Cloud & DevOps Engineer (AWS / Azure / GCP)",
+      "Site Reliability Engineer (SRE)",
+      "Cloud Platform & Infrastructure Engineer",
+      "Kubernetes & Container Systems Specialist",
+      "Cloud Security & FinOps Engineer"
+    ]
+  },
+  {
+    "category": "Quality Assurance & Test Automation (SDET)",
+    "roles": [
+      "Software Development Engineer in Test (SDET)",
+      "QA Automation Engineer (Selenium / Playwright / Java)",
+      "API Testing & Performance Test Engineer",
+      "Functional & Manual QA Specialist"
+    ]
+  },
+  {
+    "category": "Cyber Security & Information Assurance",
+    "roles": [
+      "Cyber Security Specialist / Analyst",
+      "Security Operations Center (SOC) Analyst (L1/L2)",
+      "Application Security (AppSec) Engineer",
+      "Penetration Tester & Ethical Hacker",
+      "Network & Cloud Security Engineer"
+    ]
+  },
+  {
+    "category": "Mobile, Embedded & IoT Systems",
+    "roles": [
+      "Android Mobile Application Developer (Kotlin)",
+      "iOS Mobile Application Developer (Swift)",
+      "Cross-Platform Mobile Developer (Flutter / React Native)",
+      "Embedded Systems & Firmware Engineer",
+      "IoT & Automotive Software Developer"
+    ]
+  },
+  {
+    "category": "Enterprise Platforms & Tech Management",
+    "roles": [
+      "Technical Solutions Architect",
+      "Technical Product Manager (TPM)",
+      "Salesforce / ServiceNow Developer",
+      "Technical Business Analyst (BA)"
+    ]
+  }
+]

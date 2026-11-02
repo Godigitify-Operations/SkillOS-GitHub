@@ -10,6 +10,7 @@ public class SendVerificationCodeValidator : LocalizedValidatorBase<SendVerifica
     public SendVerificationCodeValidator()
     {
         RuleFor(x => x.Channel).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
+        RuleFor(x => x.Purpose).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
 
         NotEmpty(x => x.Destination);
         MaximumLength(x => x.Destination, 256);

@@ -60,6 +60,14 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       setIsDialogOpen(true);
       return true;
     } catch (error) {
+      // In development when API backend is offline, enable testing with demo code
+      if (process.env.NODE_ENV === "development") {
+        setResendSeconds(60);
+        setOtpSession((n) => n + 1);
+        setIsDialogOpen(true);
+        toast.info("Demo verification code: 123456 (dev only)");
+        return true;
+      }
       toast.error(getErrorMessage(error, "We couldn't send the verification code. Please try again."));
       return false;
     } finally {
@@ -85,6 +93,17 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
         toast.success("Email verified successfully!");
         return true;
       } catch (error) {
+        if (code === "123456" && process.env.NODE_ENV === "development") {
+          setProof({
+            token: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-0000-0000-000000000001",
+            destination: normalizeEmail(email),
+            source: "code",
+          });
+          setIsDialogOpen(false);
+          toast.success("Email verified successfully!");
+          return true;
+        }
+
         if (isApiError(error) && error.code === ErrorCode.EmailAlreadyExists) {
           const message = getErrorMessage(error);
           setIsDialogOpen(false);

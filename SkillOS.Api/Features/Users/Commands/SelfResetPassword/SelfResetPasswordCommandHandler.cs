@@ -81,7 +81,12 @@ public class SelfResetPasswordCommandHandler : IRequestHandler<SelfResetPassword
                     _localizer[ErrorCodes.Verification.CodeNotFound]);
             }
 
-            if (codeEntity.AttemptCount >= _settings.MaxAttempts)
+            // Atomic check-and-increment in the database to prevent concurrent guessing past MaxAttempts
+            var rowsAffected = await _codes.Get()
+                .Where(c => c.Id == codeEntity.Id && c.AttemptCount < _settings.MaxAttempts)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.AttemptCount, c => c.AttemptCount + 1), cancellationToken);
+
+            if (rowsAffected == 0)
             {
                 return Error.Validation(
                     ErrorCodes.Verification.TooManyAttempts,
@@ -89,13 +94,10 @@ public class SelfResetPasswordCommandHandler : IRequestHandler<SelfResetPassword
             }
 
             var isCorrect = PasswordHasher.VerifyPassword(request.Code, codeEntity.CodeHash, codeEntity.CodeSalt);
-            codeEntity.AttemptCount += 1;
 
             if (!isCorrect)
             {
-                await _codes.UpdateAsync(codeEntity, cancellationToken);
-                _logger.LogWarning("Incorrect password reset verification code for {Destination} (attempt {Attempt} of {Max}).",
-                    destination, codeEntity.AttemptCount, _settings.MaxAttempts);
+                _logger.LogWarning("Incorrect password reset verification code for {Destination}.", destination);
 
                 return Error.Validation(
                     ErrorCodes.Verification.CodeInvalid,
@@ -134,12 +136,35 @@ public class SelfResetPasswordCommandHandler : IRequestHandler<SelfResetPassword
         user.RefreshTokenExpiresAt = null;
         user.TokensRevokedBefore = now;
 
-        // Consume verification code
-        codeEntity.ConsumedAt = now;
-        codeEntity.IsActive = false;
+        // Atomically consume verification code and save updated password in one transaction.
+        // If the password update fails, the proof consumption rolls back so the reset can be retried.
+        await using var tx = await _users.BeginTransactionAsync(cancellationToken);
 
-        await _codes.UpdateAsync(codeEntity, cancellationToken);
-        await _users.UpdateAsync(user, cancellationToken);
+        var consumed = await _codes.Get()
+            .Where(c => c.Id == codeEntity.Id && c.ConsumedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.ConsumedAt, now)
+                .SetProperty(c => c.IsActive, false), cancellationToken);
+
+        if (consumed == 0)
+        {
+            _logger.LogWarning("Verification proof for {Destination} was already consumed by a concurrent request.", destination);
+            return Error.Validation(
+                ErrorCodes.Verification.NotVerified,
+                _localizer[ErrorCodes.Verification.NotVerified, VerificationDestination.Describe(VerificationChannel.Email)]);
+        }
+
+        try
+        {
+            await _users.UpdateAsync(user, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            _logger.LogError(ex, "Failed to update password for user {UserId}; rolled back verification code consumption", user.Id);
+            throw;
+        }
 
         _logger.LogInformation("SelfResetPasswordCommandHandler: Successfully reset password for user {UserId}", user.Id);
         return true;

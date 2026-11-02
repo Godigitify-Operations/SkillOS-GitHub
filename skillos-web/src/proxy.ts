@@ -75,10 +75,22 @@ export async function proxy(req: NextRequest) {
     url.pathname = "/auth";
     url.search = "?mode=signin";
     // Remember where they were headed so the landing decision can send them back after sign-in.
-    if (pathname !== HOME_PATH) {
-      url.searchParams.set("next", `${pathname}${search}`);
+    url.searchParams.set("next", `${pathname}${search}`);
+
+    const res = NextResponse.redirect(url);
+    if (raw) {
+      res.cookies.set(cookieName, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 0,
+        expires: new Date(0),
+      });
+      res.cookies.delete(cookieName);
     }
-    return NextResponse.redirect(url);
+    setNoCacheHeaders(res);
+    return res;
   }
 
   if (signedIn && isPublic) {
@@ -86,10 +98,22 @@ export async function proxy(req: NextRequest) {
   }
 
   if (session && signedIn && pathname === HOME_PATH) {
-    return routeSignedInLanding(req, session);
+    const landingRes = await routeSignedInLanding(req, session);
+    setNoCacheHeaders(landingRes);
+    return landingRes;
   }
 
-  return NextResponse.next();
+  const res = NextResponse.next();
+  if (!isPublic) {
+    setNoCacheHeaders(res);
+  }
+  return res;
+}
+
+function setNoCacheHeaders(res: NextResponse): void {
+  res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.headers.set("Pragma", "no-cache");
+  res.headers.set("Expires", "0");
 }
 
 function home(req: NextRequest): URL {

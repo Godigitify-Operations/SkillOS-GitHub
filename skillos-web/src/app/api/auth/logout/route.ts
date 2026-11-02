@@ -16,7 +16,18 @@ export async function POST() {
     // cookie must be cleared regardless so the browser is always signed out cleanly.
   }
 
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json(
+    { ok: true },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+        Pragma: "no-cache",
+        Expires: "0",
+      },
+    },
+  );
   clearSessionCookie(res.cookies);
+  res.cookies.set("skillos_onboarding_profile", "", { maxAge: 0, expires: new Date(0), path: "/" });
+  res.cookies.delete("skillos_onboarding_profile");
   return res;
 }

@@ -22,11 +22,10 @@ public class Learner : AuditableGuidBase
     public Guid UserId { get; set; }
     public User? User { get; set; }
 
-    /// <summary>
-    /// As typed at registration. One field, not given/family names: the product is for
-    /// international learners, and a form that insists a name splits in two the way an English one
-    /// does is wrong for a large share of them.
-    /// </summary>
+    public string? FirstName { get; set; }
+
+    public string? LastName { get; set; }
+
     public string FullName { get; set; } = string.Empty;
 
     /// <summary>
@@ -34,5 +33,40 @@ public class Learner : AuditableGuidBase
     /// </summary>
     public string? Location { get; set; }
 
-    public override string? GetEntityName() => FullName;
+    /// <summary>
+    /// UTC timestamp when the learner agreed to the Terms of Service during registration.
+    /// </summary>
+    public DateTime? TermsAcceptedAt { get; set; }
+
+    /// <summary>
+    /// Version identifier of the Terms of Service agreed to (e.g. "v1.0").
+    /// </summary>
+    public string? TermsVersion { get; set; }
+
+    /// <summary>
+    /// Education stage selected during onboarding (School, Diploma, Undergraduate, etc.)
+    /// </summary>
+    public string? EducationStage { get; set; }
+    public string? CustomEducationStage { get; set; }
+
+    public Guid? CourseId { get; set; }
+    public SkillOS.Domain.Catalog.Course? Course { get; set; }
+    public string? CustomCourse { get; set; }
+
+    public Guid? InstitutionId { get; set; }
+    public SkillOS.Domain.Catalog.Institution? Institution { get; set; }
+    public string? CustomInstitution { get; set; }
+
+    public Guid? TargetRoleId { get; set; }
+    public SkillOS.Domain.Catalog.TechRole? TargetRole { get; set; }
+    public string? CustomRole { get; set; }
+
+    public string? LearningLanguage { get; set; }
+
+    public string? AssessmentStatus { get; set; }
+
+    public DateTime? OnboardingCompletedAt { get; set; }
+
+    public override string? GetEntityName() =>
+        !string.IsNullOrWhiteSpace(FullName) ? FullName : $"{FirstName} {LastName}".Trim();
 }

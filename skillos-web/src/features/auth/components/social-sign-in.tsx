@@ -189,24 +189,24 @@ export function SocialSignIn({
   }
 
   const separatorNode = (
-    <div className="relative my-2 flex items-center justify-center">
-      <Separator className="w-full bg-neutral-200/80" />
-      <span className="absolute bg-white px-3 text-xs text-[#84818A]">or</span>
+    <div className="relative my-2.5 flex items-center justify-center">
+      <div className="w-full border-t border-neutral-200/90" />
+      <span className="absolute bg-white px-2.5 text-xs text-[#84818A]">or</span>
     </div>
   );
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)}>
       {separatorPosition === "above" && separatorNode}
 
-      <div className={layout === "row" ? "grid grid-cols-2 gap-3" : "flex flex-col gap-2.5"}>
+      <div className={layout === "row" ? "grid grid-cols-2 gap-2.5" : "flex flex-col gap-2"}>
         {/* Google Button */}
         <Button
           type="button"
           variant="outline"
           onClick={() => void start()}
           disabled={isPending}
-          className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#202020] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors"
+          className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#0F172A] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           {isPending ? <Spinner className="size-4" /> : <FcGoogle className="size-4.5 shrink-0" />}
           <span>Google</span>
@@ -217,9 +217,9 @@ export function SocialSignIn({
           type="button"
           variant="outline"
           onClick={() => comingSoon("GitHub sign-in")}
-          className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#202020] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors"
+          className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#0F172A] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <FaGithub className="size-4.5 shrink-0 text-neutral-900" />
+          <FaGithub className="size-4.5 shrink-0 text-[#0F172A]" />
           <span>GitHub</span>
         </Button>
       </div>

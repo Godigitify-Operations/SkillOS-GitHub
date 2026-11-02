@@ -201,16 +201,23 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins(appConfig.Cors.AllowedOrigins)
+        var origins = appConfig.Cors.AllowedOrigins.ToList();
+        if (appConfig.Observability.IsDevelopment)
+        {
+            if (!origins.Contains("http://localhost:3000", StringComparer.OrdinalIgnoreCase))
+            {
+                origins.Add("http://localhost:3000");
+            }
+            if (!origins.Contains("http://127.0.0.1:3000", StringComparer.OrdinalIgnoreCase))
+            {
+                origins.Add("http://127.0.0.1:3000");
+            }
+        }
+
+        policy.WithOrigins(origins.ToArray())
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials()
-              // Every call the browser makes here carries `Authorization` and most carry a JSON
-              // content type, so none of them are "simple" requests — each is preceded by an
-              // OPTIONS preflight. Without a max-age the browser caches that answer for 5 seconds
-              // and a direct call then costs TWO round trips instead of one, which is most of the
-              // hop this architecture exists to remove. 24h is what we ask for; Chromium caps it
-              // at 2h and Firefox at 24h, and both are fine — the policy only changes on a deploy.
               .SetPreflightMaxAge(TimeSpan.FromHours(24));
     });
 });
@@ -220,12 +227,9 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("auth-login", httpContext =>
     {
-        // Partition by client IP address to prevent an attacker from starving other users of login permits.
-        var clientIp = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim();
-        if (string.IsNullOrEmpty(clientIp))
-        {
-            clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        }
+        // Partition by connection peer IP. Do not read caller-supplied X-Forwarded-For headers
+        // directly, as an untrusted client can rotate them per attempt to evade rate limits.
+        var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
         return RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: clientIp,
@@ -368,7 +372,12 @@ app.UseRecurringJobs();
 app.UseSwaggerGen();
 app.UseSwaggerUi();
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }));
-app.MapGet("/", () => Results.Ok(new { message = "SkillOS API is running!" }));
+// Seed onboarding catalog data (courses, tech roles, institutions) if empty
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var logger = scope.ServiceProvider.GetService<ILogger<Program>>();
+    await SkillOS.Persistance.Seeding.CatalogDatabaseSeeder.SeedCatalogDataAsync(db, logger);
+}
 
 app.Run();

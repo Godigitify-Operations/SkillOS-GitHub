@@ -38,6 +38,8 @@ namespace SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 /// </summary>
 public class RegisterLearnerCommandHandler : IRequestHandler<RegisterLearnerCommand, ErrorOr<LoginResponse>>
 {
+    public const string CurrentTermsVersion = "v1.0";
+
     private readonly IUserRepository _users;
     private readonly IRoleRepository _roles;
     private readonly IVerificationCodeRepository _codes;
@@ -175,25 +177,62 @@ public class RegisterLearnerCommandHandler : IRequestHandler<RegisterLearnerComm
         {
             Id = Guid.CreateVersion7(),
             UserId = user.Id,
-            FullName = request.FullName.Trim(),
+            FirstName = request.FirstName?.Trim(),
+            LastName = request.LastName?.Trim(),
+            FullName = request.GetResolvedFullName(),
+            TermsAcceptedAt = now,
+            TermsVersion = CurrentTermsVersion,
             // Location is left null: registration does not ask for it. The column stays — onboarding
             // is where a learner says where they are, and that is an update to this row.
         };
 
-        // Spent, so one verification cannot become several accounts. Both rows are tracked, so this
-        // rides along on the insert below rather than being a second save that could succeed on its
-        // own and leave a live proof behind for an account that was never created.
-        emailProof.ConsumedAt = now;
-        if (phoneProof is not null)
+        // Atomically consume proof token and create account in a single transaction.
+        // If the account insert fails for any reason, the token consumption rolls back so the user is not stranded.
+        await using var tx = await _users.BeginTransactionAsync(cancellationToken);
+
+        var consumed = await _codes.Get()
+            .Where(c => c.Id == emailProof.Id && c.ConsumedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.ConsumedAt, now)
+                .SetProperty(c => c.IsActive, false), cancellationToken);
+
+        if (consumed == 0)
         {
-            phoneProof.ConsumedAt = now;
+            return NotVerified(VerificationChannel.Email);
         }
 
-        // One call, one SaveChanges, one transaction — user, role assignment, profile and both
-        // consumed proofs. AddAsync saves internally (see BaseRepository), which is why nothing
-        // else is saved before this line: an account that half exists is worse than one that does
-        // not, and the navigations are what let a single insert carry all of it.
-        await _users.AddAsync(user, cancellationToken);
+        if (phoneProof is not null)
+        {
+            await _codes.Get()
+                .Where(c => c.Id == phoneProof.Id && c.ConsumedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.ConsumedAt, now)
+                    .SetProperty(c => c.IsActive, false), cancellationToken);
+        }
+
+        try
+        {
+            await _users.AddAsync(user, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            var message = ex.InnerException?.Message ?? ex.Message;
+            if (message.Contains("23505", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("unique", StringComparison.OrdinalIgnoreCase))
+            {
+                if (message.Contains("phone", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Error.Conflict(ErrorCodes.User.PhoneAlreadyExists, _localizer[ErrorCodes.User.PhoneAlreadyExists, phone ?? string.Empty]);
+                }
+
+                return Error.Conflict(ErrorCodes.User.EmailAlreadyExists, _localizer[ErrorCodes.User.EmailAlreadyExists, email]);
+            }
+
+            throw;
+        }
 
         _logger.LogInformation("RegisterLearnerCommandHandler:Handle: Registered learner {UserId}", user.Id);
 

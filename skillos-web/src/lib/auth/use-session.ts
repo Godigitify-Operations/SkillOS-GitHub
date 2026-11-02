@@ -1,12 +1,14 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/query/keys";
 import { SIGN_IN_PATH } from "@/lib/routes";
 import { api } from "@/api/client";
 import { appLogout } from "@/services/app-auth-api";
+import { clearAccessToken } from "@/lib/auth/access-token";
 import { getErrorMessage } from "@/services/errors";
 import type { MenuType, PermissionType } from "@/services/types/enums";
 import { can as canDo, canSeeMenu as canSeeMenuFn, toPermissionMap } from "./permissions";
@@ -63,17 +65,22 @@ export function useSession(options?: { enabled?: boolean }) {
  * to the dashboard, and the button would look like it had done nothing at all.
  */
 export function useLogout() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
   return useCallback(async () => {
     try {
       await appLogout();
     } catch (error) {
       toast.error(getErrorMessage(error, "We couldn't sign you out. Please try again."));
-      return;
-    }
+    } finally {
+      // Discard cached learner data and in-memory access tokens
+      queryClient.clear();
+      clearAccessToken();
 
-    // A full reload, not router.push: it discards the entire TanStack Query cache along with the
-    // session. router.push would leave the previous user's data sitting in memory for the next
-    // person to sign in on this machine.
-    window.location.href = SIGN_IN_PATH;
-  }, []);
+      // Replace the current route with sign-in and refresh the router
+      router.replace(SIGN_IN_PATH);
+      router.refresh();
+    }
+  }, [queryClient, router]);
 }

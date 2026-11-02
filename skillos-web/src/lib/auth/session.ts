@@ -7,11 +7,12 @@ import type { AccessTokenResponse, LoginResponse } from "@/services/types/auth-t
 
 /**
  * The session lives in a single httpOnly cookie. Because it is httpOnly, no JavaScript in the
- * browser can read it — an XSS bug cannot exfiltrate the tokens. Only this Next.js server can,
- * and it is the only thing that talks to the .NET API.
+ * browser can read it — an XSS bug cannot exfiltrate the durable refresh token. Only this Next.js
+ * server reads and manages the session cookie and rotates refresh tokens.
  *
  * The cookie holds the access token AND the refresh token, because the API rotates the refresh
- * token on every use (RefreshTokenCommandHandler) and both must be replaced atomically.
+ * token on every use (RefreshTokenCommandHandler) and both must be replaced atomically. Short-lived
+ * in-memory access tokens are provided to the browser for direct calls to the .NET API.
  */
 
 export interface Session {
@@ -106,7 +107,12 @@ export function writeSessionCookie(target: ResponseCookies, session: Session): v
 }
 
 export function clearSessionCookie(target: ResponseCookies): void {
-  target.set(env.sessionCookieName, "", { ...sessionCookieOptions, maxAge: 0 });
+  target.set(env.sessionCookieName, "", {
+    ...sessionCookieOptions,
+    maxAge: 0,
+    expires: new Date(0),
+  });
+  target.delete(env.sessionCookieName);
 }
 
 /**

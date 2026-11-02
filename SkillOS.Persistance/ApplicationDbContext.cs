@@ -9,6 +9,7 @@ using SkillOS.Domain.Common;
 using SkillOS.Domain.Events;
 using SkillOS.Domain.Notification;
 using SkillOS.Domain.User;
+using SkillOS.Domain.Catalog;
 using SkillOS.Persistance.ModelBuilderExtensions;
 using UserModule = SkillOS.Domain.User.Module;
 
@@ -330,4 +331,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<NotificationTemplate> NotificationTemplates { get; set; } = null!;
     public DbSet<NotificationLog> NotificationLogs { get; set; } = null!;
     public DbSet<UserNotificationPreference> UserNotificationPreferences { get; set; } = null!;
+
+    public DbSet<Institution> Institutions { get; set; } = null!;
+    public DbSet<Course> Courses { get; set; } = null!;
+    public DbSet<TechRole> TechRoles { get; set; } = null!;
 }

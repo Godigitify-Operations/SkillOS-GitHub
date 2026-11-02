@@ -9,6 +9,10 @@ public class VerifyCodeValidator : LocalizedValidatorBase<VerifyCodeCommand>
     public VerifyCodeValidator()
     {
         RuleFor(x => x.Channel).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
+        RuleFor(x => x.Purpose)
+            .IsInEnum()
+            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
+            .When(x => x.Purpose.HasValue);
 
         NotEmpty(x => x.Destination);
         MaximumLength(x => x.Destination, 256);

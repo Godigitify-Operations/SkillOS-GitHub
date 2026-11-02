@@ -6,7 +6,7 @@ import type { GoogleAuthMode } from "./google-api";
 import type { AccessTokenResponse, LoginRequest } from "./types/auth-types";
 
 /**
- * Sign-in and sign-out — the two calls that go to THIS app's routes, not the .NET API.
+ * Sign-in, password rotation, and sign-out — calls that go to THIS app's routes, not the .NET API directly.
  *
  * They live apart from `auth-api.ts` on purpose. `auth-api.ts` is pure and shared with the server;
  * these are browser-only, because only a browser has a session cookie for `/api/auth/*` to set and
@@ -41,12 +41,13 @@ export async function appLogin(request: LoginRequest): Promise<LoginResult> {
   return result;
 }
 
-/** Clears the session cookie. The caller is responsible for discarding the query cache afterwards. */
 export async function appLogout(): Promise<void> {
-  await routesHttp.post(API_PATH.APP.LOGOUT);
-  // The reload that follows would drop it anyway; doing it here means the window between the cookie
-  // going and the reload landing is not one where a stray query can still reach the API.
-  clearAccessToken();
+  try {
+    await routesHttp.post(API_PATH.APP.LOGOUT);
+  } finally {
+    // Drop in-memory access token immediately
+    clearAccessToken();
+  }
 }
 
 /**

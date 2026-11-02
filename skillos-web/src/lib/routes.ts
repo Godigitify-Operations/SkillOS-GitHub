@@ -14,6 +14,8 @@ export const AUTH_PATH = "/auth";
 /** Standardized Auth URLs */
 export const SIGN_IN_PATH = "/auth?mode=signin";
 export const REGISTER_PATH = "/auth?mode=signup";
+export const ONBOARDING_PATH = "/onboarding";
+export const STUDENT_DASHBOARD_PATH = "/students/dashboard";
 
 /** Dedicated Password Recovery Routes */
 export const FORGOT_PASSWORD_PATH = "/forget-password";

@@ -19,6 +19,7 @@ export const API_PATH = {
     /** Handled by this app's own route, not the proxy — see `createAnonymousAuthApi`. */
     LOGIN: "users/login",
     REFRESH_TOKEN: "users/refresh-token",
+    ROTATE_PASSWORD: "auth/password/rotate",
     PROFILE: "users/profile",
     MY_PERMISSIONS: "users/me/permissions",
     LOGOUT: "auth/logout",

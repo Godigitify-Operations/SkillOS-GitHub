@@ -150,6 +150,20 @@ export async function GET(req: NextRequest) {
 
       const res = finish(origin, { signedIn: true, redirect, popup });
       writeSessionCookie(res.cookies, session);
+
+      // Clear unowned legacy drafts or drafts belonging to a different account
+      const draftCookie = req.cookies.get("skillos_onboarding_profile")?.value;
+      if (draftCookie) {
+        try {
+          const raw = JSON.parse(decodeURIComponent(draftCookie));
+          if (!raw || typeof raw !== "object" || !("userId" in raw) || raw.userId !== session.userId) {
+            res.cookies.set("skillos_onboarding_profile", "", { maxAge: 0, path: "/" });
+          }
+        } catch {
+          res.cookies.set("skillos_onboarding_profile", "", { maxAge: 0, path: "/" });
+        }
+      }
+
       return res;
     }
 
