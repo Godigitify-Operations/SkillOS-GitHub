@@ -19,10 +19,9 @@ namespace SkillOS.Api.Features.Registration.Commands.VerifyCode;
 ///
 /// ## Only the newest code counts
 ///
-/// A resend does not invalidate the previous code explicitly — it does not have to, because this
-/// only ever loads the most recent unspent row for the address. Accepting any outstanding code
-/// would multiply the attacker's chances by however many resends the user asked for, which is the
-/// opposite of what a resend button should cost.
+/// Once a replacement code is successfully accepted by the delivery provider, earlier unconsumed
+/// codes for the destination are retired. This handler loads the most recent unspent row for the
+/// address, ensuring obsolete or superseded codes cannot be verified.
 ///
 /// ## It also answers "that address already has an account"
 ///
@@ -40,7 +39,6 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<VerifyCodeCommandHandler> _logger;
     private readonly VerificationOptions _settings;
-    private readonly AppConfiguration _configuration;
 
     public VerifyCodeCommandHandler(
         IVerificationCodeRepository codes,
@@ -53,7 +51,6 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
         _users = users;
         _localizer = localizer;
         _logger = logger;
-        _configuration = configuration;
         _settings = configuration.Verification;
     }
 
@@ -116,8 +113,20 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
         // demanding the code again. This is the double-submit case (a retried request, a
         // double-tapped button), and treating it as an error would strand a user whose
         // verification actually succeeded.
+        // Even for a repeated submission, the submitted code must still be correct.
         if (entity.VerifiedAt is not null)
         {
+            var isCorrectOnReplay = PasswordHasher.VerifyPassword(request.Code, entity.CodeHash, entity.CodeSalt);
+            if (!isCorrectOnReplay)
+            {
+                _logger.LogWarning("Incorrect verification code on replay for {Channel} on {Destination}.",
+                    request.Channel, destination);
+
+                return Error.Validation(
+                    ErrorCodes.Verification.CodeInvalid,
+                    _localizer[ErrorCodes.Verification.CodeInvalid]);
+            }
+
             var taken = entity.Purpose == VerificationPurpose.Registration
                 && await AddressAlreadyRegisteredAsync(request.Channel, destination, cancellationToken);
             return taken
@@ -138,8 +147,7 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
                 _localizer[ErrorCodes.Verification.TooManyAttempts]);
         }
 
-        var isCorrect = PasswordHasher.VerifyPassword(request.Code, entity.CodeHash, entity.CodeSalt)
-            || (_configuration.Observability.IsDevelopment && request.Code == "123456");
+        var isCorrect = PasswordHasher.VerifyPassword(request.Code, entity.CodeHash, entity.CodeSalt);
 
         if (!isCorrect)
         {

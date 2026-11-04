@@ -66,13 +66,14 @@ public class SelfResetPasswordCommandHandler : IRequestHandler<SelfResetPassword
         }
         else if (!string.IsNullOrWhiteSpace(request.Code))
         {
-            codeEntity = await _codes.FindFirstAsync(
-                c => c.Channel == VerificationChannel.Email
-                  && c.Purpose == VerificationPurpose.PasswordReset
-                  && c.Destination == destination
-                  && c.ConsumedAt == null
-                  && c.ExpiresAt > now,
-                cancellationToken);
+            codeEntity = await _codes.Get()
+                .Where(c => c.Channel == VerificationChannel.Email
+                         && c.Purpose == VerificationPurpose.PasswordReset
+                         && c.Destination == destination
+                         && c.ConsumedAt == null
+                         && c.ExpiresAt > now)
+                .OrderByDescending(c => c.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (codeEntity is null)
             {

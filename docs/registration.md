@@ -141,10 +141,15 @@ signup — and "anyone who can read that table" includes a log shipper, a backup
 engineer. `CodeHash`/`CodeSalt` are also in `ApplicationDbContext._sensitiveFieldNames`, so they
 never reach an activity-log diff.
 
-### Only the newest code counts
+### Only the newest code counts and invalidation is delivery-gated
 
 `VerifyCodeCommandHandler` loads the most recent unconsumed row for the address. Accepting any
 outstanding code would multiply an attacker's chances by however many times the user pressed Resend.
+
+When a code is resent, the new row is saved before send so failed sends still count toward rate
+limits. If the delivery fails, the undelivered new code is retired while keeping earlier delivered
+codes valid so the user is never stranded. Once the provider confirms delivery of the replacement,
+earlier unspent codes for that destination and purpose are explicitly retired.
 
 ### The token is single-use and bound to its destination
 

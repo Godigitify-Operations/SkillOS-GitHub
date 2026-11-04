@@ -184,6 +184,15 @@ public class SendVerificationCodeCommandHandler
 
             if (!dispatch.IsDelivered)
             {
+                // The new code was persisted before delivery so failed sends still count toward
+                // rate limits. Retire that undelivered code, but keep the user's previous code
+                // usable so a provider outage does not strand them.
+                await _codes.Get()
+                    .Where(c => c.Id == entity.Id && c.ConsumedAt == null)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(c => c.IsActive, false)
+                        .SetProperty(c => c.ConsumedAt, now), cancellationToken);
+
                 _logger.LogError("Verification code for {Channel} was not delivered: {Reason}",
                     request.Channel, dispatch.Reason);
 
@@ -191,6 +200,18 @@ public class SendVerificationCodeCommandHandler
                     ? Error.Failure(ErrorCodes.Verification.DeliveryFailed, _localizer[ErrorCodes.Verification.DeliveryFailed])
                     : Error.Validation(ErrorCodes.Verification.ChannelUnavailable, _localizer[ErrorCodes.Verification.ChannelUnavailable]);
             }
+
+            // Retire prior codes only after ACS has accepted the replacement. If delivery fails,
+            // the failed row above is retired while the last delivered code remains usable.
+            await _codes.Get()
+                .Where(c => c.Id != entity.Id
+                         && c.Channel == request.Channel
+                         && c.Destination == destination
+                         && c.Purpose == request.Purpose
+                         && c.ConsumedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.IsActive, false)
+                    .SetProperty(c => c.ConsumedAt, now), cancellationToken);
 
             return new SendVerificationCodeResponse
             {

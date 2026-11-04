@@ -103,7 +103,7 @@ public sealed class AppConfiguration
             Jwt = Bind<JwtOptions>(configuration, "JwtSettings"),
             Google = Bind<GoogleAuthSettings>(configuration, "Authentication:Google"),
             Verification = Bind<VerificationOptions>(configuration, "Verification"),
-            Email = Bind<EmailOptions>(configuration, "Email"),
+            Email = BindEmailOptions(configuration),
             Storage = Bind<StorageOptions>(configuration, "Storage"),
             Hangfire = Bind<HangfireOptions>(configuration, "Hangfire"),
             Cors = Bind<CorsOptions>(configuration, "Cors"),
@@ -128,6 +128,43 @@ public sealed class AppConfiguration
         var value = new T();
         configuration.GetSection(section).Bind(value);
         return value;
+    }
+
+    private static EmailOptions BindEmailOptions(IConfiguration configuration)
+    {
+        var options = Bind<EmailOptions>(configuration, "Email");
+
+        options.ConnectionString ??= configuration["AZURE_COMMUNICATION_SERVICES_CONNECTION_STRING"]
+                                  ?? configuration["Email__ConnectionString"];
+
+        options.FromAddress ??= configuration["AZURE_EMAIL_SENDER_ADDRESS"]
+                             ?? configuration["Email__FromAddress"];
+
+        if (string.IsNullOrWhiteSpace(options.FromName))
+        {
+            var mailFrom = configuration["MAIL_FROM"];
+            if (!string.IsNullOrWhiteSpace(mailFrom))
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(mailFrom, @"^(?:""?([^""<]+)""?\s*)?(?:<([^>]+)>)?$");
+                if (match.Success)
+                {
+                    var name = match.Groups[1].Value.Trim();
+                    var addr = match.Groups[2].Value.Trim();
+                    if (!string.IsNullOrWhiteSpace(name)) options.FromName = name;
+                    if (string.IsNullOrWhiteSpace(options.FromAddress) && !string.IsNullOrWhiteSpace(addr))
+                    {
+                        options.FromAddress = addr;
+                    }
+                }
+            }
+        }
+
+        if (bool.TryParse(configuration["MAIL_DEV_MODE"], out var devMode))
+        {
+            options.DevMode = devMode;
+        }
+
+        return options;
     }
 
     /// <summary>
@@ -269,6 +306,11 @@ public sealed class EmailOptions
     /// obvious place to look for the name, and this sentence is the answer.
     /// </summary>
     public string? FromName { get; set; }
+
+    /// <summary>
+    /// When true, enables mock/log transport in development. When false (default), live emails are sent via ACS.
+    /// </summary>
+    public bool DevMode { get; set; } = false;
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(ConnectionString) && !string.IsNullOrWhiteSpace(FromAddress);
