@@ -351,6 +351,14 @@ export async function POST(req: NextRequest) {
       backendProfile?.targetRole ||
       currentProfile.targetRole ||
       "Software Development Engineer (SDE 1 / SDE 2)",
+    targetRoles:
+      partialValidation.data.targetRoles ||
+      currentProfile.targetRoles ||
+      (partialValidation.data.targetRole ? [partialValidation.data.targetRole] : undefined),
+    skills:
+      partialValidation.data.skills ||
+      currentProfile.skills ||
+      [],
     language:
       partialValidation.data.language ||
       backendProfile?.language ||

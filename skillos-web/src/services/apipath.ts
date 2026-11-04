@@ -19,7 +19,6 @@ export const API_PATH = {
     /** Handled by this app's own route, not the proxy — see `createAnonymousAuthApi`. */
     LOGIN: "users/login",
     REFRESH_TOKEN: "users/refresh-token",
-    ROTATE_PASSWORD: "auth/password/rotate",
     PROFILE: "users/profile",
     MY_PERMISSIONS: "users/me/permissions",
     LOGOUT: "auth/logout",
@@ -81,5 +80,16 @@ export const API_PATH = {
      * browser cannot cover on its own — a cookie to write, a secret to hold.
      */
     REGISTER: "auth/register",
+  },
+
+  CATALOG: {
+    INSTITUTIONS: "catalog/institutions",
+    COURSES: "catalog/courses",
+    TECH_ROLES: "catalog/tech-roles",
+  },
+
+  LEARNERS: {
+    ONBOARDING_OPTIONS: "learners/onboarding/options",
+    ONBOARDING: "learners/onboarding",
   },
 } as const;

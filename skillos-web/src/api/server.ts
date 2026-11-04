@@ -2,7 +2,9 @@ import "server-only";
 
 import { StatusCodes } from "http-status-codes";
 import { createAnonymousAuthApi, createAuthApi } from "@/services/auth-api";
+import { createCatalogApi } from "@/services/catalog-api";
 import { createGoogleApi } from "@/services/google-api";
+import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { ApiError } from "@/services/errors";
 import type { LoginResponse } from "@/services/types/auth-types";
@@ -32,6 +34,7 @@ export async function serverApi() {
   const http = await sessionHttp();
   return {
     auth: createAuthApi(http),
+    onboarding: createOnboardingApi(http),
   };
 }
 
@@ -46,6 +49,7 @@ export function apiAs(token: string) {
   const http = tokenHttp(token);
   return {
     auth: createAuthApi(http),
+    onboarding: createOnboardingApi(http),
   };
 }
 
@@ -61,6 +65,7 @@ export const anonymousApi = {
   auth: createAnonymousAuthApi(anonymousHttp()),
   registration: createRegistrationApi(anonymousHttp()),
   google: createGoogleApi(anonymousHttp()),
+  catalog: createCatalogApi(anonymousHttp()),
 };
 
 // ---------------------------------------------------------------------------

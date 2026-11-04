@@ -192,7 +192,7 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
             .AsNoTracking()
             .Where(i => !i.IsDeleted && i.IsActive)
             .OrderBy(i => i.DisplayOrder)
-            .Take(30)
+            .Take(80)
             .ToListAsync(cancellationToken);
 
         if (dbInstitutions.Count > 0)
@@ -225,7 +225,7 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
                                 ? $"{shortName} ({name})"
                                 : name;
                             topInstitutions.Add(label);
-                            if (++count >= 30) break;
+                            if (++count >= 80) break;
                         }
                     }
                 }

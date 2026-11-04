@@ -1,4 +1,6 @@
 import { createAuthApi } from "@/services/auth-api";
+import { createCatalogApi } from "@/services/catalog-api";
+import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { directHttp, publicDirectHttp } from "./transports/direct";
 
@@ -23,6 +25,7 @@ import { directHttp, publicDirectHttp } from "./transports/direct";
  */
 export const api = {
   auth: createAuthApi(directHttp),
+  onboarding: createOnboardingApi(directHttp),
 };
 
 /**
@@ -40,4 +43,5 @@ export const publicApi = {
     const { sendCode, verifyCode, resetPassword } = createRegistrationApi(publicDirectHttp);
     return { sendCode, verifyCode, resetPassword };
   })(),
+  catalog: createCatalogApi(publicDirectHttp),
 };

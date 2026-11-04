@@ -7,6 +7,10 @@ import { UniversityHeaderBanner } from "./university-header-banner";
 import { SemesterFilterPills } from "./semester-filter-pills";
 import { CourseSearchSortBar } from "./course-search-sort-bar";
 import { CourseCard } from "./course-card";
+import { RecommendedCoursesSection } from "./recommended-courses-section";
+import { LearningProgressDashboardCard } from "./learning-progress-dashboard-card";
+import { AcademicSemesterProgress } from "./academic-semester-progress";
+import { BottomFeatureCards } from "./bottom-feature-cards";
 import { MOCK_COURSES, MOCK_SKILL_COURSES } from "../data/mock-courses";
 import type { CourseMode } from "../types/course";
 import { SearchX } from "lucide-react";
@@ -58,10 +62,9 @@ export function CoursesPage() {
   };
 
   return (
-    <div className="flex w-full flex-col items-center">
-      <div className="flex w-full max-w-[1082px] flex-col gap-6">
-        {/* 1. Hero Banner (#338:6608) */}
-        <section aria-label="Student Portal Hero Banner">
+    <div className="flex w-full flex-col gap-6">
+      {/* 1. Hero Banner (#338:6608) */}
+      <section aria-label="Student Portal Hero Banner">
           <CoursesHeroBanner onExplore={handleExploreCourses} />
         </section>
 
@@ -142,7 +145,26 @@ export function CoursesPage() {
             </div>
           )}
         </section>
+
+        {/* 8. Recommended For You (#338:6330 & #338:6231) */}
+        <section aria-label="Recommended Courses">
+          <RecommendedCoursesSection onViewAll={() => setMode("skills")} />
+        </section>
+
+        {/* 9. Learning Progress Dashboard Card (#338:6342) */}
+        <section aria-label="Learning Progress Overview">
+          <LearningProgressDashboardCard />
+        </section>
+
+        {/* 10. Academic Programs and Current Semester Progress (#338:6425 & #338:6433) */}
+        <section aria-label="Academic Degree Programs and Semester Progress">
+          <AcademicSemesterProgress />
+        </section>
+
+        {/* 11. Bottom Feature Cards: Resources, AI Advisor, Deadlines (#338:6525) */}
+        <section aria-label="Academic Resources and Important Deadlines">
+          <BottomFeatureCards />
+        </section>
       </div>
-    </div>
   );
 }

@@ -19,7 +19,7 @@ export function UniversityHeaderBanner({
   logoUrl = "/courses/university-logo.png",
 }: Props) {
   return (
-    <div className="flex w-full max-w-[1082px] items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0px_1px_3px_rgba(0,0,0,0.02)] sm:px-5 sm:py-3.5">
+    <div className="flex w-full items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0px_1px_3px_rgba(0,0,0,0.02)] sm:px-5 sm:py-3.5">
       {/* University Crest Box (#338:5921) */}
       <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
         <Image
@@ -37,7 +37,7 @@ export function UniversityHeaderBanner({
         <h2 className="font-sans text-[15px] font-bold tracking-tight text-slate-900">
           {universityName}
         </h2>
-        <span className="text-xs text-slate-500">{degreeName}</span>
+        <span className="text-xs font-semibold text-slate-700">{degreeName}</span>
       </div>
     </div>
   );

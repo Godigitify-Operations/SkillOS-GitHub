@@ -24,7 +24,7 @@ const SEMESTERS = [
  */
 export function SemesterFilterPills({ selectedSemester, onSelectSemester }: Props) {
   return (
-    <div className="w-full max-w-[1082px]">
+    <div className="w-full">
       <div className="flex w-full items-center gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {SEMESTERS.map((sem) => {
           const isActive = selectedSemester === sem.id;
@@ -37,7 +37,7 @@ export function SemesterFilterPills({ selectedSemester, onSelectSemester }: Prop
                 "flex h-[41px] min-w-[110px] flex-1 items-center justify-center rounded-[10px] text-sm font-bold tracking-tight transition-all duration-150 sm:min-w-[120px]",
                 isActive
                   ? "bg-[#2F49E2] text-white shadow-[0px_2px_6px_rgba(47,73,226,0.35)]"
-                  : "border border-[#E3E3E3] bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70",
+                  : "border border-slate-300 bg-white text-slate-900 font-bold hover:border-slate-400 hover:bg-slate-50",
               )}
               aria-pressed={isActive}
             >

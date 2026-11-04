@@ -23,7 +23,7 @@ import { applyApiFieldErrors } from "@/components/form/api-field-errors";
 import { InputAffix } from "@/components/form/input-affix";
 import { OtpDialog } from "@/components/form/otp-dialog";
 import { PasswordInput } from "@/components/form/password-input";
-import { PasswordStrength, passwordIssue } from "@/components/form/password-strength";
+import { PasswordStrength, PasswordMatchIndicator, passwordIssue } from "@/components/form/password-strength";
 import { comingSoon } from "@/lib/coming-soon";
 import { cn } from "@/lib/utils";
 import { HOME_PATH } from "@/lib/routes";
@@ -177,6 +177,7 @@ export function RegisterForm() {
 
   /** `useWatch`, not `form.watch` — the latter subscribes the whole form to the whole form. */
   const password = useWatch({ control: form.control, name: "password" });
+  const confirmPassword = useWatch({ control: form.control, name: "confirmPassword" });
 
   /**
    * Fills the form in from a completed Google flow.
@@ -253,7 +254,7 @@ export function RegisterForm() {
         form.setError("email", { message });
         form.setFocus("email");
         toast.error(message, {
-          description: "Sign in instead, or register with a different address.",
+          description: "Sign in with your existing account or use a different email.",
           action: { label: "Sign in", onClick: () => router.push("/signin") },
         });
         return;
@@ -327,7 +328,7 @@ export function RegisterForm() {
         // A toast as well as the field error: the dialog is closing over that field, so a message
         // living only under it is one nobody sees arrive. The action is the point.
         toast.error(message, {
-          description: "Sign in instead, or register with a different address.",
+          description: "Sign in with your existing account or use a different email.",
           action: { label: "Sign in", onClick: () => router.push("/signin") },
         });
 
@@ -585,6 +586,9 @@ export function RegisterForm() {
             {...fieldAria("confirmPassword", errors.confirmPassword?.message)}
             {...form.register("confirmPassword")}
           />
+          {confirmPassword ? (
+            <PasswordMatchIndicator password={password} confirmPassword={confirmPassword} />
+          ) : null}
         </Field>
 
         <div className="flex flex-col gap-2">

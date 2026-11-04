@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { FluidArrowRight } from "@/utils/fluid_arrow";
 
 interface Props {
   onExplore?: () => void;
@@ -15,7 +15,7 @@ interface Props {
  */
 export function CoursesHeroBanner({ onExplore }: Props) {
   return (
-    <div className="flex w-full max-w-[1082px] flex-col items-center">
+    <div className="flex w-full flex-col items-center">
       {/* Main Banner Container (#338:6608) */}
       <div className="relative flex min-h-[300px] w-full overflow-hidden rounded-[24px] bg-[#D6E5FF] shadow-[0px_4px_20px_rgba(52,69,201,0.08)] sm:min-h-[320px]">
         {/* Left Content Container (#338:6614) */}
@@ -34,7 +34,7 @@ export function CoursesHeroBanner({ onExplore }: Props) {
           </h1>
 
           {/* Subtext (#338:6619 - #338:6620) */}
-          <p className="mt-2.5 max-w-[450px] text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+          <p className="mt-2.5 max-w-[450px] text-xs font-medium leading-relaxed text-slate-800 sm:text-[13.5px]">
             Explore courses from your university, track your semester progress and build the skills for your future.
           </p>
 
@@ -43,26 +43,27 @@ export function CoursesHeroBanner({ onExplore }: Props) {
             <button
               type="button"
               onClick={onExplore}
-              className="inline-flex items-center gap-2 rounded-full bg-[#3546CA] px-6 py-2.5 text-xs font-semibold text-white shadow-[0px_4px_12px_rgba(53,70,202,0.3)] transition-all hover:bg-blue-700 hover:shadow-[0px_6px_16px_rgba(53,70,202,0.4)] active:scale-[0.98] sm:text-sm"
+              className="inline-flex items-center gap-2 rounded-full bg-[#3546CA] px-6 py-2.5 text-xs font-semibold text-white shadow-[0px_4px_12px_rgba(53,70,202,0.3)] transition-all hover:bg-blue-700 hover:shadow-[0px_6px_16px_rgba(53,70,202,0.4)] active:scale-[0.98] sm:text-sm cursor-pointer"
             >
               <span>Explore Courses</span>
-              <ArrowRight className="size-4" />
+              <FluidArrowRight size={16} strokeWidth={2.5} className="size-4 shrink-0" />
             </button>
           </div>
         </div>
 
         {/* Right Side Student Graphic (#338:6609 - #338:6613) */}
-        <div className="relative hidden w-[480px] shrink-0 md:block lg:w-[540px]">
+        <div className="absolute right-0 top-0 bottom-0 hidden w-[52%] md:block lg:w-[50%] overflow-hidden">
           {/* Soft Left Fade Gradient Overlay (#338:6612) */}
-          <div className="absolute inset-y-0 left-0 z-10 w-32 bg-gradient-to-r from-[#D6E5FF] to-transparent pointer-events-none" />
+          <div className="absolute inset-y-0 left-0 z-10 w-36 bg-gradient-to-r from-[#D6E5FF] via-[#D6E5FF]/80 to-transparent pointer-events-none" />
 
           {/* Image */}
-          <div className="relative size-full overflow-hidden">
+          <div className="relative size-full">
             <Image
               src="/courses/hero-student-studying.png"
               alt="Student studying in university library"
               fill
               priority
+              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover object-center"
             />
           </div>

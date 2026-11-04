@@ -46,15 +46,15 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
           <span
             className={cn(
               "font-sans text-sm font-bold tracking-tight",
-              isUniversity ? "text-white" : "text-slate-800",
+              isUniversity ? "text-white" : "text-slate-900",
             )}
           >
             University Courses
           </span>
           <span
             className={cn(
-              "text-[11px] leading-tight",
-              isUniversity ? "text-blue-100" : "text-slate-500",
+              "text-[11px] leading-tight font-medium",
+              isUniversity ? "text-blue-100" : "text-slate-700",
             )}
           >
             Courses from your university
@@ -77,7 +77,7 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
         <div
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-            !isUniversity ? "bg-white text-[#2F49E2]" : "bg-slate-100 text-slate-600",
+            !isUniversity ? "bg-white text-[#2F49E2]" : "bg-slate-100 text-slate-800",
           )}
         >
           <Code2 className="size-5" />
@@ -86,15 +86,15 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
           <span
             className={cn(
               "font-sans text-sm font-bold tracking-tight",
-              !isUniversity ? "text-white" : "text-slate-800",
+              !isUniversity ? "text-white" : "text-slate-900",
             )}
           >
             Skill Courses
           </span>
           <span
             className={cn(
-              "text-[11px] leading-tight",
-              !isUniversity ? "text-blue-100" : "text-slate-500",
+              "text-[11px] leading-tight font-medium",
+              !isUniversity ? "text-blue-100" : "text-slate-700",
             )}
           >
             Extra skills to go beyond curriculum

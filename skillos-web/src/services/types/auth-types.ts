@@ -60,6 +60,7 @@ export interface UserRoleResponse {
 export interface UserResponse {
   id: string;
   userName: string;
+  fullName: string | null;
   email: string | null;
   phone: string | null;
   isActive: boolean;

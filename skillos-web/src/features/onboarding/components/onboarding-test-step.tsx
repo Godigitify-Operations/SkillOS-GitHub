@@ -8,10 +8,8 @@ import {
   Cpu,
   Loader2,
   TrendingUp,
-  X,
 } from "lucide-react";
 import { FluidArrowLeft, FluidArrowRight } from "@/utils/fluid_arrow";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { completeOnboarding } from "@/services/app-onboarding-api";
 
@@ -21,36 +19,6 @@ interface OnboardingTestStepProps {
   onBack?: () => void;
 }
 
-const ASSESSMENT_QUESTIONS = [
-  {
-    id: "experience",
-    question: "1. What is your current programming proficiency?",
-    options: [
-      "Beginner (Learning syntax, basic loops, and problem solving)",
-      "Intermediate (Comfortable with OOP, basic DSA, and building apps)",
-      "Advanced (Experienced in system design, complex DSA, and production code)",
-    ],
-  },
-  {
-    id: "commitment",
-    question: "2. How much time can you dedicate per week?",
-    options: [
-      "4-8 Hours / week (Flexible pacing alongside college or work)",
-      "10-16 Hours / week (Consistent daily practice and project building)",
-      "20+ Hours / week (Intensive career switch or placement preparation)",
-    ],
-  },
-  {
-    id: "milestone",
-    question: "3. What is your primary milestone over the next 6 months?",
-    options: [
-      "Crack Campus / Off-Campus Software Engineering Placements",
-      "Transition from Core / Service Companies into a High-Growth SDE Role",
-      "Build Production-Grade Full-Stack Projects and Master Core CS",
-    ],
-  },
-];
-
 export function OnboardingTestStep({
   onTakeTest,
   onSkip,
@@ -58,19 +26,9 @@ export function OnboardingTestStep({
 }: OnboardingTestStepProps) {
   const router = useRouter();
 
-  const [isDiagnosticOpen, setIsDiagnosticOpen] = useState(false);
-  const [answers, setAnswers] = useState<Record<string, string>>({
-    experience: ASSESSMENT_QUESTIONS[0].options[0],
-    commitment: ASSESSMENT_QUESTIONS[1].options[1],
-    milestone: ASSESSMENT_QUESTIONS[2].options[0],
-  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleBack = () => {
-    if (isDiagnosticOpen) {
-      setIsDiagnosticOpen(false);
-      return;
-    }
     if (onBack) {
       onBack();
     } else {
@@ -78,21 +36,10 @@ export function OnboardingTestStep({
     }
   };
 
-  const handleCompleteAssessment = async () => {
-    setIsSubmitting(true);
-    try {
-      await completeOnboarding({ assessmentStatus: "completed" });
-      toast.success("Onboarding completed! Curating your personalized learning roadmap...");
-      if (onTakeTest) {
-        onTakeTest();
-      } else {
-        router.push("/students/dashboard");
-      }
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Failed to record onboarding completion. Please retry.";
-      toast.error(msg);
-    } finally {
-      setIsSubmitting(false);
+  const handleTakeTest = () => {
+    toast.info("Test Not available yet");
+    if (onTakeTest) {
+      onTakeTest();
     }
   };
 
@@ -100,109 +47,23 @@ export function OnboardingTestStep({
     setIsSubmitting(true);
     try {
       await completeOnboarding({ assessmentStatus: "skipped" });
+      toast.success("Onboarding complete. You can take the assessment later.");
       if (onSkip) {
         onSkip();
       } else {
         router.push("/students/dashboard");
       }
     } catch (e: unknown) {
-      const msg =
-        e instanceof Error
+      const message = e instanceof TypeError
+        ? "Could not save your onboarding progress because of a network error. Check your connection and try again."
+        : e instanceof Error
           ? e.message
-          : "Failed to record skipped assessment status. Please retry.";
-      toast.error(msg);
+          : "Could not save your onboarding progress. Please try again.";
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  // Diagnostic Assessment Modal
-  if (isDiagnosticOpen) {
-    return (
-      <div className="relative mx-auto flex w-full max-w-[800px] min-w-0 flex-col rounded-3xl border border-slate-100 bg-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] animate-in fade-in-50 duration-200">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-[#0C1017]">
-              Quick Diagnostic Assessment
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Calibrate your baseline to customize your learning path.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsDiagnosticOpen(false)}
-            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-5">
-          {ASSESSMENT_QUESTIONS.map((q) => (
-            <div key={q.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-slate-800 sm:text-sm">
-                {q.question}
-              </h3>
-              <div className="flex flex-col gap-2">
-                {q.options.map((opt) => {
-                  const isSelected = answers[q.id] === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt }))}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl p-3 text-left text-xs transition-all duration-200 cursor-pointer active:scale-98",
-                        isSelected
-                          ? "border border-[#B6C2F7] bg-[#E2E8FC] font-medium text-[#3B4DD5] shadow-xs"
-                          : "border border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/80"
-                      )}
-                    >
-                      <span>{opt}</span>
-                      {isSelected && (
-                        <CheckCircle2 className="size-4 shrink-0 text-[#3B4DD5]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-7 flex items-center justify-between border-t border-slate-100 pt-5">
-          <button
-            type="button"
-            onClick={() => setIsDiagnosticOpen(false)}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            Back
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCompleteAssessment}
-            disabled={isSubmitting}
-            className="group flex items-center gap-2 rounded-lg bg-[#2546D5] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,70,213,0.4)] transition-all duration-200 hover:bg-[#1E3ABF] active:scale-[0.99] cursor-pointer disabled:opacity-60"
-          >
-            {isSubmitting ? (
-              <Loader2 className="size-4 animate-spin text-white" />
-            ) : (
-              <>
-                <span>Complete Assessment & View Roadmap</span>
-                <FluidArrowRight
-                  size={16}
-                  strokeWidth={2.5}
-                  className="transition-transform duration-200 group-hover:translate-x-1"
-                />
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   // Main Step 3 Card
   return (
@@ -298,7 +159,7 @@ export function OnboardingTestStep({
 
             <button
               type="button"
-              onClick={() => setIsDiagnosticOpen(true)}
+              onClick={handleTakeTest}
               className="group flex h-10.5 items-center justify-center gap-2 rounded-lg bg-[#2546D5] px-6 text-xs sm:text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,70,213,0.4)] transition-all duration-200 hover:bg-[#1E3ABF] active:scale-[0.99] cursor-pointer"
             >
               <span>Take the Test</span>

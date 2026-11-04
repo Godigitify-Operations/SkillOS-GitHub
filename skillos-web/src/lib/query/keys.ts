@@ -24,4 +24,14 @@ export const queryKeys = {
     permissions: () => ["me", "permissions"] as const,
     profile: () => ["me", "profile"] as const,
   },
+  catalog: {
+    all: () => ["catalog"] as const,
+    options: () => ["catalog", "options"] as const,
+    courses: (stage?: string) => ["catalog", "courses", stage ?? "all"] as const,
+    institutions: (q?: string) => ["catalog", "institutions", q ?? ""] as const,
+  },
+  onboarding: {
+    all: () => ["onboarding"] as const,
+    profile: () => ["onboarding", "profile"] as const,
+  },
 } as const;

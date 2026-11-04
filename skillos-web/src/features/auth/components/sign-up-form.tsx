@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { OtpDialog } from "@/components/form/otp-dialog";
+import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
+import { PhoneValidation } from "@/components/form/phone-validation";
 import { cn } from "@/lib/utils";
 import type { GoogleRegistrationDraft } from "@/services/google-api";
 
@@ -64,6 +66,9 @@ export function SignUpForm({
   });
 
   const emailValue = useWatch({ control: form.control, name: "email" }) || "";
+  const phoneValue = useWatch({ control: form.control, name: "phone" }) || "";
+  const passwordValue = useWatch({ control: form.control, name: "password" }) || "";
+  const confirmPasswordValue = useWatch({ control: form.control, name: "confirmPassword" }) || "";
   const { errors } = form.formState;
 
   // Sync Google OAuth draft when provided
@@ -128,10 +133,10 @@ export function SignUpForm({
             <Input
               id="signup-firstName"
               type="text"
-              placeholder="Alex"
+              placeholder="First name"
               autoComplete="given-name"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#3148D0] focus:ring-2 focus:ring-[#3148D0]/15 outline-none shadow-none"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("firstName")}
             />
             {errors.firstName?.message && (
@@ -146,10 +151,10 @@ export function SignUpForm({
             <Input
               id="signup-lastName"
               type="text"
-              placeholder="Morgan"
+              placeholder="Last name"
               autoComplete="family-name"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#3148D0] focus:ring-2 focus:ring-[#3148D0]/15 outline-none shadow-none"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("lastName")}
             />
             {errors.lastName?.message && (
@@ -167,11 +172,11 @@ export function SignUpForm({
             <Input
               id="signup-email"
               type="email"
-              placeholder="jordan.vance@mit.edu or company domain"
+              placeholder="name@university.edu or enterprise email"
               autoComplete="email"
               disabled={isBusy}
               className={cn(
-                "h-10 sm:h-10.5 rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#3148D0] focus:ring-2 focus:ring-[#3148D0]/15 outline-none shadow-none",
+                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
                 verification.isEmailVerified ? "pr-24" : "pr-20"
               )}
               {...form.register("email", {
@@ -189,7 +194,7 @@ export function SignUpForm({
                   type="button"
                   onClick={handleVerifyEmail}
                   disabled={isBusy || verification.isSendingCode || !emailValue.trim()}
-                  className="inline-flex items-center justify-center rounded-md bg-[#3148D0] px-3 py-1 text-[11px] sm:text-xs font-medium text-white transition-colors hover:bg-[#2838A6] active:bg-[#1E297A] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-none"
+                  className="inline-flex items-center justify-center rounded bg-[#3148D0] px-3 py-1 text-[11px] sm:text-xs font-medium text-white transition-colors hover:bg-[#2838A6] active:bg-[#1E297A] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-none"
                   title="Verify email"
                 >
                   {verification.isSendingCode ? (
@@ -206,7 +211,7 @@ export function SignUpForm({
           )}
         </div>
 
-        {/* Field 4: Mobile number (No verification) */}
+        {/* Field 4: Mobile number */}
         <div className="space-y-1 text-left">
           <Label htmlFor="signup-phone" className="text-xs font-medium text-[#0F172A]">
             Mobile number
@@ -214,19 +219,23 @@ export function SignUpForm({
           <Input
             id="signup-phone"
             type="tel"
-            placeholder="212312312312"
+            placeholder="+1 (555) 000-0000"
             autoComplete="tel"
             disabled={isBusy}
-            className="h-10 sm:h-10.5 rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#3148D0] focus:ring-2 focus:ring-[#3148D0]/15 outline-none shadow-none"
+            className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
             {...form.register("phone")}
           />
-          {errors.phone?.message && (
-            <p className="text-[11px] text-destructive">{errors.phone.message}</p>
+          {phoneValue ? (
+            <PhoneValidation value={phoneValue} />
+          ) : (
+            errors.phone?.message && (
+              <p className="text-[11px] text-destructive">{errors.phone.message}</p>
+            )
           )}
         </div>
 
         {/* Field 5: Password */}
-        <div className="space-y-1 text-left">
+        <div className="space-y-1.5 text-left">
           <Label htmlFor="signup-password" className="text-xs font-medium text-[#0F172A]">
             Password
           </Label>
@@ -234,10 +243,10 @@ export function SignUpForm({
             <Input
               id="signup-password"
               type={showPassword ? "text" : "password"}
-              placeholder="xyzexample"
+              placeholder="Create a strong password"
               autoComplete="new-password"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-300 bg-white px-3 pr-9 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#3148D0] focus:ring-2 focus:ring-[#3148D0]/15 outline-none shadow-none"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("password")}
             />
             <button
@@ -249,13 +258,17 @@ export function SignUpForm({
               {showPassword ? <EyeOff className="size-4.5 stroke-[1.8]" /> : <Eye className="size-4.5 stroke-[1.8]" />}
             </button>
           </div>
-          {errors.password?.message && (
-            <p className="text-[11px] text-destructive">{errors.password.message}</p>
+          {passwordValue ? (
+            <PasswordStrength value={passwordValue} className="pt-1" />
+          ) : (
+            errors.password?.message && (
+              <p className="text-[11px] text-destructive">{errors.password.message}</p>
+            )
           )}
         </div>
 
         {/* Field 6: Confirm Password */}
-        <div className="space-y-1 text-left">
+        <div className="space-y-1.5 text-left">
           <Label htmlFor="signup-confirmPassword" className="text-xs font-medium text-[#0F172A]">
             Confirm Password
           </Label>
@@ -263,10 +276,14 @@ export function SignUpForm({
             <Input
               id="signup-confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
-              placeholder="xyzexample"
+              placeholder="Confirm your password"
               autoComplete="new-password"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-300 bg-white px-3 pr-9 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#3148D0] focus:ring-2 focus:ring-[#3148D0]/15 outline-none shadow-none"
+              className={cn(
+                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
+                confirmPasswordValue && passwordValue && confirmPasswordValue === passwordValue && "border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/15 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/15",
+                confirmPasswordValue && passwordValue && confirmPasswordValue !== passwordValue && "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 focus-visible:border-rose-500 focus-visible:ring-rose-500/15"
+              )}
               {...form.register("confirmPassword")}
             />
             <button
@@ -278,8 +295,12 @@ export function SignUpForm({
               {showConfirmPassword ? <EyeOff className="size-4.5 stroke-[1.8]" /> : <Eye className="size-4.5 stroke-[1.8]" />}
             </button>
           </div>
-          {errors.confirmPassword?.message && (
-            <p className="text-[11px] text-destructive">{errors.confirmPassword.message}</p>
+          {confirmPasswordValue ? (
+            <PasswordMatchIndicator password={passwordValue} confirmPassword={confirmPasswordValue} />
+          ) : (
+            errors.confirmPassword?.message && (
+              <p className="text-[11px] text-destructive">{errors.confirmPassword.message}</p>
+            )
           )}
         </div>
 
@@ -332,7 +353,12 @@ export function SignUpForm({
         destination={form.getValues("email")}
         resendSeconds={verification.resendSeconds}
         onVerify={async (code) => {
-          return await verification.verifyCode(form.getValues("email"), code);
+          const res = await verification.verifyCode(form.getValues("email"), code);
+          if (typeof res === "string") {
+            form.setError("email", { message: res });
+            form.setFocus("email");
+          }
+          return res;
         }}
         onResend={() => void verification.resendCode(form.getValues("email"))}
       />

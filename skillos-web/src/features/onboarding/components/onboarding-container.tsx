@@ -29,8 +29,8 @@ export function OnboardingContainer() {
       <OnboardingStepper currentStep={stepperStep} />
 
       {/* 2. Main Center Content Slot */}
-      <main className="z-10 flex flex-1 min-h-0 w-full min-w-0 max-w-full flex-col items-center justify-center overflow-y-auto px-4 py-3 sm:py-5">
-        <div className="my-auto flex w-full min-w-0 justify-center">
+      <main className="z-10 flex flex-1 min-h-0 w-full min-w-0 max-w-full flex-col items-center justify-start md:justify-center overflow-y-auto px-4 py-2 sm:py-4">
+        <div className="my-auto flex w-full min-w-0 justify-center py-2 sm:py-3">
           {isStepReady ? (
             <OnboardingTestStep />
           ) : isStepSkills ? (

@@ -83,7 +83,7 @@ export function AuthCard({
   const verification = useEmailVerification({
     onAccountExists: (message) => {
       toast.error(message, {
-        description: "Sign in instead, or register with a different address.",
+        description: "Sign in with your password, or register with a different address.",
         action: {
           label: "Sign in",
           onClick: () => {
@@ -155,7 +155,7 @@ export function AuthCard({
     (code: string, message: string) => {
       if (mode === "signup" && code === ErrorCode.EmailAlreadyExists) {
         toast.error(message, {
-          description: "Sign in instead, or register with a different address.",
+          description: "Sign in with your existing account or use a different email.",
           action: { label: "Sign in", onClick: switchToSignIn },
         });
         return;
@@ -236,10 +236,25 @@ export function AuthCard({
           form.setFocus("email");
         } else if (
           error.code === ErrorCode.EmailAlreadyExists ||
-          error.code === ErrorCode.UserNameAlreadyExists
+          error.code === ErrorCode.UserNameAlreadyExists ||
+          error.isConflict
         ) {
-          form.setError("email", { message });
+          const accountExistsMessage = "An account already exists with this email address.";
+          form.setError("email", { message: accountExistsMessage });
           form.setFocus("email");
+          toast.error(accountExistsMessage, {
+            description: "Sign in with your existing account or use a different email.",
+            duration: 8000,
+            action: {
+              label: "Sign in",
+              onClick: () => {
+                setMode("signin");
+                onModeChange?.("signin");
+                router.replace("/auth?mode=signin", { scroll: false });
+              },
+            },
+          });
+          return;
         } else if (error.code === ErrorCode.PhoneAlreadyExists) {
           form.setError("phone", { message });
           form.setFocus("phone");
@@ -255,12 +270,12 @@ export function AuthCard({
     <Card
       suppressHydrationWarning
       className={cn(
-        "w-full transition-[max-width,padding] duration-200 border-0 ring-0 shadow-none bg-transparent p-0",
-        mode === "signup" ? "max-w-[520px]" : "max-w-[400px] sm:max-w-[420px]",
+        "w-full transition-[max-width,padding] duration-200 border-0 ring-0 shadow-none bg-transparent px-2 sm:px-4 py-0",
+        mode === "signup" ? "max-w-[530px]" : "max-w-[400px] sm:max-w-[420px]",
       )}
     >
       {/* Title */}
-      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-5" : "pb-2.5")}>
+      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-4" : "pb-2")}>
         <CardTitle className="text-xl sm:text-[25px] font-bold tracking-tight text-[#0F172A] text-center leading-tight">
           {mode === "signin" ? (
             <span>
@@ -280,7 +295,7 @@ export function AuthCard({
         </p>
       </CardHeader>
 
-      <CardContent className={cn("p-0", mode === "signup" ? "space-y-3" : "space-y-4")}>
+      <CardContent className={cn("p-0", mode === "signup" ? "space-y-2.5 sm:space-y-3" : "space-y-3.5")}>
         {/* Social OAuth Buttons (Google & GitHub) */}
         <SocialSignIn
           mode={mode === "signin" ? GoogleAuthMode.SignIn : GoogleAuthMode.Register}

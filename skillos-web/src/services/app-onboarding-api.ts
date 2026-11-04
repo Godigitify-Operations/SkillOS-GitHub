@@ -1,9 +1,5 @@
 import {
   CompleteOnboardingPayload,
-  educationBackgroundSchema,
-  skillsAndRoleSchema,
-  EducationBackgroundValues,
-  SkillsAndRoleValues,
 } from "@/features/onboarding/schemas/onboarding";
 
 export interface OnboardingApiResponse {
@@ -45,12 +41,14 @@ export async function fetchCoursesForStage(stage: string): Promise<string[]> {
     const res = await fetch(`/api/onboarding/courses?stage=${encodeURIComponent(stage)}`, {
       cache: "no-store",
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      throw new Error(`Failed to load courses: ${res.statusText || res.status}`);
+    }
     const json = await res.json();
     return json.courses ?? [];
   } catch (error) {
     console.error(`Failed to fetch courses for stage ${stage}:`, error);
-    return [];
+    throw error;
   }
 }
 

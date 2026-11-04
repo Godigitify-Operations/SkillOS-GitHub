@@ -4,9 +4,9 @@ export interface FluidArrowProps {
   size?: number;
   strokeWidth?: number;
   className?: string;
+  sx?: React.CSSProperties;
   style?: React.CSSProperties;
   color?: string;
-  sx?: any;
 }
 
 export const FluidArrowRight = ({
