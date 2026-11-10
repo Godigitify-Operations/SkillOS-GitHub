@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutGrid,
   FileText,
-  MessageSquare,
+  Code2,
   ClipboardList,
   ChevronDown,
   ChevronRight,
@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * SidebarNav matching Figma Node #338:5721 & User Screenshot:
- * - Section 1: MENU (Dashboard, active solid blue Courses pill, Lipsum text)
+ * SidebarNav matching Figma Node #338:5721, #452:1253 & User Screenshot:
+ * - Section 1: MENU (Dashboard, Courses, Code Studio with active solid blue pill)
  * - Section 2: Lipsum Text (expandable with blue dot bullets, PieChart item)
  * - Section 3: Lipsum Text (Calendar, Settings)
  */
@@ -33,10 +33,12 @@ export function SidebarNav({ onNavigate }: Props) {
   // Active state detection
   const isDashboardActive = pathname.endsWith("/dashboard");
   const isCoursesActive = pathname === "/courses" || pathname === "/students/courses";
+  const isCodeStudioActive =
+    pathname.startsWith("/code-studio") || pathname.startsWith("/students/code-studio");
 
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
-      {/* Section 1: MENU (#338:5783) */}
+      {/* Section 1: MENU (#338:5783 & #452:1315) */}
       <div className="flex flex-col gap-1.5">
         <span className="px-3 text-[11px] font-bold tracking-wider text-slate-800 uppercase">
           MENU
@@ -48,7 +50,7 @@ export function SidebarNav({ onNavigate }: Props) {
           onClick={onNavigate}
           className={cn(
             "flex items-center gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold transition-colors",
-            isDashboardActive && !isCoursesActive
+            isDashboardActive && !isCoursesActive && !isCodeStudioActive
               ? "bg-[#2F49E2] text-white font-bold shadow-xs"
               : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
           )}
@@ -57,7 +59,7 @@ export function SidebarNav({ onNavigate }: Props) {
           <span>Dashboard</span>
         </Link>
 
-        {/* Courses Link (Figma Active Item: solid blue #2F49E2 pill) */}
+        {/* Courses Link */}
         <Link
           href="/students/courses"
           onClick={onNavigate}
@@ -72,14 +74,19 @@ export function SidebarNav({ onNavigate }: Props) {
           <span>Courses</span>
         </Link>
 
-        {/* Lipsum text Link */}
+        {/* Code Studio Link (Figma Node #452:1332 - Code Studio for University Student) */}
         <Link
-          href="#"
+          href="/students/code-studio"
           onClick={onNavigate}
-          className="flex items-center gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950"
+          className={cn(
+            "flex items-center gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold transition-colors",
+            isCodeStudioActive
+              ? "bg-[#2F49E2] text-white font-bold shadow-xs"
+              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
+          )}
         >
-          <MessageSquare className="size-4 shrink-0 text-slate-700" />
-          <span>Lipsum text</span>
+          <Code2 className="size-4 shrink-0" />
+          <span>Code Studio</span>
         </Link>
       </div>
 
