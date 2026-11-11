@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { comingSoon } from "@/lib/coming-soon";
 
 /**
  * Practice & Improve Banner matching Figma Frame #452:1252 / Node #452:1742:
@@ -38,13 +38,14 @@ export function PracticeImproveBanner() {
           </p>
 
           <div className="mt-3.5 sm:mt-4">
-            <Link
-              href="#practice"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white shadow-[0px_1px_2px_0px_rgba(99,102,241,0.25)] transition-all hover:bg-indigo-700 hover:shadow-[0px_4px_12px_rgba(79,70,229,0.35)] active:scale-95 cursor-pointer"
+            <button
+              type="button"
+              onClick={() => comingSoon("Problem Solving Studio")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white shadow-[0px_1px_2px_0px_rgba(99,102,241,0.25)] transition-all hover:bg-indigo-700 hover:shadow-[0px_4px_12px_rgba(79,70,229,0.35)] cursor-pointer"
             >
               <span>Start Practice</span>
               <ArrowRight className="size-3.5" />
-            </Link>
+            </button>
           </div>
         </div>
       </div>

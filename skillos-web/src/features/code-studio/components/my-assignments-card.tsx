@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
 import { FileText, ChevronRight, Calendar } from "lucide-react";
+import { comingSoon } from "@/lib/coming-soon";
 import { cn } from "@/lib/utils";
 import type { Assignment, AssignmentStatus } from "../types/code-studio";
 
@@ -41,12 +41,13 @@ export function MyAssignmentsCard({ assignments }: Props) {
         <h2 className="text-base font-bold tracking-tight text-[#0F172A] sm:text-lg">
           My Assignments ({assignments.length})
         </h2>
-        <Link
-          href="#all-assignments"
-          className="text-xs font-semibold text-[#2F49E2] transition-colors hover:text-blue-800 hover:underline"
+        <button
+          type="button"
+          onClick={() => comingSoon("All Assignments")}
+          className="text-xs font-semibold text-[#2F49E2] transition-colors hover:text-blue-800 hover:underline cursor-pointer"
         >
           View All &rarr;
-        </Link>
+        </button>
       </div>
 
       {/* Filter Tabs matching Figma */}
