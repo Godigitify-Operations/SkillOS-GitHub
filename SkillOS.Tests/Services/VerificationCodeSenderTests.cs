@@ -1,4 +1,5 @@
 using SkillOS.Domain.Enum;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Notifications.Interfaces;
 using SkillOS.Services.Notifications.Models;
 using SkillOS.Services.Verification.Implementations;
@@ -25,11 +26,13 @@ public class VerificationCodeSenderTests
     private static VerificationCodeSender Sender(
         FakeEmailSender email,
         FakeTemplateService? templates = null,
-        string? environment = null) =>
+        string? environment = null,
+        AppConfiguration? configuration = null) =>
         new(templates ?? new FakeTemplateService(),
             email,
             new FakeHostEnvironment { EnvironmentName = environment ?? Environments.Production },
-            NullLogger<VerificationCodeSender>.Instance);
+            NullLogger<VerificationCodeSender>.Instance,
+            configuration ?? new AppConfiguration());
 
     [Fact]
     public void Phone_is_never_available()
@@ -66,6 +69,20 @@ public class VerificationCodeSenderTests
         Assert.True(
             Sender(new FakeEmailSender { IsConfigured = false }, environment: Environments.Development)
                 .IsChannelAvailable(VerificationChannel.Email));
+    }
+
+    [Fact]
+    public void DevMode_enables_log_transport_in_development_even_when_email_is_configured()
+    {
+        var config = new AppConfiguration();
+        config.Email.DevMode = true;
+
+        var sender = Sender(
+            new FakeEmailSender { IsConfigured = true },
+            environment: Environments.Development,
+            configuration: config);
+
+        Assert.True(sender.IsChannelAvailable(VerificationChannel.Email));
     }
 
     [Fact]
