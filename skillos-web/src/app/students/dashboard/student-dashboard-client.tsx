@@ -42,6 +42,7 @@ export function StudentDashboardClient() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
+            suppressHydrationWarning
             className="flex size-6 items-center justify-center rounded-full border border-slate-300 text-slate-500 transition-colors hover:bg-slate-200 lg:hidden"
             aria-label="Collapse sidebar"
           >
@@ -61,6 +62,7 @@ export function StudentDashboardClient() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            suppressHydrationWarning
             className="flex size-10 items-center justify-center rounded-xl bg-white border border-slate-200/80 text-slate-700 shadow-2xs hover:bg-slate-100 lg:hidden"
             aria-label="Toggle menu"
           >
@@ -73,6 +75,7 @@ export function StudentDashboardClient() {
             <input
               type="text"
               placeholder="Search"
+              suppressHydrationWarning
               className="h-11 w-full rounded-xl border border-slate-300 bg-[#EEF1F8] pl-11 pr-4 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:bg-white focus:outline-hidden"
             />
           </div>
@@ -82,6 +85,7 @@ export function StudentDashboardClient() {
             {/* Notification Bell with Red Alert Dot */}
             <button
               type="button"
+              suppressHydrationWarning
               className="relative flex size-11 items-center justify-center rounded-xl bg-white border border-slate-200/80 text-slate-700 shadow-2xs transition-colors hover:bg-slate-100"
               aria-label="Notifications"
             >

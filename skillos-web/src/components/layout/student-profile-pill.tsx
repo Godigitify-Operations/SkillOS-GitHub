@@ -49,6 +49,7 @@ export function StudentProfilePill() {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
+        suppressHydrationWarning
         className="group flex items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3546CA]/30 cursor-pointer"
         aria-label="Student profile menu"
       >

@@ -44,6 +44,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
   return (
     <nav
       aria-label="Main"
+      suppressHydrationWarning
       className={cn(
         "flex flex-1 flex-col gap-4 overflow-y-auto py-2",
         collapsed ? "items-center px-2" : "px-4"
@@ -131,6 +132,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
             type="button"
             title="Lipsum text"
             onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}
+            suppressHydrationWarning
             className={cn(
               "flex items-center rounded-xl text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950 cursor-pointer",
               collapsed ? "size-10 justify-center" : "justify-between rounded-md px-3.5 py-2.5"
@@ -169,6 +171,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
         <button
           type="button"
           title="Lipsum text"
+          suppressHydrationWarning
           className={cn(
             "flex items-center rounded-xl text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950 cursor-pointer",
             collapsed ? "size-10 justify-center" : "gap-3.5 rounded-md px-3.5 py-2.5"
