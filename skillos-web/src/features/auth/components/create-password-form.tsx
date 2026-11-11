@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HiEye, HiEyeSlash } from "react-icons/hi2";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { toast } from "sonner";
 
 import { FluidArrowLeft } from "@/components/ui/fluid-arrow";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
 import { cn } from "@/lib/utils";
 import { appResetPassword } from "@/services/app-registration-api";
@@ -34,7 +36,7 @@ export interface CreatePasswordFormProps {
  * Create Password Form matching Figma frame #1:1849 exactly:
  * - Title: "Create new password"
  * - Subtitle: "Please create a new password that you don’t use on any other site."
- * - Fields: "Create new password" & "Confirm new password"
+ * - Fields: "Create new password" & "Confirm new password" (plus 6-digit OTP separate boxes if unsupplied)
  * - Button: "Change Password"
  * - Fully accessible with aria-invalid, aria-describedby, and role="alert"
  */
@@ -66,6 +68,7 @@ export function CreatePasswordForm({
   const isBusy = parentBusy || isSubmitting;
   const newPasswordValue = useWatch({ control: form.control, name: "newPassword" }) || "";
   const confirmPasswordValue = useWatch({ control: form.control, name: "confirmPassword" }) || "";
+  const codeValue = useWatch({ control: form.control, name: "code" }) || "";
 
   async function handleSubmit(values: CreatePasswordFormValues) {
     setIsSubmitting(true);
@@ -158,23 +161,40 @@ export function CreatePasswordForm({
         )}
 
         {!initialToken && !initialCode && (
-          <div className="space-y-1 text-left">
+          <div className="space-y-1.5 text-left">
             <Label htmlFor="create-code" className="text-xs font-medium text-[#0F172A]">
               Verification code
             </Label>
-            <Input
-              id="create-code"
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="123456"
-              disabled={isBusy}
-              aria-invalid={!!errors.code}
-              className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-center text-base tracking-widest text-[#0F172A] placeholder:tracking-normal placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
-              {...form.register("code")}
-            />
+            <div className="flex justify-center py-1">
+              <InputOTP
+                id="create-code"
+                maxLength={6}
+                value={codeValue}
+                pattern={REGEXP_ONLY_DIGITS}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                disabled={isBusy}
+                onChange={(val) => form.setValue("code", val, { shouldValidate: true })}
+                containerClassName="w-full justify-center"
+                aria-invalid={!!errors.code}
+              >
+                <InputOTPGroup className="flex w-full justify-between gap-1.5 sm:gap-2">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <InputOTPSlot
+                      key={index}
+                      index={index}
+                      className={cn(
+                        "size-11 sm:size-12 rounded-xl border border-neutral-300 bg-white text-base sm:text-lg font-semibold text-[#0F172A] shadow-xs transition-all",
+                        "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
+                        errors.code ? "border-destructive ring-1 ring-destructive text-destructive" : ""
+                      )}
+                    />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+            </div>
             {errors.code?.message && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-xs text-destructive text-center">
                 {errors.code.message}
               </p>
             )}

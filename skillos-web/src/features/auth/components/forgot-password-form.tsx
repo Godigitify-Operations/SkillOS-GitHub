@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { HiEye, HiEyeSlash } from "react-icons/hi2";
+import { HiEye, HiEyeSlash, HiCheckCircle } from "react-icons/hi2";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { toast } from "sonner";
 
 import { FluidArrowLeft } from "@/components/ui/fluid-arrow";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
 import { appSendVerificationCode, appVerifyCode, appResetPassword } from "@/services/app-registration-api";
@@ -40,7 +42,8 @@ const RESEND_COOLDOWN_SECONDS = 60;
 /**
  * Modular Forgot Password / Reset Password Form:
  * - Step 1: Request 6-digit verification code to user's registered email
- * - Step 2: Input OTP code, create new password, confirm password
+ * - Step 2: Input OTP code in separate boxes, verify correctness, create new password, confirm password
+ * - "Reset Password" button is strictly disabled until the verification code is confirmed correct
  * - Direct Zod schema validation for both steps
  * - Figma-compliant typography, buttons, and responsive layout
  */
@@ -67,6 +70,13 @@ export function ForgotPasswordForm({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
 
+  // Verification state for Step 2
+  const [codeValue, setCodeValue] = useState("");
+  const [isVerifyingCode, setIsVerifyingCode] = useState(false);
+  const [isCodeVerified, setIsCodeVerified] = useState(false);
+  const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+
   // Form for Step 1 (Request code)
   const requestForm = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -77,7 +87,7 @@ export function ForgotPasswordForm({
   // Form for Step 2 (Verify code & set new password)
   const resetForm = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
-    mode: "onTouched",
+    mode: "onChange",
     defaultValues: {
       email: initialEmail,
       code: "",
@@ -120,6 +130,12 @@ export function ForgotPasswordForm({
       setActiveEmail(values.email);
       resetForm.setValue("email", values.email);
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setCodeValue("");
+      resetForm.setValue("code", "");
+      setIsCodeVerified(false);
+      setVerifiedToken(null);
+      setCodeError(null);
+
       toast.success("Verification code sent!", {
         description: `We sent a 6-digit code to ${values.email}`,
       });
@@ -139,7 +155,7 @@ export function ForgotPasswordForm({
 
   // Resend OTP code
   async function handleResendCode() {
-    if (resendCooldown > 0 || isBusy) return;
+    if (resendCooldown > 0 || isBusy || isVerifyingCode) return;
     setIsSubmitting(true);
     try {
       await appSendVerificationCode({
@@ -148,6 +164,11 @@ export function ForgotPasswordForm({
         purpose: VerificationPurpose.PasswordReset,
       });
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setCodeValue("");
+      resetForm.setValue("code", "");
+      setIsCodeVerified(false);
+      setVerifiedToken(null);
+      setCodeError(null);
       toast.success("New code sent to your email.");
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to resend code. Please try again."));
@@ -156,58 +177,96 @@ export function ForgotPasswordForm({
     }
   }
 
-  // Step 2: Verify code & save new password
-  async function handleResetPassword(values: ResetPasswordFormValues) {
-    setIsSubmitting(true);
+  // Verify the 6-digit OTP code against the backend
+  async function handleVerifyCode(codeToVerify: string) {
+    if (codeToVerify.length !== 6 || isVerifyingCode) return;
+    setIsVerifyingCode(true);
+    setCodeError(null);
     try {
-      // 1. Verify the 6-digit code against the backend for PasswordReset purpose
       const verifyRes = await appVerifyCode({
         channel: VerificationChannel.Email,
-        destination: values.email,
-        code: values.code,
+        destination: activeEmail,
+        code: codeToVerify,
         purpose: VerificationPurpose.PasswordReset,
       });
 
-      // 2. Perform self-service password reset
+      setIsCodeVerified(true);
+      setVerifiedToken(verifyRes.verificationToken);
+      setCodeError(null);
+      toast.success("Verification code confirmed!");
+    } catch (error) {
+      setIsCodeVerified(false);
+      setVerifiedToken(null);
+      const msg = getErrorMessage(error, "That code doesn't match. Check it and try again.");
+      setCodeError(msg);
+      toast.error(msg);
+    } finally {
+      setIsVerifyingCode(false);
+    }
+  }
+
+  // Handle typing inside the separate OTP boxes
+  function handleCodeChange(value: string) {
+    setCodeValue(value);
+    resetForm.setValue("code", value, { shouldValidate: true });
+    setCodeError(null);
+
+    // If previously verified, modifying any digit immediately invalidates it
+    if (isCodeVerified) {
+      setIsCodeVerified(false);
+      setVerifiedToken(null);
+    }
+
+    // Automatically trigger verification when all 6 digits are typed or pasted
+    if (value.length === 6) {
+      void handleVerifyCode(value);
+    }
+  }
+
+  // Step 2: Save new password (only enabled once code is verified)
+  async function handleResetPassword(values: ResetPasswordFormValues) {
+    if (!isCodeVerified || !verifiedToken) {
+      toast.error("Please enter and verify the 6-digit code first.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
       await appResetPassword({
-        email: values.email,
+        email: activeEmail,
         newPassword: values.newPassword,
-        verificationToken: verifyRes.verificationToken,
+        verificationToken: verifiedToken,
       });
 
-      // 3. Successful reset feedback
       toast.success("Password reset successfully!", {
         description: "You can now sign in with your new password.",
       });
 
-      onSuccessReset?.(values.email);
+      onSuccessReset?.(activeEmail);
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to reset password. Please verify the code."));
+      toast.error(getErrorMessage(error, "Failed to reset password. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  // Reset password button is strictly disabled until the code is verified as correct
+  const isResetDisabled =
+    !isCodeVerified ||
+    !verifiedToken ||
+    isBusy ||
+    isVerifyingCode ||
+    !newPasswordValue ||
+    !confirmPasswordValue ||
+    newPasswordValue !== confirmPasswordValue ||
+    !resetForm.formState.isValid;
+
   return (
     <div className="space-y-4">
       {step === "request" ? (
         <>
-          {/* Back Navigation & Centered Header */}
+          {/* Centered Header */}
           <div className="space-y-3">
-            <div className="flex items-center">
-              {/* <button
-                type="button"
-                onClick={onBackToSignIn}
-                className="group inline-flex items-center gap-1.5 text-xs text-[#84818A] transition-colors hover:text-[#364DD2]"
-              >
-                <FluidArrowLeft
-                  size={16}
-                  strokeWidth={2.4}
-                  className="transition-transform group-hover:-translate-x-0.5"
-                />
-                <span>Back to sign in</span>
-              </button> */}
-            </div>
             <div className="space-y-1 text-center">
               <h2 className="text-xl font-semibold pb-4 tracking-tight text-[#0F172A]">
                 Forgot password?
@@ -311,38 +370,74 @@ export function ForgotPasswordForm({
           <form
             suppressHydrationWarning
             onSubmit={resetForm.handleSubmit(handleResetPassword)}
-            className="space-y-3 pt-1"
+            className="space-y-3.5 pt-1"
             noValidate
           >
-            {/* 6-Digit Code */}
-            <div className="space-y-1 text-left">
+            {/* 6-Digit Code with Separate Boxes */}
+            <div className="space-y-2 text-left">
               <div className="flex items-center justify-between">
-                <Label htmlFor="reset-code" className="text-xs font-medium text-[#0F172A]">
+                <Label htmlFor="reset-otp" className="text-xs font-medium text-[#0F172A]">
                   Verification code
                 </Label>
                 <button
                   type="button"
                   onClick={handleResendCode}
-                  disabled={resendCooldown > 0 || isBusy}
+                  disabled={resendCooldown > 0 || isBusy || isVerifyingCode}
                   className="text-xs font-medium text-[#364DD2] hover:text-[#2838A6] hover:underline disabled:text-neutral-400 disabled:no-underline"
                 >
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
                 </button>
               </div>
-              <Input
-                id="reset-code"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="123456"
-                autoComplete="one-time-code"
-                disabled={isBusy}
-                className="h-10.5 rounded-lg border-neutral-200 bg-white px-3.5 text-center text-base tracking-widest text-[#0F172A] placeholder:tracking-normal placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
-                {...resetForm.register("code")}
-              />
-              {resetForm.formState.errors.code?.message && (
-                <p className="text-xs text-destructive">
-                  {resetForm.formState.errors.code.message}
+
+              {/* Separate OTP Input Boxes */}
+              <div className="flex justify-center py-1">
+                <InputOTP
+                  id="reset-otp"
+                  maxLength={6}
+                  value={codeValue}
+                  pattern={REGEXP_ONLY_DIGITS}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  disabled={isBusy || isVerifyingCode}
+                  onChange={handleCodeChange}
+                  containerClassName="w-full justify-center"
+                  aria-invalid={!!codeError}
+                >
+                  <InputOTPGroup className="flex w-full justify-between gap-1.5 sm:gap-2">
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <InputOTPSlot
+                        key={index}
+                        index={index}
+                        className={cn(
+                          "size-11 sm:size-12 rounded-xl border border-neutral-300 bg-white text-base sm:text-lg font-semibold text-[#0F172A] shadow-xs transition-all",
+                          "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
+                          codeError ? "border-destructive ring-1 ring-destructive text-destructive" : "",
+                          isCodeVerified ? "border-emerald-500 bg-emerald-50/40 text-emerald-700 ring-1 ring-emerald-500" : ""
+                        )}
+                      />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+
+              {/* Live Status Indicators */}
+              {isVerifyingCode && (
+                <div className="flex items-center justify-center gap-1.5 text-xs text-[#364DD2] pt-0.5">
+                  <Spinner className="size-3.5" />
+                  <span>Checking verification code...</span>
+                </div>
+              )}
+
+              {isCodeVerified && !codeError && !isVerifyingCode && (
+                <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-600 pt-0.5">
+                  <HiCheckCircle className="size-4" />
+                  <span>Code verified successfully</span>
+                </div>
+              )}
+
+              {codeError && (
+                <p role="alert" className="text-center text-xs font-medium text-destructive pt-0.5">
+                  {codeError}
                 </p>
               )}
             </div>
@@ -422,14 +517,21 @@ export function ForgotPasswordForm({
               )}
             </div>
 
+            {/* Reset Password Action Button */}
             <Button
               type="submit"
-              disabled={isBusy}
-              className="mt-2 h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF]"
+              disabled={isResetDisabled}
+              className="mt-2 h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF] disabled:cursor-not-allowed"
             >
               {isBusy && <Spinner className="mr-2 size-4" />}
               Reset Password
             </Button>
+
+            {!isCodeVerified && (
+              <p className="text-center text-[11px] text-[#84818A] pt-0.5">
+                Enter the correct 6-digit verification code above to enable password reset.
+              </p>
+            )}
           </form>
         </>
       )}
