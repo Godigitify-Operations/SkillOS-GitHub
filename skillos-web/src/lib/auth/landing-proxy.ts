@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiAs } from "@/api/server";
 import { refreshSession } from "@/lib/auth/refresh";
 import { isAccessTokenExpired, sessionFromLogin, writeSessionCookie, type Session } from "@/lib/auth/session";
-import { ADMIN_PATH, HOME_PATH } from "@/lib/routes";
+import { ADMIN_PATH, HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
 import { MenuType, NavSection, PermissionType } from "@/services/types/enums";
 
 /** Resolve the signed-in entry routes without adding API calls to every page navigation. */
@@ -51,6 +51,16 @@ async function landingPath(token: string): Promise<string> {
   const consoleRoute = menus.find((menu) =>
     menu.navSection === NavSection.Console && menu.permissions.length > 0 && menu.route)?.route;
   if (consoleRoute) return consoleRoute;
+
+  // Learners who left signup before finishing should resume onboarding after their next sign-in.
+  // Admin and console users return above; non-learners receive 403 here and keep the normal home.
+  try {
+    const onboarding = (await apiAs(token).onboarding.getProfile()).data;
+    if (onboarding && !onboarding.isComplete) return ONBOARDING_PATH;
+  } catch {
+    // Onboarding status is a UX hint, not an auth boundary. Keep the dashboard reachable if the
+    // onboarding endpoint is unavailable or the account is not a learner.
+  }
 
   return HOME_PATH;
 }

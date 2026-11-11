@@ -1,80 +1,177 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Shield, Lock, Eye, Bell, Database } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | SkillOS",
-  description: "Privacy policy, data protection, and telemetry governance for Techlearns SkillOS.",
+  title: "Privacy Policy | Techlearns",
+  description:
+    "Privacy Policy, telemetry handling, data security, and communication governance for Techlearns.",
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-slate-50 py-16 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 sm:p-12 shadow-sm border border-slate-200">
-        <Link href="/auth?mode=signup" className="inline-flex items-center gap-2 text-sm font-medium text-[#364DD2] hover:underline mb-6">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/60 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-6 sm:p-10 md:p-12 shadow-sm border border-slate-200">
+        <Link
+          href="/auth?mode=signup"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#3148D0] hover:text-[#2838A6] hover:underline mb-8 transition-colors"
+        >
           <ArrowLeft size={16} /> Back to Sign Up
         </Link>
 
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-          Privacy Policy
-        </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Last updated: October 28, 2026
-        </p>
+        <div className="border-b border-slate-100 pb-6 mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#3148D0]/10 text-[#3148D0] text-xs font-semibold mb-3">
+            <Shield className="size-3.5" />
+            <span>Privacy & Security</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+            Privacy Policy
+          </h1>
+          <p className="mt-2 text-xs sm:text-sm text-slate-500">
+            Effective Date: November 2, 2026 · Version 2.4
+          </p>
+        </div>
 
-        <div className="mt-8 space-y-6 text-sm sm:text-base leading-relaxed text-slate-700">
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900">1. Overview & Commitment</h2>
+        <div className="space-y-8 text-xs sm:text-sm leading-relaxed text-slate-600">
+          {/* Section 1 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                1
+              </span>
+              Overview & Commitment
+            </h2>
             <p>
-              Techlearns SkillOS (&quot;SkillOS&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) is committed to protecting your privacy and personal data.
-              This Privacy Policy explains how we collect, process, store, and safeguard your personal information when you use our educational simulation platform,
-              cloud engineering workspaces, diagnostic assessment tools, and corporate learning portal.
+              At <strong className="text-slate-800">Techlearns</strong> (&quot;Techlearns&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), we are committed to safeguarding your personal data and upholding transparency in how information is collected, processed, and protected.
+              This Privacy Policy applies to all users registering for or interacting with our learning platform, sandbox execution environments, assessment tools, and communication services.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900">2. Information We Collect</h2>
-            <ul className="list-disc pl-5 space-y-1">
-              <li><strong>Account Credentials:</strong> Full legal name, academic or enterprise email address, password hash, and optional phone contact.</li>
-              <li><strong>Authentication Data:</strong> Cryptographic verification codes, session tokens, audit event logs, and Google OAuth federated identity identifiers.</li>
-              <li><strong>Telemetry & Code Execution:</strong> Coding arena submissions, Judgebox sandbox execution telemetry, and Git commit reviews.</li>
-              <li><strong>Academic & Institution Records:</strong> Enrolled courses, cohorts, benchmark diagnostic scores, and verified Skill Passport™ credentials.</li>
+          {/* Section 2 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                2
+              </span>
+              Information We Collect
+            </h2>
+            <p>We collect information you provide directly to us when creating your account and using our services:</p>
+            <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+              <li>
+                <strong className="text-slate-800">Account Credentials:</strong> First name, last name, academic or enterprise email address, mobile phone number, and hashed passwords.
+              </li>
+              <li>
+                <strong className="text-slate-800">Authentication & Security Records:</strong> One-time cryptographic verification codes (OTP tokens), single-flight session tokens, IP address records, and OAuth federation identifiers (e.g., Google or GitHub).
+              </li>
+              <li>
+                <strong className="text-slate-800">Learning & Execution Telemetry:</strong> Code submitted in simulation environments, assessment scores, sandbox build metrics, and verified Skill Passport credentials.
+              </li>
+              <li>
+                <strong className="text-slate-800">Communication History:</strong> Records of transactional notifications, support tickets, and service inquiries.
+              </li>
             </ul>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900">3. How We Use Your Information</h2>
+          {/* Section 3 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                3
+              </span>
+              How We Use Your Information
+            </h2>
+            <p>Your data is used strictly for legitimate educational, operational, and security purposes:</p>
+            <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+              <li>To establish, authenticate, and manage your user account.</li>
+              <li>To evaluate diagnostic programming benchmarks and deliver personalized learning trajectories.</li>
+              <li>To prevent academic dishonesty, code plagiarism, and unauthorized access to cloud sandboxes.</li>
+              <li>To deliver account-related updates, verification codes, system announcements, and technical support.</li>
+            </ul>
+          </section>
+
+          {/* Section 4 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                4
+              </span>
+              Account-Related Communications Policy
+            </h2>
             <p>
-              We use your data solely to deliver verified educational experiences, generate diagnostic skill assessments, maintain secure authenticated sessions,
-              and enforce academic integrity within competitive coding simulations. We never sell your personal information to third parties.
+              By continuing and creating an account with Techlearns, you acknowledge and agree that we may send you important account-related updates.
+              These communications include:
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-slate-600">
+              <li>Identity verification codes (email OTP) and security alerts.</li>
+              <li>Password reset confirmations and active session notifications.</li>
+              <li>Critical service updates, platform maintenance schedules, and policy revisions.</li>
+            </ul>
+            <p className="mt-2 text-slate-500 text-xs">
+              Because these communications are essential to the operation and security of your account, you may not opt out of critical transactional notices while maintaining an active account.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900">4. Data Security & Cryptography</h2>
+          {/* Section 5 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                5
+              </span>
+              Data Protection & Cryptography
+            </h2>
             <p>
-              All passwords are cryptographic salted hashes (PBKDF2-SHA256 with 100,000 iterations). Refresh tokens are stored strictly as SHA-256 hashes
-              with single-flight token rotation. Active web sessions use encrypted HttpOnly secure cookies.
+              We implement industry-grade technical safeguards to secure your personal data:
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-slate-600">
+              <li>Passwords are protected using cryptographic PBKDF2-SHA256 hashing with 100,000 iterations and unique random salts.</li>
+              <li>Data in transit is encrypted using modern Transport Layer Security (TLS 1.3).</li>
+              <li>Session persistence uses secure HttpOnly cookies with strict SameSite attributes.</li>
+              <li>Execution sandboxes run in isolated, unprivileged containers with ephemeral lifetimes.</li>
+            </ul>
+          </section>
+
+          {/* Section 6 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                6
+              </span>
+              Third-Party Sharing
+            </h2>
+            <p>
+              <strong className="text-slate-800">We do not sell, rent, or trade your personal data.</strong> Information is only shared with verified infrastructure providers who perform necessary platform functions (such as cloud hosting and transactional email delivery via Azure Communication Services) under strict confidentiality agreements.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900">5. Contact Information</h2>
+          {/* Section 7 */}
+          <section className="space-y-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
+                7
+              </span>
+              Your Data Rights & Contact Information
+            </h2>
             <p>
-              If you have any questions or data access requests regarding this policy, please reach out to our privacy team at{" "}
-              <a href="mailto:privacy@techlearns.com" className="text-[#364DD2] underline font-medium">privacy@techlearns.com</a>.
+              You have the right to request access to, correction of, or deletion of your personal information stored with Techlearns.
+              To exercise these rights or raise inquiries regarding our data handling practices, please contact our privacy officer at{" "}
+              <a href="mailto:privacy@techlearns.com" className="text-[#3148D0] font-medium underline">
+                privacy@techlearns.com
+              </a>.
             </p>
           </section>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-slate-200 flex justify-between items-center">
-          <Link href="/terms" className="text-sm font-medium text-[#364DD2] hover:underline">
-            View Terms of Service →
+        {/* Footer Navigation */}
+        <div className="mt-10 pt-6 border-t border-slate-200 flex flex-col sm:flex-row gap-4 justify-between items-center">
+          <Link
+            href="/terms"
+            className="text-xs sm:text-sm font-semibold text-[#3148D0] hover:underline"
+          >
+            View Terms and Conditions →
           </Link>
           <Link
             href="/auth?mode=signup"
-            className="inline-flex items-center justify-center rounded-lg bg-[#364DD2] px-4 py-2 text-sm font-medium text-white shadow-none hover:bg-[#5B72F0]"
+            className="inline-flex items-center justify-center rounded-xl bg-[#3148D0] px-5 py-2.5 text-xs sm:text-sm font-medium text-white shadow-none transition-colors hover:bg-[#2838A6]"
           >
             Continue to Sign Up
           </Link>

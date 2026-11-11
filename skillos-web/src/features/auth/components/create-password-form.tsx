@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { PasswordStrength } from "@/components/form/password-strength";
+import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
+import { cn } from "@/lib/utils";
 import { appResetPassword } from "@/services/app-registration-api";
 import { getErrorMessage } from "@/services/errors";
 import {
@@ -63,7 +64,8 @@ export function CreatePasswordForm({
 
   const { errors } = form.formState;
   const isBusy = parentBusy || isSubmitting;
-  const newPasswordValue = useWatch({ control: form.control, name: "newPassword" });
+  const newPasswordValue = useWatch({ control: form.control, name: "newPassword" }) || "";
+  const confirmPasswordValue = useWatch({ control: form.control, name: "confirmPassword" }) || "";
 
   async function handleSubmit(values: CreatePasswordFormValues) {
     setIsSubmitting(true);
@@ -141,7 +143,7 @@ export function CreatePasswordForm({
             <Input
               id="create-email"
               type="email"
-              placeholder="xyz@gmail.com"
+              placeholder="name@example.com"
               disabled={isBusy}
               aria-invalid={!!errors.email}
               className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
@@ -227,7 +229,11 @@ export function CreatePasswordForm({
               disabled={isBusy}
               aria-invalid={!!errors.confirmPassword}
               aria-describedby={errors.confirmPassword ? "create-confirmPassword-error" : undefined}
-              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              className={cn(
+                "h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]",
+                confirmPasswordValue && newPasswordValue && confirmPasswordValue === newPasswordValue && "border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
+                confirmPasswordValue && newPasswordValue && confirmPasswordValue !== newPasswordValue && "border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20"
+              )}
               {...form.register("confirmPassword")}
             />
             <button
@@ -244,10 +250,14 @@ export function CreatePasswordForm({
               )}
             </button>
           </div>
-          {errors.confirmPassword?.message && (
-            <p id="create-confirmPassword-error" role="alert" className="text-xs text-destructive">
-              {errors.confirmPassword.message}
-            </p>
+          {confirmPasswordValue ? (
+            <PasswordMatchIndicator password={newPasswordValue} confirmPassword={confirmPasswordValue} />
+          ) : (
+            errors.confirmPassword?.message && (
+              <p id="create-confirmPassword-error" role="alert" className="text-xs text-destructive">
+                {errors.confirmPassword.message}
+              </p>
+            )
           )}
         </div>
 

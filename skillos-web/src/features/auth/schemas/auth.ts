@@ -22,21 +22,45 @@ export type SignInFormValues = z.infer<typeof signInSchema>;
  */
 export const signUpSchema = z
   .object({
-    role: z.enum(["student", "pro"]),
-    fullName: z
+    firstName: z
       .string()
       .trim()
-      .min(1, "Enter your legal full name")
-      .max(200, "That name is too long"),
+      .min(1, "First name is required")
+      .max(100, "First name is too long"),
+    lastName: z
+      .string()
+      .trim()
+      .min(1, "Last name is required")
+      .max(100, "Last name is too long"),
+    fullName: z.string().optional(),
     email: z
       .string()
       .trim()
-      .min(1, "Enter your academic or enterprise email")
+      .min(1, "Enter your email address")
       .max(256, "That email address is too long")
       .pipe(z.email("Enter a valid email address")),
+    phone: z
+      .string()
+      .trim()
+      .min(1, "Mobile number is required")
+      .max(20, "Mobile number is too long")
+      .regex(
+        /^\+?[1-9][\d\s\-().]{6,19}$/,
+        "Enter a valid international mobile number (e.g. +1 212 312 3123)",
+      )
+      .refine(
+        (val) => {
+          const digits = val.replace(/[\s\-().]/g, "");
+          return /^\+?[1-9]\d{6,14}$/.test(digits);
+        },
+        {
+          message: "Phone number must contain between 7 and 15 digits (E.164 standard)",
+        },
+      ),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
+      .max(128, "Password must not exceed 128 characters")
       .superRefine((value, ctx) => {
         const issue = passwordIssue(value);
         if (issue) ctx.addIssue({ code: "custom", message: issue });
@@ -47,12 +71,18 @@ export const signUpSchema = z
     agreeTerms: z
       .boolean()
       .refine((val) => val === true, "You must agree to the Terms of Service to continue"),
-    phone: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
-  });
+  })
+  .refine(
+    (data) => `${data.firstName.trim()} ${data.lastName.trim()}`.length <= 200,
+    {
+      message: "Combined first and last name must not exceed 200 characters",
+      path: ["lastName"],
+    },
+  );
 
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
 

@@ -1,25 +1,8 @@
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * A password strength meter and the checklist that explains it.
- *
- * This lives in `components/form/` rather than `components/ui/` for the reason spelled out in
- * field.tsx: `ui/` is the shadcn CLI's territory. There is no password-strength item in the shadcn
- * registry to generate — and no third-party registry configured in components.json — so this is
- * hand-written on the app's own tokens, and kept where `shadcn add` will never overwrite it.
- *
- * ## It scores the policy, not entropy
- *
- * The score is simply how many of `PASSWORD_RULES` the value satisfies. That is deliberately cruder
- * than a real estimator (zxcvbn and friends), and the trade is made on purpose: an entropy score
- * disagrees with the checklist printed directly beneath it — "correct horse battery staple" is
- * genuinely strong and fails four of these rules — and a meter that contradicts the list of things
- * you are being told to fix is worse than a coarse one. It also keeps a ~400KB dictionary out of a
- * bundle on the app's most SEO-sensitive route.
- *
- * Because the rules ARE the score, the form's validation schema must be built from this same array
- * rather than repeating the regexes. `passwordIssue` exists for exactly that.
+ * A password strength meter, criteria checklist, and matching indicator.
  */
 
 export interface PasswordRule {
@@ -32,11 +15,7 @@ export interface PasswordRule {
 }
 
 /**
- * The policy, in one place.
- *
- * It mirrors the seeded admin credential's shape (upper, lower, digit, symbol, 8+), which is the
- * closest thing to a stated policy the backend has. Order matters twice over: it is the order of the
- * checklist, and the first unmet rule is the message a caller shows.
+ * The policy rules: upper, lower, digit, symbol, 8+ characters.
  */
 export const PASSWORD_RULES: readonly PasswordRule[] = [
   {
@@ -71,30 +50,20 @@ export const PASSWORD_RULES: readonly PasswordRule[] = [
   },
 ];
 
-/**
- * The message for the first rule a value fails, or undefined when it passes all of them.
- *
- * Built for a validation schema: `superRefine`ing with this keeps the form's rules and the meter's
- * rules the same rules, so the checklist can never say "done" while the field says otherwise.
- */
 export function passwordIssue(value: string): string | undefined {
   return PASSWORD_RULES.find((rule) => !rule.test(value))?.message;
 }
 
 /**
  * The four bands, indexed by how many rules are met.
- *
- * Index 0 is unused at render time (an empty meter is not drawn at all), and one and two rules both
- * land on "Weak" — five rules over four bands has to double up somewhere, and the least useful
- * distinction to draw is between two flavours of far-too-weak.
  */
 const BANDS = [
   null,
-  { label: "Weak", bar: "bg-destructive", text: "text-destructive" },
-  { label: "Weak", bar: "bg-destructive", text: "text-destructive" },
-  { label: "Fair", bar: "bg-brand-accent", text: "text-brand-accent" },
-  { label: "Good", bar: "bg-sage", text: "text-sage" },
-  { label: "Strong", bar: "bg-success", text: "text-success" },
+  { label: "Weak", bar: "bg-red-500", text: "text-red-500" },
+  { label: "Weak", bar: "bg-red-500", text: "text-red-500" },
+  { label: "Fair", bar: "bg-amber-500", text: "text-amber-500" },
+  { label: "Good", bar: "bg-blue-500", text: "text-blue-500" },
+  { label: "Strong", bar: "bg-emerald-600", text: "text-emerald-600" },
 ] as const;
 
 const SEGMENTS = 4;
@@ -158,28 +127,74 @@ export function PasswordStrength({ value, className }: Props) {
       {!isStrong && (
         <ul className="flex flex-wrap gap-x-3 gap-y-1">
           {PASSWORD_RULES.map((rule) => {
-            const passed = rule.test(value);
-            const Icon = passed ? Check : Circle;
+              const passed = rule.test(value);
 
-            return (
-              <li
-                key={rule.id}
-                className={cn(
-                  "flex items-center gap-1 text-xs transition-colors",
-                  passed ? "text-success" : "text-muted-foreground",
-                )}
-              >
-                {/* Fading the unmet marker, rather than colouring it, keeps "not yet" from
-                    reading as "wrong" while the field is still being typed into. */}
-                <Icon aria-hidden="true" className={cn("size-3 shrink-0", !passed && "opacity-60")} />
-                {rule.label}
-                {/* The icon is the only visual state, and it is decorative — so say it in words. */}
-                <span className="sr-only">{passed ? " — done" : " — still needed"}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
+              return (
+                <li
+                  key={rule.id}
+                  className={cn(
+                    "flex items-center gap-1.5 text-[11px] sm:text-xs transition-colors",
+                    passed ? "text-emerald-600 font-medium" : "text-slate-400",
+                  )}
+                >
+                  {passed ? (
+                    <Check className="size-3.5 stroke-[2.5] text-emerald-600 shrink-0" />
+                  ) : (
+                    <Circle className="size-1.5 fill-slate-300 text-transparent shrink-0" />
+                  )}
+                  <span>{rule.label}</span>
+                  <span className="sr-only">{passed ? " — done" : " — still needed"}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  export interface PasswordMatchIndicatorProps {
+    password?: string;
+    confirmPassword?: string;
+    className?: string;
+  }
+
+  /**
+   * PasswordMatchIndicator:
+   * Displays instant feedback under Confirm Password field:
+   * - "Passwords match" in green with checkmark
+   * - "Passwords do not match" in red with X icon
+   */
+  export function PasswordMatchIndicator({
+    password = "",
+    confirmPassword = "",
+    className,
+  }: PasswordMatchIndicatorProps) {
+    if (!confirmPassword) return null;
+
+    const isMatch = Boolean(password && confirmPassword === password);
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "flex items-center gap-1.5 text-xs font-medium transition-colors pt-1",
+          isMatch ? "text-emerald-600" : "text-red-500",
+          className,
+        )}
+      >
+        {isMatch ? (
+          <>
+            <Check className="size-3.5 stroke-[2.5] text-emerald-600 shrink-0" />
+            <span>Passwords match</span>
+          </>
+        ) : (
+          <>
+            <X className="size-3.5 stroke-[2.5] text-red-500 shrink-0" />
+            <span>Passwords do not match</span>
+          </>
+        )}
+      </div>
+    );
+  }

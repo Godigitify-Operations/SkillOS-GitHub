@@ -57,10 +57,13 @@ export interface ResetPasswordRequest {
 }
 
 export interface RegisterLearnerRequest {
+  firstName: string;
+  lastName: string;
   fullName: string;
   email: string;
-  phone?: string;
+  phone: string;
   password: string;
+  agreeTerms: boolean;
   /** From `verifyCode` on the Email channel. Required. */
   emailVerificationToken: string;
   /**

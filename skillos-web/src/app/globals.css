@@ -5,8 +5,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-poppins), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-poppins), sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans), var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-plus-jakarta-sans), var(--font-geist-sans), sans-serif;
+  --font-plus-jakarta: var(--font-plus-jakarta-sans), sans-serif;
+  --font-geist: var(--font-geist-sans), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
@@ -17,6 +21,7 @@
   --color-brand-tint: var(--brand-tint);
   --color-brand-indigo: var(--brand-indigo);
   --color-brand-night: var(--brand-night);
+
   --color-ink: var(--ink);
   --color-canvas: var(--canvas);
   --color-surface-subtle: var(--surface-subtle);
@@ -30,7 +35,7 @@
   --color-story: var(--story);
   --color-success: var(--success);
   --color-match: var(--match);
-  /* The home page's comp colours — see the block in `:root` for what each one draws. */
+
   --color-brand-mid: var(--brand-mid);
   --color-brand-press: var(--brand-press);
   --color-ink-card: var(--ink-card);
@@ -45,7 +50,7 @@
   --color-faq-muted: var(--faq-muted);
   --color-testimonial: var(--testimonial);
   --color-icon-sun: var(--icon-sun);
-  /* The admin console's palette — see the block in `:root` for what each one draws. */
+
   --color-console-ink: var(--console-ink);
   --color-console-muted: var(--console-muted);
   --color-console-faint: var(--console-faint);
@@ -60,38 +65,15 @@
   --color-console-match: var(--console-match);
   --color-console-alert: var(--console-alert);
   --color-console-alert-tint: var(--console-alert-tint);
-  /*
-   * The self-scrolling rails (`components/shared/marquee.tsx`). The duration is a per-instance
-   * custom property so the logo strip and the category rail can drift at different speeds while
-   * sharing one keyframe — a rail with six wide cards has to travel much further than one with
-   * nine crests to look like it is moving at the same pace.
-   */
+
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
-  /*
-   * The partnership-enquiry success dialog's checkmark (`features/partners/components/
-   * success-dialog.tsx`). Three separate animations, staged with delays in the component's own
-   * classes rather than baked in here, so one keyframe set can stage differently per caller.
-   */
   --animate-ring-pop: ring-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-stroke-draw: stroke-draw 0.5s ease-out forwards;
   --animate-sparkle-pop: sparkle-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  /*
-   * The idle motion on the Knowledge Hub newsletter's decorative glyphs
-   * (`features/knowledge-hub/components/newsletter-section.tsx`) — a slow spin on the globe, a gentle
-   * bob on the three chained icons (staggered per-instance via `animation-delay` in that component,
-   * not baked in here — same reasoning `--animate-marquee`'s duration is a custom property), and a
-   * "marching ants" flow along the dashed path connecting them.
-   */
   --animate-globe-spin: globe-spin 16s linear infinite;
   --animate-float: float-y 3.4s ease-in-out infinite;
   --animate-dash-flow: dash-flow 1.4s linear infinite;
-  /*
-   * Typography: Poppins from Google Fonts is the primary application font family.
-   */
-  --font-sans: var(--font-poppins), var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-poppins: var(--font-poppins), sans-serif;
-  --font-heading: var(--font-poppins), sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -100,11 +82,13 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -121,6 +105,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -130,11 +115,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/*
- * One full pass of a marquee track. The track renders its children twice, so translating by exactly
- * -50% lands the second copy where the first started and the loop has no seam. Changing either half
- * of that pair — the duplicate in the component, or this percentage — breaks it.
- */
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -144,26 +124,6 @@
   }
 }
 
-/*
- * A rail that never stops moving is the case `prefers-reduced-motion` exists for, so the animation
- * is switched off here rather than per-component. `overflow-x: auto` is the important second half:
- * with the animation gone the second copy would simply sit off-screen and unreachable, so the strip
- * becomes an ordinary scroller and every item stays gettable by wheel, drag and keyboard.
- */
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
-    animation: none;
-  }
-
-  .group:has(> .animate-marquee) {
-    overflow-x: auto;
-  }
-}
-
-/*
- * The success dialog's ring expands and fades in place — pure scale/opacity, nothing that moves
- * content around, so it stays put rather than being disabled under reduced motion.
- */
 @keyframes ring-pop {
   from {
     transform: scale(0.6);
@@ -175,10 +135,6 @@
   }
 }
 
-/*
- * The checkmark's stroke draws in. `pathLength="1"` on the `<path>` normalizes its own length to 1,
- * so this dasharray/dashoffset pair works no matter how the path itself is authored.
- */
 @keyframes stroke-draw {
   from {
     stroke-dashoffset: 1;
@@ -203,14 +159,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-ring-pop,
-  .animate-stroke-draw,
-  .animate-sparkle-pop {
-    animation: none;
-  }
-}
-
 @keyframes globe-spin {
   to {
     transform: rotate(360deg);
@@ -227,11 +175,6 @@
   }
 }
 
-/*
- * Draws the dashes "flowing" along the path rather than sitting still — `stroke-dashoffset` walks
- * backward by exactly one dash-plus-gap cycle (2 + 2.5, from the path's own `strokeDasharray="2 2.5"`
- * in `newsletter-section.tsx`), so the loop has no visible seam.
- */
 @keyframes dash-flow {
   to {
     stroke-dashoffset: -4.5;
@@ -239,65 +182,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-ring-pop,
+  .animate-stroke-draw,
+  .animate-sparkle-pop,
   .animate-globe-spin,
   .animate-float,
   .animate-dash-flow {
     animation: none;
   }
+
+  .group:has(> .animate-marquee) {
+    overflow-x: auto;
+  }
 }
 
-/*
- * Brand palette, sampled from Assets/logo.svg and Assets/Signin.png so the app and the design
- * cannot drift apart. Every value is the oklch conversion of the exact hex in the artwork:
- *
- *   --brand          #0340E9  the logo's blue — the ONLY fill in logo.svg, and the Sign in button
- *   --brand-deep     #002DAB  the sign-in hero panel background
- *   --brand-accent   #FE7236  the orange blob and hand-drawn arrow
- *   --surface-subtle #F6F3F2  the warm off-white the form inputs are filled with
- *
- * `--primary` is aliased to `--brand`, so every existing `bg-primary` / `text-primary` in the app
- * picks up the logo blue without being touched. `--ring` follows it, so focus rings are on-brand.
- *
- * The second block is the dashboard's palette, sampled the same way from Assets/1st time.png and
- * Assets/2nd time.png:
- *
- *   --canvas          #F8F9FD  the page behind every card — the shell is NOT white
- *   --brand-indigo    #4F46E5  the UI accent: active nav row, "View all", a completed gauge
- *   --brand-night     #312E81  the second line of the hero headline
- *   --brand-tint      #EEF2FF  the fill behind an active nav row and a sidebar count pill
- *   --surface-row     #F7F9FF  the fill of an item row inside a white card
- *   --wash-green      #F5FFF6  ┐ the incomplete-profile hero, a two-stop gradient
- *   --wash-green-deep #DDFFE0  ┘
- *   --wash-blue       #F1F5FF  ┐ the complete-profile hero AND the empty application panel —
- *   --wash-blue-deep  #DCE5FF  ┘ one pair, because the artwork draws them the same
- *   --sage            #67A781  the green CTA on the green hero, and its progress fill
- *   --gauge           #40B46B  the match-rate ring and the verdict line under it — and, since
- *                              being re-read from the Figma comp, the home page's one green
- *   --story           #102661  the Success Story card
- *   --match           #16C255  a match-score meter on an item row
- *
- * Two blues on purpose, and the distinction is worth keeping. `--brand` (#0340E9) is the ACTION
- * colour — Apply, Explore Universities, the thing you press. `--brand-indigo` (#4F46E5) is the
- * INTERFACE colour — where you are, and where you can go next. The design uses them side by side in
- * the same card (a blue Apply button under an indigo "View all"), so collapsing them into one loses
- * a distinction the artwork is actually making.
- *
- * The rest are literal greens and off-whites in the mockup, not shades of one hue, so they are
- * named for the ROLE they play rather than derived from each other — `--sage` is not `--gauge`
- * lightened, and treating it as one would drift both away from the artwork.
- */
 :root {
-  /*
-   * Brand palette from brand colour.pdf:
-   *   --brand          #364DD2  Primary / Brand Blue: CTAs, links, active states
-   *   --brand-light    #5B72F0  Button hover state
-   *   --brand-soft     #E8EDFF  Soft Blue / Brand 10%: hero backgrounds, chip fills
-   *   --brand-deep     #0F1F4B  Navy: dark contrast sections, dark hero panel
-   *   --brand-accent   #F97316  Accent Orange
-   *   --brand-tint     #E8EDFF  Brand 10% tint
-   *   --brand-indigo   #364DD2  Brand Blue
-   *   --brand-night    #0F1F4B  Navy
-   */
   --brand: #364DD2;
   --brand-light: #5B72F0;
   --brand-soft: #E8EDFF;
@@ -306,15 +206,7 @@
   --brand-tint: #E8EDFF;
   --brand-indigo: #364DD2;
   --brand-night: #0F1F4B;
-  /*
-   * #0B0118 — the near-black every section heading on the marketing home page is set in, sampled from
-   * `Assets/Home Page.png`. It is NOT `--foreground` (#262626) and it is emphatically not
-   * `--brand-night` (#312E81), which is what those headings were first built with: the artwork's
-   * headings read as black with a violet undertone, and indigo at 44px is a different design.
-   *
-   * `--foreground` is close enough to be tempting and wrong at heading sizes — 0.145 against 0.124 in
-   * lightness is visible when the glyphs are this large and this bold.
-   */
+
   --ink: oklch(0.124 0.0574 303.5);
   --canvas: oklch(0.9825 0.0054 274.97);
   --surface-subtle: oklch(0.9662 0.0035 39.48);
@@ -324,53 +216,11 @@
   --wash-blue: oklch(0.97 0.014 268.49);
   --wash-blue-deep: oklch(0.9231 0.0367 270.47);
   --sage: oklch(0.6744 0.0873 157.02);
-  /*
-   * #40B46B, read from the Figma comp (`2tRGsLucOfs7ejCy1kNPnY`, frame `476:1062`) — NOT the
-   * #5BB27E this was, which came from sampling a PNG export. The comp uses one green in four
-   * places: the accent highlight in the hero headline, the "Achieve" step card,
-   * the "Study in India" path card, and the guarantee gauge's arc. The sampled value was
-   * ~5% lighter and visibly desaturated beside the orange it sits next to.
-   *
-   * `--sage` is deliberately NOT updated to match: it is the dashboard's green, sampled from a
-   * different mockup, and the note above this block is explicit that the two are separate roles
-   * rather than shades of one hue.
-   */
   --gauge: oklch(0.6866 0.1494 152.35);
   --story: oklch(0.2925 0.1086 264.84);
-  /* Not a dashboard colour. #15803D is the "Strong" rung on the password meter and the verified
-     tick on the register form — a text-weight green that has to pass contrast on white, which is
-     why it is darker than any of the three above it. */
   --success: oklch(0.5273 0.1371 150.07);
   --match: oklch(0.7122 0.198 148.65);
 
-  /*
-   * The marketing home page's own colours, read from the Figma comp (file `2tRGsLucOfs7ejCy1kNPnY`,
-   * frame `476:1062`) rather than sampled from a PNG. Three values already in the palette above came
-   * back byte-identical from the comp — `--brand-deep` #002DAB, `--brand-accent` #FE7236 and `--ink`
-   * #0B0118 — which is what confirms this file is the same source the earlier sampling was aiming at,
-   * and makes the ones that did NOT match (see `--gauge`) real drift rather than a different design.
-   *
-   *   --brand-mid    #003FB1  the "Apply" step card, and the "Featured Skills" title
-   *   --brand-press  #2D41BA  the label inside the white primary hero button
-   *   --ink-card     #343B46  category card title and count, on a white card
-   *   --ink-muted    #453F4E  the supporting line under a section heading
-   *   --paper        #FBF8FF  the near-white every colour card sets its text in
-   *   --chip-mint    #E0FFEB  the round icon chip on a white category card
-   *   --chip-blue    #EBF0FF  the same chip on the orange (selected) category card
-   *   --accent-sun   #FFE293  the hand-drawn underline beneath "Categories"
-   *   --faq-surface  #F3F3F3  the grey band the FAQ sits on
-   *   --faq-open     #EDF2FF  the fill of the one expanded FAQ row
-   *   --faq-ink      #151515  the FAQ heading and every question label
-   *   --faq-muted    #747474  a FAQ answer, and the "Still have more questions?" line
-   *   --testimonial  #FFFCED  the cream a testimonial card is drawn on
-   *   --icon-sun     #FFCC4C  a category glyph on the highlighted (orange) card
-   *
-   * Three blues now, not two, and the distinction the block above draws still holds: `--brand`
-   * (#0340E9) is the thing you press, `--brand-indigo` (#4F46E5) is where you are. `--brand-mid`
-   * (#003FB1) is neither — it is a *display* blue the comp uses for large type and one card fill,
-   * sitting between `--brand` and `--brand-deep`. It is not interactive and must not become a
-   * button colour.
-   */
   --brand-mid: oklch(0.4179 0.1896 261.73);
   --brand-press: oklch(0.4428 0.1902 269.38);
   --ink-card: oklch(0.3503 0.0214 259.39);
@@ -386,46 +236,6 @@
   --testimonial: oklch(0.9893 0.0199 97.52);
   --icon-sun: oklch(0.8682 0.1513 86.51);
 
-  /*
-   * The admin console, read from the Figma comp (file `2tRGsLucOfs7ejCy1kNPnY`, frame `789:853`).
-   * It is a third surface, alongside the marketing site and the learner portal, and it needs its own
-   * names for one reason: **the console is slate where the rest of the app is neutral grey.** Its
-   * text colours carry a blue undertone at every weight, and reusing `--foreground` /
-   * `--muted-foreground` would flatten the whole screen a step towards grey — the same argument the
-   * `--ink` block above makes for the marketing headings.
-   *
-   *   --console-ink           #0B1C30  every metric, every card title, every applicant name
-   *   --console-muted         #565E74  the supporting line under any of them
-   *   --console-faint         #737686  timestamps only — "Uploaded: 3 hrs ago", "8m ago"
-   *   --console-row           #EFF4FF  a tinted panel INSIDE a white card: a doc tile, a query card
-   *   --console-chip          #E5EEFF  a pale-blue chip, and the fill of a ghost button
-   *   --console-chip-deep     #DAE2FD  the same chip one step deeper — an initials disc, an icon tile
-   *   --console-action        #2563EB  a solid blue button on the console
-   *   --console-link          #004AC6  a link, a count, and the solid icon tile on a card heading
-   *   --console-verify        #007D55  "Verify & Stamp" — the one button that changes a record
-   *   --console-positive      #006242  positive text and its dot: "100% verified", "Live Sync"
-   *   --console-positive-tint #D2FFEB  the pill behind it
-   *   --console-match         #6FFBBE  a match-score pill, and "Resolved" — a saturated step up
-   *   --console-alert         #93000A  "Action Needed", "Urgent", "Waiting 4m"
-   *   --console-alert-tint    #FFDAD6  the pill behind those
-   *
-   * **Two blues here as well, and the same distinction as everywhere else in this file.**
-   * `--console-action` (#2563EB) is the thing you press; `--console-link` (#004AC6) is where you can
-   * go and what a count is set in. They sit side by side in the same card in the comp — a blue
-   * "Reply Now" button under a blue "Audit All (12)" link — so collapsing them loses a distinction
-   * the artwork is making. Neither is `--brand` (#0340E9): those two belong to the learner-facing
-   * product, and an admin console that borrowed them would make an internal tool look like a
-   * marketing page.
-   *
-   * Deliberately NOT new tokens, because the comp uses values already in this file:
-   *   `--canvas`     #F8F9FD  the console's page colour, byte-identical to the portal's
-   *   `--sage`       #67A781  the hero's CTA, its progress fill, "View response analytics"
-   *   `--gauge`      #40B46B  the response-health ring
-   *   `--wash-green` pair     the hero's gradient. The comp draws #F8FFF8 → #D3FFD7, which is a hair
-   *                           deeper than the portal's #F5FFF6 → #DDFFE0; the pair is reused anyway,
-   *                           because two green hero panels one shade apart is drift rather than
-   *                           design, and nothing places them side by side.
-   */
   --console-ink: oklch(0.2235 0.0455 253.77);
   --console-muted: oklch(0.4834 0.0369 269.34);
   --console-faint: oklch(0.5688 0.0248 277.16);
@@ -484,54 +294,21 @@
   --brand-tint: #1E293B;
   --brand-indigo: #5B72F0;
   --brand-night: #CBD5E1;
-  /* A heading colour has to inverse completely: near-black ink on white becomes near-white on black.
-     Keeping the violet undertone would tint every heading on the page mauve. */
+
   --ink: oklch(0.985 0 0);
-  /*
-   * The canvas keeps its job — a shade OFF the card colour, so the cards still read as cards. In
-   * light mode it is darker than the card; here it has to be LIGHTER than nothing and darker than
-   * --card (0.205), so it sits at 0.165 rather than at --background.
-   */
   --canvas: oklch(0.165 0.006 274.97);
   --surface-subtle: oklch(0.269 0 0);
   --surface-row: oklch(0.232 0.0083 271.33);
-  /*
-   * The SURFACES (--brand-tint, --surface-row, the four washes) invert: in light mode they are pale
-   * fills under dark text, so in dark mode they have to become dark fills under light text, or the
-   * cards they belong to turn into glowing panels. Each wash pair keeps its two-stop relationship —
-   * the "deep" end stays the deeper one — so the gradients still run in the same direction.
-   *
-   * The FOREGROUND colours (--sage, --gauge, --match, --brand-night) keep their hue and only move
-   * enough lightness to stay readable on a near-black card. --story is the exception that needs no
-   * treatment at all: it is already a dark navy carrying white text, and inverting it would turn
-   * the one deliberately dark card on the screen into the one light one.
-   */
   --wash-green: oklch(0.2 0.022 148.41);
   --wash-green-deep: oklch(0.28 0.055 147.6);
   --wash-blue: oklch(0.21 0.02 268.49);
   --wash-blue-deep: oklch(0.29 0.05 270.47);
   --sage: oklch(0.7154 0.0873 157.02);
-  /* Follows the light value: same hue and chroma as the corrected #40B46B, lifted by the same
-     +0.05 lightness this block gives every foreground green. Left at the old hue it would have
-     been the only place the superseded #5BB27E survived. */
   --gauge: oklch(0.7366 0.1494 152.35);
   --story: oklch(0.2925 0.1086 264.84);
   --success: oklch(0.6473 0.1371 150.07);
   --match: oklch(0.7422 0.198 148.65);
 
-  /*
-   * The console in dark mode, treated exactly like the block above it: the four SURFACES
-   * (`--console-row`, `--console-chip`, `--console-chip-deep`, and the two tints) invert into dark
-   * fills, or the panels inside every card become glowing rectangles. The FOREGROUNDS keep their hue
-   * and move only enough lightness to stay readable on a near-black card.
-   *
-   * `--console-ink` inverses completely — it is the console's near-black, so it becomes its
-   * near-white, the same treatment `--ink` gets. Keeping the slate undertone would tint every
-   * heading on the screen blue. `--console-action` and `--console-link` both lift: #2563EB and
-   * #004AC6 are each well under 4.5:1 on black, and the pair has to stay *distinguishable* after the
-   * lift or the distinction the light block documents is lost, so they move by the same amount
-   * rather than converging on one readable blue.
-   */
   --console-ink: oklch(0.985 0 0);
   --console-muted: oklch(0.7154 0.0369 269.34);
   --console-faint: oklch(0.6288 0.0248 277.16);
@@ -587,28 +364,12 @@
   html,
   body {
     @apply bg-background text-foreground font-sans;
-    font-family: var(--font-poppins), var(--font-sans), sans-serif;
+    font-family: var(--font-geist-sans), var(--font-sans), sans-serif;
   }
   html {
-    /*
-     * Reserves the vertical scrollbar's width permanently, instead of only while it's actually
-     * showing. Every popover/select/dialog in this app (Base UI underneath) locks body scroll while
-     * open by setting `overflow: hidden` — which, without this, removes the scrollbar and its width
-     * along with it, so the whole page reflows a few pixels wider for as long as the popup is open.
-     * That reads as the page "gaining a scrollbar" — it's the opposite: losing one it already had.
-     */
     scrollbar-gutter: stable;
   }
 
-  /*
-   * A thin, low-key scrollbar everywhere instead of the OS default — which on Windows Chrome is a
-   * wide, opaque, always-on grey/black bar that dominates any panel it sits in (the sidebar nav, a
-   * scrollable table). The thumb stays fully transparent until the scrollable element itself is
-   * hovered, at which point it fades in as a faint neutral bar; hovering the thumb directly darkens
-   * it a touch further, both drawn from the theme's own `--border`/`--muted-foreground` so they
-   * already match light and dark mode. `width`/`height` (not `display: none`) keeps the element an
-   * actual, still-scrollable target for touch/keyboard — this is a style change, not `no-scrollbar`.
-   */
   * {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
@@ -641,12 +402,6 @@
     background-color: var(--muted-foreground);
   }
 
-  /*
-   * Same reasoning, different native control: a number input's up/down stepper. Chrome on Windows
-   * fills it solid black — the same "OS default barges into a light UI" problem as the scrollbar
-   * above. Filters like the data table's Views min/max don't need the stepper at all, so it's
-   * removed rather than re-themed (the browser won't let content restyle its colour anyway).
-   */
   input[type="number"] {
     appearance: textfield;
     -moz-appearance: textfield;
@@ -657,55 +412,12 @@
     margin: 0;
   }
 
-  /*
-   * Tailwind v4's preflight leaves buttons on the browser default, `cursor: default` — v3 set
-   * `pointer` and v4 deliberately stopped, on the reasoning that the arrow is what native buttons
-   * actually show. Every other clickable thing on our pages is an <a>, which the browser still gives
-   * a hand, so accepting that default means the "Sign in" button and the link beside it disagree
-   * about whether they're clickable. Restored here rather than as a class on `buttonVariants`,
-   * because the ones most likely to be missed are the bare `<button>`s that don't use it — the
-   * password reveal toggle, "Forgot password?", the dialog closes.
-   *
-   * Excludes disabled buttons: a hand promises something will happen when nothing will. shadcn's
-   * `disabled:pointer-events-none` already covers `<Button>`, but not a plain `<button disabled>`.
-   */
   button:not(:disabled, [aria-disabled="true"]),
   [role="button"]:not(:disabled, [aria-disabled="true"]) {
     cursor: pointer;
   }
 }
 
-/*
- * The sign-in artwork is a collage of nine overlapping pieces that only reads correctly at the
- * proportions it was drawn at (770 x 1024, the left half of Assets/Signin.png). Rather than
- * re-flowing it — which pulls the speech bubbles off their tails and the badge off the circle — the
- * whole thing is scaled as one unit, exactly like `object-fit: contain` does for an image.
- *
- * `--stage-aspect` is the design's own ratio and is referenced three times below, so the two files
- * can never disagree about it.
- *
- * How the scaling works:
- *   .stage-frame  takes size containment, which publishes its resolved box as cqw / cqh.
- *   .stage        is `min(frame width, frame height x aspect)` — the contain formula — and
- *                 aspect-ratio derives the height. It never overflows in either axis, so nothing
- *                 is ever clipped.
- *   .stage        is ALSO a container itself, so its children size type in `cqw` and every glyph
- *                 scales with the artwork instead of drifting out of its bubble.
- *
- * Children can then be positioned in plain percentages read straight off the design.
- */
-/*
- * A scroll container with no visible scrollbar.
- *
- * Used by the university carousel, which has arrow buttons above it and scroll-snap inside it — a
- * scrollbar underneath would be a third way to move the same row, and on Windows it is an
- * always-visible grey band that cuts the bottom off every photograph.
- *
- * The row is still a real scroll container, which is the point: touch swipes it, `Home`/`End` and
- * the arrow keys reach it, and the buttons are an addition rather than the only way through. Hiding
- * the scrollbar on something that could NOT be scrolled any other way would be an accessibility
- * bug; here it is the opposite.
- */
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -713,24 +425,6 @@
   }
 }
 
-/*
- * The marketing header's height, at the document root.
- *
- * `components/layout/site-header.tsx` draws a sticky pill and `features/home/components/hero.tsx` has
- * to leave exactly that much room above its headline. They are **siblings** — `<header>` and `<main>`
- * are both children of `<body>` — so the variable cannot live on the header: custom properties inherit
- * down, not across, and `padding-top: var(--marketing-header)` from an undefined variable is an invalid
- * declaration that the browser silently DROPS. Which is precisely what happened: the header published
- * it, the hero consumed it, the padding computed to `0px`, and on a phone the headline sat underneath
- * the floating pill. It was only invisible on a wide screen because the hero's grid is `items-center`
- * and the taller artwork column happened to push the copy clear.
- *
- * Same failure mode as the `.auth-fit` note below, and the same lesson: an undefined variable in a
- * length does not fall back, it deletes the rule.
- *
- * Plain CSS rather than `@utility`, because the value is responsive and there is no element both
- * consumers share. `64rem` is Tailwind's own `lg`; the two must be changed together.
- */
 :root {
   --marketing-header: 5.5rem;
 }
@@ -741,53 +435,9 @@
   }
 }
 
-@utility stage-frame {
-  container-type: size;
-}
-
-@utility stage {
-  --stage-aspect: 770 / 1024;
-  aspect-ratio: var(--stage-aspect);
-  width: min(100%, calc(100cqh * var(--stage-aspect)));
-  container-type: inline-size;
-}
-
-/*
- * The auth form pane's vertical rhythm, measured against the viewport instead of fixed.
- *
- * That pane is a tall column — logo, heading, two fields that can each sprout a validation message,
- * three 54px controls, a divider, a federated button and a footer line — and at the mockup's own
- * spacing it needs about 960px. Assets/Signin.png is 1024 tall, but a 1024-tall *screen* gives a
- * browser only ~800px of viewport once its chrome is subtracted, and a 768-tall screen gives ~650.
- * So the design as drawn scrolls on the machines it's for.
- *
- * Nothing here is dropped to fix that. Instead every vertical measurement is
- * `clamp(floor, Nsvh, design)`: the column opens out to the mockup's proportions when there's room
- * and compresses when there isn't. The floors are chosen so that even fully compressed — and with
- * both fields showing an error, the worst case — the stack totals roughly 640px, which is what makes
- * "no scrolling" true rather than merely usually true. Below that the pane's own `overflow-y-auto`
- * still catches it; there is no honest way to fit this much content into 500px.
- *
- * `svh`, not `vh` or `dvh`: the *small* viewport is the one that exists while a mobile browser's
- * toolbars are showing, and sizing to fit the smallest possible viewport is the only choice that
- * cannot overflow later.
- *
- * Gaps are multiples of `--auth-u` rather than separate variables, so the rhythm stays a rhythm —
- * one knob moves all of it, and no two gaps can drift into being *almost* the same.
- *
- * A plain class, NOT `@utility auth-fit`, and that distinction is load-bearing. Tailwind emits an
- * `@utility` definition only when it registers the at-rule, but it emits the classes that *consume*
- * the variables (`gap-[calc(var(--auth-u)*2)]` and friends) from an ordinary source scan. A running
- * dev server picks up the second and not the first, so for one session the consumers all shipped
- * with nothing defining what they referenced: every `calc()` went invalid, every gap fell to 0, and
- * the pane collapsed into itself. As plain CSS there is no registration step to miss.
- */
 .auth-fit {
-  /* The rhythm unit: 16px at the design's height, 10px once fully compressed. */
   --auth-u: clamp(0.625rem, 1.45svh, 1rem);
-  /* Field and button height. 2.75rem is the floor because it's the smallest comfortable target. */
   --auth-control: clamp(2.75rem, 5svh, 3.375rem);
-  /* Logo WIDTH — the mark is 2.35:1 and sized by width; see components/brand/logo.tsx. */
   --auth-logo: clamp(10rem, 26svh, 18.75rem);
   --auth-title: clamp(1.875rem, 4.2svh, 2.5rem);
 }

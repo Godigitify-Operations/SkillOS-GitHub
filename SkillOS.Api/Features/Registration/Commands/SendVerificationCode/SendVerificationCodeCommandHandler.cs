@@ -1,6 +1,7 @@
 using ErrorOr;
 using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Domain.User;
+using SkillOS.Persistance;
 using SkillOS.Persistance.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -40,6 +41,7 @@ public class SendVerificationCodeCommandHandler
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<SendVerificationCodeCommandHandler> _logger;
     private readonly VerificationOptions _settings;
+    private readonly ApplicationDbContext _dbContext;
 
     public SendVerificationCodeCommandHandler(
         IVerificationCodeRepository codes,
@@ -47,7 +49,8 @@ public class SendVerificationCodeCommandHandler
         IVerificationCodeSender sender,
         IStringLocalizer localizer,
         ILogger<SendVerificationCodeCommandHandler> logger,
-        AppConfiguration configuration)
+        AppConfiguration configuration,
+        ApplicationDbContext dbContext)
     {
         _codes = codes;
         _users = users;
@@ -55,6 +58,7 @@ public class SendVerificationCodeCommandHandler
         _localizer = localizer;
         _logger = logger;
         _settings = configuration.Verification;
+        _dbContext = dbContext;
     }
 
     public async Task<ErrorOr<SendVerificationCodeResponse>> Handle(
@@ -71,6 +75,13 @@ public class SendVerificationCodeCommandHandler
             return Error.Validation(
                 ErrorCodes.Verification.ChannelUnavailable,
                 _localizer[ErrorCodes.Verification.ChannelUnavailable]);
+        }
+
+        if (!Enum.IsDefined(typeof(Domain.Enum.VerificationPurpose), request.Purpose))
+        {
+            return Error.Validation(
+                ErrorCodes.Validation.InvalidRequest,
+                _localizer[ErrorCodes.Validation.InvalidRequest]);
         }
 
         var lockKey = $"{request.Channel}:{destination}";
@@ -99,6 +110,19 @@ public class SendVerificationCodeCommandHandler
             }
 
             var now = DateTime.UtcNow;
+
+            // Distributed coordination across multiple API instances using Postgres transaction advisory lock
+            await using var tx = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            if (tx is not null)
+            {
+                await _dbContext.Database.ExecuteSqlRawAsync(
+                    "SELECT pg_advisory_xact_lock(hashtext({0}))",
+                    new object[] { lockKey },
+                    cancellationToken);
+            }
 
             var recent = await _codes.Get()
                 .AsNoTracking()
@@ -149,6 +173,11 @@ public class SendVerificationCodeCommandHandler
             // most expensive path (repeated provider calls) completely unmetered. The cost is that a
             // failed send burns one of the hour's five attempts, which is the right way round.
             await _codes.AddAsync(entity, cancellationToken);
+
+            if (tx is not null)
+            {
+                await tx.CommitAsync(cancellationToken);
+            }
 
             var dispatch = await _sender.SendAsync(
                 request.Channel, destination, code, _settings.CodeExpiryMinutes, cancellationToken);

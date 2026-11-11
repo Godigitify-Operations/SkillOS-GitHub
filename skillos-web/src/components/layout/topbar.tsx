@@ -1,9 +1,9 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { Bell, MoreVertical } from "lucide-react";
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useMyProfile } from "@/features/account/data/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -16,36 +16,24 @@ import { MobileNav } from "./mobile-nav";
 import { TopbarIconButton, TopbarSearch, TopbarShell } from "./topbar-parts";
 
 /**
- * The topbar every signed-in screen shares: search, notifications, avatar.
- *
- * The bar itself — the sticky `--canvas` header, the search field and its ⌘K chip, the round icon
- * controls and their unread badges — lives in `topbar-parts.tsx`.
- * What is left here is what belongs to *this* product: which controls, what the search is for,
- * and whose avatar opens which menu. See that file for why the split exists.
- *
- * Search and notifications have nothing behind them yet. They are rendered because the design has them and
- * because their absence would change the layout of every screen later — but each one says so when
- * clicked rather than doing nothing, which is the failure that gets mistaken for a bug.
+ * The topbar matching Figma node #338:5857:
+ * - Search bar with #EEF1F8 background and 12px radius (#338:5858)
+ * - Notification button with red indicator dot (#338:5865)
+ * - User profile identity block: 48px avatar, Name, Email, and 3-dots trigger (#338:5873)
  */
 export function Topbar() {
   return (
     <TopbarShell>
-      <MobileNav sidebar={AppSidebar} />
+      <div className="flex items-center gap-3 lg:hidden">
+        <MobileNav sidebar={AppSidebar} />
+      </div>
 
       <TopbarSearch
-        placeholder="Search SkillOS..."
-        ariaLabel="Search SkillOS"
+        placeholder="Search"
+        ariaLabel="Search"
       />
 
-      {/*
-        `ml-auto` is what pins this group to the right edge, and it is not decorative. The search
-        beside it is `flex-1` with a `max-w`, so once it stops growing the leftover space in the
-        row has nowhere to go but the end — which left these three sitting in the middle of the
-        bar with a stretch of empty page after them. `ml-auto` hands that leftover space to this
-        element's left margin instead. (`justify-between` would do it too, and would also shove
-        the mobile menu button away from the search box.)
-      */}
-      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-4">
+      <div className="flex shrink-0 items-center gap-3 sm:gap-4 lg:gap-6">
         <NotificationsButton />
         <AccountMenu />
       </div>
@@ -60,7 +48,7 @@ function NotificationsButton() {
     <TopbarIconButton
       label="Notifications"
       icon={Bell}
-      unread={0}
+      unread={1}
       onClick={() => comingSoon("Notifications")}
     />
   );
@@ -69,28 +57,29 @@ function NotificationsButton() {
 /* ----------------------------------------------------------- account menu */
 
 /**
- * The avatar, and the account menu behind it.
- *
- * **Opens on hover** — `openOnHover` with a short `delay`, which Base UI's menu supports natively,
- * so there is no controlled `open` state to keep in step and no timers to clear on unmount. The
- * delay is what makes it usable rather than twitchy: the avatar sits at the end of a row of
- * controls, and without it the menu flies open every time the pointer crosses on its way to the
- * bell. `closeDelay` covers the opposite trip — the gap between the avatar and the popup below it
- * is dead space the pointer has to cross, and closing the instant it leaves the trigger makes the
- * menu impossible to reach.
- *
- * Hover is an addition, not a replacement: the trigger is still a button, so click and Enter open
- * it too. That matters for touch, where there is no hover at all, and for keyboard users.
- *
- * `modal={false}` because a hover menu must not lock page scroll — the default `true` is right for
- * a menu you deliberately clicked into and wrong for one you can open by passing over it.
+ * AccountMenu matching Figma node #338:5873:
+ * - 48x48 avatar with #D2DAFE background
+ * - Identity: Name (SemiBold 12px) + Email (Regular 12px #9A9A9A)
+ * - More options icon (3 vertical dots)
  */
 function AccountMenu() {
   const { user, isPending } = useSession();
+  const { data: profile } = useMyProfile();
 
   if (isPending) {
-    return <Skeleton className="size-9 rounded-full lg:size-10" />;
+    return (
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-12 rounded-full" />
+        <div className="hidden sm:flex flex-col gap-1">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-3 w-28" />
+        </div>
+      </div>
+    );
   }
+
+  const name = user?.userName ?? profile?.userName ?? "User";
+  const email = profile?.email ?? user?.userName ?? "";
 
   return (
     <DropdownMenu modal={false}>
@@ -99,24 +88,35 @@ function AccountMenu() {
         delay={150}
         closeDelay={250}
         aria-label="Your account"
-        className="rounded-full ring-offset-2 ring-offset-canvas focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:ring-3 data-popup-open:ring-ring/50"
+        className="group flex items-center gap-3.5 rounded-xl py-1 px-1.5 text-left transition-colors hover:bg-slate-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F49E2]/40 cursor-pointer"
       >
-        <Avatar className="size-9 lg:size-10">
-          <AvatarFallback className="text-xs">{initials(user?.userName)}</AvatarFallback>
-        </Avatar>
+        {/* 48x48 Avatar matching Figma node #338:5875 */}
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#D2DAFE] text-sm font-bold text-[#2F49E2] ring-2 ring-white/80 shadow-2xs">
+          {initials(name)}
+        </div>
+
+        {/* Identity column matching Figma node #338:5881 */}
+        <div className="hidden sm:flex flex-col text-left">
+          <span className="text-xs font-semibold text-[#1E1E1E] leading-tight line-clamp-1 font-sans">
+            {name}
+          </span>
+          <span className="text-[11px] text-[#9A9A9A] leading-tight line-clamp-1 font-sans">
+            {email}
+          </span>
+        </div>
+
+        {/* 3-dots icon matching Figma node #338:5884 */}
+        <MoreVertical className="size-5 text-[#9A9A9A] transition-colors group-hover:text-[#1E1E1E] shrink-0" />
       </DropdownMenuTrigger>
 
-      {/* The width is not decoration: `DropdownMenuContent` defaults to `w-(--anchor-width)`, which
-          for a 40px avatar is a 40px menu. `rounded-xl` to match the cards on the page underneath —
-          the primitive's default `rounded-lg` is a step tighter than everything around it. */}
-      <DropdownMenuContent align="end" sideOffset={10} className="w-64 rounded-xl p-2 shadow-lg">
-        <AccountMenuItems name={user?.userName} />
+      <DropdownMenuContent align="end" sideOffset={10} className="w-64 rounded-xl p-2 shadow-lg bg-white border border-slate-200/80">
+        <AccountMenuItems name={name} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-/** Two letters for the avatar until profile photos exist. */
+/** Two letters for the avatar initials */
 function initials(name: string | undefined) {
-  return (name ?? "?").slice(0, 2).toUpperCase();
+  return (name ?? "US").slice(0, 2).toUpperCase();
 }

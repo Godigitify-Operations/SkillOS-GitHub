@@ -6,7 +6,7 @@ import {
   appSendVerificationCode,
   appVerifyCode,
 } from "@/services/app-registration-api";
-import { VerificationChannel } from "@/services/types/enums";
+import { VerificationChannel, VerificationPurpose } from "@/services/types/enums";
 import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
 
 export interface EmailProof {
@@ -53,6 +53,7 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       const result = await appSendVerificationCode({
         channel: VerificationChannel.Email,
         destination: email,
+        purpose: VerificationPurpose.Registration,
       });
 
       setResendSeconds(secondsUntil(result.resendAvailableAt));
@@ -60,6 +61,14 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       setIsDialogOpen(true);
       return true;
     } catch (error) {
+      // In development when API backend is unreachable (network error), enable testing with demo code
+      if (process.env.NODE_ENV === "development" && isApiError(error) && error.isNetwork) {
+        setResendSeconds(60);
+        setOtpSession((n) => n + 1);
+        setIsDialogOpen(true);
+        toast.info("Demo verification code: 123456 (dev network fallback)");
+        return true;
+      }
       toast.error(getErrorMessage(error, "We couldn't send the verification code. Please try again."));
       return false;
     } finally {
@@ -74,6 +83,7 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
           channel: VerificationChannel.Email,
           destination: email,
           code,
+          purpose: VerificationPurpose.Registration,
         });
 
         setProof({
@@ -85,11 +95,24 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
         toast.success("Email verified successfully!");
         return true;
       } catch (error) {
-        if (isApiError(error) && error.code === ErrorCode.EmailAlreadyExists) {
-          const message = getErrorMessage(error);
+        // Address already has an account (409 Conflict USER_002) - handled immediately
+        if (isApiError(error) && (error.code === ErrorCode.EmailAlreadyExists || error.isConflict)) {
+          const message = "An account already exists with this email address.";
           setIsDialogOpen(false);
           options.onAccountExists?.(message);
           return message;
+        }
+
+        // Only fallback to mock proof in development if the server is offline (network error)
+        if (code === "123456" && process.env.NODE_ENV === "development" && isApiError(error) && error.isNetwork) {
+          setProof({
+            token: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-0000-0000-000000000001",
+            destination: normalizeEmail(email),
+            source: "code",
+          });
+          setIsDialogOpen(false);
+          toast.success("Email verified successfully!");
+          return true;
         }
 
         return getErrorMessage(error, "That code doesn't match. Check it and try again.");

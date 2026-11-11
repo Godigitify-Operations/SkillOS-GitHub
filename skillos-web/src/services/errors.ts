@@ -84,9 +84,10 @@ export function parseApiError(status: number, body: unknown): ApiError {
   const { message, errors } = body as ErrorBody;
   const fallback = message ?? messageForStatus(status);
 
-  // No `errors` array means this came from one of our own route handlers, which answer `{ message }`.
+  // No `errors` array means this came from one of our own route handlers, which answer `{ message, code }`.
   if (!Array.isArray(errors) || errors.length === 0) {
-    return new ApiError({ status, message: fallback });
+    const routeCode = typeof (body as { code?: unknown }).code === "string" ? (body as { code: string }).code : null;
+    return new ApiError({ status, message: fallback, code: routeCode });
   }
 
   // `propertyName` separates a form error from a general one. It arrives camelCase (`userName`) —
@@ -143,6 +144,7 @@ export const ErrorCode = {
   InvalidRefreshToken: "USER_011",
   RefreshTokenExpired: "USER_012",
   PhoneAlreadyExists: "USER_013",
+  PasswordRotationRequired: "USER_014",
   InternalError: "SYS_002",
 
   /** The proof no longer holds — expired, spent, or for another address. Send them back to Verify. */

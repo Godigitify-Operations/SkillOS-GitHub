@@ -72,6 +72,8 @@ public sealed class AppConfiguration
 
     public ObservabilityOptions Observability { get; init; } = new();
 
+    public AdminSeedOptions AdminSeed { get; init; } = new();
+
     /// <summary>
     /// The public website origin (e.g. "https://techlearns.com"), without trailing slash.
     /// Used for generating absolute links in outbound emails and notifications.
@@ -105,6 +107,7 @@ public sealed class AppConfiguration
             Storage = Bind<StorageOptions>(configuration, "Storage"),
             Hangfire = Bind<HangfireOptions>(configuration, "Hangfire"),
             Cors = Bind<CorsOptions>(configuration, "Cors"),
+            AdminSeed = Bind<AdminSeedOptions>(configuration, "AdminSeed"),
 
             // Not a section — these three are root keys, two of them set by the hosting platform
             // rather than by us.
@@ -346,4 +349,13 @@ public sealed class ObservabilityOptions
 
     public bool IsDevelopment =>
         string.Equals(Environment, "Development", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// Deployment secret configuration for bootstrapping the administrator account.
+/// Overrides the initial seed password when provided; rotation is required before access.
+/// </summary>
+public sealed class AdminSeedOptions
+{
+    public string? InitialPassword { get; init; }
 }

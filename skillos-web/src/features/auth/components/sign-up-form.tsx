@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { HiEye, HiEyeSlash } from "react-icons/hi2";
-import { IdCard, Mail, Lock, RotateCcw, Info, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, Check } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { OtpDialog } from "@/components/form/otp-dialog";
+import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
+import { PhoneValidation } from "@/components/form/phone-validation";
 import { cn } from "@/lib/utils";
 import type { GoogleRegistrationDraft } from "@/services/google-api";
 
@@ -24,30 +25,19 @@ interface SignUpFormProps {
   verification: ReturnType<typeof useEmailVerification>;
   isBusy: boolean;
   onSubmit: (values: SignUpFormValues, form: UseFormReturn<SignUpFormValues>) => Promise<void>;
-}
-
-function getPasswordStrength(val: string): { label: string; color: string } {
-  if (!val) return { label: "Idle", color: "text-[#64748B]" };
-  let score = 0;
-  if (val.length >= 8) score++;
-  if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
-  if (/\d/.test(val)) score++;
-  if (/[^A-Za-z0-9]/.test(val)) score++;
-
-  if (score <= 1) return { label: "Weak", color: "text-red-600 font-medium" };
-  if (score <= 3) return { label: "Good", color: "text-amber-600 font-medium" };
-  return { label: "Strong", color: "text-emerald-600 font-medium" };
+  onBack?: () => void;
 }
 
 /**
- * Modern Sign Up Form matching Figma exact:
- * - Role selection: Student / Cohort vs Independent Pro
- * - Legal Full Name
- * - Academic or Enterprise Email (with subsidized curriculum hint)
- * - Create Secure Password (with live Strength indicator)
- * - Confirm Password
- * - Agreement Checkbox (Learner Terms, Privacy Policy, Academic Honor Code)
- * - Create Account & Continue CTA button
+ * Modern Sign Up Form matching exact design:
+ * - Title & Google/GitHub OAuth above
+ * - "Tell us a little about yourself" section heading
+ * - Name and Last Name (2 columns)
+ * - Email with green validation/verification checkmark
+ * - Mobile number with green validation checkmark
+ * - Password & Confirm Password with outlined eye toggles
+ * - Go back & Continue buttons
+ * - Terms & Conditions, Privacy Policy, and SkillOS account updates disclaimer below
  */
 export function SignUpForm({
   initialEmail = "",
@@ -55,32 +45,39 @@ export function SignUpForm({
   verification,
   isBusy,
   onSubmit,
+  onBack,
 }: SignUpFormProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<"student" | "pro">("student");
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
     mode: "onTouched",
     defaultValues: {
-      role: "student",
+      firstName: initialDraft?.fullName?.split(" ")[0] ?? "",
+      lastName: initialDraft?.fullName?.split(" ").slice(1).join(" ") ?? "",
       fullName: initialDraft?.fullName ?? "",
       email: initialDraft?.email ?? initialEmail,
+      phone: "",
       password: "",
       confirmPassword: "",
       agreeTerms: false,
-      phone: "",
     },
   });
 
-  const passwordValue = useWatch({ control: form.control, name: "password" });
-  const strength = getPasswordStrength(passwordValue || "");
+  const emailValue = useWatch({ control: form.control, name: "email" }) || "";
+  const phoneValue = useWatch({ control: form.control, name: "phone" }) || "";
+  const passwordValue = useWatch({ control: form.control, name: "password" }) || "";
+  const confirmPasswordValue = useWatch({ control: form.control, name: "confirmPassword" }) || "";
   const { errors } = form.formState;
 
   // Sync Google OAuth draft when provided
   useEffect(() => {
     if (initialDraft) {
       if (initialDraft.fullName) {
+        const parts = initialDraft.fullName.trim().split(" ");
+        form.setValue("firstName", parts[0] || "", { shouldValidate: true });
+        form.setValue("lastName", parts.slice(1).join(" ") || "", { shouldValidate: true });
         form.setValue("fullName", initialDraft.fullName, { shouldValidate: true });
       }
       form.setValue("email", initialDraft.email, { shouldValidate: true });
@@ -88,7 +85,23 @@ export function SignUpForm({
     }
   }, [initialDraft, form]);
 
+  async function handleVerifyEmail() {
+    const emailToVerify = form.getValues("email")?.trim();
+    if (!emailToVerify) {
+      form.setError("email", { message: "Please enter your email to verify" });
+      return;
+    }
+    const isEmailValid = await form.trigger("email");
+    if (!isEmailValid) {
+      return;
+    }
+
+    await verification.sendCode(emailToVerify);
+  }
+
   async function handleFormSubmit(values: SignUpFormValues) {
+    values.fullName = `${values.firstName} ${values.lastName}`.trim();
+
     // If email is not yet verified, trigger verification OTP code
     if (!verification.isEmailVerified) {
       await verification.sendCode(values.email);
@@ -102,244 +115,243 @@ export function SignUpForm({
       <form
         suppressHydrationWarning
         onSubmit={form.handleSubmit(handleFormSubmit)}
-        className="space-y-3.5 pt-0.5"
+        className="space-y-2.5 sm:space-y-3 pt-0"
         noValidate
       >
-        {/* Role Selector: "I am signing up as" */}
-        <div className="space-y-1.5 text-left">
-          <label className="text-xs font-medium text-[#0F172A]">I am signing up as</label>
-          <div className="grid grid-cols-2 gap-3">
-            {/* Option 1: Student / Cohort */}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedRole("student");
-                form.setValue("role", "student");
-              }}
-              className={cn(
-                "flex items-start gap-2.5 rounded-xl p-3 text-left transition-all border",
-                selectedRole === "student"
-                  ? "bg-[#364DD2] text-white border-[#364DD2] shadow-sm"
-                  : "bg-[#F8FAFC] text-[#0F172A] border-neutral-200/80 hover:bg-neutral-100/60"
-              )}
-            >
-              <div className="pt-0.5">
-                <div
-                  className={cn(
-                    "flex size-4 items-center justify-center rounded-full border-2",
-                    selectedRole === "student" ? "border-white" : "border-neutral-400"
-                  )}
-                >
-                  {selectedRole === "student" && <div className="size-1.5 rounded-full bg-white" />}
-                </div>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-semibold leading-tight">Student / Cohort</div>
-                <div
-                  className={cn(
-                    "text-[10.5px] leading-tight pt-1",
-                    selectedRole === "student" ? "text-white/80" : "text-[#64748B]"
-                  )}
-                >
-                  University program or campus lab
-                </div>
-              </div>
-            </button>
+        {/* Section Heading */}
+        <h3 className="text-[13px] sm:text-sm font-semibold text-[#0F172A] text-left pt-0.5 pb-0.5">
+          Tell us a little about yourself
+        </h3>
 
-            {/* Option 2: Independent Pro */}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedRole("pro");
-                form.setValue("role", "pro");
-              }}
-              className={cn(
-                "flex items-start gap-2.5 rounded-xl p-3 text-left transition-all border",
-                selectedRole === "pro"
-                  ? "bg-[#364DD2] text-white border-[#364DD2] shadow-sm"
-                  : "bg-[#F8FAFC] text-[#0F172A] border-neutral-200/80 hover:bg-neutral-100/60"
-              )}
-            >
-              <div className="pt-0.5">
-                <div
-                  className={cn(
-                    "flex size-4 items-center justify-center rounded-full border-2",
-                    selectedRole === "pro" ? "border-white" : "border-neutral-400"
-                  )}
-                >
-                  {selectedRole === "pro" && <div className="size-1.5 rounded-full bg-white" />}
-                </div>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-semibold leading-tight">Independent Pro</div>
-                <div
-                  className={cn(
-                    "text-[10.5px] leading-tight pt-1",
-                    selectedRole === "pro" ? "text-white/80" : "text-[#64748B]"
-                  )}
-                >
-                  Career acceleration & credentials
-                </div>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* Field 1: Legal Full Name */}
-        <div className="space-y-1 text-left">
-          <Label htmlFor="signup-fullName" className="text-xs font-medium text-[#0F172A]">
-            Legal Full Name
-          </Label>
-          <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-400">
-              <IdCard className="size-4" />
-            </div>
+        {/* Fields 1 & 2: Name and Last Name (Side by side) */}
+        <div className="grid grid-cols-2 gap-2.5 text-left">
+          <div className="space-y-1">
+            <Label htmlFor="signup-firstName" className="text-xs font-medium text-[#0F172A]">
+              Name
+            </Label>
             <Input
-              id="signup-fullName"
+              id="signup-firstName"
               type="text"
-              placeholder="e.g. Dr. Jordan Vance"
-              autoComplete="name"
+              placeholder="First name"
+              autoComplete="given-name"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border-neutral-200 bg-white pl-10 pr-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
-              {...form.register("fullName")}
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+              {...form.register("firstName")}
             />
+            {errors.firstName?.message && (
+              <p className="text-[11px] text-destructive">{errors.firstName.message}</p>
+            )}
           </div>
-          {errors.fullName?.message && (
-            <p className="text-xs text-destructive">{errors.fullName.message}</p>
-          )}
+
+          <div className="space-y-1">
+            <Label htmlFor="signup-lastName" className="text-xs font-medium text-[#0F172A]">
+              Last Name
+            </Label>
+            <Input
+              id="signup-lastName"
+              type="text"
+              placeholder="Last name"
+              autoComplete="family-name"
+              disabled={isBusy}
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+              {...form.register("lastName")}
+            />
+            {errors.lastName?.message && (
+              <p className="text-[11px] text-destructive">{errors.lastName.message}</p>
+            )}
+          </div>
         </div>
 
-        {/* Field 2: Academic or Enterprise Email */}
+        {/* Field 3: Email (Academic or Enterprise Email) */}
         <div className="space-y-1 text-left">
           <Label htmlFor="signup-email" className="text-xs font-medium text-[#0F172A]">
-            Academic or Enterprise Email
+            Email (Academic or Enterprise Email)
           </Label>
-          <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-400">
-              <Mail className="size-4" />
-            </div>
+          <div className="relative flex items-center">
             <Input
               id="signup-email"
               type="email"
-              placeholder="jordan.vance@mit.edu or company domain"
+              placeholder="name@university.edu or enterprise email"
               autoComplete="email"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border-neutral-200 bg-white pl-10 pr-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              className={cn(
+                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
+                verification.isEmailVerified ? "pr-24" : "pr-20"
+              )}
               {...form.register("email", {
                 onChange: (e) => verification.dropProofIfChanged(e.target.value),
               })}
             />
-          </div>
-          <div className="flex items-center gap-1.5 pt-0.5 text-[11px] text-emerald-700">
-            <Info className="size-3.5 shrink-0 text-emerald-600" />
-            <span>Use your institutional .edu / university email for subsidized curriculum access.</span>
+            <div className="absolute inset-y-0 right-1.5 flex items-center">
+              {verification.isEmailVerified ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-emerald-600 border border-emerald-200">
+                  <Check className="size-3.5 stroke-[2.5]" />
+                  Verified
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleVerifyEmail}
+                  disabled={isBusy || verification.isSendingCode || !emailValue.trim()}
+                  className="inline-flex items-center justify-center rounded bg-[#3148D0] px-3 py-1 text-[11px] sm:text-xs font-medium text-white transition-colors hover:bg-[#2838A6] active:bg-[#1E297A] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-none"
+                  title="Verify email"
+                >
+                  {verification.isSendingCode ? (
+                    <Spinner className="size-3 text-white" />
+                  ) : (
+                    "Verify"
+                  )}
+                </button>
+              )}
+            </div>
           </div>
           {errors.email?.message && (
-            <p className="text-xs text-destructive">{errors.email.message}</p>
+            <p className="text-[11px] text-destructive">{errors.email.message}</p>
           )}
         </div>
 
-        {/* Field 3: Create Secure Password */}
+        {/* Field 4: Mobile number */}
         <div className="space-y-1 text-left">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="signup-password" className="text-xs font-medium text-[#0F172A]">
-              Create Secure Password
-            </Label>
-            <span className="text-xs text-[#64748B]">
-              Strength: <span className={strength.color}>{strength.label}</span>
-            </span>
-          </div>
+          <Label htmlFor="signup-phone" className="text-xs font-medium text-[#0F172A]">
+            Mobile number
+          </Label>
+          <Input
+            id="signup-phone"
+            type="tel"
+            placeholder="+1 (555) 000-0000"
+            autoComplete="tel"
+            disabled={isBusy}
+            className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+            {...form.register("phone")}
+          />
+          {phoneValue ? (
+            <PhoneValidation value={phoneValue} />
+          ) : (
+            errors.phone?.message && (
+              <p className="text-[11px] text-destructive">{errors.phone.message}</p>
+            )
+          )}
+        </div>
+
+        {/* Field 5: Password */}
+        <div className="space-y-1.5 text-left">
+          <Label htmlFor="signup-password" className="text-xs font-medium text-[#0F172A]">
+            Password
+          </Label>
           <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-400">
-              <RotateCcw className="size-4" />
-            </div>
             <Input
               id="signup-password"
               type={showPassword ? "text" : "password"}
-              placeholder="At least 8 characters"
+              placeholder="Create a strong password"
               autoComplete="new-password"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border-neutral-200 bg-white pl-10 pr-10 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("password")}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 transition-colors hover:text-neutral-600"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              {showPassword ? <HiEyeSlash className="size-5" /> : <HiEye className="size-5" />}
+              {showPassword ? <EyeOff className="size-4.5 stroke-[1.8]" /> : <Eye className="size-4.5 stroke-[1.8]" />}
             </button>
           </div>
-          {errors.password?.message && (
-            <p className="text-xs text-destructive">{errors.password.message}</p>
+          {passwordValue ? (
+            <PasswordStrength value={passwordValue} className="pt-1" />
+          ) : (
+            errors.password?.message && (
+              <p className="text-[11px] text-destructive">{errors.password.message}</p>
+            )
           )}
         </div>
 
-        {/* Field 4: Confirm Password */}
-        <div className="space-y-1 text-left">
+        {/* Field 6: Confirm Password */}
+        <div className="space-y-1.5 text-left">
           <Label htmlFor="signup-confirmPassword" className="text-xs font-medium text-[#0F172A]">
             Confirm Password
           </Label>
           <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-400">
-              <Lock className="size-4" />
-            </div>
             <Input
               id="signup-confirmPassword"
-              type="password"
-              placeholder="Re-type your password"
+              type={showConfirmPassword ? "text" : "password"}
+              placeholder="Confirm your password"
               autoComplete="new-password"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border-neutral-200 bg-white pl-10 pr-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              className={cn(
+                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
+                confirmPasswordValue && passwordValue && confirmPasswordValue === passwordValue && "border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/15 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/15",
+                confirmPasswordValue && passwordValue && confirmPasswordValue !== passwordValue && "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 focus-visible:border-rose-500 focus-visible:ring-rose-500/15"
+              )}
               {...form.register("confirmPassword")}
             />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+            >
+              {showConfirmPassword ? <EyeOff className="size-4.5 stroke-[1.8]" /> : <Eye className="size-4.5 stroke-[1.8]" />}
+            </button>
           </div>
-          {errors.confirmPassword?.message && (
-            <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>
+          {confirmPasswordValue ? (
+            <PasswordMatchIndicator password={passwordValue} confirmPassword={confirmPasswordValue} />
+          ) : (
+            errors.confirmPassword?.message && (
+              <p className="text-[11px] text-destructive">{errors.confirmPassword.message}</p>
+            )
           )}
         </div>
 
-        {/* Checkbox: Terms of Service & Privacy Policy */}
-        <div className="space-y-1 pt-0.5 text-left">
+        {/* Terms of Service Checkbox */}
+        <div className="pt-1">
           <div className="flex items-start gap-2.5">
             <input
               type="checkbox"
-              id="signup-agreeTerms"
+              id="agreeTerms"
+              className="mt-0.5 size-4 rounded border-slate-300 text-[#3148D0] focus:ring-[#3148D0] cursor-pointer"
               {...form.register("agreeTerms")}
-              className="mt-0.5 size-4 rounded border-neutral-300 text-[#364DD2] accent-[#364DD2] focus:ring-[#364DD2]"
             />
-            <label htmlFor="signup-agreeTerms" className="text-xs leading-relaxed text-[#475569]">
+            <label htmlFor="agreeTerms" className="text-xs text-[#64748B] cursor-pointer select-none">
               I agree to the{" "}
-              <Link href="/terms" className="font-semibold text-[#364DD2] hover:text-[#5B72F0] hover:underline">
-                Learner Terms of Service
-              </Link>
-              ,{" "}
-              <Link href="/privacy" className="font-semibold text-[#364DD2] hover:text-[#5B72F0] hover:underline">
+              <Link href="/terms" target="_blank" className="font-medium text-[#3148D0] hover:underline">
+                Terms and Conditions
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-medium text-[#3148D0] hover:underline">
                 Privacy Policy
-              </Link>
-              , and the{" "}
-              <Link href="/honor-code" className="font-semibold text-[#364DD2] hover:text-[#5B72F0] hover:underline">
-                Academic Honor Code
               </Link>
               .
             </label>
           </div>
           {errors.agreeTerms?.message && (
-            <p className="text-xs text-destructive">{errors.agreeTerms.message}</p>
+            <p className="mt-1 text-[11px] text-destructive">{errors.agreeTerms.message}</p>
           )}
         </div>
 
-        {/* Submit CTA Button */}
-        <div className="pt-2">
+        {/* Action Buttons: Go back & Continue */}
+        <div className="flex items-center gap-2.5 pt-2">
+          {onBack && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onBack}
+              disabled={isBusy}
+              className="h-10 sm:h-10.5 w-[115px] sm:w-[125px] shrink-0 rounded-lg border border-slate-200 bg-white font-medium text-xs sm:text-sm text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer shadow-none"
+            >
+              Go back
+            </Button>
+          )}
           <Button
             type="submit"
             disabled={isBusy || verification.isSendingCode}
-            className="h-11 w-full rounded-lg bg-[#364DD2] text-sm font-semibold text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:opacity-70 flex items-center justify-center gap-2"
+            className={cn(
+              "h-10 sm:h-10.5 rounded-lg bg-[#3148D0] text-xs sm:text-sm font-medium text-white shadow-none transition-colors hover:bg-[#2838A6] active:bg-[#1E297A] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer",
+              onBack ? "flex-1" : "w-full"
+            )}
           >
-            {isBusy && <Spinner className="size-4" />}
-            <span>Create Account &amp; Continue</span>
-            <ArrowRight className="size-4" />
+            {isBusy && <Spinner className="size-3.5" />}
+            <span>Continue</span>
           </Button>
         </div>
       </form>
@@ -353,11 +365,12 @@ export function SignUpForm({
         destination={form.getValues("email")}
         resendSeconds={verification.resendSeconds}
         onVerify={async (code) => {
-          const verified = await verification.verifyCode(form.getValues("email"), code);
-          if (verified === true) {
-            await onSubmit(form.getValues(), form);
+          const res = await verification.verifyCode(form.getValues("email"), code);
+          if (typeof res === "string") {
+            form.setError("email", { message: res });
+            form.setFocus("email");
           }
-          return verified;
+          return res;
         }}
         onResend={() => void verification.resendCode(form.getValues("email"))}
       />

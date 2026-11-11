@@ -1,0 +1,107 @@
+import { z } from "zod";
+
+/**
+ * Valid education/career stages supported in SkillOS.
+ */
+export const EDUCATION_STAGES = [
+  "School",
+  "Diploma",
+  "Undergraduate",
+  "Postgraduate",
+  "Working Professional",
+  "Career Switcher",
+  "Other",
+] as const;
+
+export type EducationStage = (typeof EDUCATION_STAGES)[number];
+
+/**
+ * Base validation schema for Step 1: Education Details & Academic/Role Background.
+ */
+export const educationBackgroundBaseSchema = z.object({
+  stage: z.enum(EDUCATION_STAGES, {
+    message: "Please select your current education or career stage",
+  }),
+  customStage: z.string().trim().max(100, "Custom stage title is too long").nullable().optional(),
+  course: z
+    .string()
+    .trim()
+    .min(1, "Please select or enter your course / current role")
+    .max(150, "Course / role title is too long"),
+  institution: z
+    .string()
+    .trim()
+    .max(200, "Institution name is too long")
+    .nullable()
+    .optional()
+    .transform((val) => (val === "" ? null : val)),
+});
+
+export const educationBackgroundSchema = educationBackgroundBaseSchema.refine(
+  (data) => {
+    if (data.stage === "Other") {
+      return typeof data.customStage === "string" && data.customStage.trim().length > 0;
+    }
+    return true;
+  },
+  {
+    message: "Please enter your custom education or career stage.",
+    path: ["customStage"],
+  }
+);
+
+export type EducationBackgroundValues = z.infer<typeof educationBackgroundSchema>;
+
+/**
+ * Validation schema for Step 2: Learning Language and Target Role.
+ */
+export const skillsAndRoleSchema = z.object({
+  targetRole: z
+    .string()
+    .trim()
+    .min(1, "Please select or specify your target engineering role")
+    .max(200, "Target role is too long"),
+  targetRoles: z.array(z.string()).optional(),
+  language: z
+    .string()
+    .trim()
+    .min(1, "Please select your preferred learning language")
+    .max(100, "Language selection is too long"),
+  skills: z.array(z.string()).optional(),
+});
+
+export type SkillsAndRoleValues = z.infer<typeof skillsAndRoleSchema>;
+
+/**
+ * Validation schema for Step 3: Diagnostic Assessment status.
+ */
+export const assessmentStatusSchema = z.object({
+  assessmentStatus: z.enum(["started", "skipped", "completed"]).default("completed"),
+});
+
+export type AssessmentStatusValues = z.infer<typeof assessmentStatusSchema>;
+
+/**
+ * Full Onboarding Profile Payload Schema (persisted to backend).
+ */
+export const completeOnboardingBaseSchema = educationBackgroundBaseSchema
+  .merge(skillsAndRoleSchema)
+  .extend({
+    assessmentStatus: z.enum(["started", "skipped", "completed"]).default("completed"),
+    completedAt: z.string().datetime().optional(),
+  });
+
+export const completeOnboardingSchema = completeOnboardingBaseSchema.refine(
+  (data) => {
+    if (data.stage === "Other") {
+      return typeof data.customStage === "string" && data.customStage.trim().length > 0;
+    }
+    return true;
+  },
+  {
+    message: "Please enter your custom education or career stage.",
+    path: ["customStage"],
+  }
+);
+
+export type CompleteOnboardingPayload = z.infer<typeof completeOnboardingBaseSchema>;

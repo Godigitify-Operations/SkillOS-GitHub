@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { PasswordStrength } from "@/components/form/password-strength";
+import { cn } from "@/lib/utils";
+import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
 import { appSendVerificationCode, appVerifyCode, appResetPassword } from "@/services/app-registration-api";
 import { VerificationChannel, VerificationPurpose } from "@/services/types/enums";
 import { getErrorMessage } from "@/services/errors";
@@ -103,7 +104,8 @@ export function ForgotPasswordForm({
   }, [resendCooldown]);
 
   const isBusy = parentBusy || isSubmitting;
-  const newPasswordValue = useWatch({ control: resetForm.control, name: "newPassword" });
+  const newPasswordValue = useWatch({ control: resetForm.control, name: "newPassword" }) || "";
+  const confirmPasswordValue = useWatch({ control: resetForm.control, name: "confirmPassword" }) || "";
 
   // Step 1: Submit email to receive OTP
   async function handleRequestCode(values: ForgotPasswordFormValues) {
@@ -231,7 +233,7 @@ export function ForgotPasswordForm({
               <Input
                 id="forgot-email"
                 type="email"
-                placeholder="xyz@gmail.com"
+                placeholder="name@example.com"
                 autoComplete="email"
                 disabled={isBusy}
                 className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
@@ -389,7 +391,11 @@ export function ForgotPasswordForm({
                   placeholder="Confirm your new password"
                   autoComplete="new-password"
                   disabled={isBusy}
-                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+                  className={cn(
+                    "h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]",
+                    confirmPasswordValue && newPasswordValue && confirmPasswordValue === newPasswordValue && "border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
+                    confirmPasswordValue && newPasswordValue && confirmPasswordValue !== newPasswordValue && "border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20"
+                  )}
                   {...resetForm.register("confirmPassword")}
                 />
                 <button
@@ -405,10 +411,14 @@ export function ForgotPasswordForm({
                   )}
                 </button>
               </div>
-              {resetForm.formState.errors.confirmPassword?.message && (
-                <p className="text-xs text-destructive">
-                  {resetForm.formState.errors.confirmPassword.message}
-                </p>
+              {confirmPasswordValue ? (
+                <PasswordMatchIndicator password={newPasswordValue} confirmPassword={confirmPasswordValue} />
+              ) : (
+                resetForm.formState.errors.confirmPassword?.message && (
+                  <p className="text-xs text-destructive">
+                    {resetForm.formState.errors.confirmPassword.message}
+                  </p>
+                )
               )}
             </div>
 

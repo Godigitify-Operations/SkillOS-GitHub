@@ -81,4 +81,15 @@ export const API_PATH = {
      */
     REGISTER: "auth/register",
   },
+
+  CATALOG: {
+    INSTITUTIONS: "catalog/institutions",
+    COURSES: "catalog/courses",
+    TECH_ROLES: "catalog/tech-roles",
+  },
+
+  LEARNERS: {
+    ONBOARDING_OPTIONS: "learners/onboarding/options",
+    ONBOARDING: "learners/onboarding",
+  },
 } as const;

@@ -29,12 +29,27 @@ export const dynamic = "force-dynamic";
  * "is this a strong password" to the two places that answer it properly.
  */
 const schema = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
   fullName: z.string().trim().min(1).max(200),
   email: z.string().trim().min(1).max(256),
-  phone: z.string().trim().max(20).optional(),
+  phone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .regex(/^\+?[1-9][\d\s\-().]{6,19}$/, "Invalid international phone format")
+    .refine(
+      (val) => {
+        const digits = val.replace(/[\s\-().]/g, "");
+        return /^\+?[1-9]\d{6,14}$/.test(digits);
+      },
+      { message: "Phone number must contain between 7 and 15 digits (E.164 standard)" },
+    ),
   // No `location` — the API's command has no such field, and a body carrying one would be a
   // silently ignored field rather than a stored one. It belongs to the profile, after signup.
   password: z.string().min(1).max(128),
+  agreeTerms: z.boolean().refine((val) => val === true, "Terms must be accepted"),
   emailVerificationToken: z.uuid(),
   phoneVerificationToken: z.uuid().optional(),
 });
@@ -57,6 +72,20 @@ export async function POST(req: NextRequest) {
       { status: StatusCodes.CREATED, headers: { "Cache-Control": "no-store" } },
     );
     writeSessionCookie(res.cookies, session);
+
+    // Clear unowned legacy drafts or drafts belonging to a different account
+    const draftCookie = req.cookies.get("skillos_onboarding_profile")?.value;
+    if (draftCookie) {
+      try {
+        const raw = JSON.parse(decodeURIComponent(draftCookie));
+        if (!raw || typeof raw !== "object" || !("userId" in raw) || raw.userId !== session.userId) {
+          res.cookies.set("skillos_onboarding_profile", "", { maxAge: 0, path: "/" });
+        }
+      } catch {
+        res.cookies.set("skillos_onboarding_profile", "", { maxAge: 0, path: "/" });
+      }
+    }
+
     return res;
   });
 }

@@ -58,10 +58,10 @@ export function SignInForm({
         <Input
           id="signin-email"
           type="email"
-          placeholder="xyz@gmail.com"
+          placeholder="name@example.com"
           autoComplete="username"
           disabled={isBusy}
-          className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+          className="h-11 rounded-lg border border-slate-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
           {...form.register("email", {
             onChange: (e) => onEmailChange?.(e.target.value),
           })}
@@ -80,10 +80,10 @@ export function SignInForm({
           <Input
             id="signin-password"
             type={showPassword ? "text" : "password"}
-            placeholder="Password"
+            placeholder="Enter your password"
             autoComplete="current-password"
             disabled={isBusy}
-            className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+            className="h-11 rounded-lg border border-slate-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
             {...form.register("password")}
           />
           <button

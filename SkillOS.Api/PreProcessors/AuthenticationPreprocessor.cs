@@ -232,22 +232,52 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
 
             if (user.TokensRevokedBefore.HasValue)
             {
-                var tokenIssuedAt = validatedToken.ValidFrom;
-                if (tokenIssuedAt == DateTime.MinValue)
+                var revokedAt = user.TokensRevokedBefore.Value;
+                var revokedAtTicks = revokedAt.ToUniversalTime().Ticks;
+
+                var iatTicksClaim = principal.FindFirst("iat_ticks")?.Value;
+                if (long.TryParse(iatTicksClaim, out var tokenTicks))
                 {
-                    var iatClaim = principal.FindFirst(JwtRegisteredClaimNames.Iat)?.Value;
-                    if (long.TryParse(iatClaim, out var unixSeconds))
+                    if (tokenTicks <= revokedAtTicks)
                     {
-                        tokenIssuedAt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
+                        _logger.LogWarning("AUTH_FAIL: Access token for user {UserId} was revoked at {RevokedAt} (token ticks: {TokenTicks} <= {RevokedTicks})",
+                            userId, revokedAt, tokenTicks, revokedAtTicks);
+                        return null;
                     }
                 }
-
-                if (tokenIssuedAt == DateTime.MinValue ||
-                    new DateTimeOffset(tokenIssuedAt).ToUnixTimeSeconds() < new DateTimeOffset(user.TokensRevokedBefore.Value).ToUnixTimeSeconds())
+                else
                 {
-                    _logger.LogWarning("AUTH_FAIL: Access token for user {UserId} was revoked at {RevokedAt} (token issued: {IssuedAt})",
-                        userId, user.TokensRevokedBefore.Value, tokenIssuedAt);
-                    return null;
+                    var iatMsClaim = principal.FindFirst("iat_ms")?.Value;
+                    if (long.TryParse(iatMsClaim, out var tokenMs))
+                    {
+                        var revokedAtMs = new DateTimeOffset(revokedAt).ToUnixTimeMilliseconds();
+                        if (tokenMs <= revokedAtMs)
+                        {
+                            _logger.LogWarning("AUTH_FAIL: Access token for user {UserId} was revoked at {RevokedAt} (token ms: {TokenMs} <= {RevokedMs})",
+                                userId, revokedAt, tokenMs, revokedAtMs);
+                            return null;
+                        }
+                    }
+                    else
+                    {
+                        var tokenIssuedAt = validatedToken.ValidFrom;
+                        if (tokenIssuedAt == DateTime.MinValue)
+                        {
+                            var iatClaim = principal.FindFirst(JwtRegisteredClaimNames.Iat)?.Value;
+                            if (long.TryParse(iatClaim, out var unixSeconds))
+                            {
+                                tokenIssuedAt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
+                            }
+                        }
+
+                        if (tokenIssuedAt == DateTime.MinValue ||
+                            new DateTimeOffset(tokenIssuedAt).ToUnixTimeSeconds() <= new DateTimeOffset(revokedAt).ToUnixTimeSeconds())
+                        {
+                            _logger.LogWarning("AUTH_FAIL: Access token for user {UserId} was revoked at {RevokedAt} (token issued: {IssuedAt})",
+                                userId, revokedAt, tokenIssuedAt);
+                            return null;
+                        }
+                    }
                 }
             }
 

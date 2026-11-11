@@ -6,18 +6,8 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { FluidArrowLeft } from "@/utils/fluid_arrow";
 import { cn } from "@/lib/utils";
-
-/**
- * The six-digit verification dialog. Knows no endpoint and verifies nothing — it collects digits and
- * hands them to `onVerify`, which is what lets one dialog serve email, mobile, password reset and
- * anything else that has to prove you hold an address.
- *
- * The boxes are shadcn's `input-otp`, which renders ONE real input with tiles drawn over it — that
- * is why iOS SMS autofill and password managers work here and would not with six separate fields.
- * `InputOTPSlot` is styled at the call site, not in the generated file, so `shadcn add` stays
- * re-runnable.
- */
 
 const RESEND_SECONDS = 60;
 
@@ -27,29 +17,12 @@ const REJECTED_MESSAGE = "That code doesn't match. Check it and try again.";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /**
-   * MUST be given a `key` that changes on every open — that remount is what resets the digits, the
-   * error and the countdown. An effect instead would render once with the last open's digits still
-   * on screen, which is what the React Compiler's `set-state-in-effect` rule catches.
-   */
-  /** Shown verbatim, so the user can spot a typo. */
   destination: string;
   channel: "email" | "phone";
-  /**
-   * Return `true` to accept; anything else keeps the dialog open. A **string** is the message to
-   * show — the API tells a wrong code from an expired one from one out of attempts, and those need
-   * different things from the user. `false` takes the generic wording.
-   */
   onVerify: (code: string) => boolean | string | Promise<boolean | string>;
-  /**
-   * The countdown restarts on the click, not on this promise, so a refused resend leaves an
-   * optimistic timer and the caller says so out of band. Better than a button that looks dead while
-   * an await that may never resolve is in flight.
-   */
   onResend?: () => void | Promise<void>;
   length?: number;
   confirmLabel?: string;
-  /** Seconds before "Resend Code" becomes clickable again. */
   resendSeconds?: number;
 }
 
@@ -71,9 +44,6 @@ export function OtpDialog({
 
   const isComplete = code.length === length;
 
-  // No reset effect, deliberately — the parent remounts this per open. See the `key` note on Props.
-
-  // Depends on `open`, not `secondsLeft`: the latter would rebuild the timer on every tick.
   useEffect(() => {
     if (!open) return;
 
@@ -92,7 +62,6 @@ export function OtpDialog({
 
     try {
       const outcome = await onVerify(value);
-      // Clearing the digits makes the next attempt a fresh six rather than an edit of a refused code.
       if (outcome !== true) {
         setError(typeof outcome === "string" ? outcome : REJECTED_MESSAGE);
         setCode("");
@@ -114,27 +83,30 @@ export function OtpDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[30rem] gap-0 p-8 sm:max-w-[30rem]">
-        {/* Hidden, not absent: a dialog with no accessible name is announced as just "dialog". */}
-        <DialogTitle className="sr-only">
-          Verify your {channel === "email" ? "email address" : "mobile number"}
-        </DialogTitle>
-
+      <DialogContent className="max-w-[28rem] rounded-2xl border border-neutral-200/80 bg-white p-7 shadow-xl sm:max-w-[30rem] sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-brand-tint text-primary">
-            <Icon className="size-6" aria-hidden="true" />
-          </span>
+          {/* Blue Rounded Squircle Icon matching Figma 170:3160 */}
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-[#364DD2] text-white shadow-md shadow-[#364DD2]/20">
+            <Icon className="size-7" aria-hidden="true" />
+          </div>
 
-          <p className="mt-5 text-sm text-muted-foreground">
-            We&apos;ve sent a {length}-digit verification code to
+          {/* Visible Title matching Figma screen */}
+          <DialogTitle className="mt-4 text-[22px] font-bold text-[#0F172A] sm:text-2xl">
+            Verify your account
+          </DialogTitle>
+
+          {/* Subtitle with Destination Email */}
+          <p className="mt-2 text-xs text-[#475569] sm:text-sm">
+            We&apos;ve sent a verification code to
           </p>
-          {/* `break-all` because a long address must wrap rather than widen the dialog past the viewport. */}
-          <p className="mt-1 text-sm font-semibold break-all text-foreground">{destination}</p>
+          <p className="mt-0.5 text-xs font-semibold text-[#0F172A] break-all sm:text-sm">
+            {destination}
+          </p>
 
+          {/* OTP Slots matching Figma */}
           <InputOTP
             maxLength={length}
             value={code}
-            // Covers Android keyboards that send a space with the character.
             pattern={REGEXP_ONLY_DIGITS}
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -144,23 +116,20 @@ export function OtpDialog({
               setCode(value);
               setError(null);
             }}
-            // Pasting the code out of an SMS should not then need a click on Verify.
             onComplete={(value: string) => void submit(value)}
             aria-label={`${length}-digit verification code`}
             aria-invalid={error ? true : undefined}
             containerClassName="mt-6 w-full justify-center"
           >
-            {/* Gapped tiles, not the registry's joined row — each gets its own focus ring, so it is
-                obvious where the next character lands. */}
-            <InputOTPGroup className="gap-2 sm:gap-3">
+            <InputOTPGroup className="gap-2 sm:gap-2.5">
               {Array.from({ length }, (_, index) => (
                 <InputOTPSlot
                   key={index}
                   index={index}
                   className={cn(
-                    "size-12 rounded-xl border bg-surface-row text-lg font-semibold sm:size-14",
-                    "data-[active=true]:border-primary data-[active=true]:ring-ring/40",
-                    error ? "border-destructive" : "border-border",
+                    "size-11 sm:size-12 rounded-xl border border-neutral-300 bg-white text-lg font-semibold text-[#0F172A] shadow-2xs transition-all",
+                    "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
+                    error ? "border-destructive ring-1 ring-destructive" : ""
                   )}
                 />
               ))}
@@ -168,45 +137,48 @@ export function OtpDialog({
           </InputOTP>
 
           {error && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
+            <p role="alert" className="mt-2.5 text-xs font-medium text-destructive">
               {error}
             </p>
           )}
 
+          {/* Verify Button */}
           <Button
             type="button"
             onClick={() => void submit()}
-            // A half-typed code would be cleared on submit and look like a rejection.
             disabled={!isComplete || isVerifying}
-            className="mt-6 h-12 w-full rounded-xl text-base"
+            className="mt-6 h-11 w-full rounded-xl bg-[#364DD2] text-sm font-semibold text-white shadow-sm transition hover:bg-[#2C3FA8] active:scale-[0.99] disabled:opacity-50"
           >
             {isVerifying ? "Verifying…" : confirmLabel}
           </Button>
 
-          <p className="mt-5 text-sm text-muted-foreground">
+          {/* Resend Code Link matching Figma */}
+          <p className="mt-4 text-xs text-[#64748B] sm:text-sm">
             Didn&apos;t receive the code?{" "}
-            <Button
+            <button
               type="button"
-              variant="link"
               onClick={resend}
               disabled={secondsLeft > 0}
-              className="h-auto p-0 align-baseline font-semibold"
+              className="font-semibold text-[#364DD2] hover:underline disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
-              Resend Code
-            </Button>{" "}
+              Resend
+            </button>{" "}
             {secondsLeft > 0 && (
-              // aria-hidden: a live region would announce a new number sixty times. The button's
-              // disabled state already conveys that resending isn't available yet.
-              <span aria-hidden="true" className="tabular-nums">
+              <span aria-hidden="true" className="ml-1 text-xs text-[#94A3B8] tabular-nums">
                 ({formatCountdown(secondsLeft)})
               </span>
             )}
           </p>
 
-          <p className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-            Secured by Academic Excellence Branding Standards
-          </p>
+          {/* Back to Sign In Link matching Figma 170:3160 */}
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="mt-5 flex items-center justify-center gap-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer sm:text-sm"
+          >
+            <FluidArrowLeft size={15} strokeWidth={2.5} />
+            <span>Back to Sign In</span>
+          </button>
         </div>
       </DialogContent>
     </Dialog>

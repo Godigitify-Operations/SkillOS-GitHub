@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { HOME_PATH } from "@/lib/routes";
+import { HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
 import { appLogin } from "@/services/app-auth-api";
 import { appRegister } from "@/services/app-registration-api";
 import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
@@ -46,7 +46,7 @@ function digitsOnly(value: string): string {
 /**
  * Modular AuthCard container coordinating:
  * - In-place mode switching ("signin" <-> "signup") synchronized with /auth?mode=...
- * - Dynamic card width: original max-w-[430px] for signin, wide max-w-[480px] for signup
+ * - Dynamic card width: original max-w-[430px] for signin, wide max-w-[500px] for signup
  * - SocialSignIn integration (stacked for signin, row for signup)
  * - Delegation of credentials form state to SignInForm and SignUpForm subcomponents
  */
@@ -83,7 +83,7 @@ export function AuthCard({
   const verification = useEmailVerification({
     onAccountExists: (message) => {
       toast.error(message, {
-        description: "Sign in instead, or register with a different address.",
+        description: "Sign in with your password, or register with a different address.",
         action: {
           label: "Sign in",
           onClick: () => {
@@ -155,7 +155,7 @@ export function AuthCard({
     (code: string, message: string) => {
       if (mode === "signup" && code === ErrorCode.EmailAlreadyExists) {
         toast.error(message, {
-          description: "Sign in instead, or register with a different address.",
+          description: "Sign in with your existing account or use a different email.",
           action: { label: "Sign in", onClick: switchToSignIn },
         });
         return;
@@ -203,21 +203,25 @@ export function AuthCard({
     setIsSubmitting(true);
 
     try {
+      const fullName = values.fullName || `${values.firstName} ${values.lastName}`.trim();
       const phonePayload = values.phone && values.phone.trim() !== ""
-        ? `${DIAL_CODE} ${digitsOnly(values.phone)}`
+        ? values.phone.trim()
         : undefined;
 
       await appRegister({
-        fullName: values.fullName,
-        email: values.email,
-        phone: phonePayload,
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        fullName,
+        email: values.email.trim(),
+        phone: values.phone.trim(),
         password: values.password,
+        agreeTerms: values.agreeTerms,
         emailVerificationToken: verification.proof.token,
       });
 
       const next = redirectTo ? null : searchParams.get("next");
       const entry =
-        redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : HOME_PATH);
+        redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : ONBOARDING_PATH);
 
       onSuccess?.();
       startNavigating(() => {
@@ -232,10 +236,25 @@ export function AuthCard({
           form.setFocus("email");
         } else if (
           error.code === ErrorCode.EmailAlreadyExists ||
-          error.code === ErrorCode.UserNameAlreadyExists
+          error.code === ErrorCode.UserNameAlreadyExists ||
+          error.isConflict
         ) {
-          form.setError("email", { message });
+          const accountExistsMessage = "An account already exists with this email address.";
+          form.setError("email", { message: accountExistsMessage });
           form.setFocus("email");
+          toast.error(accountExistsMessage, {
+            description: "Sign in with your existing account or use a different email.",
+            duration: 8000,
+            action: {
+              label: "Sign in",
+              onClick: () => {
+                setMode("signin");
+                onModeChange?.("signin");
+                router.replace("/auth?mode=signin", { scroll: false });
+              },
+            },
+          });
+          return;
         } else if (error.code === ErrorCode.PhoneAlreadyExists) {
           form.setError("phone", { message });
           form.setFocus("phone");
@@ -251,32 +270,42 @@ export function AuthCard({
     <Card
       suppressHydrationWarning
       className={cn(
-        "w-full rounded-[28px] border border-neutral-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-[max-width,padding] duration-200",
-        mode === "signup"
-          ? "max-w-[490px] sm:max-w-[500px] p-6 sm:px-8 sm:py-7"
-          : "max-w-[430px] p-6 sm:p-8",
+        "w-full transition-[max-width,padding] duration-200 border-0 ring-0 shadow-none bg-transparent px-2 sm:px-4 py-0",
+        mode === "signup" ? "max-w-[530px]" : "max-w-[400px] sm:max-w-[420px]",
       )}
     >
       {/* Title */}
-      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-5" : "pb-4")}>
-        <CardTitle className="text-center text-2xl font-bold tracking-tight text-[#0F172A]">
-          {mode === "signin" ? "Sign in" : "Create your TechLearns Account"}
+      <CardHeader className={cn("p-0 text-center", mode === "signin" ? "pb-4" : "pb-2")}>
+        <CardTitle className="text-xl sm:text-[25px] font-bold tracking-tight text-[#0F172A] text-center leading-tight">
+          {mode === "signin" ? (
+            <span>
+              Sign in to <span className="text-[#3148D0]">SkillOS</span>
+            </span>
+          ) : (
+            <span>
+              Join SkillOS to unlock the{" "}
+              <span className="text-[#3148D0]">next step</span>
+            </span>
+          )}
         </CardTitle>
+        <p className="mt-0.5 text-center text-xs text-[#64748B] whitespace-normal">
+          {mode === "signin"
+            ? "Welcome back! Please enter your details to continue."
+            : "Create your account to get started and set up your account in just a few steps."}
+        </p>
       </CardHeader>
 
-      <CardContent className={cn("p-0", mode === "signin" ? "space-y-4" : "space-y-3.5")}>
-        {/* Social OAuth Buttons - Only on Sign In */}
-        {mode === "signin" && (
-          <SocialSignIn
-            mode={GoogleAuthMode.SignIn}
-            layout="stacked"
-            next={redirectTo ?? searchParams.get("next") ?? undefined}
-            onDraft={applyGoogleDraft}
-            onError={handleGoogleError}
-            onSuccess={onSuccess}
-            separatorPosition="below"
-          />
-        )}
+      <CardContent className={cn("p-0", mode === "signup" ? "space-y-2.5 sm:space-y-3" : "space-y-3.5")}>
+        {/* Social OAuth Buttons (Google & GitHub) */}
+        <SocialSignIn
+          mode={mode === "signin" ? GoogleAuthMode.SignIn : GoogleAuthMode.Register}
+          layout={mode === "signin" ? "stacked" : "row"}
+          next={redirectTo ?? searchParams.get("next") ?? undefined}
+          onDraft={applyGoogleDraft}
+          onError={handleGoogleError}
+          onSuccess={onSuccess}
+          separatorPosition="below"
+        />
 
         {/* Sub-form components */}
         {mode === "signin" ? (
@@ -293,13 +322,14 @@ export function AuthCard({
             verification={verification}
             isBusy={isBusy}
             onSubmit={handleSignUpSubmit}
+            onBack={switchToSignIn}
           />
         )}
 
-        {/* In-place mode toggle */}
-        <div className="pt-2 text-center text-xs text-neutral-700">
-          {mode === "signin" ? (
-            <p>
+        {/* In-place mode toggle (only for signin, since signup has dedicated Go back button) */}
+        {mode === "signin" && (
+          <div className="pt-1.5 text-center text-xs text-neutral-700">
+            <p className="text-[13px] text-[#202020]">
               New user?{" "}
               <button
                 type="button"
@@ -309,24 +339,13 @@ export function AuthCard({
                 Create an account
               </button>
             </p>
-          ) : (
-            <p className="text-xs text-[#475569]">
-              Already have a personal or enterprise account?{" "}
-              <button
-                type="button"
-                onClick={switchToSignIn}
-                className="font-semibold text-[#364DD2] hover:text-[#5B72F0] hover:underline"
-              >
-                Sign In
-              </button>
-            </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Legal disclaimer only for signin (signup has agreement checkbox in form) */}
         {mode === "signin" && (
-          <p className="pt-0.5 text-center text-[11px] leading-relaxed text-[#84818A]">
-            By continuing you agree to the Techlearns{" "}
+          <p className="pt-1 text-center text-xs leading-relaxed text-[#84818A]">
+            By continuing you agree to the SkillOS{" "}
             <Link href="/privacy" className="underline hover:text-neutral-800">
               Privacy Policy
             </Link>{" "}

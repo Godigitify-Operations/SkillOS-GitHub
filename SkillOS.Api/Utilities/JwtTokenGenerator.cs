@@ -68,6 +68,8 @@ public static class JwtTokenGenerator
             new(JwtRegisteredClaimNames.UniqueName, user.UserName),
             new(JwtRegisteredClaimNames.Jti,        Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Iat,        new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new("iat_ms",                           new DateTimeOffset(now).ToUnixTimeMilliseconds().ToString(), ClaimValueTypes.Integer64),
+            new("iat_ticks",                        now.Ticks.ToString(), ClaimValueTypes.Integer64),
             new(ClaimTypes.NameIdentifier,          user.Id.ToString()),
             new(ClaimTypes.Name,                    user.UserName)
         };
