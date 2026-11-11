@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
-import { DashboardPage } from "@/features/dashboard/components/dashboard-page";
+import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 /**
- * Route file for /dashboard — where sign-in lands.
+ * Route file for /dashboard — redirects learner to their role-specific dashboard (/students/dashboard).
  */
-export const metadata: Metadata = {
-  title: "Dashboard",
-  robots: { index: false, follow: false },
-};
-
-export default function Page() {
-  return <DashboardPage />;
+export default function DashboardRedirect() {
+  redirect("/students/dashboard");
 }
-

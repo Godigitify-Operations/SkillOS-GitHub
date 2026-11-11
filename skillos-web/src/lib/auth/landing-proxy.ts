@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiAs } from "@/api/server";
 import { refreshSession } from "@/lib/auth/refresh";
 import { isAccessTokenExpired, sessionFromLogin, writeSessionCookie, type Session } from "@/lib/auth/session";
-import { ADMIN_PATH, HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
+import { ADMIN_PATH, HOME_PATH, ONBOARDING_PATH, STUDENT_DASHBOARD_PATH } from "@/lib/routes";
 import { MenuType, NavSection, PermissionType } from "@/services/types/enums";
 
 /** Resolve the signed-in entry routes without adding API calls to every page navigation. */
@@ -39,7 +39,7 @@ async function landingPath(token: string): Promise<string> {
   try {
     modules = (await apiAs(token).auth.myPermissions()).data?.modules ?? [];
   } catch {
-    return HOME_PATH;
+    return STUDENT_DASHBOARD_PATH;
   }
 
   const menus = modules.flatMap((module) => module.menus);
@@ -62,7 +62,7 @@ async function landingPath(token: string): Promise<string> {
     // onboarding endpoint is unavailable or the account is not a learner.
   }
 
-  return HOME_PATH;
+  return STUDENT_DASHBOARD_PATH;
 }
 
 /** A sign-in deep link must stay on this site and cannot return to an auth or admin entry page. */

@@ -1,14 +1,10 @@
-import type { Metadata } from "next";
-import { CodeStudioPage } from "@/features/code-studio/components/code-studio-page";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Code Studio | SkillOS",
-  description: "Manage assignments, track performance, and solve coding problems on Techlearns Code Studio.",
-  robots: { index: false, follow: false },
-};
-
+/**
+ * Route file for /code-studio — redirects to role-specific student route (/students/code-studio).
+ */
 export default function CodeStudioRoute() {
-  return <CodeStudioPage />;
+  redirect("/students/code-studio");
 }

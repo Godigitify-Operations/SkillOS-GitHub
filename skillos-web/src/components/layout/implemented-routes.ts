@@ -1,4 +1,12 @@
-import { ADMIN_PATH, CODE_STUDIO_PATH, COURSES_PATH, HOME_PATH } from "@/lib/routes";
+import {
+  ADMIN_PATH,
+  CODE_STUDIO_PATH,
+  COURSES_PATH,
+  HOME_PATH,
+  STUDENT_CODE_STUDIO_PATH,
+  STUDENT_COURSES_PATH,
+  STUDENT_DASHBOARD_PATH,
+} from "@/lib/routes";
 
 /**
  * The paths this app has pages for.
@@ -16,6 +24,9 @@ export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([
   ADMIN_PATH,
   COURSES_PATH,
   CODE_STUDIO_PATH,
+  STUDENT_DASHBOARD_PATH,
+  STUDENT_COURSES_PATH,
+  STUDENT_CODE_STUDIO_PATH,
 ]);
 
 export function hasPage(route: string | null): route is string {

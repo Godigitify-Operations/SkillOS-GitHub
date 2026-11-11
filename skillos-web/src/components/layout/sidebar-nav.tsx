@@ -7,7 +7,6 @@ import {
   LayoutGrid,
   FileText,
   Code2,
-  Terminal,
   ClipboardList,
   ChevronDown,
   ChevronRight,
@@ -24,10 +23,10 @@ interface Props {
 
 /**
  * Student SidebarNav matching Figma Node #338:5721, #452:1253:
- * - Section 1: MENU (Dashboard, Courses, Code Studio, Code Editor)
+ * - Section 1: MENU (Dashboard, Courses, Code Studio)
  * - Section 2: Lipsum Text (expandable with blue dot bullets, PieChart item)
  * - Section 3: Lipsum Text (Calendar, Settings)
- * - Supports collapsed mode for IDE / Code Editor screens (icon rail with tooltips)
+ * - Supports collapsed mode for IDE / Problem Solving screens (icon rail with tooltips)
  */
 export function SidebarNav({ onNavigate, collapsed = false }: Props) {
   const pathname = usePathname();
@@ -36,15 +35,11 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
   // Active state detection supporting both /dashboard and /students/dashboard
   const isDashboardActive = pathname === "/dashboard" || pathname.endsWith("/dashboard");
   const isCoursesActive = pathname === "/courses" || pathname.includes("/courses");
-  const isProblemSolvingActive = pathname.includes("/problem-solving");
-  const isCodeStudioActive =
-    (pathname.includes("/code-studio")) && !isProblemSolvingActive;
+  const isCodeStudioActive = pathname.includes("/code-studio");
 
-  const isStudent = pathname.startsWith("/students");
-  const dashboardHref = isStudent ? "/students/dashboard" : "/dashboard";
-  const coursesHref = isStudent ? "/students/courses" : "/courses";
-  const codeStudioHref = isStudent ? "/students/code-studio" : "/code-studio";
-  const problemSolvingHref = "/students/code-studio/problem-solving";
+  const dashboardHref = "/students/dashboard";
+  const coursesHref = "/students/courses";
+  const codeStudioHref = "/students/code-studio";
 
   return (
     <nav
@@ -72,7 +67,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
             collapsed
               ? "size-10 justify-center"
               : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isDashboardActive && !isCoursesActive && !isCodeStudioActive && !isProblemSolvingActive
+            isDashboardActive && !isCoursesActive && !isCodeStudioActive
               ? "bg-[#2F49E2] text-white font-bold shadow-xs"
               : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
           )}
@@ -117,25 +112,6 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
         >
           <Code2 className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
           {!collapsed && <span>Code Studio</span>}
-        </Link>
-
-        {/* Code Editor (Problem Solving) Link */}
-        <Link
-          href={problemSolvingHref}
-          onClick={onNavigate}
-          title="Code Editor"
-          className={cn(
-            "flex items-center rounded-xl transition-colors cursor-pointer",
-            collapsed
-              ? "size-10 justify-center"
-              : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isProblemSolvingActive
-              ? "bg-[#2F49E2] text-white font-bold shadow-xs"
-              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
-          )}
-        >
-          <Terminal className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
-          {!collapsed && <span>Code Editor</span>}
         </Link>
       </div>
 
