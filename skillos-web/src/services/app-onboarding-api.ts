@@ -1,5 +1,6 @@
 import {
   CompleteOnboardingPayload,
+  type EducationStage,
 } from "@/features/onboarding/schemas/onboarding";
 import { api, publicApi } from "@/api/client";
 import type { SaveLearnerOnboardingRequest } from "./types/onboarding-types";
