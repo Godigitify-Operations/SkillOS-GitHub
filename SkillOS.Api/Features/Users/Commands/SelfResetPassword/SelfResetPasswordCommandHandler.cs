@@ -66,13 +66,15 @@ public class SelfResetPasswordCommandHandler : IRequestHandler<SelfResetPassword
         }
         else if (!string.IsNullOrWhiteSpace(request.Code))
         {
-            codeEntity = await _codes.FindFirstAsync(
-                c => c.Channel == VerificationChannel.Email
-                  && c.Purpose == VerificationPurpose.PasswordReset
-                  && c.Destination == destination
-                  && c.ConsumedAt == null
-                  && c.ExpiresAt > now,
-                cancellationToken);
+            codeEntity = await _codes.Get()
+                .Where(c => c.IsActive
+                         && c.Channel == VerificationChannel.Email
+                         && c.Purpose == VerificationPurpose.PasswordReset
+                         && c.Destination == destination
+                         && c.ConsumedAt == null
+                         && c.ExpiresAt > now)
+                .OrderByDescending(c => c.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (codeEntity is null)
             {
@@ -140,9 +142,11 @@ public class SelfResetPasswordCommandHandler : IRequestHandler<SelfResetPassword
         // If the password update fails, the proof consumption rolls back so the reset can be retried.
         await using var tx = await _users.BeginTransactionAsync(cancellationToken);
 
+        // Atomically consume verification code and record VerifiedAt for security audit log
         var consumed = await _codes.Get()
             .Where(c => c.Id == codeEntity.Id && c.ConsumedAt == null)
             .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.VerifiedAt, c => c.VerifiedAt ?? now)
                 .SetProperty(c => c.ConsumedAt, now)
                 .SetProperty(c => c.IsActive, false), cancellationToken);
 

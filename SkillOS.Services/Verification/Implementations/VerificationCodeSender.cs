@@ -1,5 +1,6 @@
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Notification;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Notifications.Interfaces;
 using SkillOS.Services.Verification.Interfaces;
 using SkillOS.Services.Verification.Models;
@@ -21,25 +22,28 @@ public class VerificationCodeSender : IVerificationCodeSender
     private readonly INotificationTemplateService _templates;
     private readonly IEmailSender _email;
     private readonly IHostEnvironment _environment;
+    private readonly AppConfiguration _configuration;
     private readonly ILogger<VerificationCodeSender> _logger;
 
     public VerificationCodeSender(
         INotificationTemplateService templates,
         IEmailSender email,
         IHostEnvironment environment,
-        ILogger<VerificationCodeSender> logger)
+        ILogger<VerificationCodeSender> logger,
+        AppConfiguration configuration)
     {
         _templates = templates;
         _email = email;
         _environment = environment;
         _logger = logger;
+        _configuration = configuration;
     }
 
     /// <summary>
     /// True in Development even with no ACS connection string. See <see cref="DeliverAsync"/> for
     /// what actually happens to the message then — and why the alternative is worse.
     /// </summary>
-    private bool CanUseLogTransport => !_email.IsConfigured && _environment.IsDevelopment();
+    private bool CanUseLogTransport => (!_email.IsConfigured || _configuration.Email.DevMode) && _environment.IsDevelopment();
 
     public bool IsChannelAvailable(VerificationChannel channel) => channel switch
     {
@@ -131,9 +135,8 @@ public class VerificationCodeSender : IVerificationCodeSender
         if (CanUseLogTransport)
         {
             _logger.LogWarning(
-                "DEVELOPMENT ONLY — no email provider is configured, so the verification code for "
-                + "{Destination} was not sent. It is {Code}.",
-                destination, code);
+                "DEVELOPMENT ONLY — email delivery intercepted by log transport (DevMode={DevMode}, Configured={IsConfigured}). Code for {Destination} is {Code}.",
+                _configuration.Email.DevMode, _email.IsConfigured, destination, code);
 
             return VerificationDispatchResult.Delivered("development-log-transport");
         }
