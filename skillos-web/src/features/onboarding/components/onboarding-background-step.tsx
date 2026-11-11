@@ -24,8 +24,8 @@ import {
   fetchInstitutions,
   fetchOnboardingOptions,
   getOnboardingProfile,
-  saveOnboardingStep,
 } from "@/services/app-onboarding-api";
+import { useSaveOnboardingStepMutation } from "../data/queries";
 
 interface OnboardingBackgroundStepProps {
   onContinue?: (data: { course: string; stage: string; institution?: string }) => void;
@@ -47,6 +47,7 @@ export function OnboardingBackgroundStep({
   onBack,
 }: OnboardingBackgroundStepProps) {
   const router = useRouter();
+  const saveStepMutation = useSaveOnboardingStepMutation();
 
   const [stages, setStages] = useState<string[]>([]);
   const [selectedStage, setSelectedStage] = useState<string>("School");
@@ -397,7 +398,7 @@ export function OnboardingBackgroundStep({
 
     setIsSaving(true);
     try {
-      await saveOnboardingStep({
+      await saveStepMutation.mutateAsync({
         stage: finalStage as EducationStage,
         customStage: finalCustomStage,
         course: finalCourse,

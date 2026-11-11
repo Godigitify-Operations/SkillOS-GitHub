@@ -20,8 +20,8 @@ import { skillsAndRoleSchema } from "../schemas/onboarding";
 import {
   fetchOnboardingOptions,
   getOnboardingProfile,
-  saveOnboardingStep,
 } from "@/services/app-onboarding-api";
+import { useSaveOnboardingStepMutation } from "../data/queries";
 
 interface OnboardingSkillsStepProps {
   onContinue?: (data: {
@@ -62,6 +62,7 @@ export function OnboardingSkillsStep({
   onBack,
 }: OnboardingSkillsStepProps) {
   const router = useRouter();
+  const saveStepMutation = useSaveOnboardingStepMutation();
 
   const [selectedLanguage, setSelectedLanguage] = useState<string>("English (Professional)");
   const [customLanguage, setCustomLanguage] = useState<string>("");
@@ -256,7 +257,7 @@ export function OnboardingSkillsStep({
 
     setIsSaving(true);
     try {
-      await saveOnboardingStep({
+      await saveStepMutation.mutateAsync({
         language: finalLanguage,
         targetRole: backendTargetRole,
         targetRoles: uniqueRoles,

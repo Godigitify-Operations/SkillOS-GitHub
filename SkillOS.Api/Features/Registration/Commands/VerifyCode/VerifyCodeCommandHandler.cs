@@ -72,7 +72,8 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
         // goes back through UpdateAsync. Ordering is the reason it cannot use FindFirstAsync, which
         // tracks but takes a predicate only.
         var query = _codes.Get()
-            .Where(c => c.Channel == request.Channel
+            .Where(c => c.IsActive
+                     && c.Channel == request.Channel
                      && c.Destination == destination
                      && c.ConsumedAt == null);
 

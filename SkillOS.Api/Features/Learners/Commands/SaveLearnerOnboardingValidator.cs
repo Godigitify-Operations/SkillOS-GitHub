@@ -32,14 +32,13 @@ public class SaveLearnerOnboardingValidator : LocalizedValidatorBase<SaveLearner
             .MaximumLength(100)
             .WithErrorCode(ErrorCodes.Validation.MaxLength)
             .Must(s => string.IsNullOrWhiteSpace(s) || AllowedStages.Contains(s.Trim()))
-            .WithErrorCode(ErrorCodes.Validation.InvalidFormat)
-            .WithMessage("Invalid education stage. Allowed values: School, Diploma, Undergraduate, Postgraduate, Working Professional, Career Switcher, Other.");
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
 
         RuleFor(x => x.CustomStage)
             .Cascade(CascadeMode.Stop)
             .Must(cs => !string.IsNullOrWhiteSpace(cs))
             .When(x => string.Equals(x.Stage?.Trim(), "Other", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Please enter your custom education or career stage.")
+            .WithErrorCode(ErrorCodes.Validation.Required)
             .MaximumLength(100)
             .WithErrorCode(ErrorCodes.Validation.MaxLength);
 
@@ -63,7 +62,6 @@ public class SaveLearnerOnboardingValidator : LocalizedValidatorBase<SaveLearner
             .MaximumLength(50)
             .WithErrorCode(ErrorCodes.Validation.MaxLength)
             .Must(s => string.IsNullOrWhiteSpace(s) || AllowedAssessmentStatuses.Contains(s.Trim()))
-            .WithErrorCode(ErrorCodes.Validation.InvalidFormat)
-            .WithMessage("Invalid assessment status. Allowed values: started, skipped, completed.");
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
     }
 }

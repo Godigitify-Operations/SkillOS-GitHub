@@ -140,20 +140,40 @@ public sealed class AppConfiguration
         options.FromAddress ??= configuration["AZURE_EMAIL_SENDER_ADDRESS"]
                              ?? configuration["Email__FromAddress"];
 
-        if (string.IsNullOrWhiteSpace(options.FromName))
+        var mailFrom = configuration["MAIL_FROM"];
+        if (!string.IsNullOrWhiteSpace(mailFrom))
         {
-            var mailFrom = configuration["MAIL_FROM"];
-            if (!string.IsNullOrWhiteSpace(mailFrom))
+            var match = System.Text.RegularExpressions.Regex.Match(mailFrom, @"^(?:""?([^""<]+)""?\s*)?(?:<([^>]+)>)?$");
+            if (match.Success)
             {
-                var match = System.Text.RegularExpressions.Regex.Match(mailFrom, @"^(?:""?([^""<]+)""?\s*)?(?:<([^>]+)>)?$");
-                if (match.Success)
+                var name = match.Groups[1].Value.Trim();
+                var addr = match.Groups[2].Value.Trim();
+                if (!string.IsNullOrWhiteSpace(addr))
                 {
-                    var name = match.Groups[1].Value.Trim();
-                    var addr = match.Groups[2].Value.Trim();
-                    if (!string.IsNullOrWhiteSpace(name)) options.FromName = name;
-                    if (string.IsNullOrWhiteSpace(options.FromAddress) && !string.IsNullOrWhiteSpace(addr))
+                    if (!string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(options.FromName))
+                    {
+                        options.FromName = name;
+                    }
+                    if (string.IsNullOrWhiteSpace(options.FromAddress))
                     {
                         options.FromAddress = addr;
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(name))
+                {
+                    if (name.Contains('@'))
+                    {
+                        if (string.IsNullOrWhiteSpace(options.FromAddress))
+                        {
+                            options.FromAddress = name;
+                        }
+                    }
+                    else
+                    {
+                        if (string.IsNullOrWhiteSpace(options.FromName))
+                        {
+                            options.FromName = name;
+                        }
                     }
                 }
             }

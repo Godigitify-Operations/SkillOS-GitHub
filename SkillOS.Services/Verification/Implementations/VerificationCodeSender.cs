@@ -135,9 +135,8 @@ public class VerificationCodeSender : IVerificationCodeSender
         if (CanUseLogTransport)
         {
             _logger.LogWarning(
-                "DEVELOPMENT ONLY — no email provider is configured, so the verification code for "
-                + "{Destination} was not sent. It is {Code}.",
-                destination, code);
+                "DEVELOPMENT ONLY — email delivery intercepted by log transport (DevMode={DevMode}, Configured={IsConfigured}). Code for {Destination} is {Code}.",
+                _configuration.Email.DevMode, _email.IsConfigured, destination, code);
 
             return VerificationDispatchResult.Delivered("development-log-transport");
         }

@@ -190,8 +190,7 @@ public class SendVerificationCodeCommandHandler
                 await _codes.Get()
                     .Where(c => c.Id == entity.Id && c.ConsumedAt == null)
                     .ExecuteUpdateAsync(s => s
-                        .SetProperty(c => c.IsActive, false)
-                        .SetProperty(c => c.ConsumedAt, now), cancellationToken);
+                        .SetProperty(c => c.IsActive, false), cancellationToken);
 
                 _logger.LogError("Verification code for {Channel} was not delivered: {Reason}",
                     request.Channel, dispatch.Reason);
@@ -210,8 +209,7 @@ public class SendVerificationCodeCommandHandler
                          && c.Purpose == request.Purpose
                          && c.ConsumedAt == null)
                 .ExecuteUpdateAsync(s => s
-                    .SetProperty(c => c.IsActive, false)
-                    .SetProperty(c => c.ConsumedAt, now), cancellationToken);
+                    .SetProperty(c => c.IsActive, false), cancellationToken);
 
             return new SendVerificationCodeResponse
             {
@@ -222,10 +220,6 @@ public class SendVerificationCodeCommandHandler
         finally
         {
             gate.Release();
-            if (gate.CurrentCount == 1)
-            {
-                DestinationLocks.TryRemove(new KeyValuePair<string, SemaphoreSlim>(lockKey, gate));
-            }
         }
     }
 }

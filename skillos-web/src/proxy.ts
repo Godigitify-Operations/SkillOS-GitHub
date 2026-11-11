@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { routeSignedInLanding } from "@/lib/auth/landing-proxy";
 import { deserializeSession, isRefreshTokenExpired } from "@/lib/auth/session";
-import { HOME_PATH, LANDING_PATH } from "@/lib/routes";
+import { HOME_PATH } from "@/lib/routes";
 
 /**
  * Route guard. `proxy.ts`, not `middleware.ts` — Next.js 16 renamed the convention. Its runtime is
@@ -94,10 +94,6 @@ export async function proxy(req: NextRequest) {
   }
 
   if (signedIn && isPublic) {
-    return NextResponse.redirect(home(req));
-  }
-
-  if (pathname === "/dashboard") {
     return NextResponse.redirect(home(req));
   }
 

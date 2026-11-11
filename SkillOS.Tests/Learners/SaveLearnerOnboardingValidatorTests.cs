@@ -68,7 +68,7 @@ public class SaveLearnerOnboardingValidatorTests
         var result = _validator.Validate(cmd);
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(SaveLearnerOnboardingCommand.CustomStage)
-                                            && e.ErrorMessage == "Please enter your custom education or career stage.");
+                                            && (e.ErrorCode == ErrorCodes.Validation.Required || e.ErrorMessage == "Please enter your custom education or career stage."));
     }
 
     [Theory]
