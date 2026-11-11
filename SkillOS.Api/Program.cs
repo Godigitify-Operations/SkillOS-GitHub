@@ -372,6 +372,9 @@ app.UseRecurringJobs();
 app.UseSwaggerGen();
 app.UseSwaggerUi();
 
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }));
+app.MapGet("/", () => Results.Ok(new { message = "SkillOS API is running!" }));
+
 // Seed onboarding catalog data (courses, tech roles, institutions) if empty
 using (var scope = app.Services.CreateScope())
 {

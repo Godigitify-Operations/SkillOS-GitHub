@@ -78,8 +78,8 @@ function AccountMenu() {
     );
   }
 
-  const name = user?.userName ?? profile?.userName ?? "Saahil";
-  const email = profile?.email ?? user?.userName ?? "saahil.ind.dgp@gmail.com";
+  const name = user?.userName ?? profile?.userName ?? "User";
+  const email = profile?.email ?? user?.userName ?? "";
 
   return (
     <DropdownMenu modal={false}>

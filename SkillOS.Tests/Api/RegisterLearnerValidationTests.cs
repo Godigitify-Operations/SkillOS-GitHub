@@ -56,13 +56,11 @@ public class RegisterLearnerValidationTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
     [InlineData("123")]
     [InlineData("abcde")]
     [InlineData("++1234567890")]
     [InlineData("00000000000000000000000000000")]
-    public void Validator_Fails_WhenPhoneIsMissingOrInvalid(string invalidPhone)
+    public void Validator_Fails_WhenPhoneIsInvalid(string invalidPhone)
     {
         var cmd = CreateValidCommand();
         cmd.Phone = invalidPhone;
@@ -73,25 +71,38 @@ public class RegisterLearnerValidationTests
     }
 
     [Fact]
-    public void Validator_Fails_WhenFirstNameIsMissing()
+    public void Validator_Succeeds_WhenPhoneIsOmitted()
     {
         var cmd = CreateValidCommand();
-        cmd.FirstName = "";
+        cmd.Phone = "";
 
         var result = _validator.Validate(cmd);
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == nameof(RegisterLearnerCommand.FirstName));
+        Assert.True(result.IsValid);
     }
 
     [Fact]
-    public void Validator_Fails_WhenLastNameIsMissing()
+    public void Validator_Succeeds_WhenOnlyFullNameIsProvided()
     {
         var cmd = CreateValidCommand();
+        cmd.FirstName = "";
         cmd.LastName = "";
+        cmd.FullName = "Alex Morgan";
+
+        var result = _validator.Validate(cmd);
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void Validator_Fails_WhenNoNameIsProvided()
+    {
+        var cmd = CreateValidCommand();
+        cmd.FirstName = "";
+        cmd.LastName = "";
+        cmd.FullName = "";
 
         var result = _validator.Validate(cmd);
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == nameof(RegisterLearnerCommand.LastName));
+        Assert.Contains(result.Errors, e => e.PropertyName == nameof(RegisterLearnerCommand.FullName));
     }
 
     [Fact]

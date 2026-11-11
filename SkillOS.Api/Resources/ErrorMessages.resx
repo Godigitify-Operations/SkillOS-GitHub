@@ -40,6 +40,9 @@
   <data name="USER_013" xml:space="preserve">
     <value>An account already exists with the mobile number {0}</value>
   </data>
+  <data name="USER_014" xml:space="preserve">
+    <value>Password rotation is required before accessing your account.</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">

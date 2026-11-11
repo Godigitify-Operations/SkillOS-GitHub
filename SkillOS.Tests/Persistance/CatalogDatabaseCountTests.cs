@@ -5,6 +5,7 @@ using Xunit.Abstractions;
 
 namespace SkillOS.Tests.Persistance;
 
+[Trait("Category", "Integration")]
 public class CatalogDatabaseCountTests
 {
     private readonly ITestOutputHelper _output;
@@ -15,6 +16,7 @@ public class CatalogDatabaseCountTests
     }
 
     [Fact]
+    [Trait("Category", "Integration")]
     public async Task VerifyCatalogDatabaseCounts()
     {
         var factory = new ApplicationDbContextFactory();

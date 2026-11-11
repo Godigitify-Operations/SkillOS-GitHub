@@ -40,6 +40,9 @@
   <data name="USER_013" xml:space="preserve">
     <value>मोबाइल नंबर {0} से पहले से एक खाता मौजूद है</value>
   </data>
+  <data name="USER_014" xml:space="preserve">
+    <value>आपके खाते तक पहुँचने से पहले पासवर्ड बदलना आवश्यक है।</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">

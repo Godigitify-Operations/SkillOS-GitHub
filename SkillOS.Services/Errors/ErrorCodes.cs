@@ -23,6 +23,7 @@ public static class ErrorCodes
         public const string InvalidRefreshToken = "USER_011";
         public const string RefreshTokenExpired = "USER_012";
         public const string PhoneAlreadyExists = "USER_013";
+        public const string PasswordRotationRequired = "USER_014";
     }
 
     // Registration / one-time code errors (VERIF_xxx)

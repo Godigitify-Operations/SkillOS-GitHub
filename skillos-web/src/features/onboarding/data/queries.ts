@@ -1,43 +1,46 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, publicApi } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { CompleteOnboardingPayload } from "../schemas/onboarding";
-import { saveOnboardingStep } from "@/services/app-onboarding-api";
+import {
+  fetchCoursesForStage,
+  fetchOnboardingOptions,
+  getOnboardingProfile,
+  saveOnboardingStep,
+  type OnboardingOptionsData,
+} from "@/services/app-onboarding-api";
 
 export function useOnboardingOptions() {
-  return useQuery({
+  return useQuery<OnboardingOptionsData | null>({
     queryKey: queryKeys.catalog.options(),
-    queryFn: () => publicApi.catalog.getOnboardingOptions(),
-    select: (res) => res.data,
+    queryFn: () => fetchOnboardingOptions(),
     staleTime: 10 * 60_000,
   });
 }
 
 export function useCoursesForStage(stage?: string) {
-  return useQuery({
+  return useQuery<string[]>({
     queryKey: queryKeys.catalog.courses(stage),
-    queryFn: () => publicApi.catalog.getCourses(stage),
-    select: (res) => res.data?.courses ?? [],
+    queryFn: () => (stage ? fetchCoursesForStage(stage) : Promise.resolve([])),
     enabled: !!stage,
     staleTime: 5 * 60_000,
   });
 }
 
 export function useOnboardingProfile() {
-  return useQuery({
+  return useQuery<CompleteOnboardingPayload | null>({
     queryKey: queryKeys.onboarding.profile(),
-    queryFn: () => api.onboarding.getProfile(),
-    select: (res) => res.data,
+    queryFn: () => getOnboardingProfile(),
     staleTime: 60_000,
+    retry: false,
   });
 }
 
 export function useSaveOnboardingStepMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (stepData: Partial<CompleteOnboardingPayload> & { isComplete?: boolean }) =>
+    mutationFn: (stepData: Partial<CompleteOnboardingPayload> & { isComplete?: boolean; educationStage?: string; learningLanguage?: string }) =>
       saveOnboardingStep(stepData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.profile() });

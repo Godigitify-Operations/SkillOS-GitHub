@@ -6,7 +6,7 @@
  * sidebar's Home row — and moving it while missing one of them does not fail loudly. It strands
  * somebody on a 404, or on a redirect loop, in a flow nobody re-tests.
  */
-export const HOME_PATH = "/students/dashboard";
+export const HOME_PATH = "/dashboard";
 
 /** Unified Authentication root path */
 export const AUTH_PATH = "/auth";

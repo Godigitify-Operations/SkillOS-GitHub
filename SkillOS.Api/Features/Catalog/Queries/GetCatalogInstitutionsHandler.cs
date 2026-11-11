@@ -1,24 +1,21 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.Catalog.DTOs;
-using SkillOS.Persistance;
-using SkillOS.Persistance.Seeding;
+using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.Catalog.Queries;
 
 public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstitutionsQuery, ErrorOr<InstitutionsCatalogResponse>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstitutionRepository _institutions;
 
-    public GetCatalogInstitutionsHandler(ApplicationDbContext dbContext)
+    public GetCatalogInstitutionsHandler(IInstitutionRepository institutions)
     {
-        _dbContext = dbContext;
+        _institutions = institutions;
     }
 
     public async Task<ErrorOr<InstitutionsCatalogResponse>> Handle(
@@ -28,8 +25,18 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
         var limit = request.Limit <= 0 ? 30 : Math.Min(request.Limit, 100);
         var q = request.Query?.Trim().ToLower() ?? "";
 
-        var queryable = _dbContext.Institutions
-            .AsNoTracking()
+        // Enforce minimum query length to avoid full table scans across 50,000+ rows
+        if (!string.IsNullOrEmpty(q) && q.Length < 2)
+        {
+            return new InstitutionsCatalogResponse
+            {
+                Query = request.Query,
+                Total = 0,
+                Institutions = new List<string> { "Other" }
+            };
+        }
+
+        var queryable = _institutions.Get()
             .Where(i => !i.IsDeleted && i.IsActive);
 
         if (!string.IsNullOrEmpty(q))
@@ -50,57 +57,11 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
             .Take(limit)
             .ToListAsync(cancellationToken);
 
-        var list = new List<string>();
-
-        if (dbResults.Count > 0)
-        {
-            list = dbResults.Select(i =>
-                !string.IsNullOrWhiteSpace(i.ShortName) && i.ShortName != i.Name
-                    ? $"{i.ShortName} ({i.Name})"
-                    : i.Name
-            ).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        }
-        else
-        {
-            // Only fallback to backend JSON file if database table is completely unseeded
-            var isTableEmpty = !await _dbContext.Institutions.IgnoreQueryFilters().AnyAsync(cancellationToken);
-            if (isTableEmpty)
-            {
-                var dataDir = CatalogDatabaseSeeder.GetDataDirectory();
-                if (dataDir != null)
-                {
-                    var instFile = Path.Combine(dataDir, "institutions.json");
-                    if (File.Exists(instFile))
-                    {
-                        var json = await File.ReadAllTextAsync(instFile, cancellationToken);
-                        using var doc = JsonDocument.Parse(json);
-                        foreach (var element in doc.RootElement.EnumerateArray())
-                        {
-                            var name = element.GetProperty("name").GetString() ?? "";
-                            var shortName = element.TryGetProperty("shortName", out var sn) ? sn.GetString() : null;
-                            var code = element.TryGetProperty("code", out var cd) ? cd.GetString() : null;
-                            var state = element.TryGetProperty("state", out var st) ? st.GetString() : null;
-
-                            var matches = string.IsNullOrEmpty(q) ||
-                                          name.ToLower().Contains(q) ||
-                                          (shortName != null && shortName.ToLower().Contains(q)) ||
-                                          (code != null && code.ToLower().Contains(q)) ||
-                                          (state != null && state.ToLower().Contains(q));
-
-                            if (matches)
-                            {
-                                var label = !string.IsNullOrWhiteSpace(shortName) && shortName != name
-                                    ? $"{shortName} ({name})"
-                                    : name;
-                                list.Add(label);
-                                if (list.Count >= limit) break;
-                            }
-                        }
-                        total = list.Count;
-                    }
-                }
-            }
-        }
+        var list = dbResults.Select(i =>
+            !string.IsNullOrWhiteSpace(i.ShortName) && i.ShortName != i.Name
+                ? $"{i.ShortName} ({i.Name})"
+                : i.Name
+        ).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         if (!list.Contains("Other", StringComparer.OrdinalIgnoreCase))
         {

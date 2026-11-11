@@ -97,10 +97,6 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(home(req));
   }
 
-  if (pathname === "/dashboard") {
-    return NextResponse.redirect(home(req));
-  }
-
   if (session && signedIn && pathname === HOME_PATH) {
     const landingRes = await routeSignedInLanding(req, session);
     setNoCacheHeaders(landingRes);

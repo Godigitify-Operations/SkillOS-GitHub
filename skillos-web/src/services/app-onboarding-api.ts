@@ -1,6 +1,8 @@
 import {
   CompleteOnboardingPayload,
 } from "@/features/onboarding/schemas/onboarding";
+import { api, publicApi } from "@/api/client";
+import type { SaveLearnerOnboardingRequest } from "./types/onboarding-types";
 
 export interface OnboardingApiResponse {
   success: boolean;
@@ -19,14 +21,12 @@ export interface OnboardingOptionsData {
 }
 
 /**
- * Fetch master onboarding metadata options (stages, courses, roles, languages, top institutions) from the backend.
+ * Fetch master onboarding metadata options from the .NET backend API directly.
  */
 export async function fetchOnboardingOptions(): Promise<OnboardingOptionsData | null> {
   try {
-    const res = await fetch("/api/onboarding/options", { cache: "no-store" });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.data ?? null;
+    const res = await publicApi.catalog.getOnboardingOptions();
+    return res.data ?? null;
   } catch (error) {
     console.error("Failed to fetch onboarding options from backend:", error);
     return null;
@@ -34,18 +34,12 @@ export async function fetchOnboardingOptions(): Promise<OnboardingOptionsData | 
 }
 
 /**
- * Fetch stage-specific courses dynamically from backend API.
+ * Fetch stage-specific courses dynamically from .NET backend API.
  */
 export async function fetchCoursesForStage(stage: string): Promise<string[]> {
   try {
-    const res = await fetch(`/api/onboarding/courses?stage=${encodeURIComponent(stage)}`, {
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      throw new Error(`Failed to load courses: ${res.statusText || res.status}`);
-    }
-    const json = await res.json();
-    return json.courses ?? [];
+    const res = await publicApi.catalog.getCourses(stage);
+    return res.data?.courses ?? [];
   } catch (error) {
     console.error(`Failed to fetch courses for stage ${stage}:`, error);
     throw error;
@@ -53,17 +47,12 @@ export async function fetchCoursesForStage(stage: string): Promise<string[]> {
 }
 
 /**
- * Search and retrieve institutions catalog dynamically from backend API.
+ * Search and retrieve institutions catalog dynamically from .NET backend API.
  */
 export async function fetchInstitutions(query?: string): Promise<string[]> {
   try {
-    const url = query
-      ? `/api/onboarding/institutions?q=${encodeURIComponent(query)}`
-      : "/api/onboarding/institutions";
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return [];
-    const json = await res.json();
-    return json.institutions ?? [];
+    const res = await publicApi.catalog.getInstitutions(query, 50);
+    return res.data?.institutions ?? [];
   } catch (error) {
     console.error("Failed to search institutions from backend:", error);
     return [];
@@ -75,13 +64,20 @@ export async function fetchInstitutions(query?: string): Promise<string[]> {
  */
 export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload | null> {
   try {
-    const res = await fetch("/api/onboarding/profile", {
-      method: "GET",
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const data: OnboardingApiResponse = await res.json();
-    return data.profile ?? null;
+    const res = await api.onboarding.getProfile();
+    const data = res.data;
+    if (!data) return null;
+    return {
+      stage: (data.stage as EducationStage) ?? "School",
+      educationStage: data.stage ?? "",
+      customStage: data.customStage ?? undefined,
+      course: data.course ?? "",
+      institution: data.institution ?? "",
+      targetRole: data.targetRole ?? "",
+      language: data.language ?? "",
+      learningLanguage: data.language ?? "",
+      assessmentStatus: (data.assessmentStatus as "started" | "skipped" | "completed") ?? "completed",
+    } as unknown as CompleteOnboardingPayload;
   } catch (error) {
     console.error("Failed to load onboarding profile:", error);
     return null;
@@ -92,23 +88,30 @@ export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload 
  * Persist an onboarding draft step or completed profile to the backend.
  */
 export async function saveOnboardingStep(
-  stepData: Partial<CompleteOnboardingPayload> & { isComplete?: boolean }
+  stepData: Partial<CompleteOnboardingPayload> & { isComplete?: boolean; educationStage?: string; learningLanguage?: string }
 ): Promise<OnboardingApiResponse> {
-  const res = await fetch("/api/onboarding/profile", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(stepData),
-  });
+  try {
+    const payload: SaveLearnerOnboardingRequest = {
+      stage: stepData.stage ?? stepData.educationStage,
+      customStage: stepData.customStage,
+      course: stepData.course,
+      institution: stepData.institution,
+      targetRole: stepData.targetRole,
+      language: stepData.language ?? stepData.learningLanguage,
+      assessmentStatus: stepData.assessmentStatus,
+      isComplete: stepData.isComplete,
+    };
 
-  const json = await res.json().catch(() => ({}));
-
-  if (!res.ok || json.success === false) {
-    throw new Error(json.message || `Failed to save onboarding step (status: ${res.status})`);
+    const res = await api.onboarding.saveProfile(payload);
+    return {
+      success: true,
+      isComplete: res.data?.isComplete,
+      hasProfile: true,
+    };
+  } catch (error: unknown) {
+    const err = error as { message?: string };
+    throw new Error(err?.message || "Failed to save onboarding step");
   }
-
-  return json;
 }
 
 /**

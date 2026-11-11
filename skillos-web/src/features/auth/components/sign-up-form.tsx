@@ -61,7 +61,7 @@ export function SignUpForm({
       phone: "",
       password: "",
       confirmPassword: "",
-      agreeTerms: true,
+      agreeTerms: false,
     },
   });
 
@@ -101,7 +101,6 @@ export function SignUpForm({
 
   async function handleFormSubmit(values: SignUpFormValues) {
     values.fullName = `${values.firstName} ${values.lastName}`.trim();
-    values.agreeTerms = true;
 
     // If email is not yet verified, trigger verification OTP code
     if (!verification.isEmailVerified) {
@@ -304,6 +303,32 @@ export function SignUpForm({
           )}
         </div>
 
+        {/* Terms of Service Checkbox */}
+        <div className="pt-1">
+          <div className="flex items-start gap-2.5">
+            <input
+              type="checkbox"
+              id="agreeTerms"
+              className="mt-0.5 size-4 rounded border-slate-300 text-[#3148D0] focus:ring-[#3148D0] cursor-pointer"
+              {...form.register("agreeTerms")}
+            />
+            <label htmlFor="agreeTerms" className="text-xs text-[#64748B] cursor-pointer select-none">
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="font-medium text-[#3148D0] hover:underline">
+                Terms and Conditions
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-medium text-[#3148D0] hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </label>
+          </div>
+          {errors.agreeTerms?.message && (
+            <p className="mt-1 text-[11px] text-destructive">{errors.agreeTerms.message}</p>
+          )}
+        </div>
+
         {/* Action Buttons: Go back & Continue */}
         <div className="flex items-center gap-2.5 pt-2">
           {onBack && (
@@ -319,7 +344,7 @@ export function SignUpForm({
           )}
           <Button
             type="submit"
-            disabled={isBusy || verification.isSendingCode || !verification.isEmailVerified}
+            disabled={isBusy || verification.isSendingCode}
             className={cn(
               "h-10 sm:h-10.5 rounded-lg bg-[#3148D0] text-xs sm:text-sm font-medium text-white shadow-none transition-colors hover:bg-[#2838A6] active:bg-[#1E297A] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer",
               onBack ? "flex-1" : "w-full"
@@ -329,19 +354,6 @@ export function SignUpForm({
             <span>Continue</span>
           </Button>
         </div>
-
-        {/* Legal Disclaimer: Terms & Policy */}
-        <p className="pt-2 text-left text-[11.5px] sm:text-xs leading-normal text-[#64748B]">
-          By continuing, you agree to our{" "}
-          <Link href="/terms" target="_blank" className="font-medium text-[#3148D0] hover:underline">
-            Terms and Conditions
-          </Link>{" "}
-          and acknowledge that you have read our{" "}
-          <Link href="/privacy" target="_blank" className="font-medium text-[#3148D0] hover:underline">
-            Privacy Policy
-          </Link>
-          . You also agree to receive important account-related updates from SkillOS.
-        </p>
       </form>
 
       {/* 6-Digit Email OTP Verification Dialog */}
