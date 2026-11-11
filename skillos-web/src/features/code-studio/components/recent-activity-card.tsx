@@ -155,52 +155,58 @@ export function RecentActivityCard({ activities, className }: Props) {
       </h2>
 
       {/* Timeline Container */}
-      <div className="relative mt-5 flex flex-1 flex-col justify-between py-1">
-        {/* Continuous Connecting Line running through all 4 timeline dots */}
-        <div className="absolute left-[3px] top-3 bottom-3 w-[2px] bg-[#E2E8F0]" />
-
-        <div className="flex flex-1 flex-col justify-between gap-5 sm:gap-6">
-          {activities.map((act) => (
-            <div key={act.id} className="relative flex items-center justify-between gap-2 sm:gap-3">
-              {/* Left Column: Timeline Dot + CSS Circle Badge with Pure Icon + Text */}
-              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                {/* Timeline Dot with 4px white ring */}
-                <span
-                  className={cn(
-                    "relative z-10 size-2 shrink-0 rounded-full ring-4 ring-white",
-                    getDotColor(act.type),
-                  )}
-                />
-
-                {/* CSS Circle Badge containing ONLY the pure main icon */}
-                <div
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-full",
-                    getCircleBadgeClasses(act.type),
-                  )}
-                >
-                  <ActivityMainIcon type={act.type} />
-                </div>
-
-                {/* Title & Subtitle */}
-                <div className="flex flex-col pr-1 min-w-0">
-                  <span className="text-xs sm:text-[13px] font-bold leading-snug text-[#0F172A] truncate">
-                    {act.title}
-                  </span>
-                  <span className="text-[11px] sm:text-xs leading-relaxed text-[#64748B] truncate">
-                    {act.subtitle}
-                  </span>
-                </div>
-              </div>
-
-              {/* Right Column: Relative Timestamp */}
-              <span className="shrink-0 text-[10.5px] sm:text-xs font-medium text-[#94A3B8]">
-                {act.timestamp}
-              </span>
-            </div>
-          ))}
+      {activities.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center py-8 text-center">
+          <p className="text-xs font-medium text-slate-500">No recent activity.</p>
         </div>
-      </div>
+      ) : (
+        <div className="relative mt-5 flex flex-1 flex-col justify-between py-1">
+          {/* Continuous Connecting Line running through all 4 timeline dots */}
+          <div className="absolute left-[3px] top-3 bottom-3 w-[2px] bg-[#E2E8F0]" />
+
+          <div className="flex flex-1 flex-col justify-between gap-5 sm:gap-6">
+            {activities.map((act) => (
+              <div key={act.id} className="relative flex items-center justify-between gap-2 sm:gap-3">
+                {/* Left Column: Timeline Dot + CSS Circle Badge with Pure Icon + Text */}
+                <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                  {/* Timeline Dot with 4px white ring */}
+                  <span
+                    className={cn(
+                      "relative z-10 size-2 shrink-0 rounded-full ring-4 ring-white",
+                      getDotColor(act.type),
+                    )}
+                  />
+
+                  {/* CSS Circle Badge containing ONLY the pure main icon */}
+                  <div
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-full",
+                      getCircleBadgeClasses(act.type),
+                    )}
+                  >
+                    <ActivityMainIcon type={act.type} />
+                  </div>
+
+                  {/* Title & Subtitle */}
+                  <div className="flex flex-col pr-1 min-w-0">
+                    <span className="text-xs sm:text-[13px] font-bold leading-snug text-[#0F172A] truncate">
+                      {act.title}
+                    </span>
+                    <span className="text-[11px] sm:text-xs leading-relaxed text-[#64748B] truncate">
+                      {act.subtitle}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Column: Relative Timestamp */}
+                <span className="shrink-0 text-[10.5px] sm:text-xs font-medium text-[#94A3B8]">
+                  {act.timestamp}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

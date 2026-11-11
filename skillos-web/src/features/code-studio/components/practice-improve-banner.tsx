@@ -18,7 +18,7 @@ export function PracticeImproveBanner() {
       {/* Background image containing only the gradient & 3D composition (no text or button) */}
       <div className="absolute inset-0 size-full pointer-events-none select-none">
         <Image
-          src="/code-studio/practice-banner-clean-bg.png"
+          src="/code-studio/practice-banner-clean-bg.webp"
           alt=""
           fill
           priority

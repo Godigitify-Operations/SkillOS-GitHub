@@ -1,17 +1,32 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { CodeStudioHeroBanner } from "./code-studio-hero-banner";
 import { MyAssignmentsCard } from "./my-assignments-card";
 import { MyPerformanceCard } from "./my-performance-card";
 import { CurrentCoursesCard } from "./current-courses-card";
 import { RecentActivityCard } from "./recent-activity-card";
 import { PracticeImproveBanner } from "./practice-improve-banner";
-import {
-  MOCK_ASSIGNMENTS,
-  MOCK_COURSES,
-  MOCK_RECENT_ACTIVITY,
-  MOCK_PERFORMANCE,
-} from "../data/mock-code-studio";
+import { useCodeStudioDashboard } from "../data/queries";
+
+function CodeStudioSkeleton() {
+  return (
+    <div className="flex w-full flex-col gap-6" aria-hidden="true">
+      <Skeleton className="h-[140px] w-full rounded-[20px] sm:h-[170px] lg:h-[190px]" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="flex flex-col gap-6 lg:col-span-8">
+          <Skeleton className="h-[340px] w-full rounded-2xl" />
+          <Skeleton className="h-[240px] w-full rounded-2xl" />
+        </div>
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          <Skeleton className="h-[280px] w-full rounded-2xl" />
+          <Skeleton className="h-[300px] w-full rounded-2xl" />
+        </div>
+      </div>
+      <Skeleton className="h-[150px] w-full rounded-2xl" />
+    </div>
+  );
+}
 
 /**
  * Code Studio Page matching Figma Frame #452:1252 ("code flow university student"):
@@ -23,6 +38,12 @@ import {
  * - Bottom Banner: Practice & Improve (Clean background image + coded typography and CTA)
  */
 export function CodeStudioPage() {
+  const { data, isLoading } = useCodeStudioDashboard();
+
+  if (isLoading || !data) {
+    return <CodeStudioSkeleton />;
+  }
+
   return (
     <div className="flex w-full flex-col gap-6">
       {/* 1. Hero Banner */}
@@ -35,22 +56,22 @@ export function CodeStudioPage() {
         {/* Left Column (Span 8: My Assignments + My Performance) */}
         <div className="flex flex-col gap-6 lg:col-span-8">
           <section aria-label="My Assignments">
-            <MyAssignmentsCard assignments={MOCK_ASSIGNMENTS} />
+            <MyAssignmentsCard assignments={data.assignments} />
           </section>
 
           <section aria-label="My Performance">
-            <MyPerformanceCard stats={MOCK_PERFORMANCE} />
+            <MyPerformanceCard stats={data.performance} />
           </section>
         </div>
 
         {/* Right Column (Span 4: Current Courses + Recent Activity) */}
         <div className="flex flex-col gap-6 lg:col-span-4 h-full">
           <section aria-label="Current Courses">
-            <CurrentCoursesCard courses={MOCK_COURSES} />
+            <CurrentCoursesCard courses={data.courses} />
           </section>
 
           <section aria-label="Recent Activity" className="flex flex-1 flex-col">
-            <RecentActivityCard activities={MOCK_RECENT_ACTIVITY} className="flex-1" />
+            <RecentActivityCard activities={data.recentActivity} className="flex-1" />
           </section>
         </div>
       </div>

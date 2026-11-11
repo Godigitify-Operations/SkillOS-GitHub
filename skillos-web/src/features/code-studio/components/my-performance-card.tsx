@@ -148,9 +148,8 @@ export function MyPerformanceCard({ stats }: Props) {
 
             {/* SVG Area Chart */}
             <svg
-              className="size-full pl-8"
               viewBox={`0 0 ${width} ${height}`}
-              preserveAspectRatio="none"
+              className="h-auto w-full max-w-[360px] pl-8 overflow-visible"
             >
               <defs>
                 <linearGradient id="performanceAreaGrad" x1="0" y1="0" x2="0" y2="1">

@@ -1,4 +1,4 @@
-import { ADMIN_PATH, COURSES_PATH, HOME_PATH } from "@/lib/routes";
+import { ADMIN_PATH, CODE_STUDIO_PATH, COURSES_PATH, HOME_PATH } from "@/lib/routes";
 
 /**
  * The paths this app has pages for.
@@ -11,7 +11,12 @@ import { ADMIN_PATH, COURSES_PATH, HOME_PATH } from "@/lib/routes";
  *
  * Add a path the moment its `page.tsx` lands. Remove one only when the page goes.
  */
-export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([HOME_PATH, ADMIN_PATH, COURSES_PATH]);
+export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([
+  HOME_PATH,
+  ADMIN_PATH,
+  COURSES_PATH,
+  CODE_STUDIO_PATH,
+]);
 
 export function hasPage(route: string | null): route is string {
   return route !== null && IMPLEMENTED_ROUTES.has(route);
