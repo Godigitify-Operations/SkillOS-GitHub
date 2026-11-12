@@ -11,7 +11,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import type { ProblemDetail } from "../../types/problem-solving";
+import type { ProblemDetail } from "@/features/code-studio/types/problem-solving";
+import { STUDENT_CODE_STUDIO_PATH } from "@/lib/routes";
 
 interface Props {
   problem: ProblemDetail;
@@ -35,7 +36,7 @@ function FormattedText({ text }: { text: string }) {
           return (
             <code
               key={i}
-              className="mx-0.5 inline-block rounded-md border border-[#372E68] bg-[#241E47] px-1.5 py-0.5 font-mono text-[13px] sm:text-[14px] font-medium text-slate-100 shadow-2xs"
+              className="mx-0.5 inline-block rounded-md border border-studio-control-border bg-studio-control px-1.5 py-0.5 font-mono text-xs sm:text-[13px] font-medium text-slate-100 shadow-2xs"
             >
               {part.slice(1, -1)}
             </code>
@@ -77,21 +78,37 @@ export function ProblemDescriptionPanel({ problem }: Props) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[#211E3F] bg-[#121025] text-slate-200 shadow-xl">
-      {/* 1. Panel Header Bar with Breadcrumbs & embedded Prev/Next controls */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#211E3F] bg-[#16132D] px-4 sm:px-5">
-        {/* Breadcrumb path */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-400">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-studio-panel-border bg-studio-card text-slate-200 shadow-xl">
+      {/* 1. Panel Header Bar with Back Button, Breadcrumbs & embedded Prev/Next controls */}
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-studio-panel-border bg-studio-card-header px-3 sm:px-4">
+        {/* Left: Back button & Breadcrumb path */}
+        <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
           <Link
-            href="/students/code-studio"
-            className="hover:text-slate-200 transition-colors cursor-pointer"
+            href={STUDENT_CODE_STUDIO_PATH}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-studio-control-border bg-studio-control px-2.5 text-xs font-medium text-slate-300 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer shrink-0 shadow-2xs"
+            title="Back to Code Studio"
+            aria-label="Back to Code Studio"
           >
-            Problems
+            <ChevronLeft className="size-3.5" />
+            <span>Back</span>
           </Link>
-          <ChevronRight className="size-3 text-slate-600" />
-          <span className="hover:text-slate-200 transition-colors cursor-pointer">Arrays</span>
-          <ChevronRight className="size-3 text-slate-600" />
-          <span className="font-semibold text-slate-200">{problem.title.replace(/^\d+\.\s*/, "")}</span>
+
+          <div className="h-3.5 w-px bg-studio-control-border shrink-0" />
+
+          {/* Breadcrumb path */}
+          <div className="flex items-center gap-1.5 truncate">
+            <Link
+              href={STUDENT_CODE_STUDIO_PATH}
+              className="text-slate-400 hover:text-slate-200 transition-colors"
+              title="All Problems"
+            >
+              Problems
+            </Link>
+            <ChevronRight className="size-3 text-slate-600 shrink-0" />
+            <span className="text-slate-400">Arrays</span>
+            <ChevronRight className="size-3 text-slate-600 shrink-0" />
+            <span className="font-semibold text-slate-200 truncate">{problem.title.replace(/^\d+\.\s*/, "")}</span>
+          </div>
         </div>
 
         {/* Right Actions: Prev & Next Navigation + Bookmark */}
@@ -100,7 +117,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
           <div className="flex items-center gap-1">
             <button
               type="button"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#2B2554] bg-[#1B1739] px-2 text-xs font-medium text-slate-300 hover:bg-[#25204D] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-studio-control-border bg-studio-control px-2 text-xs font-medium text-slate-300 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
               title="Previous Problem"
             >
               <ChevronLeft className="size-3" />
@@ -108,7 +125,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
             </button>
             <button
               type="button"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#2B2554] bg-[#1B1739] px-2 text-xs font-medium text-slate-300 hover:bg-[#25204D] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-studio-control-border bg-studio-control px-2 text-xs font-medium text-slate-300 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
               title="Next Problem"
             >
               <span className="hidden sm:inline">Next</span>
@@ -116,13 +133,13 @@ export function ProblemDescriptionPanel({ problem }: Props) {
             </button>
           </div>
 
-          <div className="h-4 w-[1px] bg-[#2B2554]" />
+          <div className="h-4 w-[1px] bg-studio-control-border" />
 
           {/* Bookmark toggle */}
           <button
             type="button"
             onClick={() => setIsBookmarked(!isBookmarked)}
-            className={`p-1.5 rounded-md transition-colors hover:bg-[#211C44] hover:text-white cursor-pointer ${
+            className={`p-1.5 rounded-md transition-colors hover:bg-studio-control-hover hover:text-white cursor-pointer ${
               isBookmarked ? "text-amber-400" : "text-slate-400"
             }`}
             aria-label="Bookmark problem"
@@ -143,7 +160,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Easy Badge */}
-            <span className="inline-flex items-center rounded-full border border-[#165337] bg-[#123326] px-2.5 py-0.5 text-xs font-semibold text-[#22C55E]">
+            <span className="inline-flex items-center rounded-full border border-emerald-800/80 bg-emerald-950/70 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
               {problem.difficulty}
             </span>
 
@@ -151,7 +168,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
             {problem.tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full border border-[#342C67] bg-[#211C44] px-2.5 py-0.5 text-xs font-medium text-[#B8A6FF]"
+                className="inline-flex items-center rounded-full border border-studio-control-border bg-studio-control px-2.5 py-0.5 text-xs font-medium text-studio-accent-purple"
               >
                 {tag}
               </span>
@@ -159,8 +176,8 @@ export function ProblemDescriptionPanel({ problem }: Props) {
           </div>
         </div>
 
-        {/* Problem Statement Body with enhanced font size & highlighted terms */}
-        <div className="space-y-4 text-[14.5px] sm:text-[15.5px] leading-relaxed sm:leading-7 text-[#E2E8F0]">
+        {/* Problem Statement Body with refined font size & highlighted terms */}
+        <div className="space-y-3.5 text-[13.5px] sm:text-sm leading-relaxed text-slate-200">
           {problem.description.map((paragraph, idx) => (
             <p key={idx}>
               <FormattedText text={paragraph} />
@@ -175,16 +192,16 @@ export function ProblemDescriptionPanel({ problem }: Props) {
               <h2 className="text-sm sm:text-base font-bold text-white">
                 Example {example.id}:
               </h2>
-              <div className="rounded-xl border border-[#27214E] bg-[#16132D] p-4 text-[13px] sm:text-sm space-y-2.5 text-slate-200">
+              <div className="rounded-xl border border-studio-control-border bg-studio-card-header p-4 text-[13px] sm:text-sm space-y-2.5 text-slate-200">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-white font-sans text-[13px] sm:text-sm">Input:</span>
-                  <code className="rounded-md border border-[#362E67] bg-[#221C46] px-2 py-0.5 font-mono text-[13px] sm:text-sm text-slate-100">
+                  <code className="rounded-md border border-studio-control-border bg-studio-control px-2 py-0.5 font-mono text-[13px] sm:text-sm text-slate-100">
                     {example.input}
                   </code>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-white font-sans text-[13px] sm:text-sm">Output:</span>
-                  <code className="rounded-md border border-[#362E67] bg-[#221C46] px-2 py-0.5 font-mono text-[13px] sm:text-sm text-slate-100">
+                  <code className="rounded-md border border-studio-control-border bg-studio-control px-2 py-0.5 font-mono text-[13px] sm:text-sm text-slate-100">
                     {example.output}
                   </code>
                 </div>
@@ -202,7 +219,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
         {/* Constraints Section */}
         <div className="space-y-3 pt-2">
           <h2 className="text-sm sm:text-base font-bold text-white">Constraints:</h2>
-          <ul className="list-disc space-y-2.5 pl-5 text-[13px] sm:text-sm text-[#D1D5DB]">
+          <ul className="list-disc space-y-2.5 pl-5 text-[13px] sm:text-sm text-slate-300">
             {problem.constraints.map((constraint, idx) => (
               <li key={idx} className="leading-relaxed">
                 <FormattedText text={constraint} />
@@ -213,13 +230,13 @@ export function ProblemDescriptionPanel({ problem }: Props) {
       </div>
 
       {/* 3. Problem Footer Actions (#452:1996) */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-t border-[#211E3F] bg-[#141228] px-4 sm:px-5 text-xs text-slate-400">
+      <div className="flex h-11 shrink-0 items-center justify-between border-t border-studio-panel-border bg-studio-panel px-4 sm:px-5 text-xs text-slate-400">
         {/* Left: Like / Dislike / Comments */}
         <div className="flex items-center gap-3 sm:gap-4">
           <button
             type="button"
             onClick={handleToggleLike}
-            className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-[#1E1B38] cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-studio-control-hover cursor-pointer ${
               userLiked ? "text-emerald-400 font-semibold" : "hover:text-slate-200"
             }`}
           >
@@ -229,14 +246,14 @@ export function ProblemDescriptionPanel({ problem }: Props) {
 
           <button
             type="button"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition-colors hover:bg-[#1E1B38] hover:text-slate-200 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition-colors hover:bg-studio-control-hover hover:text-slate-200 cursor-pointer"
           >
             <ThumbsDown className="size-3.5" />
           </button>
 
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-[#1E1B38] hover:text-slate-200 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-studio-control-hover hover:text-slate-200 cursor-pointer"
           >
             <MessageSquare className="size-3.5" />
             <span>{problem.commentsCount}</span>
@@ -247,7 +264,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-[#1E1B38] hover:text-white transition-colors cursor-pointer"
+            className="rounded-md p-1.5 text-slate-400 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
             aria-label="Share problem"
           >
             <Share2 className="size-4" />

@@ -79,7 +79,7 @@ export function CoursesPage() {
             <UniversityHeaderBanner
               universityName="Chandigarh University"
               degreeName="B.tch Computer Science and Engineering"
-              logoUrl="/courses/university-logo.png"
+              logoUrl="/courses/university-logo.webp"
             />
           </section>
         )}

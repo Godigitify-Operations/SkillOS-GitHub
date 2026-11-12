@@ -9,8 +9,8 @@ import {
   MOCK_PROBLEM_TWO_SUM,
   MOCK_TEST_CASES,
   MOCK_EXECUTION_RESULT,
-} from "../../data/mock-problem-solving";
-import type { TestCaseItem, ExecutionResult } from "../../types/problem-solving";
+} from "@/features/code-studio/data/mock-problem-solving";
+import type { TestCaseItem, ExecutionResult } from "@/features/code-studio/types/problem-solving";
 
 /**
  * Problem Solving Code Screen matching Figma Frame #452:1752:
@@ -23,6 +23,7 @@ export function ProblemSolvingScreen() {
   const [testCases, setTestCases] = useState<TestCaseItem[]>(MOCK_TEST_CASES);
   const [result, setResult] = useState<ExecutionResult | null>(MOCK_EXECUTION_RESULT);
   const [isRunning, setIsRunning] = useState(false);
+  const [isAIOpen, setIsAIOpen] = useState(false);
 
   const handleRunCode = () => {
     setIsRunning(true);
@@ -71,6 +72,8 @@ export function ProblemSolvingScreen() {
               onRunCode={handleRunCode}
               onSubmitCode={handleSubmitCode}
               isRunning={isRunning}
+              onToggleAIAssistant={() => setIsAIOpen((prev) => !prev)}
+              isAIAssistantOpen={isAIOpen}
             />
           </div>
 
@@ -85,8 +88,11 @@ export function ProblemSolvingScreen() {
         </div>
       </div>
 
-      {/* AI Assistant Floating Widget & Extended Screen */}
-      <AIAssistantDrawer />
+      {/* AI Assistant Drawer (Opens from Editor Toolbar, doesn't block Console) */}
+      <AIAssistantDrawer
+        isOpen={isAIOpen}
+        onClose={() => setIsAIOpen(false)}
+      />
     </div>
   );
 }

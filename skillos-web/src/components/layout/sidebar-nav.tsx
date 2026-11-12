@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   FileText,
   Code2,
+  Users,
   ClipboardList,
   ChevronDown,
   ChevronRight,
@@ -15,6 +16,12 @@ import {
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  STUDENT_DASHBOARD_PATH,
+  STUDENT_COURSES_PATH,
+  STUDENT_CODE_STUDIO_PATH,
+  STUDENT_COLLABORATE_PATH,
+} from "@/lib/routes";
 
 interface Props {
   onNavigate?: () => void;
@@ -36,10 +43,12 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
   const isDashboardActive = pathname === "/dashboard" || pathname.endsWith("/dashboard");
   const isCoursesActive = pathname === "/courses" || pathname.includes("/courses");
   const isCodeStudioActive = pathname.includes("/code-studio");
+  const isCollaborateActive = pathname.includes("/collaborate") || pathname.includes("/workspace");
 
-  const dashboardHref = "/students/dashboard";
-  const coursesHref = "/students/courses";
-  const codeStudioHref = "/students/code-studio";
+  const dashboardHref = STUDENT_DASHBOARD_PATH;
+  const coursesHref = STUDENT_COURSES_PATH;
+  const codeStudioHref = STUDENT_CODE_STUDIO_PATH;
+  const collaborateHref = STUDENT_COLLABORATE_PATH;
 
   return (
     <nav
@@ -68,8 +77,8 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
             collapsed
               ? "size-10 justify-center"
               : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isDashboardActive && !isCoursesActive && !isCodeStudioActive
-              ? "bg-[#2F49E2] text-white font-bold shadow-xs"
+            isDashboardActive && !isCoursesActive && !isCodeStudioActive && !isCollaborateActive
+              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
               : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
           )}
         >
@@ -88,7 +97,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
               ? "size-10 justify-center"
               : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
             isCoursesActive
-              ? "bg-[#2F49E2] text-white font-bold shadow-xs"
+              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
               : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
           )}
         >
@@ -106,13 +115,32 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
             collapsed
               ? "size-10 justify-center"
               : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isCodeStudioActive
-              ? "bg-[#2F49E2] text-white font-bold shadow-xs"
+            isCodeStudioActive && !isCollaborateActive
+              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
               : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
           )}
         >
           <Code2 className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
           {!collapsed && <span>Code Studio</span>}
+        </Link>
+
+        {/* Collaborate Link */}
+        <Link
+          href={collaborateHref}
+          onClick={onNavigate}
+          title="Collaborate"
+          className={cn(
+            "flex items-center rounded-xl transition-colors cursor-pointer",
+            collapsed
+              ? "size-10 justify-center"
+              : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
+            isCollaborateActive
+              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
+              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
+          )}
+        >
+          <Users className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
+          {!collapsed && <span>Collaborate</span>}
         </Link>
       </div>
 
@@ -156,11 +184,11 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
           {isWorkspaceOpen && !collapsed && (
             <div className="ml-10 flex flex-col gap-2 py-1">
               <div className="flex items-center gap-2.5 text-xs font-medium text-slate-800 cursor-pointer hover:text-blue-600">
-                <span className="size-1.5 rounded-full bg-[#2563EB]" />
+                <span className="size-1.5 rounded-full bg-course-blue-btn" />
                 <span>Lipsum text</span>
               </div>
               <div className="flex items-center gap-2.5 text-xs font-medium text-slate-800 cursor-pointer hover:text-blue-600">
-                <span className="size-1.5 rounded-full bg-[#2563EB]" />
+                <span className="size-1.5 rounded-full bg-course-blue-btn" />
                 <span>Lipsum text</span>
               </div>
             </div>

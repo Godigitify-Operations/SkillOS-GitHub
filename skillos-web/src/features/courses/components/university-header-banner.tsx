@@ -16,7 +16,7 @@ interface Props {
 export function UniversityHeaderBanner({
   universityName = "Chandigarh University",
   degreeName = "B.tch Computer Science and Engineering",
-  logoUrl = "/courses/university-logo.png",
+  logoUrl = "/courses/university-logo.webp",
 }: Props) {
   return (
     <div className="flex w-full items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0px_1px_3px_rgba(0,0,0,0.02)] sm:px-5 sm:py-3.5">

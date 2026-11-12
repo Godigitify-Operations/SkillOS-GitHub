@@ -20,6 +20,10 @@ export const COURSES_PATH = "/courses";
 export const STUDENT_COURSES_PATH = "/students/courses";
 export const CODE_STUDIO_PATH = "/code-studio";
 export const STUDENT_CODE_STUDIO_PATH = "/students/code-studio";
+export const STUDENT_PROBLEM_SOLVING_PATH = "/students/code-studio/problem-solving";
+export const STUDENT_COLLABORATE_PATH = "/students/collaborate";
+export const STUDENT_WORKSPACE_PATH = "/students/workspace";
+export const STUDENT_COLLABORATORS_PATH = "/students/code-studio/collaborators";
 
 /** Dedicated Password Recovery Routes */
 export const FORGOT_PASSWORD_PATH = "/forget-password";

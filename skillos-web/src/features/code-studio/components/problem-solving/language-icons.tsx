@@ -2,7 +2,7 @@ import React from "react";
 import { SiPython, SiJavascript, SiTypescript, SiCplusplus } from "react-icons/si";
 import { FaJava } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
-import type { SupportedLanguage } from "../../types/problem-solving";
+import type { SupportedLanguage } from "@/features/code-studio/types/problem-solving";
 
 /**
  * Official Programming Language Brand Icons from react-icons (Simple Icons & FontAwesome 6):

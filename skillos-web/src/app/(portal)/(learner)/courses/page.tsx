@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { STUDENT_COURSES_PATH } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 
@@ -7,5 +8,5 @@ export const dynamic = "force-dynamic";
  * Redirects to the dedicated Student Courses route (/students/courses).
  */
 export default function Page() {
-  redirect("/students/courses");
+  redirect(STUDENT_COURSES_PATH);
 }

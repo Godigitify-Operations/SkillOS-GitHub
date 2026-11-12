@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
+import { STUDENT_PROBLEM_SOLVING_PATH } from "@/lib/routes";
 
 export default function CodeStudioProblemSolvingAliasPage() {
-  redirect("/students/code-studio/problem-solving");
+  redirect(STUDENT_PROBLEM_SOLVING_PATH);
 }
 

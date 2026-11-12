@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Clock, HardDrive, Terminal, Check, X } from "lucide-react";
-import type { TestCaseItem, ExecutionResult } from "../../types/problem-solving";
+import type { TestCaseItem, ExecutionResult } from "@/features/code-studio/types/problem-solving";
 
 interface Props {
   testCases: TestCaseItem[];
@@ -27,16 +27,16 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
   const activeCase = testCases.find((tc) => tc.id === selectedCaseId) || testCases[0];
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[#211E3F] bg-[#16132D] text-slate-200 shadow-xl">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-studio-panel-border bg-studio-card-header text-slate-200 shadow-xl">
       {/* 1. Panel Tab Bar (#452:2107) */}
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#211E3F] bg-[#16132D] px-4 text-xs font-semibold">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-studio-panel-border bg-studio-card-header px-4 text-xs font-semibold">
         <div className="flex items-center gap-6">
           <button
             type="button"
             onClick={() => setActiveTab("testcases")}
             className={`flex h-10 items-center gap-2 border-b-2 transition-colors cursor-pointer px-1 ${
               activeTab === "testcases"
-                ? "border-[#6C43F6] text-white"
+                ? "border-ai-accent text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -49,7 +49,7 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
             onClick={() => setActiveTab("console")}
             className={`flex h-10 items-center gap-2 border-b-2 transition-colors cursor-pointer px-1 ${
               activeTab === "console"
-                ? "border-[#6C43F6] text-white"
+                ? "border-ai-accent text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -93,8 +93,8 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
                   onClick={() => setSelectedCaseId(tc.id)}
                   className={`flex h-8 items-center justify-between rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? "border border-[#5B538C] bg-[#272252] text-white shadow-xs"
-                      : "border border-transparent bg-[#16142E] text-slate-400 hover:bg-[#201d41] hover:text-slate-200"
+                      ? "border border-studio-control-border bg-studio-control text-white shadow-xs"
+                      : "border border-transparent bg-studio-card text-slate-400 hover:bg-studio-control-hover hover:text-slate-200"
                   }`}
                 >
                   <span>{tc.label}</span>
@@ -110,9 +110,9 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
           </div>
 
           {/* Right Column: Accepted Result Card Banner (#452:2132) */}
-          <div className="flex flex-1 min-h-0 flex-col overflow-y-auto rounded-lg border border-[#342D62] bg-[#272252] p-3.5 sm:p-4 text-xs space-y-3 custom-dark-scrollbar">
+          <div className="flex flex-1 min-h-0 flex-col overflow-y-auto rounded-lg border border-studio-control-border bg-studio-control p-3.5 sm:p-4 text-xs space-y-3 custom-dark-scrollbar">
             {/* Accepted Status Banner + Metrics */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#38316B] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-studio-panel-border pb-3">
               {/* Accepted Title */}
               <div className="flex items-center gap-2">
                 <div className="flex size-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
@@ -127,14 +127,14 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
 
               {/* Performance Metrics (#452:2140) */}
               {result && (
-                <div className="flex items-center gap-4 sm:gap-6 border-l border-[#38316B] pl-4">
+                <div className="flex items-center gap-4 sm:gap-6 border-l border-studio-panel-border pl-4">
                   {/* Runtime */}
                   <div className="flex flex-col">
                     <div className="flex items-center gap-1.5">
                       <Clock className="size-3 text-slate-400" />
                       <span className="font-bold text-white">{result.runtimeMs} ms</span>
                     </div>
-                    <span className="text-[10px] text-[#34D399]">
+                    <span className="text-[10px] text-emerald-400">
                       (Beats {result.runtimeBeatsPercent}% on this Platform)
                     </span>
                   </div>
@@ -145,7 +145,7 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
                       <HardDrive className="size-3 text-slate-400" />
                       <span className="font-bold text-white">{result.memoryMb} MB</span>
                     </div>
-                    <span className="text-[10px] text-[#A491FF]">
+                    <span className="text-[10px] text-studio-accent-purple">
                       (Beats {result.memoryBeatsPercent}% on this Platform)
                     </span>
                   </div>
@@ -157,11 +157,11 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
             <div className="space-y-2 font-mono text-[11px] sm:text-xs">
               <div>
                 <span className="text-slate-400 font-sans text-[11px]">Input nums: </span>
-                <span className="text-[#C3C2D4]">[{activeCase.input.nums.join(", ")}]</span>
+                <span className="text-studio-subtle">[{activeCase.input.nums.join(", ")}]</span>
               </div>
               <div>
                 <span className="text-slate-400 font-sans text-[11px]">Input target: </span>
-                <span className="text-[#C3C2D4]">{activeCase.input.target}</span>
+                <span className="text-studio-subtle">{activeCase.input.target}</span>
               </div>
               <div className="flex items-center gap-4 pt-1">
                 <div>
@@ -180,7 +180,7 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
         /* Console Tab */
         <div className="flex-1 min-h-0 overflow-y-auto p-4 font-mono text-xs text-slate-300 space-y-3 custom-dark-scrollbar">
           <p className="text-slate-500">{"// Execution standard output and debug logs"}</p>
-          <div className="rounded bg-[#121025] p-3 text-slate-300">
+          <div className="rounded bg-studio-card p-3 text-slate-300">
             <span className="text-emerald-400">&gt;</span> python main.py
             <br />
             <span className="text-slate-400">All 4 test cases passed successfully.</span>

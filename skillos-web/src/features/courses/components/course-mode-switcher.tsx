@@ -35,7 +35,7 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
         {/* White square containing Chandigarh University crest */}
         <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1 shadow-2xs">
           <Image
-            src="/courses/university-logo.png"
+            src="/courses/university-logo.webp"
             alt="University Logo"
             width={34}
             height={34}
