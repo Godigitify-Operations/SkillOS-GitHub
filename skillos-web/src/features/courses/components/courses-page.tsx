@@ -1,6 +1,15 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
+import type {
+  CourseSummaryDto,
+  UniversityCourseSummaryDto,
+  UniversityCoursesQueryParams,
+} from "@/services/courses-api";
+import type { ListQueryParams } from "@/services/types/common-types";
+import { getErrorMessage } from "@/services/errors";
+import { useCourses, useUniversityCourses } from "../hooks/use-courses";
 import { CoursesHeroBanner } from "./courses-hero-banner";
 import { CourseModeSwitcher } from "./course-mode-switcher";
 import { UniversityHeaderBanner } from "./university-header-banner";
@@ -11,9 +20,60 @@ import { RecommendedCoursesSection } from "./recommended-courses-section";
 import { LearningProgressDashboardCard } from "./learning-progress-dashboard-card";
 import { AcademicSemesterProgress } from "./academic-semester-progress";
 import { BottomFeatureCards } from "./bottom-feature-cards";
-import { MOCK_COURSES, MOCK_SKILL_COURSES } from "../data/mock-courses";
-import type { CourseMode } from "../types/course";
+import type { Course, CourseMode } from "../types/course";
 import { SearchX } from "lucide-react";
+
+const RECOMMENDED_COURSES_PARAMS: ListQueryParams = {
+  page: 1,
+  pageSize: 3,
+  sortBy: "averageRating",
+  sortDirection: "desc",
+};
+
+function normalizeCourseLevel(level: string): Course["level"] {
+  const normalized = level.trim().toLowerCase();
+  if (normalized === "beginner") return "Beginner";
+  if (normalized === "advanced") return "Advanced";
+  return "Intermediate";
+}
+
+function mapSummaryToCourse(dto: CourseSummaryDto): Course {
+  return {
+    id: dto.id,
+    slug: dto.slug,
+    title: dto.title,
+    tagline: dto.subtitle,
+    universityName: dto.instructorName || "SkillOS Tech Hub",
+    semester: 0,
+    rating: Number(dto.averageRating ?? 0),
+    ratingsCount: `${dto.totalRatings.toLocaleString("en-US")} ratings`,
+    totalHours: `${dto.totalHours} total hours`,
+    lecturesCount: `${dto.totalLessons || dto.totalModules} lectures`,
+    level: normalizeCourseLevel(dto.difficultyLevel),
+    language: dto.language || "ENGLISH",
+    thumbnailUrl: dto.thumbnailUrl ?? undefined,
+    category: dto.category,
+  };
+}
+
+function mapUniversityCourseToCourse(
+  dto: UniversityCourseSummaryDto,
+  universityName: string,
+  universityLogo: string | null,
+  departmentName: string,
+): Course {
+  return {
+    ...mapSummaryToCourse(dto),
+    isUniversityCourse: true,
+    universityName: universityName || dto.instructorName || "University",
+    universityLogo: universityLogo ?? undefined,
+    departmentName,
+    courseCode: dto.courseCode,
+    courseClassification: dto.courseClassification,
+    credits: dto.credits,
+    semester: dto.semester,
+  };
+}
 
 /**
  * CoursesPage orchestrator matching Figma Node #338:5720 & Screenshot:
@@ -22,38 +82,98 @@ import { SearchX } from "lucide-react";
  */
 export function CoursesPage() {
   const [mode, setMode] = useState<CourseMode>("university");
-  const [selectedSemester, setSelectedSemester] = useState<number>(3);
+  const [selectedProgrammeId, setSelectedProgrammeId] = useState<number | undefined>(undefined);
+  const [selectedSemester, setSelectedSemester] = useState<number>(1);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("recommended");
 
-  // Filter courses based on active mode, semester and search query
-  const filteredCourses = useMemo(() => {
-    const source = mode === "university" ? MOCK_COURSES : MOCK_SKILL_COURSES;
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
 
-    return source
-      .filter((course) => {
-        // In university mode, filter by selected semester
-        if (mode === "university" && course.semester !== selectedSemester) {
-          return false;
-        }
+  const skillQueryParams = useMemo<ListQueryParams>(() => {
+    const sortConfig: Pick<ListQueryParams, "sortBy" | "sortDirection"> =
+      sortBy === "rating"
+        ? { sortBy: "averageRating", sortDirection: "desc" }
+        : sortBy === "hours"
+          ? { sortBy: "totalHours", sortDirection: "desc" }
+          : sortBy === "alphabetical"
+            ? { sortBy: "title", sortDirection: "asc" }
+            : { sortBy: "createdAt", sortDirection: "desc" };
 
-        // Apply search query filter
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchTitle = course.title.toLowerCase().includes(q);
-          const matchTagline = course.tagline.toLowerCase().includes(q);
-          const matchCat = course.category.toLowerCase().includes(q);
-          if (!matchTitle && !matchTagline && !matchCat) return false;
-        }
+    return {
+      page: 1,
+      pageSize: 50,
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      ...sortConfig,
+    };
+  }, [debouncedSearch, sortBy]);
 
-        return true;
-      })
-      .sort((a, b) => {
-        if (sortBy === "rating") return b.rating - a.rating;
-        if (sortBy === "alphabetical") return a.title.localeCompare(b.title);
-        return 0; // Default recommended order
-      });
-  }, [mode, selectedSemester, searchQuery, sortBy]);
+  const universityQueryParams = useMemo<UniversityCoursesQueryParams>(() => {
+    const sortConfig: Pick<UniversityCoursesQueryParams, "sortBy" | "sortDirection"> =
+      sortBy === "rating"
+        ? { sortBy: "rating", sortDirection: "desc" }
+        : sortBy === "hours"
+          ? { sortBy: "hours", sortDirection: "desc" }
+          : sortBy === "alphabetical"
+            ? { sortBy: "title", sortDirection: "asc" }
+            : {};
+
+    return {
+      programmeId: selectedProgrammeId,
+      semester: selectedSemester,
+      page: 1,
+      pageSize: 50,
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      ...sortConfig,
+    };
+  }, [selectedProgrammeId, selectedSemester, debouncedSearch, sortBy]);
+
+  const {
+    data: pagedCourses,
+    isLoading: isSkillsLoading,
+    isError: isSkillsError,
+    error: skillsError,
+  } = useCourses(skillQueryParams, mode === "skills");
+
+  const {
+    data: universityData,
+    isLoading: isUniversityLoading,
+    isError: isUniversityError,
+    error: universityError,
+  } = useUniversityCourses(universityQueryParams, mode === "university");
+
+  const { data: recommendedPaged } = useCourses(RECOMMENDED_COURSES_PARAMS);
+
+  const liveSkillCourses = useMemo(
+    () => (pagedCourses?.items ?? []).map(mapSummaryToCourse),
+    [pagedCourses],
+  );
+
+  const liveUniversityCourses = useMemo(
+    () =>
+      (universityData?.items?.items ?? []).map((item) =>
+        mapUniversityCourseToCourse(
+          item,
+          universityData?.universityName ?? "",
+          universityData?.universityLogoUrl ?? null,
+          universityData?.programmeName ?? "",
+        ),
+      ),
+    [universityData],
+  );
+
+  const recommendedCourses = useMemo(
+    () => (recommendedPaged?.items ?? []).map(mapSummaryToCourse),
+    [recommendedPaged],
+  );
+
+  const filteredCourses = useMemo(
+    () => (mode === "skills" ? liveSkillCourses : liveUniversityCourses),
+    [mode, liveSkillCourses, liveUniversityCourses],
+  );
+
+  const isListLoading = mode === "skills" ? isSkillsLoading : isUniversityLoading;
+  const isListError = mode === "skills" ? isSkillsError : isUniversityError;
+  const listError = mode === "skills" ? skillsError : universityError;
 
   const handleExploreCourses = () => {
     // Smooth scroll down to course listings
@@ -77,9 +197,15 @@ export function CoursesPage() {
         {mode === "university" && (
           <section aria-label="Enrolled University and Degree Details">
             <UniversityHeaderBanner
-              universityName="Chandigarh University"
-              degreeName="B.tch Computer Science and Engineering"
-              logoUrl="/courses/university-logo.png"
+              universityName={universityData?.universityName || "University Catalogue"}
+              degreeName={universityData?.programmeName || "B.Tech Computer Science and Engineering"}
+              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.png"}
+              programmes={universityData?.programmes ?? []}
+              selectedProgrammeId={selectedProgrammeId ?? universityData?.programmeId ?? undefined}
+              onSelectProgramme={(programmeId) => {
+                setSelectedProgrammeId(programmeId);
+                setSelectedSemester(1);
+              }}
             />
           </section>
         )}
@@ -90,6 +216,7 @@ export function CoursesPage() {
             <SemesterFilterPills
               selectedSemester={selectedSemester}
               onSelectSemester={setSelectedSemester}
+              availableSemesters={universityData?.availableSemesters}
             />
           </section>
         )}
@@ -101,7 +228,6 @@ export function CoursesPage() {
             onSearchChange={setSearchQuery}
             sortBy={sortBy}
             onSortChange={setSortBy}
-            totalResults={filteredCourses.length}
           />
         </section>
 
@@ -112,13 +238,33 @@ export function CoursesPage() {
             {mode === "university" ? ` for Semester ${selectedSemester}` : " in Skill Tracks"}
           </span>
           {mode === "university" && (
-            <span className="font-medium text-blue-600">B.Tech CSE Syllabus Aligned</span>
+            <span className="font-medium text-blue-600">
+              {universityData?.programmeName || "University"} Syllabus Aligned
+            </span>
           )}
         </div>
 
         {/* 7. Courses Grid (#338:5956) */}
         <section aria-label="Course Listings">
-          {filteredCourses.length > 0 ? (
+          {isListLoading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-[464px] w-full max-w-[355px] animate-pulse rounded-[16px] border border-slate-200 bg-white/80"
+                />
+              ))}
+            </div>
+          ) : isListError ? (
+            <div className="flex min-h-[220px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-red-200 bg-red-50/50 p-8 text-center">
+              <h3 className="text-sm font-bold text-slate-800">
+                Unable to load {mode === "university" ? "university" : "skill"} courses
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                {getErrorMessage(listError, "Please check your connection and try again.")}
+              </p>
+            </div>
+          ) : filteredCourses.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filteredCourses.map((course) => (
                 <div key={course.id} className="flex justify-center">
@@ -133,23 +279,32 @@ export function CoursesPage() {
               </div>
               <h3 className="mt-3 text-sm font-bold text-slate-800">No courses found</h3>
               <p className="mt-1 text-xs text-slate-500">
-                No courses match &quot;{searchQuery}&quot; for Semester {selectedSemester}. Try another search term or switch semester.
+                {searchQuery.trim()
+                  ? `No courses match "${searchQuery}". Try another search term.`
+                  : "No courses available for this selection yet."}
               </p>
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="mt-4 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100"
-              >
-                Clear Search
-              </button>
+              {searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="mt-4 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100"
+                >
+                  Clear Search
+                </button>
+              )}
             </div>
           )}
         </section>
 
         {/* 8. Recommended For You (#338:6330 & #338:6231) */}
-        <section aria-label="Recommended Courses">
-          <RecommendedCoursesSection onViewAll={() => setMode("skills")} />
-        </section>
+        {recommendedCourses.length > 0 && (
+          <section aria-label="Recommended Courses">
+            <RecommendedCoursesSection
+              onViewAll={() => setMode("skills")}
+              courses={recommendedCourses}
+            />
+          </section>
+        )}
 
         {/* 9. Learning Progress Dashboard Card (#338:6342) */}
         <section aria-label="Learning Progress Overview">

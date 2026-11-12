@@ -1,13 +1,12 @@
 "use client";
 
-import { Search, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 
 interface Props {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   sortBy: string;
   onSortChange: (sort: string) => void;
-  totalResults: number;
 }
 
 /**
@@ -19,7 +18,6 @@ export function CourseSearchSortBar({
   onSearchChange,
   sortBy,
   onSortChange,
-  totalResults,
 }: Props) {
   return (
     <div className="flex w-full flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">

@@ -202,4 +202,9 @@
   <data name="EXT_004" xml:space="preserve">
     <value>उस Google खाते का ईमेल पता सत्यापित नहीं है। कृपया कोई दूसरा खाता चुनें, या अपने ईमेल पते से साइन अप करें।</value>
   </data>
+
+  <!-- Course Errors -->
+  <data name="COURSE_001" xml:space="preserve">
+    <value>कोर्स '{0}' नहीं मिला</value>
+  </data>
 </root>

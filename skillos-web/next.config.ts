@@ -17,6 +17,21 @@ const nextConfig: NextConfig = {
    */
   output: "standalone",
 
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.blob.core.windows.net",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/**",
+      },
+    ],
+  },
+
   /**
    * `www.techlearns.com` → `https://techlearns.com`, same path, same query, 308.
    *

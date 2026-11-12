@@ -19,6 +19,9 @@
  * Note `list` takes the params object and spreads the parent — that is what makes
  * `invalidateQueries({ queryKey: queryKeys.users.lists() })` match every page at once.
  */
+import type { ListQueryParams } from "@/services/types/common-types";
+import type { UniversityCoursesQueryParams } from "@/services/courses-api";
+
 export const queryKeys = {
   me: {
     permissions: () => ["me", "permissions"] as const,
@@ -33,5 +36,15 @@ export const queryKeys = {
   onboarding: {
     all: () => ["onboarding"] as const,
     profile: () => ["onboarding", "profile"] as const,
+  },
+  courses: {
+    all: () => ["courses"] as const,
+    lists: () => [...queryKeys.courses.all(), "list"] as const,
+    list: (params: ListQueryParams = {}) => [...queryKeys.courses.lists(), params] as const,
+    universities: () => [...queryKeys.courses.all(), "university"] as const,
+    university: (params: UniversityCoursesQueryParams = {}) =>
+      [...queryKeys.courses.universities(), params] as const,
+    details: () => [...queryKeys.courses.all(), "detail"] as const,
+    detail: (slug: string) => [...queryKeys.courses.details(), slug] as const,
   },
 } as const;

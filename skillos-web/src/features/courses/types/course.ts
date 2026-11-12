@@ -2,10 +2,16 @@ export type CourseMode = "university" | "skills";
 
 export interface Course {
   id: string;
+  slug?: string;
   title: string;
   tagline: string;
   universityName: string;
   universityLogo?: string;
+  isUniversityCourse?: boolean;
+  departmentName?: string;
+  courseCode?: string;
+  courseClassification?: string | null;
+  credits?: number | null;
   semester: number;
   rating: number;
   ratingsCount: string;

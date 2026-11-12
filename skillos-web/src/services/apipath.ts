@@ -92,4 +92,10 @@ export const API_PATH = {
     ONBOARDING_OPTIONS: "learners/onboarding/options",
     ONBOARDING: "learners/onboarding",
   },
+
+  COURSES: {
+    LIST: "courses",
+    UNIVERSITY: "courses/university",
+    BY_SLUG: "courses/{slug}",
+  },
 } as const;

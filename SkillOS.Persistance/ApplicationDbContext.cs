@@ -10,6 +10,9 @@ using SkillOS.Domain.Events;
 using SkillOS.Domain.Notification;
 using SkillOS.Domain.User;
 using SkillOS.Domain.Catalog;
+using CourseDetail = SkillOS.Domain.Courses.Course;
+using SkillOS.Domain.Courses;
+using SkillOS.Domain.Universities;
 using SkillOS.Persistance.ModelBuilderExtensions;
 using UserModule = SkillOS.Domain.User.Module;
 
@@ -333,6 +336,21 @@ public class ApplicationDbContext : DbContext
     public DbSet<UserNotificationPreference> UserNotificationPreferences { get; set; } = null!;
 
     public DbSet<Institution> Institutions { get; set; } = null!;
-    public DbSet<Course> Courses { get; set; } = null!;
+    public DbSet<SkillOS.Domain.Catalog.Course> Courses { get; set; } = null!;
     public DbSet<TechRole> TechRoles { get; set; } = null!;
+
+    public DbSet<CourseDetail> CourseDetails { get; set; } = null!;
+    public DbSet<University> Universities { get; set; } = null!;
+    public DbSet<FieldOfStudy> FieldsOfStudy { get; set; } = null!;
+    public DbSet<UniversityFieldOfStudy> UniversityFieldsOfStudy { get; set; } = null!;
+    public DbSet<Programme> Programmes { get; set; } = null!;
+    public DbSet<ProgrammeIntake> ProgrammeIntakes { get; set; } = null!;
+    public DbSet<ProgrammeCourse> ProgrammeCourses { get; set; } = null!;
+    public DbSet<Instructor> Instructors { get; set; } = null!;
+    public DbSet<CourseCurriculumModule> CourseCurriculumModules { get; set; } = null!;
+    public DbSet<CourseCurriculumLesson> CourseCurriculumLessons { get; set; } = null!;
+    public DbSet<CourseProject> CourseProjects { get; set; } = null!;
+    public DbSet<CourseHighlight> CourseHighlights { get; set; } = null!;
+    public DbSet<CourseCareerOutcome> CourseCareerOutcomes { get; set; } = null!;
+    public DbSet<CourseReview> CourseReviews { get; set; } = null!;
 }

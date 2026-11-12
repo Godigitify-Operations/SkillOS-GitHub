@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SkillOS.Domain.Universities;
+
+namespace SkillOS.Persistance.Configuration.Universities;
+
+public class ProgrammeCourseConfiguration : IEntityTypeConfiguration<ProgrammeCourse>
+{
+    public void Configure(EntityTypeBuilder<ProgrammeCourse> builder)
+    {
+        builder.Property(x => x.CourseCode).IsRequired().HasMaxLength(50);
+        builder.Property(x => x.CourseClassification).HasMaxLength(100);
+        builder.Property(x => x.Credits).HasPrecision(4, 1);
+
+        builder.HasIndex(x => new { x.ProgrammeId, x.Semester, x.CourseCode }).IsUnique();
+        builder.HasIndex(x => x.CourseId);
+
+        builder.HasOne(x => x.Programme)
+            .WithMany(p => p.ProgrammeCourses)
+            .HasForeignKey(x => x.ProgrammeId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Course)
+            .WithMany(c => c.ProgrammeCourses)
+            .HasForeignKey(x => x.CourseId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+

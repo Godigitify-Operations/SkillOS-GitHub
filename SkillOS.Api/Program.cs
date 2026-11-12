@@ -381,6 +381,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var logger = scope.ServiceProvider.GetService<ILogger<Program>>();
     await SkillOS.Persistance.Seeding.CatalogDatabaseSeeder.SeedCatalogDataAsync(db, logger);
+    await SkillOS.Persistance.Seeding.UniversityCatalogueSeeder.SeedAsync(db, logger);
 }
 
 app.Run();

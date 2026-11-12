@@ -2,12 +2,11 @@
 
 import { FluidArrowRight } from "@/utils/fluid_arrow";
 import { CourseCard } from "./course-card";
-import { MOCK_SKILL_COURSES } from "../data/mock-courses";
 import type { Course } from "../types/course";
 
 interface RecommendedCoursesSectionProps {
   onViewAll?: () => void;
-  courses?: Course[];
+  courses: Course[];
 }
 
 /**
@@ -17,7 +16,7 @@ interface RecommendedCoursesSectionProps {
  */
 export function RecommendedCoursesSection({
   onViewAll,
-  courses = MOCK_SKILL_COURSES.slice(0, 3),
+  courses,
 }: RecommendedCoursesSectionProps) {
   return (
     <section aria-label="Recommended for You" className="flex w-full flex-col gap-4">
