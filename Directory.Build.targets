@@ -1,7 +1,7 @@
 <Project>
-  <!-- Kill SkillOS.Api.exe before any project builds to release DLL locks -->
-  <Target Name="KillRunningApiProcess" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Debug'">
-    <Exec Command="taskkill /F /IM SkillOS.Api.exe /T 2&gt;nul"
+  <!-- Kill SkillOS.Api.exe before SkillOS.Api builds to release DLL locks -->
+  <Target Name="KillRunningApiProcess" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Debug' and '$(MSBuildProjectName)' == 'SkillOS.Api'">
+    <Exec Command="taskkill /F /IM SkillOS.Api.exe /T 2&gt;nul || exit 0"
           IgnoreExitCode="true"
           ConsoleToMSBuild="false" />
   </Target>

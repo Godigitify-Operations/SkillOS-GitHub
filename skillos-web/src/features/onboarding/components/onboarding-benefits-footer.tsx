@@ -22,8 +22,8 @@ export function OnboardingBenefitsFooter() {
   ];
 
   return (
-    <footer className="w-full shrink-0 border-t border-slate-200/80 bg-white/95 py-1.5 sm:py-2 backdrop-blur-md overflow-x-hidden">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 min-w-0">
+    <footer className="w-full shrink-0 border-t border-slate-200/80 bg-white/95 py-2.5 sm:py-3.5 backdrop-blur-md overflow-x-hidden">
+      <div className="mx-auto max-w-[1360px] xl:max-w-[1440px] 2xl:max-w-[1520px] px-4 sm:px-6 lg:px-8 min-w-0">
         <div className="grid grid-cols-1 divide-y divide-slate-200 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-slate-200 min-w-0">
           {benefits.map((b, idx) => {
             const Icon = b.icon;
@@ -34,8 +34,8 @@ export function OnboardingBenefitsFooter() {
                   idx > 0 ? "pt-3 sm:pt-0 sm:pl-8" : ""
                 } ${idx < 2 ? "sm:pr-6" : ""}`}
               >
-                <div className="flex size-6 shrink-0 items-center justify-center text-[#2563EB] pt-0.5">
-                  <Icon className="size-5 stroke-[2.2]" />
+                <div className="flex size-7.5 sm:size-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#2563EB]">
+                  <Icon className="size-4 stroke-[2.2]" />
                 </div>
                 <div className="space-y-0.5">
                   <h4 className="text-[13px] font-semibold text-slate-800">

@@ -72,9 +72,9 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
         if (!string.IsNullOrWhiteSpace(request.Stage))
         {
             var stage = request.Stage.Trim();
-            learner.EducationStage = stage;
             if (stage.Equals("Other", StringComparison.OrdinalIgnoreCase))
             {
+                learner.EducationStage = "Other";
                 if (request.CustomStage != null)
                 {
                     learner.CustomEducationStage = !string.IsNullOrWhiteSpace(request.CustomStage)
@@ -82,9 +82,16 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                         : null;
                 }
             }
+            else if (SaveLearnerOnboardingValidator.AllowedStages.Contains(stage))
+            {
+                learner.EducationStage = stage;
+                learner.CustomEducationStage = null;
+            }
             else
             {
-                learner.CustomEducationStage = null;
+                // Custom or non-standard stage value sent directly in Stage field
+                learner.EducationStage = "Other";
+                learner.CustomEducationStage = stage;
             }
         }
         else if (request.CustomStage != null)
@@ -194,13 +201,25 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             learner.LearningLanguage = request.Language.Trim();
         }
 
-        // 6. Assessment Status
+        // 6. Skills
+        if (request.Skills != null)
+        {
+            var cleanSkills = request.Skills
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            learner.Skills = cleanSkills.Count > 0 ? string.Join(", ", cleanSkills) : null;
+        }
+
+        // 7. Assessment Status
         if (!string.IsNullOrWhiteSpace(request.AssessmentStatus))
         {
             learner.AssessmentStatus = request.AssessmentStatus.Trim();
         }
 
-        // 7. Completion
+        // 8. Completion
         if (request.IsComplete == true)
         {
             learner.OnboardingCompletedAt ??= DateTime.UtcNow;
@@ -218,6 +237,9 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
             TargetRole = learner.TargetRole?.Title ?? learner.CustomRole,
             Language = learner.LearningLanguage,
+            Skills = !string.IsNullOrWhiteSpace(learner.Skills)
+                ? learner.Skills.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+                : new List<string>(),
             AssessmentStatus = learner.AssessmentStatus,
             CompletedAt = learner.OnboardingCompletedAt,
             IsComplete = learner.OnboardingCompletedAt.HasValue,

@@ -31,12 +31,25 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
         "English (Professional)",
         "Hinglish (Hindi + English Mix)",
         "Hindi (हिंदी)",
-        "Telugu (తెలుగు)",
-        "Tamil (தமிழ்)",
-        "Kannada (ಕನ್ನಡ)",
-        "Marathi (मराठी)",
-        "Bengali (বাংলা)",
         "Other"
+    };
+
+    public static readonly List<string> MasterSkills = new()
+    {
+        "C++",
+        "Python",
+        "React",
+        "JavaScript",
+        "Java",
+        "TypeScript",
+        "Node.js",
+        "Next.js",
+        "SQL",
+        "Go",
+        "HTML / CSS",
+        "Git",
+        "Docker",
+        "Rust"
     };
 
     public GetOnboardingOptionsHandler(
@@ -134,6 +147,7 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
             TargetRoles = targetRoles,
             RoleCategories = roleCategories,
             LearningLanguages = MasterLanguages.ToList(),
+            Skills = MasterSkills.ToList(),
             TopInstitutions = topInstitutions
         };
     }

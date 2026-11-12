@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MailCheck, ShieldCheck, Smartphone } from "lucide-react";
+import { MailCheck, Smartphone } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -127,7 +127,7 @@ export function OtpDialog({
                   key={index}
                   index={index}
                   className={cn(
-                    "size-11 sm:size-12 rounded-xl border border-neutral-300 bg-white text-lg font-semibold text-[#0F172A] shadow-2xs transition-all",
+                    "size-11 sm:size-12 rounded-xl first:rounded-xl last:rounded-xl border border-neutral-300 bg-white text-lg font-semibold text-[#0F172A] shadow-2xs transition-all",
                     "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
                     error ? "border-destructive ring-1 ring-destructive" : ""
                   )}

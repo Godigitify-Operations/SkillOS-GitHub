@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   BookMarked,
+  Check,
+  ChevronLeft,
+  Code,
   Languages,
   Loader2,
   Plus,
@@ -13,12 +17,29 @@ import {
   Target,
   X,
 } from "lucide-react";
+import {
+  SiCplusplus,
+  SiPython,
+  SiReact,
+  SiJavascript,
+  SiTypescript,
+  SiNodedotjs,
+  SiNextdotjs,
+  SiPostgresql,
+  SiGo,
+  SiHtml5,
+  SiGit,
+  SiDocker,
+  SiRust,
+} from "react-icons/si";
+import { FaAws, FaJava } from "react-icons/fa6";
 import { FluidArrowRight } from "@/utils/fluid_arrow";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { skillsAndRoleSchema } from "../schemas/onboarding";
 import {
   fetchOnboardingOptions,
+  fetchTechRoles,
   getOnboardingProfile,
 } from "@/services/app-onboarding-api";
 import { useSaveOnboardingStepMutation } from "../data/queries";
@@ -55,7 +76,61 @@ const INITIAL_SKILLS = [
   "Go",
   "HTML / CSS",
   "Git",
+  "Docker",
+  "Rust",
 ];
+
+function renderSkillIcon(skill: string, isSelected: boolean) {
+  const s = skill.toLowerCase().trim();
+  const baseClass = "size-3.5 shrink-0 transition-colors";
+
+  if (s.includes("c++") || s === "cpp") {
+    return <SiCplusplus className={cn(baseClass, isSelected ? "text-white" : "text-[#00599C]")} />;
+  }
+  if (s.includes("python")) {
+    return <SiPython className={cn(baseClass, isSelected ? "text-white" : "text-[#3776AB]")} />;
+  }
+  if (s.includes("react")) {
+    return <SiReact className={cn(baseClass, isSelected ? "text-white" : "text-[#61DAFB]")} />;
+  }
+  if (s === "javascript" || s === "js") {
+    return <SiJavascript className={cn(baseClass, isSelected ? "text-white" : "text-[#F7DF1E]")} />;
+  }
+  if (s === "java") {
+    return <FaJava className={cn(baseClass, isSelected ? "text-white" : "text-[#E76F00]")} />;
+  }
+  if (s === "typescript" || s === "ts") {
+    return <SiTypescript className={cn(baseClass, isSelected ? "text-white" : "text-[#3178C6]")} />;
+  }
+  if (s.includes("node")) {
+    return <SiNodedotjs className={cn(baseClass, isSelected ? "text-white" : "text-[#5FA04E]")} />;
+  }
+  if (s.includes("next")) {
+    return <SiNextdotjs className={cn(baseClass, isSelected ? "text-white" : "text-slate-900")} />;
+  }
+  if (s.includes("sql") || s.includes("postgres") || s.includes("database")) {
+    return <SiPostgresql className={cn(baseClass, isSelected ? "text-white" : "text-[#4169E1]")} />;
+  }
+  if (s === "go" || s === "golang") {
+    return <SiGo className={cn(baseClass, isSelected ? "text-white" : "text-[#00ADD8]")} />;
+  }
+  if (s.includes("html") || s.includes("css")) {
+    return <SiHtml5 className={cn(baseClass, isSelected ? "text-white" : "text-[#E34F26]")} />;
+  }
+  if (s.includes("git")) {
+    return <SiGit className={cn(baseClass, isSelected ? "text-white" : "text-[#F05032]")} />;
+  }
+  if (s.includes("docker")) {
+    return <SiDocker className={cn(baseClass, isSelected ? "text-white" : "text-[#2496ED]")} />;
+  }
+  if (s.includes("rust")) {
+    return <SiRust className={cn(baseClass, isSelected ? "text-white" : "text-[#DEA584]")} />;
+  }
+  if (s.includes("aws")) {
+    return <FaAws className={cn(baseClass, isSelected ? "text-white" : "text-[#FF9900]")} />;
+  }
+  return <Code className={cn(baseClass, isSelected ? "text-white" : "text-[#2546D5]")} />;
+}
 
 export function OnboardingSkillsStep({
   onContinue,
@@ -66,6 +141,7 @@ export function OnboardingSkillsStep({
 
   const [selectedLanguage, setSelectedLanguage] = useState<string>("English (Professional)");
   const [customLanguage, setCustomLanguage] = useState<string>("");
+  const [availableLanguages, setAvailableLanguages] = useState<string[]>(PREFERRED_LANGUAGES);
 
   // Current Skills states
   const [skillsList, setSkillsList] = useState<string[]>(INITIAL_SKILLS);
@@ -114,11 +190,33 @@ export function OnboardingSkillsStep({
         ]);
         if (!isMounted) return;
 
+        if (opts?.learningLanguages?.length) {
+          const filtered = opts.learningLanguages.filter((l) =>
+            ["english", "hinglish", "hindi", "other"].some((allowed) =>
+              l.toLowerCase().includes(allowed)
+            )
+          );
+          setAvailableLanguages(filtered.length > 0 ? filtered : PREFERRED_LANGUAGES);
+        } else {
+          setAvailableLanguages(PREFERRED_LANGUAGES);
+        }
+
+        if (opts?.skills?.length) {
+          setSkillsList((prev) => Array.from(new Set([...opts.skills!, ...prev])));
+        }
+
         if (opts?.targetRoles?.length) {
           setAvailableRoles(opts.targetRoles);
           setRolesError(null);
         } else {
-          setRolesError("Unable to load target roles. Please check your connection or try again.");
+          // Fallback to fetchTechRoles endpoint
+          const techRoles = await fetchTechRoles();
+          if (techRoles && techRoles.length > 0) {
+            setAvailableRoles(techRoles);
+            setRolesError(null);
+          } else {
+            setRolesError("Unable to load target roles. Please check your connection or try again.");
+          }
         }
 
         if (profile?.language) {
@@ -168,11 +266,30 @@ export function OnboardingSkillsStep({
     setIsRetryingRoles(true);
     try {
       const opts = await fetchOnboardingOptions();
+      if (opts?.learningLanguages?.length) {
+        const filtered = opts.learningLanguages.filter((l) =>
+          ["english", "hinglish", "hindi", "other"].some((allowed) =>
+            l.toLowerCase().includes(allowed)
+          )
+        );
+        setAvailableLanguages(filtered.length > 0 ? filtered : PREFERRED_LANGUAGES);
+      }
+
+      if (opts?.skills?.length) {
+        setSkillsList((prev) => Array.from(new Set([...opts.skills!, ...prev])));
+      }
+
       if (opts?.targetRoles?.length) {
         setAvailableRoles(opts.targetRoles);
         setRolesError(null);
       } else {
-        setRolesError("Unable to load target roles. Please check your connection or try again.");
+        const techRoles = await fetchTechRoles();
+        if (techRoles && techRoles.length > 0) {
+          setAvailableRoles(techRoles);
+          setRolesError(null);
+        } else {
+          setRolesError("Unable to load target roles. Please check your connection or try again.");
+        }
       }
     } catch (err) {
       console.warn("Could not reload target roles:", err);
@@ -317,275 +434,298 @@ export function OnboardingSkillsStep({
     .filter((r) => r.toLowerCase().includes(roleSearch.trim().toLowerCase()));
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[1040px] lg:max-w-[1120px] min-w-0 flex-col items-center rounded-3xl border border-slate-100 bg-white p-5 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] animate-in fade-in-50 duration-200">
-      {/* Title */}
-      <h1 className="text-center text-2xl font-bold tracking-tight text-[#0C1017] sm:text-3xl">
-        Tell us about your Learning language and Skills
-      </h1>
-      <p className="mt-1 text-center text-xs text-slate-500 sm:text-sm">
-        Customize your curriculum language and target career specialization.
-      </p>
-
-      {/* Main Options Group */}
-      <div className="mt-5 sm:mt-6 flex w-full flex-col gap-5 sm:gap-6">
-        {/* 1. Preferred Learning Language & Medium (Chips) */}
-        <div className="flex w-full flex-col gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-lg bg-indigo-50 text-[#3148D5]">
-              <Languages className="size-3.5" />
-            </span>
-            <h2 className="text-sm font-semibold text-slate-900 sm:text-[15px]">
-              Preferred Learning Language & Medium
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {PREFERRED_LANGUAGES.map((lang) => {
-              const isSelected = selectedLanguage === lang;
-              return (
-                <button
-                  key={lang}
-                  type="button"
-                  onClick={() => handleLanguageClick(lang)}
-                  className={cn(
-                    "flex items-center rounded-full px-4 py-2 text-xs font-normal transition-all duration-200 active:scale-95 sm:text-[13px] cursor-pointer",
-                    isSelected
-                      ? "border border-[#B6C2F7] bg-[#E2E8FC] font-medium text-[#3B4DD5] shadow-xs"
-                      : "border border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/80"
-                  )}
-                >
-                  <span>{lang}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Inline Custom Language Input if 'Other' is chosen */}
-          {selectedLanguage === "Other" && (
-            <div className="mt-1 animate-in fade-in-50 duration-200">
-              <input
-                type="text"
-                placeholder="Enter your preferred language"
-                value={customLanguage}
-                onChange={(e) => setCustomLanguage(e.target.value)}
-                autoFocus
-                className="h-9.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 shadow-2xs focus:border-[#3148D5] focus:outline-none focus:ring-2 focus:ring-[#3148D5]/20"
-              />
-            </div>
-          )}
-        </div>
-
-        {/* 2. Current Skills Section */}
-        <div className="flex w-full flex-col gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
-              <BookMarked className="size-3.5" />
-            </span>
-            <h2 className="text-sm font-semibold text-slate-900 sm:text-[15px]">
-              Current Skills
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            {skillsList.map((skill) => {
-              const isSelected = selectedSkills.includes(skill);
-              return (
-                <button
-                  key={skill}
-                  type="button"
-                  onClick={() => handleToggleSkill(skill)}
-                  className={cn(
-                    "flex items-center rounded-full px-4 py-2 text-xs font-normal transition-all duration-200 active:scale-95 sm:text-[13px] cursor-pointer",
-                    isSelected
-                      ? "border border-[#B6C2F7] bg-[#E2E8FC] font-medium text-[#3B4DD5] shadow-xs"
-                      : "border border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/80"
-                  )}
-                >
-                  <span>{skill}</span>
-                </button>
-              );
-            })}
-
-            {/* Add More button or inline input */}
-            {isAddingSkill ? (
-              <div className="flex items-center gap-1.5 animate-in fade-in-50 duration-150">
-                <input
-                  type="text"
-                  placeholder="e.g. Docker, Rust, Flutter..."
-                  value={newSkillInput}
-                  onChange={(e) => setNewSkillInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddSkill();
-                    } else if (e.key === "Escape") {
-                      setIsAddingSkill(false);
-                      setNewSkillInput("");
-                    }
-                  }}
-                  autoFocus
-                  className="h-8.5 w-36 sm:w-44 rounded-full border border-slate-300 bg-white px-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#435EEA] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddSkill}
-                  className="flex h-8.5 items-center rounded-full bg-[#2546D5] px-3.5 text-xs font-semibold text-white hover:bg-[#1E3ABF] active:scale-95 cursor-pointer"
-                >
-                  Add
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddingSkill(false);
-                    setNewSkillInput("");
-                  }}
-                  className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  aria-label="Cancel"
-                >
-                  <X className="size-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsAddingSkill(true)}
-                className="flex items-center rounded-full border border-slate-200/90 bg-white px-4 py-2 text-xs font-normal text-slate-700 transition-all hover:border-slate-300 hover:bg-slate-50/80 active:scale-95 sm:text-[13px] cursor-pointer"
-              >
-                <span>Add More</span>
-              </button>
-            )}
+    <div className="w-full max-w-[1040px] xl:max-w-[1120px] 2xl:max-w-[1180px] mx-auto py-2 sm:py-3 px-4 sm:px-6 lg:px-8">
+      {/* 2-Column Layout: Column 1 = Image, Column 2 = Language, Skills, Role, Action */}
+      <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr] xl:grid-cols-[360px_1fr] 2xl:grid-cols-[380px_1fr] gap-4 xl:gap-5 items-stretch min-w-0 min-h-0 lg:h-[500px] xl:h-[535px] 2xl:h-[565px] lg:max-h-[calc(100vh-140px)]">
+        
+        {/* ======================================================== */}
+        {/* Column 1: Onboarding.svg Hero Illustration               */}
+        {/* ======================================================== */}
+        <div className="flex w-full h-full items-center justify-center min-w-0 min-h-0">
+          <div className="relative w-full h-full flex items-center justify-center">
+            <Image
+              src="/onboarding/Onboarding.svg"
+              alt="Elevate your Career"
+              width={503}
+              height={754}
+              priority
+              className="h-full w-auto max-w-full object-contain drop-shadow-xl select-none rounded-[28px] transition-transform duration-300"
+            />
           </div>
         </div>
 
-        {/* 3. What is your target role in tech? (Multiple Select Chips + Modal) */}
-        <div className="flex w-full flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="flex size-6 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
-                <Target className="size-3.5" />
-              </span>
-              <h2 className="text-sm font-semibold text-slate-900 sm:text-[15px]">
-                What is your target role in tech?
-              </h2>
-            </div>
-            {selectedRoles.length > 0 && (
-              <span className="text-xs font-medium text-slate-500">
-                {selectedRoles.length} selected
-              </span>
-            )}
-          </div>
-
-          {isLoading && availableRoles.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <div key={i} className="h-8 w-36 rounded-full bg-slate-100 animate-pulse" />
-              ))}
-            </div>
-          ) : rolesError && availableRoles.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200/90 bg-rose-50/70 p-3 sm:px-4 sm:py-2.5 text-xs text-rose-800">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="size-4 shrink-0 text-rose-600" />
-                <span>{rolesError}</span>
+        {/* ======================================================== */}
+        {/* Column 2: Language, Skills, Target Role & Action Area    */}
+        {/* ======================================================== */}
+        <div className="flex flex-col gap-2.5 xl:gap-3 justify-between min-w-0 min-h-0 h-full">
+          
+          {/* Card 1: Preferred Learning Language & Medium */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 xl:p-3.5 shadow-xs transition-all hover:shadow-sm shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                <Languages className="size-4.5 stroke-[2.2]" />
               </div>
-              <button
-                type="button"
-                onClick={handleRetryRoles}
-                disabled={isRetryingRoles}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 shadow-2xs transition-colors hover:bg-rose-50 active:scale-95 disabled:opacity-50 cursor-pointer"
-              >
-                <RefreshCw className={cn("size-3.5", isRetryingRoles && "animate-spin")} />
-                <span>{isRetryingRoles ? "Retrying..." : "Retry"}</span>
-              </button>
+              <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-800">
+                Preferred Learning Language & Medium
+              </h3>
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              {visibleRoles.map((role) => {
-                const isSelected = selectedRoles.includes(role);
+
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              {availableLanguages.map((lang) => {
+                const isSelected = selectedLanguage === lang;
                 return (
                   <button
-                    key={role}
+                    key={lang}
                     type="button"
-                    onClick={() => handleToggleRole(role)}
+                    onClick={() => handleLanguageClick(lang)}
                     className={cn(
-                      "flex items-center rounded-full px-3.5 py-1.5 text-xs font-normal transition-all duration-200 active:scale-95 sm:text-[13px] cursor-pointer",
+                      "inline-flex items-center rounded-full px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
                       isSelected
-                        ? "border border-[#B6C2F7] bg-[#E2E8FC] font-medium text-[#3B4DD5] shadow-xs"
-                        : "border border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/80"
+                        ? "bg-[#2546D5] text-white shadow-xs gap-1 border border-transparent"
+                        : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     )}
                   >
-                    <span>{role}</span>
+                    {isSelected && <Check className="size-3 stroke-[3]" />}
+                    <span>{lang}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedLanguage === "Other" && (
+              <div className="mt-2.5 animate-in fade-in-50 duration-200">
+                <input
+                  type="text"
+                  placeholder="Enter your preferred language..."
+                  value={customLanguage}
+                  onChange={(e) => setCustomLanguage(e.target.value)}
+                  autoFocus
+                  className="w-full h-9 sm:h-9.5 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-[#2546D5] focus:outline-hidden focus:ring-1 focus:ring-[#2546D5]/20"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Card 2: Current Skills */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 xl:p-3.5 shadow-xs transition-all hover:shadow-sm shrink-0">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                  <BookMarked className="size-4.5 stroke-[2.2]" />
+                </div>
+                <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-800">
+                  Current Skills
+                </h3>
+              </div>
+              <span className="text-[11px] text-slate-400 font-normal hidden sm:inline">
+                Select languages & tools you know
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {skillsList.map((skill) => {
+                const isSelected = selectedSkills.includes(skill);
+                return (
+                  <button
+                    key={skill}
+                    type="button"
+                    onClick={() => handleToggleSkill(skill)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                      isSelected
+                        ? "bg-[#2546D5] text-white shadow-xs border border-transparent"
+                        : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    )}
+                  >
+                    {renderSkillIcon(skill, isSelected)}
+                    <span>{skill}</span>
+                    {isSelected && <Check className="size-3 stroke-[3] text-white shrink-0 ml-0.5" />}
                   </button>
                 );
               })}
 
-              {/* +X more chip button */}
-              {remainingRolesCount > 0 && (
+              {isAddingSkill ? (
+                <div className="flex items-center gap-1.5 animate-in fade-in-50 duration-150">
+                  <input
+                    type="text"
+                    placeholder="e.g. Docker, Rust..."
+                    value={newSkillInput}
+                    onChange={(e) => setNewSkillInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddSkill();
+                      } else if (e.key === "Escape") {
+                        setIsAddingSkill(false);
+                        setNewSkillInput("");
+                      }
+                    }}
+                    autoFocus
+                    className="h-7.5 w-32 sm:w-36 rounded-full border border-slate-300 bg-white px-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#2546D5] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSkill}
+                    className="flex h-7.5 items-center rounded-full bg-[#2546D5] px-3 text-xs font-semibold text-white hover:bg-[#1E3ABF] active:scale-95 cursor-pointer"
+                  >
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingSkill(false);
+                      setNewSkillInput("");
+                    }}
+                    className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    aria-label="Cancel"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    setRoleSearch("");
-                    setIsRoleModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#2546D5]/40 bg-[#EEF2FF]/60 px-3.5 py-1.5 text-xs font-semibold text-[#2546D5] transition-all hover:border-[#2546D5] hover:bg-[#EEF2FF] active:scale-95 cursor-pointer"
+                  onClick={() => setIsAddingSkill(true)}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-[12.5px] font-medium text-slate-600 hover:border-[#2546D5] hover:text-[#2546D5] active:scale-95 cursor-pointer"
                 >
-                  <Plus className="size-3.5" />
-                  <span>{remainingRolesCount} more</span>
+                  <Plus className="size-3 stroke-[2.5]" />
+                  <span>Add More</span>
                 </button>
               )}
             </div>
-          )}
+          </div>
 
-          {/* Inline Custom Role Input if 'Other' is chosen */}
-          {selectedRoles.includes("Other") && (
-            <div className="mt-1 animate-in fade-in-50 duration-200">
-              <input
-                type="text"
-                placeholder="Enter your target tech role"
-                value={customRole}
-                onChange={(e) => setCustomRole(e.target.value)}
-                autoFocus
-                className="h-9.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 shadow-2xs focus:border-[#3148D5] focus:outline-none focus:ring-2 focus:ring-[#3148D5]/20"
-              />
+          {/* Card 3: What is your target role in tech? */}
+          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3 xl:p-3.5 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                    <Target className="size-4.5 stroke-[2.2]" />
+                  </div>
+                  <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-800">
+                    What is your target role in tech?
+                  </h3>
+                </div>
+                {selectedRoles.length > 0 && (
+                  <span className="text-[11px] font-semibold text-[#2546D5] bg-blue-50 border border-blue-100/80 px-2 py-0.5 rounded-full shrink-0">
+                    {selectedRoles.length} selected
+                  </span>
+                )}
+              </div>
+
+              {isLoading && availableRoles.length === 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <div key={i} className="h-7 w-28 rounded-full bg-slate-100 animate-pulse" />
+                  ))}
+                </div>
+              ) : rolesError && availableRoles.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200/90 bg-rose-50/70 p-2.5 text-xs text-rose-800">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="size-4 shrink-0 text-rose-600" />
+                    <span>{rolesError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRetryRoles}
+                    disabled={isRetryingRoles}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                  >
+                    <RefreshCw className={cn("size-3", isRetryingRoles && "animate-spin")} />
+                    <span>{isRetryingRoles ? "Retrying..." : "Retry"}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin flex flex-wrap content-start gap-2 pr-1">
+                  {visibleRoles.map((role) => {
+                    const isSelected = selectedRoles.includes(role);
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => handleToggleRole(role)}
+                        className={cn(
+                          "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                          isSelected
+                            ? "bg-[#2546D5] text-white shadow-xs gap-1 border border-transparent"
+                            : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        )}
+                      >
+                        {isSelected && <Check className="size-3 stroke-[3]" />}
+                        <span>{role}</span>
+                      </button>
+                    );
+                  })}
+
+                  {remainingRolesCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoleSearch("");
+                        setIsRoleModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#2546D5]/40 bg-[#EEF2FF]/60 px-3 py-1.5 text-xs sm:text-[12.5px] font-semibold text-[#2546D5] hover:border-[#2546D5] hover:bg-[#EEF2FF] active:scale-95 cursor-pointer"
+                    >
+                      <Plus className="size-3" />
+                      <span>{remainingRolesCount} more</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          )}
+
+            {selectedRoles.includes("Other") && (
+              <div className="mt-2.5 pt-0.5 shrink-0 animate-in fade-in-50 duration-150">
+                <input
+                  type="text"
+                  placeholder="Enter your target tech role..."
+                  value={customRole}
+                  onChange={(e) => setCustomRole(e.target.value)}
+                  autoFocus
+                  className="w-full h-9 sm:h-9.5 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-[#2546D5] focus:outline-hidden focus:ring-1 focus:ring-[#2546D5]/20"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Action Area: Back and Continue Buttons */}
+          <div className="shrink-0 flex items-center gap-2.5 pt-0.5">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="flex h-11 sm:h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600 transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-98 cursor-pointer shrink-0 shadow-2xs"
+            >
+              <ChevronLeft className="size-4.5 stroke-[2.5]" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleContinue}
+              disabled={
+                isLoading ||
+                isSaving ||
+                isRetryingRoles ||
+                Boolean(rolesError) ||
+                availableRoles.length === 0
+              }
+              className="group flex flex-1 h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-[#2546D5] px-6 text-sm sm:text-[15px] font-semibold text-white shadow-[0_4px_14px_-2px_rgba(37,70,213,0.38)] transition-all duration-200 hover:bg-[#1E3ABF] active:scale-[0.99] cursor-pointer disabled:opacity-60"
+            >
+              {isSaving ? (
+                <Loader2 className="size-4 animate-spin text-white" />
+              ) : (
+                <>
+                  <span>Continue</span>
+                  <FluidArrowRight
+                    size={20}
+                    strokeWidth={2.5}
+                    className="transition-transform duration-200 group-hover:translate-x-1"
+                  />
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Action Buttons: In one row with reduced border radius */}
-      <div className="mt-6 flex w-full max-w-[420px] items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="flex h-10.5 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-700 shadow-2xs transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.99] cursor-pointer"
-        >
-          <span>Back</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleContinue}
-          disabled={
-            isLoading ||
-            isSaving ||
-            isRetryingRoles ||
-            Boolean(rolesError) ||
-            availableRoles.length === 0
-          }
-          className="group flex h-10.5 flex-1 items-center justify-center gap-2 rounded-lg bg-[#2546D5] text-xs sm:text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,70,213,0.4)] transition-all duration-200 hover:bg-[#1E3ABF] active:scale-[0.99] cursor-pointer disabled:opacity-60"
-        >
-          {isSaving ? (
-            <Loader2 className="size-4 animate-spin text-white" />
-          ) : (
-            <>
-              <span>Continue</span>
-              <FluidArrowRight
-                size={16}
-                strokeWidth={2.5}
-                className="transition-transform duration-200 group-hover:translate-x-1"
-              />
-            </>
-          )}
-        </button>
       </div>
 
       {/* ============================================================ */}

@@ -409,7 +409,7 @@ export function ForgotPasswordForm({
                         key={index}
                         index={index}
                         className={cn(
-                          "size-11 sm:size-12 rounded-xl border border-neutral-300 bg-white text-base sm:text-lg font-semibold text-[#0F172A] shadow-xs transition-all",
+                          "size-11 sm:size-12 rounded-xl first:rounded-xl last:rounded-xl border border-neutral-300 bg-white text-base sm:text-lg font-semibold text-[#0F172A] shadow-xs transition-all",
                           "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
                           codeError ? "border-destructive ring-1 ring-destructive text-destructive" : "",
                           isCodeVerified ? "border-emerald-500 bg-emerald-50/40 text-emerald-700 ring-1 ring-emerald-500" : ""
