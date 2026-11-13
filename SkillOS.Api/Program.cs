@@ -381,7 +381,13 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var logger = scope.ServiceProvider.GetService<ILogger<Program>>();
     await SkillOS.Persistance.Seeding.CatalogDatabaseSeeder.SeedCatalogDataAsync(db, logger);
-    await SkillOS.Persistance.Seeding.UniversityCatalogueSeeder.SeedAsync(db, logger);
+
+    // Development only: Seed sample university catalogue data (IKGPTU B.Tech CSE) for local testing.
+    // Never runs in Production/Staging.
+    if (app.Environment.IsDevelopment())
+    {
+        await SkillOS.Persistance.Seeding.UniversityCatalogueSeeder.SeedAsync(db, logger);
+    }
 }
 
 app.Run();
