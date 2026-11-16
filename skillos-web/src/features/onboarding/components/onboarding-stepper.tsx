@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Check, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -41,9 +42,11 @@ export function OnboardingStepper({
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Brand Logo on Left */}
         <div className="flex shrink-0 items-center">
-          <img
-            src="/brand/techlearns-logo.png"
+          <Image
+            src="/brand/techlearns-logo.webp"
             alt="SkillOS Techlearns"
+            width={120}
+            height={28}
             className="h-5.5 w-auto sm:h-7 object-contain brightness-0 opacity-80 transition-opacity hover:opacity-100"
           />
         </div>

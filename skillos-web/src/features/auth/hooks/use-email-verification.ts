@@ -36,7 +36,7 @@ interface UseEmailVerificationOptions {
  * - Sending OTP code via backend
  * - Managing OTP dialog session and cooldown countdown timer
  * - Verifying OTP code and issuing the verification proof token
- * - Resetting proof if the user edits the verified email address
+ * - Resetting proof if the user edits the verified email address or requests a new code
  */
 export function useEmailVerification(options: UseEmailVerificationOptions = {}) {
   const [proof, setProof] = useState<EmailProof | null>(null);
@@ -56,19 +56,13 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
         purpose: VerificationPurpose.Registration,
       });
 
+      // Clear any previous verified token state since a new code was issued
+      setProof(null);
       setResendSeconds(secondsUntil(result.resendAvailableAt));
       setOtpSession((n) => n + 1);
       setIsDialogOpen(true);
       return true;
     } catch (error) {
-      // In development when API backend is unreachable (network error), enable testing with demo code
-      if (process.env.NODE_ENV === "development" && isApiError(error) && error.isNetwork) {
-        setResendSeconds(60);
-        setOtpSession((n) => n + 1);
-        setIsDialogOpen(true);
-        toast.info("Demo verification code: 123456 (dev network fallback)");
-        return true;
-      }
       toast.error(getErrorMessage(error, "We couldn't send the verification code. Please try again."));
       return false;
     } finally {
@@ -103,18 +97,6 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
           return message;
         }
 
-        // Only fallback to mock proof in development if the server is offline (network error)
-        if (code === "123456" && process.env.NODE_ENV === "development" && isApiError(error) && error.isNetwork) {
-          setProof({
-            token: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-0000-0000-000000000001",
-            destination: normalizeEmail(email),
-            source: "code",
-          });
-          setIsDialogOpen(false);
-          toast.success("Email verified successfully!");
-          return true;
-        }
-
         return getErrorMessage(error, "That code doesn't match. Check it and try again.");
       }
     },
@@ -126,8 +108,11 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       const result = await appSendVerificationCode({
         channel: VerificationChannel.Email,
         destination: email,
+        purpose: VerificationPurpose.Registration,
       });
 
+      // Clear earlier proof because the previous code is superseded
+      setProof(null);
       setResendSeconds(secondsUntil(result.resendAvailableAt));
       toast.success("We've sent you a new code.");
     } catch (error) {

@@ -17,9 +17,9 @@ export function AcademicSemesterProgress() {
       title: "Programming for Problem Solving",
       status: "Completed",
       icon: Code2,
-      iconBg: "bg-[#EFF6FF]",
-      iconColor: "text-[#2563EB]",
-      statusColor: "text-[#059669]",
+      iconBg: "bg-blue-50",
+      iconColor: "text-course-blue-btn",
+      statusColor: "text-emerald-600",
       isCompleted: true,
     },
     {
@@ -27,9 +27,9 @@ export function AcademicSemesterProgress() {
       title: "Data Structures and Algorithms",
       status: "Completed",
       icon: Database,
-      iconBg: "bg-[#FAF5FF]",
-      iconColor: "text-[#9333EA]",
-      statusColor: "text-[#059669]",
+      iconBg: "bg-purple-50",
+      iconColor: "text-purple-600",
+      statusColor: "text-emerald-600",
       isCompleted: true,
     },
     {
@@ -37,9 +37,9 @@ export function AcademicSemesterProgress() {
       title: "Database Management Systems",
       status: "In Progress",
       icon: Database,
-      iconBg: "bg-[#F0FDFA]",
-      iconColor: "text-[#0D9488]",
-      statusColor: "text-[#2563EB]",
+      iconBg: "bg-teal-50",
+      iconColor: "text-teal-600",
+      statusColor: "text-course-blue-btn",
       isInProgress: true,
     },
     {
@@ -47,9 +47,9 @@ export function AcademicSemesterProgress() {
       title: "Communication Skills",
       status: "Pending",
       icon: MessageSquare,
-      iconBg: "bg-[#ECFDF5]",
-      iconColor: "text-[#059669]",
-      statusColor: "text-[#94A3B8]",
+      iconBg: "bg-emerald-50",
+      iconColor: "text-emerald-600",
+      statusColor: "text-slate-400",
       isPending: true,
     },
   ];
@@ -59,7 +59,7 @@ export function AcademicSemesterProgress() {
       {/* Header Row (#338:6425) */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col">
-          <h2 className="font-sans text-base sm:text-lg font-bold tracking-tight text-[#0F172A]">
+          <h2 className="font-sans text-base sm:text-lg font-bold tracking-tight text-slate-900">
             Your Programs &amp; Semesters
           </h2>
           <p className="font-sans text-xs font-medium text-slate-700">
@@ -69,7 +69,7 @@ export function AcademicSemesterProgress() {
 
         <button
           type="button"
-          className="self-start font-sans text-xs font-bold text-[#00875A] transition-colors hover:underline cursor-pointer sm:self-auto"
+          className="self-start font-sans text-xs font-bold text-course-green-btn transition-colors hover:underline cursor-pointer sm:self-auto"
         >
           View Full Curriculum &rarr;
         </button>
@@ -81,13 +81,13 @@ export function AcademicSemesterProgress() {
         <div className="flex flex-col gap-3 lg:col-span-5">
         {/* Active Program Card (#338:6435) */}
         <div className="group relative flex items-center justify-between overflow-hidden rounded-[16px] border-2 border-emerald-500/30 bg-white p-4 shadow-[0px_2px_8px_rgba(226,232,240,0.5)] transition-all hover:border-emerald-500/50 hover:shadow-md cursor-pointer">
-          <div className="absolute inset-0 bg-gradient-to-r from-[#DDF3E1]/40 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-emerald-100/40 to-transparent pointer-events-none" />
 
           <div className="relative z-10 flex items-center gap-3.5">
             {/* University Crest */}
             <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-black/[0.08] bg-white p-1 shadow-2xs">
               <Image
-                src="/courses/university-logo.png"
+                src="/courses/university-logo.webp"
                 alt="Chandigarh University"
                 width={34}
                 height={34}
@@ -100,7 +100,7 @@ export function AcademicSemesterProgress() {
                 <h4 className="font-sans text-xs font-bold leading-snug text-slate-900">
                   B.Tech in Computer Science & Engineering
                 </h4>
-                <span className="rounded-full bg-white px-2 py-0.5 font-sans text-[9px] font-bold text-[#059669] shadow-2xs border border-emerald-200">
+                <span className="rounded-full bg-white px-2 py-0.5 font-sans text-[9px] font-bold text-emerald-600 shadow-2xs border border-emerald-200">
                   Current
                 </span>
               </div>
@@ -114,17 +114,17 @@ export function AcademicSemesterProgress() {
         </div>
 
         {/* Minor Program Card (#338:6450) */}
-        <div className="group relative flex items-center justify-between rounded-[16px] border border-[#F1F5F9] bg-white p-4 shadow-[0px_2px_6px_rgba(226,232,240,0.4)] transition-all hover:border-slate-300 hover:shadow-md cursor-pointer">
+        <div className="group relative flex items-center justify-between rounded-[16px] border border-slate-100 bg-white p-4 shadow-[0px_2px_6px_rgba(226,232,240,0.4)] transition-all hover:border-slate-300 hover:shadow-md cursor-pointer">
           <div className="flex items-center gap-3.5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[#2563EB]">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-blue-50 text-course-blue-btn">
               <Sparkles className="size-5" />
             </div>
 
             <div className="flex flex-col">
-              <h4 className="font-sans text-xs font-bold text-[#1E293B]">
+              <h4 className="font-sans text-xs font-bold text-slate-800">
                 Minor in Artificial Intelligence
               </h4>
-              <span className="font-sans text-[11px] font-normal text-[#94A3B8]">
+              <span className="font-sans text-[11px] font-normal text-slate-400">
                 Chandigarh University
               </span>
             </div>
@@ -135,17 +135,17 @@ export function AcademicSemesterProgress() {
       </div>
 
       {/* Right Column: Current Semester Progress (7 cols) (#338:6462) */}
-      <div className="flex flex-col justify-between rounded-[16px] border border-[#F1F5F9] bg-white p-5 shadow-[0px_2px_8px_rgba(226,232,240,0.5)] lg:col-span-7">
+      <div className="flex flex-col justify-between rounded-[16px] border border-slate-100 bg-white p-5 shadow-[0px_2px_8px_rgba(226,232,240,0.5)] lg:col-span-7">
         <div className="flex flex-col gap-2.5">
           {/* Header Info (#338:6465) */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <h4 className="font-sans text-sm font-bold text-[#1E293B]">
+              <h4 className="font-sans text-sm font-bold text-slate-800">
                 Semester 3
               </h4>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2 py-0.5">
-                <span className="size-1.5 rounded-full bg-[#10B981]" />
-                <span className="font-sans text-[10px] font-semibold text-[#047857]">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                <span className="font-sans text-[10px] font-semibold text-emerald-700">
                   In Progress
                 </span>
               </div>
@@ -154,12 +154,12 @@ export function AcademicSemesterProgress() {
 
           {/* Progress Bar (#338:6472) */}
           <div className="flex flex-col gap-1.5 pt-1">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
-              <div className="h-full w-[66%] rounded-full bg-[#10B981] transition-all" />
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full w-[66%] rounded-full bg-emerald-500 transition-all" />
             </div>
             <div className="flex items-center justify-between font-sans text-[11px]">
-              <span className="text-[#64748B]">4 / 6 courses completed</span>
-              <span className="font-bold text-[#334155]">66%</span>
+              <span className="text-slate-500">4 / 6 courses completed</span>
+              <span className="font-bold text-slate-700">66%</span>
             </div>
           </div>
 
@@ -178,7 +178,7 @@ export function AcademicSemesterProgress() {
                     >
                       <Icon className="size-3.5" />
                     </div>
-                    <span className="font-sans text-xs font-medium text-[#334155]">
+                    <span className="font-sans text-xs font-medium text-slate-700">
                       {c.title}
                     </span>
                   </div>
@@ -206,10 +206,10 @@ export function AcademicSemesterProgress() {
         </div>
 
         {/* Footer Link (#338:6522) */}
-        <div className="mt-4 flex items-center justify-end border-t border-[#F1F5F9] pt-3">
+        <div className="mt-4 flex items-center justify-end border-t border-slate-100 pt-3">
           <button
             type="button"
-            className="group inline-flex items-center gap-1 font-sans text-xs font-bold text-[#334155] transition-colors hover:text-blue-600 cursor-pointer"
+            className="group inline-flex items-center gap-1 font-sans text-xs font-bold text-slate-700 transition-colors hover:text-blue-600 cursor-pointer"
           >
             <span>View All Courses</span>
             <FluidArrowRight size={14} strokeWidth={2.5} className="size-3.5 transition-transform group-hover:translate-x-0.5" />

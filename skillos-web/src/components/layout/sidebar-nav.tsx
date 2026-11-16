@@ -30,6 +30,7 @@ import { navIcon } from "./nav-icons";
 interface Props {
   /** Closes the mobile sheet after a row is chosen. Absent on the desktop sidebar. */
   onNavigate?: () => void;
+  collapsed?: boolean;
 }
 
 /**
@@ -41,7 +42,9 @@ function useIsActive(routes: string[]) {
   const pathname = usePathname();
 
   return (route: string) => {
-    const isPrefixOfAnother = routes.some((other) => other !== route && other.startsWith(`${route}/`));
+    const isPrefixOfAnother = routes.some(
+      (other) => other !== route && other.startsWith(`${route}/`)
+    );
     return isPrefixOfAnother
       ? pathname === route
       : pathname === route || pathname.startsWith(`${route}/`);
@@ -53,11 +56,13 @@ function Row({
   isActive,
   onNavigate,
   nested = false,
+  collapsed = false,
 }: {
   row: NavRow;
   isActive: (route: string) => boolean;
   onNavigate?: () => void;
   nested?: boolean;
+  collapsed?: boolean;
 }) {
   const Icon = navIcon(row.icon);
   const active = hasPage(row.route) && isActive(row.route);
@@ -65,16 +70,13 @@ function Row({
     NAV_ROW,
     active ? NAV_ROW_ACTIVE : NAV_ROW_IDLE,
     nested && "pl-11 text-[0.8125rem]",
+    collapsed && "justify-center px-0 size-10"
   );
 
   const content = (
     <>
-      {/* eslint-disable-next-line react-hooks/static-components -- `navIcon` is a pure lookup into
-          a fixed, module-level icon table (see nav-icons.ts); it never fabricates a component, so
-          the identity is stable across renders even though the compiler can't prove that through a
-          function call. */}
       <Icon className={NAV_ICON} />
-      <span className="flex-1 text-left">{row.label}</span>
+      {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
     </>
   );
 
@@ -85,6 +87,7 @@ function Row({
       <button
         type="button"
         className={className}
+        title={collapsed ? row.label : undefined}
         onClick={() => {
           comingSoon(row.label);
           onNavigate?.();
@@ -99,6 +102,7 @@ function Row({
     <Link
       href={row.route}
       onClick={onNavigate}
+      title={collapsed ? row.label : undefined}
       aria-current={active ? "page" : undefined}
       className={className}
     >
@@ -111,10 +115,12 @@ function ExpandableRow({
   row,
   isActive,
   onNavigate,
+  collapsed = false,
 }: {
   row: NavRow;
   isActive: (route: string) => boolean;
   onNavigate?: () => void;
+  collapsed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const Icon = navIcon(row.icon);
@@ -127,38 +133,53 @@ function ExpandableRow({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={cn(NAV_ROW, NAV_ROW_IDLE)}
+        title={collapsed ? row.label : undefined}
+        className={cn(NAV_ROW, NAV_ROW_IDLE, collapsed && "justify-center px-0 size-10")}
       >
-        {/* eslint-disable-next-line react-hooks/static-components -- see the disable comment in
-            Row above; same pure lookup, same reason. */}
         <Icon className={NAV_ICON} />
-        <span className="flex-1 text-left">{row.label}</span>
-        <ChevronDown
-          className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
-          aria-hidden="true"
-        />
+        {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
+        {!collapsed && (
+          <ChevronDown
+            className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
+            aria-hidden="true"
+          />
+        )}
       </button>
-      <div id={panelId} hidden={!open} className="mt-1 flex flex-col gap-1">
-        {row.children.map((child) => (
-          <Row key={child.menuId} row={child} isActive={isActive} onNavigate={onNavigate} nested />
-        ))}
-      </div>
+      {!collapsed && (
+        <div id={panelId} hidden={!open} className="mt-1 flex flex-col gap-1">
+          {row.children.map((child) => (
+            <Row
+              key={child.menuId}
+              row={child}
+              isActive={isActive}
+              onNavigate={onNavigate}
+              nested
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 /** Ten rows — the shape a learner's answer has. Sized to the rows so nothing moves when it lands. */
-function NavSkeleton() {
+function NavSkeleton({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1 px-3 pb-4" aria-hidden="true">
-      {Array.from({ length: 10 }, (_, row) => (
-        <Skeleton key={row} className="h-10 rounded-lg" />
+    <div
+      className={cn("flex min-h-0 flex-1 flex-col gap-1 pb-4", collapsed ? "px-1" : "px-3")}
+      aria-hidden="true"
+    >
+      {Array.from({ length: 8 }, (_, row) => (
+        <Skeleton
+          key={row}
+          className={cn(collapsed ? "size-10 rounded-xl" : "h-10 rounded-lg")}
+        />
       ))}
     </div>
   );
 }
 
-export function SidebarNav({ onNavigate }: Props) {
+export function SidebarNav({ onNavigate, collapsed = false }: Props) {
   const { navigation, isLoading } = useSession();
 
   const allRows = [
@@ -172,19 +193,37 @@ export function SidebarNav({ onNavigate }: Props) {
     .filter((route): route is string => route !== null);
   const isActive = useIsActive(routes);
 
-  if (isLoading) return <NavSkeleton />;
+  if (isLoading) return <NavSkeleton collapsed={collapsed} />;
 
   const renderRow = (row: NavRow) =>
     row.children.length > 0 ? (
-      <ExpandableRow key={row.menuId} row={row} isActive={isActive} onNavigate={onNavigate} />
+      <ExpandableRow
+        key={row.menuId}
+        row={row}
+        isActive={isActive}
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+      />
     ) : (
-      <Row key={row.menuId} row={row} isActive={isActive} onNavigate={onNavigate} />
+      <Row
+        key={row.menuId}
+        row={row}
+        isActive={isActive}
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+      />
     );
 
   return (
-    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-4">
+    <nav
+      aria-label="Main"
+      className={cn(
+        "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4",
+        collapsed ? "items-center px-1" : "px-3"
+      )}
+    >
       {navigation.portal.length > 0 && (
-        <div className="flex flex-col gap-1">{navigation.portal.map(renderRow)}</div>
+        <div className="flex flex-col gap-1 w-full">{navigation.portal.map(renderRow)}</div>
       )}
 
       {navigation.console.map((group) => (
@@ -192,35 +231,27 @@ export function SidebarNav({ onNavigate }: Props) {
           key={group.moduleId}
           role="group"
           aria-labelledby={`nav-heading-${group.moduleId}`}
-          className="flex flex-col gap-1"
+          className="flex flex-col gap-1 w-full"
         >
-          {/*
-            `id` + `aria-labelledby` rather than a bare heading: the rows are a group, and without
-            the association a screen reader reads a run of links with no idea which module they
-            belong to. `<nav>` above carries the one accessible name for the whole column.
-          */}
-          <h2
-            id={`nav-heading-${group.moduleId}`}
-            className="px-3 pt-1 pb-1 text-[0.6875rem] font-bold tracking-[0.06em] text-muted-foreground uppercase"
-          >
-            {group.label}
-          </h2>
+          {!collapsed && (
+            <h2
+              id={`nav-heading-${group.moduleId}`}
+              className="px-3 pt-1 pb-1 text-[0.6875rem] font-bold tracking-[0.06em] text-muted-foreground uppercase"
+            >
+              {group.label}
+            </h2>
+          )}
           {group.rows.map(renderRow)}
         </div>
       ))}
 
       {navigation.pinned.length > 0 && (
-        <div className="mt-auto flex flex-col gap-1 border-t border-border/70 pt-4">
+        <div className="mt-auto flex flex-col gap-1 border-t border-border/70 pt-4 w-full">
           {navigation.pinned.map(renderRow)}
         </div>
       )}
 
-      {/*
-        Reachable, holding nothing. Not hypothetical: it is what a brand-new role looks like, and an
-        empty column inside a working shell reads as a page that failed to load. This says which of
-        the two it is.
-      */}
-      {allRows.length === 0 && (
+      {allRows.length === 0 && !collapsed && (
         <p className="mt-2 rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-balance text-muted-foreground">
           You don&rsquo;t have access to any screens yet.
         </p>
