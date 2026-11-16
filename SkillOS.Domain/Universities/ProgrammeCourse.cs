@@ -11,7 +11,7 @@ public class ProgrammeCourse : AuditableGuidBase
     public Programme? Programme { get; set; }
 
     public Guid? CourseId { get; set; }
-    public Course? Course { get; set; }
+    public CourseDetail? Course { get; set; }
 
     public int Semester { get; set; }
     public string CourseCode { get; set; } = string.Empty;

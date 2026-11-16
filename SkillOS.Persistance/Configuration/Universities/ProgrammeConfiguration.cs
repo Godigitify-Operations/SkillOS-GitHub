@@ -18,9 +18,6 @@ public class ProgrammeConfiguration : IEntityTypeConfiguration<Programme>
             .HasDefaultValue(ProgrammeMode.FullTime)
             .HasSentinel((ProgrammeMode)0);
         builder.Property(x => x.TuitionFee).HasPrecision(14, 2);
-        builder.Property(x => x.Currency)
-            .HasDefaultValue(Currency.Inr)
-            .HasSentinel((Currency)0);
         builder.Property(x => x.EligibilityCriteria).HasMaxLength(2000);
         builder.Property(x => x.DegreeAwarded).HasMaxLength(150);
         builder.Property(x => x.Status)

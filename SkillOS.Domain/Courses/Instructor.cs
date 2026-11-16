@@ -15,7 +15,7 @@ public class Instructor : AuditableGuidBase
     public string TotalCourses { get; set; } = string.Empty;
     public string TotalLearners { get; set; } = string.Empty;
 
-    public ICollection<Course> Courses { get; set; } = new List<Course>();
+    public ICollection<CourseDetail> Courses { get; set; } = new List<CourseDetail>();
 
     public override string? GetEntityName() => Name;
 }

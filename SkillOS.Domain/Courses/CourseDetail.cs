@@ -6,7 +6,7 @@ using SkillOS.Domain.Universities;
 namespace SkillOS.Domain.Courses;
 
 [Table("tbl_courses_detail")]
-public class Course : AuditableGuidBase
+public class CourseDetail : AuditableGuidBase
 {
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;

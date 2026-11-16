@@ -8,7 +8,7 @@ namespace SkillOS.Domain.Courses;
 public class CourseHighlight : AuditableGuidBase
 {
     public Guid CourseId { get; set; }
-    public Course? Course { get; set; }
+    public CourseDetail? Course { get; set; }
 
     public HighlightType Type { get; set; }
     public string Title { get; set; } = string.Empty;

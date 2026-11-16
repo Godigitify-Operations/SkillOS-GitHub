@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
-using CourseDetail = SkillOS.Domain.Courses.Course;
 
 namespace SkillOS.Persistance.Seeding;
 
@@ -34,22 +33,12 @@ public static class UniversityCatalogueSeeder
             LogoUrl = "/courses/university-logo.png",
             City = "Kapurthala",
             Region = "Punjab",
-            Country = Country.India,
+            Country = "India",
             UniversityType = UniversityType.University,
             OwnershipType = OwnershipType.Public,
             FoundedYear = 1997,
             Status = UniversityStatus.Published,
             IsPublished = true,
-            CreatedAt = now,
-            IsActive = true,
-            IsDeleted = false,
-        };
-
-        var fieldOfStudy = new FieldOfStudy
-        {
-            Name = "Computer Science & Engineering",
-            Slug = "computer-science-and-engineering",
-            DisplayOrder = 1,
             CreatedAt = now,
             IsActive = true,
             IsDeleted = false,
@@ -62,10 +51,9 @@ public static class UniversityCatalogueSeeder
             Code = "B.Tech (CSE)",
             Slug = "btech-computer-science-and-engineering",
             EducationLevel = EducationLevel.UnderGraduate,
-            FieldOfStudy = fieldOfStudy,
+            FieldOfStudyId = 2,
             DurationYears = 4.0m,
             ProgramMode = ProgrammeMode.FullTime,
-            Currency = Currency.Inr,
             DegreeAwarded = "Bachelor of Technology (B.Tech)",
             Status = ProgrammeStatus.Active,
             CreatedAt = now,
@@ -89,11 +77,10 @@ public static class UniversityCatalogueSeeder
         };
 
         db.Universities.Add(university);
-        db.FieldsOfStudy.Add(fieldOfStudy);
         db.UniversityFieldsOfStudy.Add(new UniversityFieldOfStudy
         {
             University = university,
-            FieldOfStudy = fieldOfStudy,
+            FieldOfStudyId = 2,
             CreatedAt = now,
             IsActive = true,
             IsDeleted = false,

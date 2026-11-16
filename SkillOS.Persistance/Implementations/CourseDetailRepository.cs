@@ -1,6 +1,6 @@
 using SkillOS.Domain.Common;
+using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
-using CourseDetail = SkillOS.Domain.Courses.Course;
 
 namespace SkillOS.Persistance.Implementations;
 
@@ -10,4 +10,3 @@ public class CourseDetailRepository : BaseRepository<CourseDetail>, ICourseDetai
     {
     }
 }
-

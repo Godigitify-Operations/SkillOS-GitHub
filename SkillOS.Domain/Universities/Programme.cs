@@ -21,7 +21,6 @@ public class Programme : AuditableIntBase
     public decimal? DurationYears { get; set; }
     public ProgrammeMode ProgramMode { get; set; } = ProgrammeMode.FullTime;
     public decimal? TuitionFee { get; set; }
-    public Currency Currency { get; set; } = Currency.Inr;
     public string? EligibilityCriteria { get; set; }
     public string? DegreeAwarded { get; set; }
     public ProgrammeStatus Status { get; set; } = ProgrammeStatus.Active;

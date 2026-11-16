@@ -71,7 +71,7 @@ internal static class CourseMediaHelper
         CourseCategory.CloudAndDevOps => "Cloud & DevOps",
         CourseCategory.CyberSecurity => "Cyber Security",
         CourseCategory.SystemDesign => "System Design",
-        _ => category.ToString()
+        _ => "Other"
     };
 
     public static string FormatDifficulty(CourseDifficulty difficulty) => difficulty switch
@@ -80,7 +80,15 @@ internal static class CourseMediaHelper
         CourseDifficulty.Beginner => "Beginner",
         CourseDifficulty.Intermediate => "Intermediate",
         CourseDifficulty.Advanced => "Advanced",
-        _ => difficulty.ToString()
+        _ => "All Levels"
+    };
+
+    public static string FormatLanguage(CourseLanguage language) => language switch
+    {
+        CourseLanguage.English => "ENGLISH",
+        CourseLanguage.Hinglish => "HINGLISH",
+        CourseLanguage.Hindi => "HINDI",
+        _ => "ENGLISH"
     };
 
     public static string FormatLessonType(LessonType type) => type switch

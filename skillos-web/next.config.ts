@@ -24,11 +24,6 @@ const nextConfig: NextConfig = {
         hostname: "*.blob.core.windows.net",
         pathname: "/**",
       },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        pathname: "/**",
-      },
     ],
   },
 

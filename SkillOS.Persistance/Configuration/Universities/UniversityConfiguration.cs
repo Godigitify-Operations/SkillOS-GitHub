@@ -24,7 +24,7 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
         // Location
         builder.Property(x => x.City).IsRequired().HasMaxLength(150);
         builder.Property(x => x.Region).HasMaxLength(150);
-        builder.Property(x => x.Country).IsRequired();
+        builder.Property(x => x.Country).IsRequired().HasMaxLength(100);
         builder.Property(x => x.Address).HasMaxLength(500);
 
         // Classification & Contact
@@ -45,7 +45,6 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
 
         // Indexes
         builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
-        builder.HasIndex(x => x.Country);
         builder.HasIndex(x => x.UniversityType);
         builder.HasIndex(x => x.OwnershipType);
         builder.HasIndex(x => x.Status);

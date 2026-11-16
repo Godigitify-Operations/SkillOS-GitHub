@@ -48,7 +48,7 @@ public class GetCourseDetailsHandler : IRequestHandler<GetCourseDetailsQuery, Er
             .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
                 .ThenInclude(pc => pc.Programme)
                     .ThenInclude(p => p!.University)
-            .FirstOrDefaultAsync(c => c.Slug.ToLower() == normalizedSlug && c.IsPublished && c.IsActive, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Slug == normalizedSlug && c.IsPublished && c.IsActive, cancellationToken);
 
         if (course is null)
         {

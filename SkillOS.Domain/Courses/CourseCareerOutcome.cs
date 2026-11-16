@@ -7,7 +7,7 @@ namespace SkillOS.Domain.Courses;
 public class CourseCareerOutcome : AuditableGuidBase
 {
     public Guid CourseId { get; set; }
-    public Course? Course { get; set; }
+    public CourseDetail? Course { get; set; }
 
     public string RoleTitle { get; set; } = string.Empty;
     public string? Description { get; set; }

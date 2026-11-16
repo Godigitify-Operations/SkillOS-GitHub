@@ -10,7 +10,6 @@ using SkillOS.Domain.Events;
 using SkillOS.Domain.Notification;
 using SkillOS.Domain.User;
 using SkillOS.Domain.Catalog;
-using CourseDetail = SkillOS.Domain.Courses.Course;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.ModelBuilderExtensions;
@@ -336,7 +335,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<UserNotificationPreference> UserNotificationPreferences { get; set; } = null!;
 
     public DbSet<Institution> Institutions { get; set; } = null!;
-    public DbSet<SkillOS.Domain.Catalog.Course> Courses { get; set; } = null!;
+    public DbSet<Course> Courses { get; set; } = null!;
     public DbSet<TechRole> TechRoles { get; set; } = null!;
 
     public DbSet<CourseDetail> CourseDetails { get; set; } = null!;

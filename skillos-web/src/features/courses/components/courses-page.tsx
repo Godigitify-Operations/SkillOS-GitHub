@@ -89,34 +89,26 @@ export function CoursesPage() {
 
   const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
 
-  const skillQueryParams = useMemo<ListQueryParams>(() => {
-    const sortConfig: Pick<ListQueryParams, "sortBy" | "sortDirection"> =
-      sortBy === "rating"
-        ? { sortBy: "averageRating", sortDirection: "desc" }
-        : sortBy === "hours"
-          ? { sortBy: "totalHours", sortDirection: "desc" }
-          : sortBy === "alphabetical"
-            ? { sortBy: "title", sortDirection: "asc" }
-            : { sortBy: "createdAt", sortDirection: "desc" };
+  const sortConfig = useMemo<Pick<ListQueryParams, "sortBy" | "sortDirection">>(() => {
+    return sortBy === "rating"
+      ? { sortBy: "averageRating", sortDirection: "desc" }
+      : sortBy === "hours"
+        ? { sortBy: "totalHours", sortDirection: "desc" }
+        : sortBy === "alphabetical"
+          ? { sortBy: "title", sortDirection: "asc" }
+          : { sortBy: "createdAt", sortDirection: "desc" };
+  }, [sortBy]);
 
+  const skillQueryParams = useMemo<ListQueryParams>(() => {
     return {
       page: 1,
       pageSize: 50,
       ...(debouncedSearch ? { search: debouncedSearch } : {}),
       ...sortConfig,
     };
-  }, [debouncedSearch, sortBy]);
+  }, [debouncedSearch, sortConfig]);
 
   const universityQueryParams = useMemo<UniversityCoursesQueryParams>(() => {
-    const sortConfig: Pick<UniversityCoursesQueryParams, "sortBy" | "sortDirection"> =
-      sortBy === "rating"
-        ? { sortBy: "rating", sortDirection: "desc" }
-        : sortBy === "hours"
-          ? { sortBy: "hours", sortDirection: "desc" }
-          : sortBy === "alphabetical"
-            ? { sortBy: "title", sortDirection: "asc" }
-            : {};
-
     return {
       programmeId: selectedProgrammeId,
       semester: selectedSemester,
@@ -125,7 +117,7 @@ export function CoursesPage() {
       ...(debouncedSearch ? { search: debouncedSearch } : {}),
       ...sortConfig,
     };
-  }, [selectedProgrammeId, selectedSemester, debouncedSearch, sortBy]);
+  }, [selectedProgrammeId, selectedSemester, debouncedSearch, sortConfig]);
 
   const {
     data: pagedCourses,

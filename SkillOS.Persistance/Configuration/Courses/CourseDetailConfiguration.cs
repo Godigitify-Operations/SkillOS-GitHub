@@ -5,10 +5,15 @@ using SkillOS.Domain.Enum;
 
 namespace SkillOS.Persistance.Configuration.Courses;
 
-public class CourseDetailConfiguration : IEntityTypeConfiguration<Course>
+public class CourseDetailConfiguration : IEntityTypeConfiguration<CourseDetail>
 {
-    public void Configure(EntityTypeBuilder<Course> builder)
+    public void Configure(EntityTypeBuilder<CourseDetail> builder)
     {
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_tbl_courses_detail_slug_lowercase", "slug = lower(slug)");
+        });
+
         builder.Property(x => x.Title).IsRequired().HasMaxLength(300);
         builder.Property(x => x.Slug).IsRequired().HasMaxLength(200);
         builder.Property(x => x.Subtitle).IsRequired().HasMaxLength(1000);

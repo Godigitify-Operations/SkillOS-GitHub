@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -96,7 +96,7 @@ namespace SkillOS.Persistance.Migrations
                     logo_url = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     city = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
                     region = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
-                    country = table.Column<int>(type: "integer", nullable: false),
+                    country = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     address = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     university_type = table.Column<byte>(type: "smallint", nullable: false, defaultValue: (byte)1),
                     ownership_type = table.Column<byte>(type: "smallint", nullable: false, defaultValue: (byte)1),
@@ -167,6 +167,7 @@ namespace SkillOS.Persistance.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_tbl_courses_detail", x => x.id);
+                    table.CheckConstraint("ck_tbl_courses_detail_slug_lowercase", "slug = lower(slug)");
                     table.ForeignKey(
                         name: "fk_tbl_courses_detail_tbl_instructors_instructor_id",
                         column: x => x.instructor_id,
@@ -202,7 +203,6 @@ namespace SkillOS.Persistance.Migrations
                     duration_years = table.Column<decimal>(type: "numeric(3,1)", precision: 3, scale: 1, nullable: true),
                     program_mode = table.Column<byte>(type: "smallint", nullable: false, defaultValue: (byte)1),
                     tuition_fee = table.Column<decimal>(type: "numeric(14,2)", precision: 14, scale: 2, nullable: true),
-                    currency = table.Column<int>(type: "integer", nullable: false, defaultValue: 356),
                     eligibility_criteria = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     degree_awarded = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
                     status = table.Column<byte>(type: "smallint", nullable: false, defaultValue: (byte)2),
@@ -876,11 +876,6 @@ namespace SkillOS.Persistance.Migrations
                 name: "IX_tbl_programmes_updated_by",
                 table: "tbl_programmes",
                 column: "updated_by");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_tbl_universities_country",
-                table: "tbl_universities",
-                column: "country");
 
             migrationBuilder.CreateIndex(
                 name: "IX_tbl_universities_created_by",

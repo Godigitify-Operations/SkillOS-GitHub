@@ -1,10 +1,12 @@
 using ErrorOr;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.Courses.DTOs;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Extensions;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Storage.Interfaces;
 
@@ -12,16 +14,19 @@ namespace SkillOS.Api.Features.Courses.Queries;
 
 public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQuery, ErrorOr<UniversityCoursesResponseDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IProgrammeCourseRepository _programmeCourses;
+    private readonly IProgrammeRepository _programmes;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _publicContainer;
 
     public GetUniversityCoursesHandler(
-        ApplicationDbContext dbContext,
+        IProgrammeCourseRepository programmeCourses,
+        IProgrammeRepository programmes,
         IBlobStorageService blobStorage,
         AppConfiguration configuration)
     {
-        _dbContext = dbContext;
+        _programmeCourses = programmeCourses;
+        _programmes = programmes;
         _blobStorage = blobStorage;
         _publicContainer = configuration.Storage.PublicContainer;
     }
@@ -48,14 +53,11 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
             };
         }
 
-        var query = _dbContext.ProgrammeCourses
-            .AsNoTracking()
+        var query = _programmeCourses.Get()
             .Where(pc =>
-                !pc.IsDeleted &&
                 pc.IsActive &&
                 pc.ProgrammeId == targetProgramme.Id &&
                 pc.Course != null &&
-                !pc.Course.IsDeleted &&
                 pc.Course.IsActive &&
                 pc.Course.IsPublished);
 
@@ -75,82 +77,45 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
         }
 
         var descending = string.Equals(request.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
-        query = request.SortBy?.ToLowerInvariant() switch
+        var projectedQuery = query.ProjectToType<UniversityCourseSummaryDto>();
+
+        var sortedQuery = request.SortBy?.ToLowerInvariant() switch
         {
-            "rating" => descending
-                ? query.OrderByDescending(pc => pc.Course!.AverageRating).ThenBy(pc => pc.DisplayOrder)
-                : query.OrderBy(pc => pc.Course!.AverageRating).ThenBy(pc => pc.DisplayOrder),
+            "rating" or "averagerating" => descending
+                ? projectedQuery.OrderByDescending(pc => pc.AverageRating).ThenBy(pc => pc.DisplayOrder)
+                : projectedQuery.OrderBy(pc => pc.AverageRating).ThenBy(pc => pc.DisplayOrder),
             "title" => descending
-                ? query.OrderByDescending(pc => pc.Course!.Title)
-                : query.OrderBy(pc => pc.Course!.Title),
-            "hours" => descending
-                ? query.OrderByDescending(pc => pc.Course!.TotalHours)
-                : query.OrderBy(pc => pc.Course!.TotalHours),
-            _ => query.OrderBy(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder).ThenBy(pc => pc.Course!.Title)
+                ? projectedQuery.OrderByDescending(pc => pc.Title)
+                : projectedQuery.OrderBy(pc => pc.Title),
+            "hours" or "totalhours" => descending
+                ? projectedQuery.OrderByDescending(pc => pc.TotalHours)
+                : projectedQuery.OrderBy(pc => pc.TotalHours),
+            _ => descending
+                ? projectedQuery.OrderByDescending(pc => pc.DisplayOrder).ThenBy(pc => pc.Title)
+                : projectedQuery.OrderBy(pc => pc.DisplayOrder).ThenBy(pc => pc.Title)
         };
 
-        var totalCount = await query.CountAsync(cancellationToken);
-
-        var items = await query
+        var totalCount = await sortedQuery.CountAsync(cancellationToken);
+        var items = await sortedQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(pc => new UniversityCourseSummaryDto
-            {
-                Id = pc.Course!.Id,
-                Title = pc.Course.Title,
-                Slug = pc.Course.Slug,
-                Subtitle = pc.Course.Subtitle,
-                Category =
-                    pc.Course.Category == CourseCategory.ArtificialIntelligence ? "Artificial Intelligence" :
-                    pc.Course.Category == CourseCategory.DataScience ? "Data Science" :
-                    pc.Course.Category == CourseCategory.FullStackDevelopment ? "Full Stack Development" :
-                    pc.Course.Category == CourseCategory.CloudAndDevOps ? "Cloud & DevOps" :
-                    pc.Course.Category == CourseCategory.CyberSecurity ? "Cyber Security" :
-                    pc.Course.Category == CourseCategory.SystemDesign ? "System Design" :
-                    "Other",
-                Language =
-                    pc.Course.Language == CourseLanguage.English ? "ENGLISH" :
-                    pc.Course.Language == CourseLanguage.Hinglish ? "HINGLISH" :
-                    pc.Course.Language == CourseLanguage.Hindi ? "HINDI" :
-                    "ENGLISH",
-                DifficultyLevel =
-                    pc.Course.DifficultyLevel == CourseDifficulty.AllLevels ? "All Levels" :
-                    pc.Course.DifficultyLevel == CourseDifficulty.Beginner ? "Beginner" :
-                    pc.Course.DifficultyLevel == CourseDifficulty.Intermediate ? "Intermediate" :
-                    pc.Course.DifficultyLevel == CourseDifficulty.Advanced ? "Advanced" :
-                    "All Levels",
-                BadgeText = pc.Course.BadgeText,
-                DurationWeeks = pc.Course.DurationWeeks,
-                TotalHours = pc.Course.TotalHours,
-                TotalModules = pc.Course.Modules.Count(m => m.IsActive && !m.IsDeleted),
-                TotalLessons = pc.Course.Modules
-                    .Where(m => m.IsActive && !m.IsDeleted)
-                    .SelectMany(m => m.Lessons)
-                    .Count(l => l.IsActive && !l.IsDeleted),
-                BasePrice = pc.Course.BasePrice,
-                DiscountedPrice = pc.Course.DiscountedPrice,
-                ThumbnailUrl = pc.Course.ThumbnailBlob,
-                AverageRating = pc.Course.AverageRating,
-                TotalRatings = pc.Course.TotalRatings,
-                TotalLearners = pc.Course.TotalLearners,
-                InstructorName = pc.Course.Instructor != null ? pc.Course.Instructor.Name : null,
-                Semester = pc.Semester,
-                CourseCode = pc.CourseCode,
-                CourseClassification = pc.CourseClassification,
-                Credits = pc.Credits,
-                DisplayOrder = pc.DisplayOrder
-            })
             .ToListAsync(cancellationToken);
 
-        foreach (var item in items)
+        var pagedItems = new PagedResult<UniversityCourseSummaryDto>
+        {
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            Items = items
+        };
+
+        foreach (var item in pagedItems.Items)
         {
             item.ThumbnailUrl = CourseMediaHelper.ResolveBlobUrl(_blobStorage, _publicContainer, item.ThumbnailUrl);
         }
 
-        var programmes = await _dbContext.Programmes
-            .AsNoTracking()
+        var programmes = await _programmes.Get()
             .Where(p =>
-                !p.IsDeleted &&
                 p.IsActive &&
                 p.Status == ProgrammeStatus.Active &&
                 p.UniversityId == targetProgramme.UniversityId)
@@ -161,10 +126,8 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
                 Code = p.Code,
                 Slug = p.Slug,
                 CourseCount = p.ProgrammeCourses.Count(pc =>
-                    !pc.IsDeleted &&
                     pc.IsActive &&
                     pc.Course != null &&
-                    !pc.Course.IsDeleted &&
                     pc.Course.IsActive &&
                     pc.Course.IsPublished)
             })
@@ -172,14 +135,11 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
 
-        var availableSemesters = await _dbContext.ProgrammeCourses
-            .AsNoTracking()
+        var availableSemesters = await _programmeCourses.Get()
             .Where(pc =>
-                !pc.IsDeleted &&
                 pc.IsActive &&
                 pc.ProgrammeId == targetProgramme.Id &&
                 pc.Course != null &&
-                !pc.Course.IsDeleted &&
                 pc.Course.IsActive &&
                 pc.Course.IsPublished)
             .Select(pc => pc.Semester)
@@ -196,13 +156,7 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
             ProgrammeName = targetProgramme.ProgrammeName,
             Programmes = programmes,
             AvailableSemesters = availableSemesters,
-            Items = new PagedResult<UniversityCourseSummaryDto>
-            {
-                TotalCount = totalCount,
-                Page = page,
-                PageSize = pageSize,
-                Items = items
-            }
+            Items = pagedItems
         };
     }
 
@@ -210,14 +164,11 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
         GetUniversityCoursesQuery request,
         CancellationToken cancellationToken)
     {
-        var programmesQuery = _dbContext.Programmes
-            .AsNoTracking()
+        var programmesQuery = _programmes.Get()
             .Where(p =>
-                !p.IsDeleted &&
                 p.IsActive &&
                 p.Status == ProgrammeStatus.Active &&
                 p.University != null &&
-                !p.University.IsDeleted &&
                 p.University.IsActive &&
                 p.University.IsPublished);
 
@@ -233,7 +184,7 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
         {
             return await programmesQuery
                 .Where(p => p.UniversityId == request.UniversityId.Value)
-                .OrderByDescending(p => p.ProgrammeCourses.Any(pc => !pc.IsDeleted && pc.IsActive))
+                .OrderByDescending(p => p.ProgrammeCourses.Any(pc => pc.IsActive))
                 .ThenBy(p => p.Id)
                 .Select(p => new TargetProgrammeInfo(p.Id, p.Name, p.UniversityId, p.University!.Name, p.University.LogoUrl))
                 .FirstOrDefaultAsync(cancellationToken);
@@ -241,10 +192,8 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
 
         return await programmesQuery
             .Where(p => p.ProgrammeCourses.Any(pc =>
-                !pc.IsDeleted &&
                 pc.IsActive &&
                 pc.Course != null &&
-                !pc.Course.IsDeleted &&
                 pc.Course.IsActive &&
                 pc.Course.IsPublished))
             .OrderBy(p => p.Id)
@@ -259,4 +208,3 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
         string UniversityName,
         string? UniversityLogoUrl);
 }
-

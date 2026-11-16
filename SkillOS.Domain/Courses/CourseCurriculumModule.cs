@@ -7,7 +7,7 @@ namespace SkillOS.Domain.Courses;
 public class CourseCurriculumModule : AuditableGuidBase
 {
     public Guid CourseId { get; set; }
-    public Course? Course { get; set; }
+    public CourseDetail? Course { get; set; }
 
     public string Title { get; set; } = string.Empty;
     public string? LessonCountSummary { get; set; }
