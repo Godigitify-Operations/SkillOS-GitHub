@@ -314,23 +314,6 @@ public class LearnerOnboardingPersistenceTests
             Assert.Equal(4, getResult.Value.Skills.Count);
             Assert.Contains("TypeScript", getResult.Value.Skills);
             Assert.Contains("SQL", getResult.Value.Skills);
-
-            // 4. Test direct custom stage value handling (graceful fallback)
-            var directCustomStageCmd = new SaveLearnerOnboardingCommand
-            {
-                Stage = "Self Taught Developer",
-                IsComplete = false,
-            };
-            var directResult = await saveHandler.Handle(directCustomStageCmd, default);
-            Assert.False(directResult.IsError);
-            Assert.Equal("Other", directResult.Value.Stage);
-            Assert.Equal("Self Taught Developer", directResult.Value.CustomStage);
-
-            var dbLearner = await db.Learners.AsNoTracking().FirstOrDefaultAsync(l => l.UserId == testUserId);
-            Assert.NotNull(dbLearner);
-            Assert.Equal("Other", dbLearner.EducationStage);
-            Assert.Equal("Self Taught Developer", dbLearner.CustomEducationStage);
-            Assert.NotNull(dbLearner.Skills);
         }
         finally
         {

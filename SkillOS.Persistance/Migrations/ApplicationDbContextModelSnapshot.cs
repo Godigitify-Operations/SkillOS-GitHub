@@ -762,9 +762,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("learning_language");
 
-                    b.Property<string>("Skills")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
+                    b.Property<List<string>>("Skills")
+                        .HasColumnType("jsonb")
                         .HasColumnName("skills");
 
                     b.Property<string>("Location")

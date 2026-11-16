@@ -30,7 +30,9 @@ public class SaveLearnerOnboardingValidator : LocalizedValidatorBase<SaveLearner
     {
         RuleFor(x => x.Stage)
             .MaximumLength(100)
-            .WithErrorCode(ErrorCodes.Validation.MaxLength);
+            .WithErrorCode(ErrorCodes.Validation.MaxLength)
+            .Must(s => string.IsNullOrWhiteSpace(s) || AllowedStages.Contains(s.Trim()))
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
 
         RuleFor(x => x.CustomStage)
             .Cascade(CascadeMode.Stop)
@@ -39,6 +41,10 @@ public class SaveLearnerOnboardingValidator : LocalizedValidatorBase<SaveLearner
             .WithErrorCode(ErrorCodes.Validation.Required)
             .MaximumLength(100)
             .WithErrorCode(ErrorCodes.Validation.MaxLength);
+
+        RuleFor(x => x.Skills)
+            .Must(s => s == null || s.Count <= 20)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleForEach(x => x.Skills)
             .MaximumLength(100)

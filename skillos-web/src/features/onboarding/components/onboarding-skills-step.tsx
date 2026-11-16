@@ -38,11 +38,10 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { skillsAndRoleSchema } from "../schemas/onboarding";
 import {
-  fetchOnboardingOptions,
-  fetchTechRoles,
-  getOnboardingProfile,
-} from "@/services/app-onboarding-api";
-import { useSaveOnboardingStepMutation } from "../data/queries";
+  useOnboardingOptions,
+  useOnboardingProfile,
+  useSaveOnboardingStepMutation,
+} from "../data/queries";
 
 interface OnboardingSkillsStepProps {
   onContinue?: (data: {
@@ -55,30 +54,6 @@ interface OnboardingSkillsStepProps {
 }
 
 const VISIBLE_ROLE_LIMIT = 8;
-
-const PREFERRED_LANGUAGES = [
-  "English (Professional)",
-  "Hinglish (Hindi + English Mix)",
-  "Hindi (हिंदी)",
-  "Other",
-];
-
-const INITIAL_SKILLS = [
-  "C++",
-  "Python",
-  "React",
-  "JavaScript",
-  "Java",
-  "TypeScript",
-  "Node.js",
-  "Next.js",
-  "SQL",
-  "Go",
-  "HTML / CSS",
-  "Git",
-  "Docker",
-  "Rust",
-];
 
 function renderSkillIcon(skill: string, isSelected: boolean) {
   const s = skill.toLowerCase().trim();
@@ -137,20 +112,26 @@ export function OnboardingSkillsStep({
   onBack,
 }: OnboardingSkillsStepProps) {
   const router = useRouter();
+  const {
+    data: opts,
+    isLoading,
+    isError: isOptsError,
+    refetch,
+    isFetching,
+  } = useOnboardingOptions();
+  const { data: profile } = useOnboardingProfile();
   const saveStepMutation = useSaveOnboardingStepMutation();
 
   const [selectedLanguage, setSelectedLanguage] = useState<string>("English (Professional)");
   const [customLanguage, setCustomLanguage] = useState<string>("");
-  const [availableLanguages, setAvailableLanguages] = useState<string[]>(PREFERRED_LANGUAGES);
 
   // Current Skills states
-  const [skillsList, setSkillsList] = useState<string[]>(INITIAL_SKILLS);
+  const [customSkills, setCustomSkills] = useState<string[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [isAddingSkill, setIsAddingSkill] = useState(false);
   const [newSkillInput, setNewSkillInput] = useState("");
 
   // Target Roles states (multi-select)
-  const [availableRoles, setAvailableRoles] = useState<string[]>([]);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [customRole, setCustomRole] = useState<string>("");
 
@@ -158,10 +139,7 @@ export function OnboardingSkillsStep({
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [roleSearch, setRoleSearch] = useState("");
 
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [rolesError, setRolesError] = useState<string | null>(null);
-  const [isRetryingRoles, setIsRetryingRoles] = useState(false);
 
   // Close modal on Escape
   useEffect(() => {
@@ -175,129 +153,46 @@ export function OnboardingSkillsStep({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Load options & existing profile from backend on mount
+  // Prepopulate from existing profile when available
   useEffect(() => {
-    let isMounted = true;
+    if (!profile) return;
 
-    async function loadData() {
-      try {
-        setIsLoading(true);
-        setRolesError(null);
-
-        const [opts, profile] = await Promise.all([
-          fetchOnboardingOptions(),
-          getOnboardingProfile(),
-        ]);
-        if (!isMounted) return;
-
-        if (opts?.learningLanguages?.length) {
-          const filtered = opts.learningLanguages.filter((l) =>
-            ["english", "hinglish", "hindi", "other"].some((allowed) =>
-              l.toLowerCase().includes(allowed)
-            )
-          );
-          setAvailableLanguages(filtered.length > 0 ? filtered : PREFERRED_LANGUAGES);
-        } else {
-          setAvailableLanguages(PREFERRED_LANGUAGES);
-        }
-
-        if (opts?.skills?.length) {
-          setSkillsList((prev) => Array.from(new Set([...opts.skills!, ...prev])));
-        }
-
-        if (opts?.targetRoles?.length) {
-          setAvailableRoles(opts.targetRoles);
-          setRolesError(null);
-        } else {
-          // Fallback to fetchTechRoles endpoint
-          const techRoles = await fetchTechRoles();
-          if (techRoles && techRoles.length > 0) {
-            setAvailableRoles(techRoles);
-            setRolesError(null);
-          } else {
-            setRolesError("Unable to load target roles. Please check your connection or try again.");
-          }
-        }
-
-        if (profile?.language) {
-          if (PREFERRED_LANGUAGES.includes(profile.language)) {
-            setSelectedLanguage(profile.language);
-          } else {
-            setSelectedLanguage("Other");
-            setCustomLanguage(profile.language);
-          }
-        }
-
-        if (profile?.skills && Array.isArray(profile.skills)) {
-          setSelectedSkills(profile.skills);
-          setSkillsList((prev) => Array.from(new Set([...prev, ...profile.skills!])));
-        }
-
-        // Restore target roles if present
-        if (profile?.targetRoles && Array.isArray(profile.targetRoles) && profile.targetRoles.length > 0) {
-          setSelectedRoles(profile.targetRoles);
-        } else if (profile?.targetRole) {
-          const splitRoles = profile.targetRole
-            .split(",")
-            .map((r) => r.trim())
-            .filter(Boolean);
-          if (splitRoles.length > 0) {
-            setSelectedRoles(splitRoles);
-          }
-        }
-      } catch (err) {
-        console.warn("Could not load onboarding draft, using defaults:", err);
-        if (isMounted) {
-          setRolesError("Unable to load target roles. Please check your connection or try again.");
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    loadData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleRetryRoles = async () => {
-    setIsRetryingRoles(true);
-    try {
-      const opts = await fetchOnboardingOptions();
-      if (opts?.learningLanguages?.length) {
-        const filtered = opts.learningLanguages.filter((l) =>
-          ["english", "hinglish", "hindi", "other"].some((allowed) =>
-            l.toLowerCase().includes(allowed)
-          )
-        );
-        setAvailableLanguages(filtered.length > 0 ? filtered : PREFERRED_LANGUAGES);
-      }
-
-      if (opts?.skills?.length) {
-        setSkillsList((prev) => Array.from(new Set([...opts.skills!, ...prev])));
-      }
-
-      if (opts?.targetRoles?.length) {
-        setAvailableRoles(opts.targetRoles);
-        setRolesError(null);
+    if (profile.language) {
+      if (opts?.learningLanguages && !opts.learningLanguages.includes(profile.language)) {
+        setSelectedLanguage("Other");
+        setCustomLanguage(profile.language);
       } else {
-        const techRoles = await fetchTechRoles();
-        if (techRoles && techRoles.length > 0) {
-          setAvailableRoles(techRoles);
-          setRolesError(null);
-        } else {
-          setRolesError("Unable to load target roles. Please check your connection or try again.");
-        }
+        setSelectedLanguage(profile.language);
       }
-    } catch (err) {
-      console.warn("Could not reload target roles:", err);
-      setRolesError("Unable to load target roles. Please check your connection or try again.");
-    } finally {
-      setIsRetryingRoles(false);
     }
-  };
+
+    if (profile.skills && Array.isArray(profile.skills) && profile.skills.length > 0) {
+      setSelectedSkills(profile.skills);
+    }
+
+    if (profile.targetRoles && Array.isArray(profile.targetRoles) && profile.targetRoles.length > 0) {
+      setSelectedRoles(profile.targetRoles);
+    } else if (profile.targetRole) {
+      const splitRoles = profile.targetRole
+        .split(",")
+        .map((r) => r.trim())
+        .filter(Boolean);
+      if (splitRoles.length > 0) {
+        setSelectedRoles(splitRoles);
+      }
+    }
+  }, [profile, opts]);
+
+  // Derived lists directly from API options
+  const learningLanguages = opts?.learningLanguages || [];
+  const skillsList = Array.from(
+    new Set([...(opts?.skills || []), ...customSkills, ...selectedSkills])
+  );
+  const availableRoles = opts?.targetRoles || [];
+  const rolesError =
+    isOptsError || (!isLoading && availableRoles.length === 0)
+      ? "Unable to load target roles. Please check your connection or try again."
+      : null;
 
   const handleLanguageClick = (lang: string) => {
     setSelectedLanguage(lang);
@@ -320,8 +215,8 @@ export function OnboardingSkillsStep({
       setIsAddingSkill(false);
       return;
     }
-    if (!skillsList.includes(trimmed)) {
-      setSkillsList((prev) => [...prev, trimmed]);
+    if (!customSkills.includes(trimmed)) {
+      setCustomSkills((prev) => [...prev, trimmed]);
     }
     if (!selectedSkills.includes(trimmed)) {
       setSelectedSkills((prev) => [...prev, trimmed]);
@@ -471,25 +366,31 @@ export function OnboardingSkillsStep({
             </div>
 
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
-              {availableLanguages.map((lang) => {
-                const isSelected = selectedLanguage === lang;
-                return (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => handleLanguageClick(lang)}
-                    className={cn(
-                      "inline-flex items-center rounded-full px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                      isSelected
-                        ? "bg-[#2546D5] text-white shadow-xs gap-1 border border-transparent"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                    )}
-                  >
-                    {isSelected && <Check className="size-3 stroke-[3]" />}
-                    <span>{lang}</span>
-                  </button>
-                );
-              })}
+              {isLoading && learningLanguages.length === 0 ? (
+                [1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-8 w-24 rounded-full bg-slate-100 animate-pulse" />
+                ))
+              ) : (
+                learningLanguages.map((lang) => {
+                  const isSelected = selectedLanguage === lang;
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => handleLanguageClick(lang)}
+                      className={cn(
+                        "inline-flex items-center rounded-full px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                        isSelected
+                          ? "bg-[#2546D5] text-white shadow-xs gap-1 border border-transparent"
+                          : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                      )}
+                    >
+                      {isSelected && <Check className="size-3 stroke-[3]" />}
+                      <span>{lang}</span>
+                    </button>
+                  );
+                })
+              )}
             </div>
 
             {selectedLanguage === "Other" && (
@@ -628,12 +529,12 @@ export function OnboardingSkillsStep({
                   </div>
                   <button
                     type="button"
-                    onClick={handleRetryRoles}
-                    disabled={isRetryingRoles}
+                    onClick={() => refetch()}
+                    disabled={isFetching}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                   >
-                    <RefreshCw className={cn("size-3", isRetryingRoles && "animate-spin")} />
-                    <span>{isRetryingRoles ? "Retrying..." : "Retry"}</span>
+                    <RefreshCw className={cn("size-3", isFetching && "animate-spin")} />
+                    <span>{isFetching ? "Retrying..." : "Retry"}</span>
                   </button>
                 </div>
               ) : (
@@ -705,7 +606,7 @@ export function OnboardingSkillsStep({
               disabled={
                 isLoading ||
                 isSaving ||
-                isRetryingRoles ||
+                isFetching ||
                 Boolean(rolesError) ||
                 availableRoles.length === 0
               }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -10,11 +11,10 @@ namespace SkillOS.Persistance.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
+            migrationBuilder.AddColumn<List<string>>(
                 name: "skills",
                 table: "tbl_learners",
-                type: "character varying(2000)",
-                maxLength: 2000,
+                type: "jsonb",
                 nullable: true);
         }
 

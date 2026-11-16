@@ -77,6 +77,63 @@ public class OnboardingOptionsTests
         var searchResult = await handler.Handle(new GetCatalogInstitutionsQuery("Institute", 10), default);
         Assert.False(searchResult.IsError);
         Assert.NotEmpty(searchResult.Value.Institutions);
-        Assert.Contains("Other", searchResult.Value.Institutions);
+        Assert.Contains(searchResult.Value.Institutions, i => i.Contains("Institute", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task GetCatalogInstitutions_SingleCharacterQuery_MatchesOnlyStartsWith()
+    {
+        var factory = new ApplicationDbContextFactory();
+        await using var db = factory.CreateDbContext([]);
+        var userContext = new UserContext();
+        var institutions = new InstitutionRepository(db, userContext);
+
+        var handler = new GetCatalogInstitutionsHandler(institutions);
+
+        var searchResult = await handler.Handle(new GetCatalogInstitutionsQuery("i", 10), default);
+        Assert.False(searchResult.IsError);
+        Assert.NotEmpty(searchResult.Value.Institutions);
+
+        // Every returned item should start with 'i' (either short name or name)
+        foreach (var inst in searchResult.Value.Institutions)
+        {
+            var startsWithI = inst.StartsWith("i", StringComparison.OrdinalIgnoreCase)
+                || (inst.Contains("(") && inst.Substring(inst.IndexOf('(') + 1).StartsWith("i", StringComparison.OrdinalIgnoreCase));
+            Assert.True(startsWithI, $"Institution '{inst}' was expected to start with 'i'.");
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task GetCatalogInstitutions_RanksPrefixMatchesFirst()
+    {
+        var factory = new ApplicationDbContextFactory();
+        await using var db = factory.CreateDbContext([]);
+        var userContext = new UserContext();
+        var institutions = new InstitutionRepository(db, userContext);
+
+        var handler = new GetCatalogInstitutionsHandler(institutions);
+
+        var searchResult = await handler.Handle(new GetCatalogInstitutionsQuery("tech", 20), default);
+        Assert.False(searchResult.IsError);
+        Assert.NotEmpty(searchResult.Value.Institutions);
+
+        // Verify that prefix matches appear before non-prefix matches
+        var sawNonPrefix = false;
+        foreach (var inst in searchResult.Value.Institutions)
+        {
+            var isPrefix = inst.StartsWith("tech", StringComparison.OrdinalIgnoreCase)
+                || (inst.Contains("(") && inst.Substring(inst.IndexOf('(') + 1).StartsWith("tech", StringComparison.OrdinalIgnoreCase));
+
+            if (!isPrefix)
+            {
+                sawNonPrefix = true;
+            }
+            else if (sawNonPrefix)
+            {
+                Assert.Fail($"Prefix match '{inst}' appeared after a non-prefix match in the result set.");
+            }
+        }
     }
 }

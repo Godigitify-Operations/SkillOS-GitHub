@@ -17,6 +17,7 @@ import {
 import { FluidArrowRight } from "@/utils/fluid_arrow";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import type { EducationStage } from "../schemas/onboarding";
 import {
   useCoursesForStage,
@@ -25,46 +26,6 @@ import {
   useOnboardingProfile,
   useSaveOnboardingStepMutation,
 } from "../data/queries";
-
-const EDUCATION_STAGES = [
-  "School",
-  "Diploma",
-  "Undergraduate",
-  "Postgraduate",
-  "Working Professional",
-  "Career Switcher",
-];
-
-const DEFAULT_UNDERGRAD_COURSES = [
-  "B.Tech CSE",
-  "B.Tech CSE (AI/ML)",
-  "B.Tech CSE Data Science",
-  "B.Tech CSE Cyber Security",
-  "B.Tech CSE Software Engineering / Full-Stack",
-  "B.Tech IT",
-  "B.Tech AI and Robotics",
-  "B.Tech CSE Internet of Things (IoT)",
-  "B.Tech CSE Cloud & DevOps",
-];
-
-const POPULAR_UNIVERSITIES = [
-  "Delhi Technological University (DTU)",
-  "Delhi University (DU)",
-  "IIT Delhi",
-  "IIT Bombay",
-  "IIT Madras",
-  "IIT Kharagpur",
-  "IIT Roorkee",
-  "BITS Pilani",
-  "NIT Trichy",
-  "VIT Vellore",
-  "Dayananda Sagar College of Engineering (DSCE)",
-  "DIT University, Dehradun",
-  "DJSCE Mumbai",
-  "Stanford University",
-  "Carnegie Mellon University",
-  "UC Berkeley",
-];
 
 export function OnboardingEducationStep() {
   const router = useRouter();
@@ -92,17 +53,16 @@ export function OnboardingEducationStep() {
   // Dynamic courses query when stage changes
   const { data: dynamicCourses, isLoading: isCoursesLoading } = useCoursesForStage(selectedStage);
 
-  // Institution search state & debouncing
-  const [debouncedInstitution, setDebouncedInstitution] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedInstitution(institution.trim());
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [institution]);
+  // Dynamic stages from backend options
+  const availableStages = (optionsData?.educationStages || []).filter(
+    (s) => s.toLowerCase() !== "other"
+  );
+
+  // Institution search state & debouncing via shared hook (min 2 chars to avoid full scans)
+  const debouncedInstitution = useDebouncedValue(institution.trim(), 250);
 
   const { data: backendInstitutions, isLoading: isInstitutionsLoading } = useInstitutions(
-    debouncedInstitution.length > 0 ? debouncedInstitution : undefined
+    debouncedInstitution.length >= 2 ? debouncedInstitution : undefined
   );
 
   // Submitting
@@ -118,7 +78,7 @@ export function OnboardingEducationStep() {
           setSelectedStage("Other");
           setCustomStage(existingProfile.customStage || "");
           setIsCustomStage(true);
-        } else if (EDUCATION_STAGES.includes(existingProfile.stage)) {
+        } else if (availableStages.length === 0 || availableStages.includes(existingProfile.stage)) {
           setSelectedStage(existingProfile.stage);
           setIsCustomStage(false);
           setCustomStage("");
@@ -137,7 +97,7 @@ export function OnboardingEducationStep() {
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [existingProfile]);
+  }, [existingProfile, availableStages]);
 
   // Close university dropdown on outside click
   useEffect(() => {
@@ -150,19 +110,11 @@ export function OnboardingEducationStep() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Dynamic stages from backend options
-  const availableStages =
-    optionsData?.educationStages && optionsData.educationStages.length > 0
-      ? optionsData.educationStages.filter((s) => s.toLowerCase() !== "other")
-      : EDUCATION_STAGES;
-
-  // Compute available courses
+  // Compute available courses from API
   const currentCourses =
     dynamicCourses && dynamicCourses.length > 0
       ? dynamicCourses
-      : (optionsData?.coursesByStage?.[selectedStage] && optionsData.coursesByStage[selectedStage].length > 0)
-        ? optionsData.coursesByStage[selectedStage]
-        : DEFAULT_UNDERGRAD_COURSES;
+      : optionsData?.coursesByStage?.[selectedStage] || [];
 
   // Filter out duplicate 'other' from course options
   const displayedCourses = currentCourses.filter(
@@ -177,10 +129,9 @@ export function OnboardingEducationStep() {
       : displayedCourses[0] || selectedCourse;
 
   // Dynamic Popular Institutions from backend options
-  const popularInstitutions =
-    optionsData?.topInstitutions && optionsData.topInstitutions.length > 0
-      ? optionsData.topInstitutions.filter((u) => u.toLowerCase() !== "other").slice(0, 7)
-      : POPULAR_UNIVERSITIES.slice(0, 7);
+  const popularInstitutions = (optionsData?.topInstitutions || [])
+    .filter((u) => u.toLowerCase() !== "other")
+    .slice(0, 7);
 
   // Filtered/live searched universities for autocomplete dropdown
   const searchInputLower = institution.trim().toLowerCase();
@@ -189,12 +140,7 @@ export function OnboardingEducationStep() {
     .filter((u) => u.toLowerCase() !== "other")
     .filter((u) => u.toLowerCase().includes(searchInputLower));
 
-  const localMatches = Array.from(
-    new Set([
-      ...(optionsData?.topInstitutions || []),
-      ...POPULAR_UNIVERSITIES,
-    ])
-  )
+  const localMatches = (optionsData?.topInstitutions || [])
     .filter((u) => u.toLowerCase() !== "other")
     .filter((u) => u.toLowerCase().includes(searchInputLower));
 
@@ -315,7 +261,7 @@ export function OnboardingEducationStep() {
           {/* Card 1: Current Education / Career Stage */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-primary">
                 <GraduationCap className="size-4.5 stroke-[2.2]" />
               </div>
               <h3 className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-800">
@@ -334,7 +280,7 @@ export function OnboardingEducationStep() {
                     className={cn(
                       "inline-flex items-center rounded-full px-3.5 py-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
                       isSelected
-                        ? "bg-[#2546D5] text-white shadow-xs gap-1 border border-transparent"
+                        ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
                         : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     )}
                   >
@@ -353,8 +299,8 @@ export function OnboardingEducationStep() {
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
                   isCustomStage
-                    ? "bg-[#2546D5] text-white shadow-xs border border-transparent"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-[#2546D5] hover:text-[#2546D5]"
+                    ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary"
                 )}
               >
                 {isCustomStage ? (
@@ -373,7 +319,7 @@ export function OnboardingEducationStep() {
                   value={customStage}
                   onChange={(e) => setCustomStage(e.target.value)}
                   placeholder="Enter your custom education stage..."
-                  className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-[#2546D5] focus:outline-hidden focus:ring-1 focus:ring-[#2546D5]/20"
+                  className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20"
                 />
               </div>
             )}
@@ -384,7 +330,7 @@ export function OnboardingEducationStep() {
             <div className="flex-1 min-h-0 flex flex-col">
               <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
                 <div className="flex items-center gap-2">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                  <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-primary">
                     <BookOpen className="size-4.5 stroke-[2.2]" />
                   </div>
                   <h3 className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-800">
@@ -410,7 +356,7 @@ export function OnboardingEducationStep() {
                       className={cn(
                         "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
                         isSelected
-                          ? "bg-[#2546D5] text-white shadow-xs gap-1 border border-transparent"
+                          ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
                           : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                       )}
                     >
@@ -429,8 +375,8 @@ export function OnboardingEducationStep() {
                   className={cn(
                     "inline-flex items-center gap-1 rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
                     isCustomCourse
-                      ? "bg-[#2546D5] text-white shadow-xs border border-transparent"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-[#2546D5] hover:text-[#2546D5]"
+                      ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
+                      : "border border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary"
                   )}
                 >
                   <Plus className="size-3.5 stroke-[2.5]" />
@@ -447,7 +393,7 @@ export function OnboardingEducationStep() {
                   onChange={(e) => setCustomCourse(e.target.value)}
                   placeholder="Enter your course name..."
                   autoFocus
-                  className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-[#2546D5] focus:outline-hidden focus:ring-1 focus:ring-[#2546D5]/20"
+                  className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20"
                 />
               </div>
             )}
@@ -464,7 +410,7 @@ export function OnboardingEducationStep() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                  <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-primary">
                     <Building2 className="size-4.5 stroke-[2.2]" />
                   </div>
                   <h3 className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-800">
@@ -512,7 +458,7 @@ export function OnboardingEducationStep() {
                     }
                   }}
                   placeholder="Search college or university..."
-                  className="w-full h-10.5 sm:h-11 rounded-xl border border-slate-200 bg-white pl-10 pr-9 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#2546D5] focus:outline-hidden focus:ring-1 focus:ring-[#2546D5]/20 transition-all"
+                  className="w-full h-10.5 sm:h-11 rounded-xl border border-slate-200 bg-white pl-10 pr-9 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20 transition-all"
                 />
                 {(institution || isCustomInstitution) && (
                   <button
@@ -534,7 +480,7 @@ export function OnboardingEducationStep() {
                   <div className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl scrollbar-thin animate-in fade-in zoom-in-95 duration-150">
                     {isInstitutionsLoading ? (
                       <div className="p-3.5 flex items-center justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="size-3.5 animate-spin text-[#2546D5]" />
+                        <Loader2 className="size-3.5 animate-spin text-primary" />
                         <span>Searching institutions...</span>
                       </div>
                     ) : filteredUniversities.length > 0 ? (
@@ -557,14 +503,14 @@ export function OnboardingEducationStep() {
                               }
                               setIsDropdownOpen(false);
                             }}
-                            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs sm:text-[13px] text-slate-700 hover:bg-blue-50 hover:text-[#2546D5] transition-colors cursor-pointer"
+                            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs sm:text-[13px] text-slate-700 hover:bg-brand-tint hover:text-primary transition-colors cursor-pointer"
                           >
                             <div className="flex items-center gap-2.5 truncate">
                               <Building2 className="size-4 text-slate-400 shrink-0" />
                               <span className="truncate">{uni}</span>
                             </div>
                             {institution.trim().toLowerCase() === uni.toLowerCase() && (
-                              <Check className="size-3.5 text-[#2546D5] shrink-0 stroke-[3]" />
+                              <Check className="size-3.5 text-primary shrink-0 stroke-[3]" />
                             )}
                           </button>
                         ))}
@@ -584,7 +530,7 @@ export function OnboardingEducationStep() {
                         setInstitution("Other");
                         setIsDropdownOpen(false);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs sm:text-[12.5px] text-[#2546D5] hover:bg-blue-50 font-medium transition-colors cursor-pointer border-t border-slate-100 mt-1"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs sm:text-[12.5px] text-primary hover:bg-brand-tint font-medium transition-colors cursor-pointer border-t border-slate-100 mt-1"
                     >
                       <Plus className="size-3.5 stroke-[2.5]" />
                       <span>Enter college name manually</span>
@@ -622,7 +568,7 @@ export function OnboardingEducationStep() {
                             className={cn(
                               "inline-flex items-center rounded-lg px-3 py-1.5 text-xs sm:text-[12.5px] transition-all cursor-pointer",
                               isSelected
-                                ? "bg-[#2546D5] text-white font-medium shadow-2xs"
+                                ? "bg-primary text-primary-foreground font-medium shadow-2xs"
                                 : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
                             )}
                           >
@@ -643,7 +589,7 @@ export function OnboardingEducationStep() {
                       className={cn(
                         "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer",
                         isCustomInstitution || institution.trim().toLowerCase() === "other"
-                          ? "bg-[#2546D5] text-white shadow-2xs border border-transparent"
+                          ? "bg-primary text-primary-foreground shadow-2xs border border-transparent"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 border border-transparent"
                       )}
                     >
@@ -670,7 +616,7 @@ export function OnboardingEducationStep() {
                     onChange={(e) => setCustomInstitution(e.target.value)}
                     placeholder="Enter your college or university name..."
                     autoFocus
-                    className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-[#2546D5] focus:outline-hidden focus:ring-1 focus:ring-[#2546D5]/20 shadow-xs transition-all"
+                    className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20 shadow-xs transition-all"
                   />
                 </div>
               )}
@@ -680,7 +626,7 @@ export function OnboardingEducationStep() {
             <div className="mt-auto pt-3 shrink-0">
               <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
                 <div className="flex items-start gap-2.5">
-                  <Sparkles className="size-4 text-[#2546D5] shrink-0 mt-0.5" />
+                  <Sparkles className="size-4 text-primary shrink-0 mt-0.5" />
                   <div>
                     <h4 className="text-xs font-semibold text-slate-800">Why add your institution?</h4>
                     <p className="text-[11.5px] text-slate-600 leading-relaxed mt-0.5">
@@ -698,7 +644,7 @@ export function OnboardingEducationStep() {
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="group flex w-full h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-[#2546D5] px-6 text-sm sm:text-[15px] font-semibold text-white shadow-[0_4px_14px_-2px_rgba(37,70,213,0.38)] transition-all duration-200 hover:bg-[#1E3ABF] active:scale-[0.99] cursor-pointer disabled:opacity-60"
+              className="group flex w-full h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm sm:text-[15px] font-semibold text-primary-foreground shadow-md transition-all duration-200 hover:bg-primary/90 active:scale-[0.99] cursor-pointer disabled:opacity-60"
             >
               {isSubmitting ? (
                 <Loader2 className="size-4 animate-spin" />

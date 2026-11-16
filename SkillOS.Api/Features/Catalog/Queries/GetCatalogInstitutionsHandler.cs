@@ -32,13 +32,10 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
         {
             if (q.Length == 1)
             {
-                // For single-character queries, match on Name, ShortName, or Code to ensure relevant colleges appear
+                // For single-character queries, match only StartsWith on Name or ShortName to leverage indexes and prevent full table scans
                 queryable = queryable.Where(i =>
                     i.Name.ToLower().StartsWith(q) ||
-                    (i.ShortName != null && i.ShortName.ToLower().StartsWith(q)) ||
-                    (i.Code != null && i.Code.ToLower().StartsWith(q)) ||
-                    i.Name.ToLower().Contains(q) ||
-                    (i.ShortName != null && i.ShortName.ToLower().Contains(q)));
+                    (i.ShortName != null && i.ShortName.ToLower().StartsWith(q)));
             }
             else
             {
@@ -54,25 +51,26 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
 
         var total = await queryable.CountAsync(cancellationToken);
 
-        var dbResults = await queryable
-            .OrderBy(i => i.DisplayOrder)
-            .Take(limit * 2)
-            .ToListAsync(cancellationToken);
-
-        // Sort so that institutions starting with the query appear first
-        var sortedResults = dbResults;
+        // Rank prefix matches first in SQL, followed by display order, and take limit directly without in-memory re-sorting
+        var query = queryable;
         if (!string.IsNullOrEmpty(q))
         {
-            sortedResults = dbResults
+            query = query
                 .OrderByDescending(i =>
-                    (i.ShortName != null && i.ShortName.StartsWith(q, StringComparison.OrdinalIgnoreCase)) ||
-                    i.Name.StartsWith(q, StringComparison.OrdinalIgnoreCase))
-                .ThenBy(i => i.DisplayOrder)
-                .Take(limit)
-                .ToList();
+                    i.Name.ToLower().StartsWith(q) ||
+                    (i.ShortName != null && i.ShortName.ToLower().StartsWith(q)))
+                .ThenBy(i => i.DisplayOrder);
+        }
+        else
+        {
+            query = query.OrderBy(i => i.DisplayOrder);
         }
 
-        var list = sortedResults.Select(i =>
+        var dbResults = await query
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+        var list = dbResults.Select(i =>
             !string.IsNullOrWhiteSpace(i.ShortName) && i.ShortName != i.Name
                 ? $"{i.ShortName} ({i.Name})"
                 : i.Name

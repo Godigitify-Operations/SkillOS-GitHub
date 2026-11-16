@@ -1,4 +1,5 @@
 using SkillOS.Domain.Base;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SkillOS.Domain.User;
@@ -64,9 +65,9 @@ public class Learner : AuditableGuidBase
     public string? LearningLanguage { get; set; }
 
     /// <summary>
-    /// Comma-separated list of skills selected or entered during onboarding.
+    /// Skills selected or entered during onboarding, stored as jsonb.
     /// </summary>
-    public string? Skills { get; set; }
+    public List<string> Skills { get; set; } = new();
 
     public string? AssessmentStatus { get; set; }
 

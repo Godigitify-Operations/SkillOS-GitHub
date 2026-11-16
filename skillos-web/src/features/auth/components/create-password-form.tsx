@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { InputOTP } from "@/components/ui/input-otp";
+import { OTPSlots } from "@/components/form/otp-slots";
 import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
 import { cn } from "@/lib/utils";
 import { appResetPassword } from "@/services/app-registration-api";
@@ -178,19 +179,7 @@ export function CreatePasswordForm({
                 containerClassName="w-full justify-center"
                 aria-invalid={!!errors.code}
               >
-                <InputOTPGroup className="flex w-full justify-between gap-1.5 sm:gap-2">
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <InputOTPSlot
-                      key={index}
-                      index={index}
-                      className={cn(
-                        "size-11 sm:size-12 rounded-xl first:rounded-xl last:rounded-xl border border-neutral-300 bg-white text-base sm:text-lg font-semibold text-[#0F172A] shadow-xs transition-all",
-                        "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
-                        errors.code ? "border-destructive ring-1 ring-destructive text-destructive" : ""
-                      )}
-                    />
-                  ))}
-                </InputOTPGroup>
+                <OTPSlots error={errors.code} />
               </InputOTP>
             </div>
             {errors.code?.message && (

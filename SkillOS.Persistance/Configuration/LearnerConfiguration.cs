@@ -21,7 +21,7 @@ public class LearnerConfiguration : IEntityTypeConfiguration<Learner>
         builder.Property(x => x.CustomInstitution).HasMaxLength(250);
         builder.Property(x => x.CustomRole).HasMaxLength(200);
         builder.Property(x => x.LearningLanguage).HasMaxLength(100);
-        builder.Property(x => x.Skills).HasMaxLength(2000);
+        builder.Property(x => x.Skills).HasColumnType("jsonb");
         builder.Property(x => x.AssessmentStatus).HasMaxLength(50);
         builder.Property(x => x.OnboardingCompletedAt);
 

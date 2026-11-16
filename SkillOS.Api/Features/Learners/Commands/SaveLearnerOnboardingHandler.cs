@@ -82,16 +82,10 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                         : null;
                 }
             }
-            else if (SaveLearnerOnboardingValidator.AllowedStages.Contains(stage))
+            else
             {
                 learner.EducationStage = stage;
                 learner.CustomEducationStage = null;
-            }
-            else
-            {
-                // Custom or non-standard stage value sent directly in Stage field
-                learner.EducationStage = "Other";
-                learner.CustomEducationStage = stage;
             }
         }
         else if (request.CustomStage != null)
@@ -210,7 +204,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            learner.Skills = cleanSkills.Count > 0 ? string.Join(", ", cleanSkills) : null;
+            learner.Skills = cleanSkills;
         }
 
         // 7. Assessment Status
@@ -237,9 +231,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
             TargetRole = learner.TargetRole?.Title ?? learner.CustomRole,
             Language = learner.LearningLanguage,
-            Skills = !string.IsNullOrWhiteSpace(learner.Skills)
-                ? learner.Skills.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
-                : new List<string>(),
+            Skills = learner.Skills?.ToList() ?? new List<string>(),
             AssessmentStatus = learner.AssessmentStatus,
             CompletedAt = learner.OnboardingCompletedAt,
             IsComplete = learner.OnboardingCompletedAt.HasValue,
