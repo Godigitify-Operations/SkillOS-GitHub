@@ -18,6 +18,7 @@ export interface OnboardingOptionsData {
   coursesByStage: Record<string, string[]>;
   targetRoles: string[];
   learningLanguages: string[];
+  skills?: string[];
   topInstitutions: string[];
 }
 
@@ -61,6 +62,19 @@ export async function fetchInstitutions(query?: string): Promise<string[]> {
 }
 
 /**
+ * Fetch tech roles catalog directly from .NET backend API.
+ */
+export async function fetchTechRoles(): Promise<string[]> {
+  try {
+    const res = await publicApi.catalog.getTechRoles();
+    return res.data?.roles ?? [];
+  } catch (error) {
+    console.error("Failed to fetch tech roles from backend:", error);
+    return [];
+  }
+}
+
+/**
  * Fetch the current user's onboarding profile or draft from the backend.
  */
 export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload | null> {
@@ -78,6 +92,7 @@ export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload 
       language: data.language ?? "",
       learningLanguage: data.language ?? "",
       assessmentStatus: (data.assessmentStatus as "started" | "skipped" | "completed") ?? "completed",
+      skills: data.skills ?? [],
     } as unknown as CompleteOnboardingPayload;
   } catch (error) {
     console.error("Failed to load onboarding profile:", error);
@@ -101,6 +116,7 @@ export async function saveOnboardingStep(
       language: stepData.language ?? stepData.learningLanguage,
       assessmentStatus: stepData.assessmentStatus,
       isComplete: stepData.isComplete,
+      skills: stepData.skills,
     };
 
     const res = await api.onboarding.saveProfile(payload);

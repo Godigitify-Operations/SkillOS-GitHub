@@ -42,6 +42,14 @@ public class SaveLearnerOnboardingValidator : LocalizedValidatorBase<SaveLearner
             .MaximumLength(100)
             .WithErrorCode(ErrorCodes.Validation.MaxLength);
 
+        RuleFor(x => x.Skills)
+            .Must(s => s == null || s.Count <= 20)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleForEach(x => x.Skills)
+            .MaximumLength(100)
+            .WithErrorCode(ErrorCodes.Validation.MaxLength);
+
         RuleFor(x => x.Course)
             .MaximumLength(250)
             .WithErrorCode(ErrorCodes.Validation.MaxLength);

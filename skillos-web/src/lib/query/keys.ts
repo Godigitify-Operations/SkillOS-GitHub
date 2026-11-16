@@ -32,6 +32,7 @@ export const queryKeys = {
     options: () => ["catalog", "options"] as const,
     courses: (stage?: string) => ["catalog", "courses", stage ?? "all"] as const,
     institutions: (q?: string) => ["catalog", "institutions", q ?? ""] as const,
+    techRoles: () => ["catalog", "techRoles"] as const,
   },
   onboarding: {
     all: () => ["onboarding"] as const,

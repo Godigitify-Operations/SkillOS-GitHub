@@ -67,6 +67,7 @@ public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQ
             Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
             TargetRole = learner.TargetRole?.Title ?? learner.CustomRole,
             Language = learner.LearningLanguage,
+            Skills = learner.Skills?.ToList() ?? new List<string>(),
             AssessmentStatus = learner.AssessmentStatus,
             CompletedAt = learner.OnboardingCompletedAt,
             IsComplete = learner.OnboardingCompletedAt.HasValue,

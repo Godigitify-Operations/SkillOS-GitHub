@@ -15,5 +15,6 @@ public class OnboardingOptionsResponse
     public List<string> TargetRoles { get; set; } = new();
     public List<RoleCategoryDto> RoleCategories { get; set; } = new();
     public List<string> LearningLanguages { get; set; } = new();
+    public List<string> Skills { get; set; } = new();
     public List<string> TopInstitutions { get; set; } = new();
 }
