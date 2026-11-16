@@ -71,7 +71,6 @@ export function ForgotPasswordForm({
   const [resendCooldown, setResendCooldown] = useState(0);
 
   // Verification state for Step 2
-  const [codeValue, setCodeValue] = useState("");
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
   const [isCodeVerified, setIsCodeVerified] = useState(false);
   const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
@@ -114,8 +113,16 @@ export function ForgotPasswordForm({
   }, [resendCooldown]);
 
   const isBusy = parentBusy || isSubmitting;
+  const codeValue = useWatch({ control: resetForm.control, name: "code" }) || "";
   const newPasswordValue = useWatch({ control: resetForm.control, name: "newPassword" }) || "";
   const confirmPasswordValue = useWatch({ control: resetForm.control, name: "confirmPassword" }) || "";
+
+  const resetCodeState = () => {
+    resetForm.setValue("code", "");
+    setIsCodeVerified(false);
+    setVerifiedToken(null);
+    setCodeError(null);
+  };
 
   // Step 1: Submit email to receive OTP
   async function handleRequestCode(values: ForgotPasswordFormValues) {
@@ -130,11 +137,7 @@ export function ForgotPasswordForm({
       setActiveEmail(values.email);
       resetForm.setValue("email", values.email);
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
-      setCodeValue("");
-      resetForm.setValue("code", "");
-      setIsCodeVerified(false);
-      setVerifiedToken(null);
-      setCodeError(null);
+      resetCodeState();
 
       toast.success("Verification code sent!", {
         description: `We sent a 6-digit code to ${values.email}`,
@@ -164,11 +167,7 @@ export function ForgotPasswordForm({
         purpose: VerificationPurpose.PasswordReset,
       });
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
-      setCodeValue("");
-      resetForm.setValue("code", "");
-      setIsCodeVerified(false);
-      setVerifiedToken(null);
-      setCodeError(null);
+      resetCodeState();
       toast.success("New code sent to your email.");
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to resend code. Please try again."));
@@ -207,7 +206,6 @@ export function ForgotPasswordForm({
 
   // Handle typing inside the separate OTP boxes
   function handleCodeChange(value: string) {
-    setCodeValue(value);
     resetForm.setValue("code", value, { shouldValidate: true });
     setCodeError(null);
 

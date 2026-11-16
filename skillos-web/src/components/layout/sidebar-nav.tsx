@@ -3,250 +3,259 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutGrid,
-  FileText,
-  Code2,
-  Users,
-  ClipboardList,
-  ChevronDown,
-  ChevronRight,
-  PieChart,
-  Calendar,
-  Settings,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { comingSoon } from "@/lib/coming-soon";
+import { useSession } from "@/lib/auth/use-session";
+import type { NavRow } from "@/lib/auth/navigation";
 import { cn } from "@/lib/utils";
-import {
-  STUDENT_DASHBOARD_PATH,
-  STUDENT_COURSES_PATH,
-  STUDENT_CODE_STUDIO_PATH,
-  STUDENT_COLLABORATE_PATH,
-} from "@/lib/routes";
+import { NAV_ICON, NAV_ROW, NAV_ROW_ACTIVE, NAV_ROW_IDLE } from "./nav-row";
+import { hasPage } from "./implemented-routes";
+import { navIcon } from "./nav-icons";
+
+/**
+ * The sidebar's rows — rendered once in the desktop column and again inside the mobile sheet, which
+ * is why this is its own file rather than part of either.
+ *
+ * **Every row comes from `GET /api/users/me/permissions`.** There is no list of screens in this
+ * repository any more: the API returns the menus this user holds, each with its label, icon, route,
+ * order and section, and this file draws them. Granting a menu adds a row for that user on their
+ * next session, with no deploy; revoking one takes it away.
+ *
+ * Two things are still decided here, because the server cannot know them:
+ *   - whether a page exists at a route (`implemented-routes.ts`),
+ *   - which icon component a seeded icon name means (`nav-icons.ts`).
+ */
 
 interface Props {
+  /** Closes the mobile sheet after a row is chosen. Absent on the desktop sidebar. */
   onNavigate?: () => void;
   collapsed?: boolean;
 }
 
 /**
- * Student SidebarNav matching Figma Node #338:5721, #452:1253:
- * - Section 1: MENU (Dashboard, Courses, Code Studio)
- * - Section 2: Lipsum Text (expandable with blue dot bullets, PieChart item)
- * - Section 3: Lipsum Text (Calendar, Settings)
- * - Supports collapsed mode for IDE / Problem Solving screens (icon rail with tooltips)
+ * `/admin` is a prefix of `/admin/users`, so a plain `startsWith` would light both rows at once.
+ * A row is matched exactly when another visible row extends it — which is derived from the rows
+ * themselves rather than from a flag somebody has to remember to set.
  */
-export function SidebarNav({ onNavigate, collapsed = false }: Props) {
+function useIsActive(routes: string[]) {
   const pathname = usePathname();
-  const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(true);
 
-  // Active state detection supporting both /dashboard and /students/dashboard
-  const isDashboardActive = pathname === "/dashboard" || pathname.endsWith("/dashboard");
-  const isCoursesActive = pathname === "/courses" || pathname.includes("/courses");
-  const isCodeStudioActive = pathname.includes("/code-studio");
-  const isCollaborateActive = pathname.includes("/collaborate") || pathname.includes("/workspace");
+  return (route: string) => {
+    const isPrefixOfAnother = routes.some(
+      (other) => other !== route && other.startsWith(`${route}/`)
+    );
+    return isPrefixOfAnother
+      ? pathname === route
+      : pathname === route || pathname.startsWith(`${route}/`);
+  };
+}
 
-  const dashboardHref = STUDENT_DASHBOARD_PATH;
-  const coursesHref = STUDENT_COURSES_PATH;
-  const codeStudioHref = STUDENT_CODE_STUDIO_PATH;
-  const collaborateHref = STUDENT_COLLABORATE_PATH;
+function Row({
+  row,
+  isActive,
+  onNavigate,
+  nested = false,
+  collapsed = false,
+}: {
+  row: NavRow;
+  isActive: (route: string) => boolean;
+  onNavigate?: () => void;
+  nested?: boolean;
+  collapsed?: boolean;
+}) {
+  const Icon = navIcon(row.icon);
+  const active = hasPage(row.route) && isActive(row.route);
+  const className = cn(
+    NAV_ROW,
+    active ? NAV_ROW_ACTIVE : NAV_ROW_IDLE,
+    nested && "pl-11 text-[0.8125rem]",
+    collapsed && "justify-center px-0 size-10"
+  );
+
+  const content = (
+    <>
+      <Icon className={NAV_ICON} />
+      {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
+    </>
+  );
+
+  // A row whose screen this build does not have is a <button>: a <Link> to a route with no page is
+  // a 404 that reads as a broken app rather than an unfinished one.
+  if (!hasPage(row.route)) {
+    return (
+      <button
+        type="button"
+        className={className}
+        title={collapsed ? row.label : undefined}
+        onClick={() => {
+          comingSoon(row.label);
+          onNavigate?.();
+        }}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <Link
+      href={row.route}
+      onClick={onNavigate}
+      title={collapsed ? row.label : undefined}
+      aria-current={active ? "page" : undefined}
+      className={className}
+    >
+      {content}
+    </Link>
+  );
+}
+
+function ExpandableRow({
+  row,
+  isActive,
+  onNavigate,
+  collapsed = false,
+}: {
+  row: NavRow;
+  isActive: (route: string) => boolean;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const Icon = navIcon(row.icon);
+  const panelId = `nav-group-${row.menuId}`;
+
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        title={collapsed ? row.label : undefined}
+        className={cn(NAV_ROW, NAV_ROW_IDLE, collapsed && "justify-center px-0 size-10")}
+      >
+        <Icon className={NAV_ICON} />
+        {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
+        {!collapsed && (
+          <ChevronDown
+            className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
+            aria-hidden="true"
+          />
+        )}
+      </button>
+      {!collapsed && (
+        <div id={panelId} hidden={!open} className="mt-1 flex flex-col gap-1">
+          {row.children.map((child) => (
+            <Row
+              key={child.menuId}
+              row={child}
+              isActive={isActive}
+              onNavigate={onNavigate}
+              nested
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Ten rows — the shape a learner's answer has. Sized to the rows so nothing moves when it lands. */
+function NavSkeleton({ collapsed = false }: { collapsed?: boolean }) {
+  return (
+    <div
+      className={cn("flex min-h-0 flex-1 flex-col gap-1 pb-4", collapsed ? "px-1" : "px-3")}
+      aria-hidden="true"
+    >
+      {Array.from({ length: 8 }, (_, row) => (
+        <Skeleton
+          key={row}
+          className={cn(collapsed ? "size-10 rounded-xl" : "h-10 rounded-lg")}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function SidebarNav({ onNavigate, collapsed = false }: Props) {
+  const { navigation, isLoading } = useSession();
+
+  const allRows = [
+    ...navigation.portal,
+    ...navigation.console.flatMap((group) => group.rows),
+    ...navigation.pinned,
+  ];
+  const routes = allRows
+    .flatMap((row) => [row, ...row.children])
+    .map((row) => row.route)
+    .filter((route): route is string => route !== null);
+  const isActive = useIsActive(routes);
+
+  if (isLoading) return <NavSkeleton collapsed={collapsed} />;
+
+  const renderRow = (row: NavRow) =>
+    row.children.length > 0 ? (
+      <ExpandableRow
+        key={row.menuId}
+        row={row}
+        isActive={isActive}
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+      />
+    ) : (
+      <Row
+        key={row.menuId}
+        row={row}
+        isActive={isActive}
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+      />
+    );
 
   return (
     <nav
       aria-label="Main"
-      suppressHydrationWarning
       className={cn(
-        "flex flex-1 flex-col gap-4 overflow-y-auto py-2",
-        collapsed ? "items-center px-2" : "px-4"
+        "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4",
+        collapsed ? "items-center px-1" : "px-3"
       )}
     >
-      {/* Section 1: MENU */}
-      <div className={cn("flex flex-col gap-1.5", collapsed && "items-center w-full")}>
-        {!collapsed && (
-          <span className="px-3 text-[11px] font-bold tracking-wider text-slate-800 uppercase">
-            MENU
-          </span>
-        )}
+      {navigation.portal.length > 0 && (
+        <div className="flex flex-col gap-1 w-full">{navigation.portal.map(renderRow)}</div>
+      )}
 
-        {/* Dashboard Link */}
-        <Link
-          href={dashboardHref}
-          onClick={onNavigate}
-          title="Dashboard"
-          className={cn(
-            "flex items-center rounded-xl transition-colors cursor-pointer",
-            collapsed
-              ? "size-10 justify-center"
-              : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isDashboardActive && !isCoursesActive && !isCodeStudioActive && !isCollaborateActive
-              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
-              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
-          )}
+      {navigation.console.map((group) => (
+        <div
+          key={group.moduleId}
+          role="group"
+          aria-labelledby={`nav-heading-${group.moduleId}`}
+          className="flex flex-col gap-1 w-full"
         >
-          <LayoutGrid className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
-          {!collapsed && <span>Dashboard</span>}
-        </Link>
-
-        {/* Courses Link */}
-        <Link
-          href={coursesHref}
-          onClick={onNavigate}
-          title="Courses"
-          className={cn(
-            "flex items-center rounded-xl transition-colors cursor-pointer",
-            collapsed
-              ? "size-10 justify-center"
-              : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isCoursesActive
-              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
-              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
+          {!collapsed && (
+            <h2
+              id={`nav-heading-${group.moduleId}`}
+              className="px-3 pt-1 pb-1 text-[0.6875rem] font-bold tracking-[0.06em] text-muted-foreground uppercase"
+            >
+              {group.label}
+            </h2>
           )}
-        >
-          <FileText className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
-          {!collapsed && <span>Courses</span>}
-        </Link>
-
-        {/* Code Studio Link */}
-        <Link
-          href={codeStudioHref}
-          onClick={onNavigate}
-          title="Code Studio"
-          className={cn(
-            "flex items-center rounded-xl transition-colors cursor-pointer",
-            collapsed
-              ? "size-10 justify-center"
-              : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isCodeStudioActive && !isCollaborateActive
-              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
-              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
-          )}
-        >
-          <Code2 className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
-          {!collapsed && <span>Code Studio</span>}
-        </Link>
-
-        {/* Collaborate Link */}
-        <Link
-          href={collaborateHref}
-          onClick={onNavigate}
-          title="Collaborate"
-          className={cn(
-            "flex items-center rounded-xl transition-colors cursor-pointer",
-            collapsed
-              ? "size-10 justify-center"
-              : "gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-semibold",
-            isCollaborateActive
-              ? "bg-portal-theme-blue text-white font-bold shadow-xs"
-              : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-950",
-          )}
-        >
-          <Users className={cn(collapsed ? "size-5" : "size-4", "shrink-0")} />
-          {!collapsed && <span>Collaborate</span>}
-        </Link>
-      </div>
-
-      <hr className={cn("border-slate-200/80", collapsed ? "w-8 self-center" : "w-full")} />
-
-      {/* Section 2: Lipsum Text (#338:5747) */}
-      <div className={cn("flex flex-col gap-1.5", collapsed && "items-center w-full")}>
-        {!collapsed && (
-          <span className="px-3 text-[11px] font-bold tracking-wider text-slate-800 uppercase">
-            Lipsum Text
-          </span>
-        )}
-
-        {/* Expandable Dropdown Item */}
-        <div className={cn("flex flex-col gap-1", collapsed && "items-center w-full")}>
-          <button
-            type="button"
-            title="Lipsum text"
-            onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}
-            suppressHydrationWarning
-            className={cn(
-              "flex items-center rounded-xl text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950 cursor-pointer",
-              collapsed ? "size-10 justify-center" : "justify-between rounded-md px-3.5 py-2.5"
-            )}
-          >
-            <div className={cn("flex items-center", collapsed ? "justify-center" : "gap-3.5")}>
-              {!collapsed && (
-                <ChevronDown
-                  className={cn(
-                    "size-3.5 text-slate-600 transition-transform duration-150",
-                    !isWorkspaceOpen && "-rotate-90",
-                  )}
-                />
-              )}
-              <ClipboardList className={cn(collapsed ? "size-5" : "size-4", "shrink-0 text-slate-700")} />
-              {!collapsed && <span>Lipsum text</span>}
-            </div>
-          </button>
-
-          {/* Sub-items with Blue Bullet Dots (#338:5762 - #338:5769) */}
-          {isWorkspaceOpen && !collapsed && (
-            <div className="ml-10 flex flex-col gap-2 py-1">
-              <div className="flex items-center gap-2.5 text-xs font-medium text-slate-800 cursor-pointer hover:text-blue-600">
-                <span className="size-1.5 rounded-full bg-course-blue-btn" />
-                <span>Lipsum text</span>
-              </div>
-              <div className="flex items-center gap-2.5 text-xs font-medium text-slate-800 cursor-pointer hover:text-blue-600">
-                <span className="size-1.5 rounded-full bg-course-blue-btn" />
-                <span>Lipsum text</span>
-              </div>
-            </div>
-          )}
+          {group.rows.map(renderRow)}
         </div>
+      ))}
 
-        {/* Second Item with Right Chevron */}
-        <button
-          type="button"
-          title="Lipsum text"
-          suppressHydrationWarning
-          className={cn(
-            "flex items-center rounded-xl text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950 cursor-pointer",
-            collapsed ? "size-10 justify-center" : "gap-3.5 rounded-md px-3.5 py-2.5"
-          )}
-        >
-          {!collapsed && <ChevronRight className="size-3.5 text-slate-600" />}
-          <PieChart className={cn(collapsed ? "size-5" : "size-4", "shrink-0 text-slate-700")} />
-          {!collapsed && <span>Lipsum text</span>}
-        </button>
-      </div>
+      {navigation.pinned.length > 0 && (
+        <div className="mt-auto flex flex-col gap-1 border-t border-border/70 pt-4 w-full">
+          {navigation.pinned.map(renderRow)}
+        </div>
+      )}
 
-      <hr className={cn("border-slate-200/80", collapsed ? "w-8 self-center" : "w-full")} />
-
-      {/* Section 3: Lipsum Text (#338:5722) */}
-      <div className={cn("flex flex-col gap-1.5", collapsed && "items-center w-full")}>
-        {!collapsed && (
-          <span className="px-3 text-[11px] font-bold tracking-wider text-slate-800 uppercase">
-            Lipsum Text
-          </span>
-        )}
-
-        <Link
-          href="#"
-          title="Lipsum text"
-          onClick={onNavigate}
-          className={cn(
-            "flex items-center rounded-xl text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950 cursor-pointer",
-            collapsed ? "size-10 justify-center" : "gap-3.5 rounded-md px-3.5 py-2.5"
-          )}
-        >
-          <Calendar className={cn(collapsed ? "size-5" : "size-4", "shrink-0 text-slate-700")} />
-          {!collapsed && <span>Lipsum text</span>}
-        </Link>
-
-        <Link
-          href="#"
-          title="Lipsum text"
-          onClick={onNavigate}
-          className={cn(
-            "flex items-center rounded-xl text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 hover:text-slate-950 cursor-pointer",
-            collapsed ? "size-10 justify-center" : "gap-3.5 rounded-md px-3.5 py-2.5"
-          )}
-        >
-          <Settings className={cn(collapsed ? "size-5" : "size-4", "shrink-0 text-slate-700")} />
-          {!collapsed && <span>Lipsum text</span>}
-        </Link>
-      </div>
+      {allRows.length === 0 && !collapsed && (
+        <p className="mt-2 rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-balance text-muted-foreground">
+          You don&rsquo;t have access to any screens yet.
+        </p>
+      )}
     </nav>
   );
 }

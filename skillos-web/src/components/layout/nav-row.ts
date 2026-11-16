@@ -5,7 +5,7 @@
  * - Rounded-xl (12px) pill shape with 16px icons
  */
 export const NAV_ROW =
-  "flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-xs font-medium transition-colors";
+  "flex w-full cursor-pointer items-center gap-3.5 rounded-md px-3.5 py-2.5 text-xs font-medium transition-colors";
 
 export const NAV_ROW_IDLE =
   "text-slate-600 hover:bg-slate-200/60 hover:text-slate-900";

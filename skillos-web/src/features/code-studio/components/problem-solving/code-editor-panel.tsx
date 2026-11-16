@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Editor, { type Monaco } from "@monaco-editor/react";
 import {
   Play,
   RotateCcw,
@@ -12,10 +11,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { CodeEditor } from "@/components/shared/code-editor";
 import { CODE_TEMPLATES } from "@/features/code-studio/data/mock-problem-solving";
 import type { SupportedLanguage } from "@/features/code-studio/types/problem-solving";
 import { cn } from "@/lib/utils";
-import { THEME_COLORS } from "@/lib/theme-colors";
 import {
   PythonIcon,
   JavaScriptIcon,
@@ -85,30 +84,6 @@ export function CodeEditorPanel({
     setSavedDraft(true);
     toast.info("Draft saved (Visual Demo: Local browser state)");
     setTimeout(() => setSavedDraft(false), 2000);
-  };
-
-  const handleBeforeMount = (monaco: Monaco) => {
-    monaco.editor.defineTheme("techlearns-dark", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [
-        { token: "comment", foreground: "6B7280", fontStyle: "italic" },
-        { token: "keyword", foreground: THEME_COLORS.studio.accentPurple.replace("#", ""), fontStyle: "bold" },
-        { token: "identifier", foreground: THEME_COLORS.studio.editorForeground.replace("#", "") },
-        { token: "string", foreground: "34D399" },
-        { token: "number", foreground: "F59E0B" },
-      ],
-      colors: {
-        "editor.background": THEME_COLORS.studio.card,
-        "editor.foreground": THEME_COLORS.studio.editorForeground,
-        "editorLineNumber.foreground": THEME_COLORS.studio.editorLineNumber,
-        "editorLineNumber.activeForeground": THEME_COLORS.studio.accentPurple,
-        "editor.lineHighlightBackground": THEME_COLORS.studio.cardHeader,
-        "editorCursor.foreground": THEME_COLORS.studio.accentPurple,
-        "editor.selectionBackground": THEME_COLORS.studio.editorSelectionAlt,
-        "editorGutter.background": THEME_COLORS.studio.card,
-      },
-    });
   };
 
   return (
@@ -236,37 +211,10 @@ export function CodeEditorPanel({
 
       {/* 2. Monaco Editor Area */}
       <div className="relative flex-1 min-h-0 w-full h-full overflow-hidden bg-studio-card">
-        <Editor
-          height="100%"
-          width="100%"
+        <CodeEditor
           language={MONACO_LANG_MAP[selectedLang]}
-          theme="techlearns-dark"
           value={code}
           onChange={(value) => setCode(value || "")}
-          beforeMount={handleBeforeMount}
-          loading={
-            <div className="flex size-full items-center justify-center bg-studio-card text-xs text-slate-400">
-              Loading Monaco Editor...
-            </div>
-          }
-          options={{
-            fontSize: 13,
-            fontFamily: "var(--font-mono), 'Fira Code', 'Cascadia Code', Consolas, monospace",
-            lineNumbers: "on",
-            glyphMargin: false,
-            folding: true,
-            lineDecorationsWidth: 8,
-            lineNumbersMinChars: 3,
-            minimap: { enabled: false },
-            scrollBeyondLastLine: false,
-            automaticLayout: true,
-            tabSize: 4,
-            renderLineHighlight: "all",
-            overviewRulerBorder: false,
-            cursorBlinking: "smooth",
-            smoothScrolling: true,
-            padding: { top: 12, bottom: 12 },
-          }}
         />
       </div>
     </div>
