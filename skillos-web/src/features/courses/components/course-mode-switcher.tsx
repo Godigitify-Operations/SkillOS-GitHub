@@ -27,7 +27,7 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
         className={cn(
           "group relative flex flex-1 items-center gap-3.5 rounded-2xl p-4 text-left transition-all duration-200",
           isUniversity
-            ? "bg-[#2F49E2] text-white shadow-[0px_4px_12px_rgba(47,73,226,0.25)]"
+            ? "bg-brand text-white shadow-[0px_4px_12px_rgba(47,73,226,0.25)]"
             : "border border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60",
         )}
         aria-pressed={isUniversity}
@@ -69,7 +69,7 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
         className={cn(
           "group relative flex flex-1 items-center gap-3.5 rounded-2xl p-4 text-left transition-all duration-200",
           !isUniversity
-            ? "bg-[#2F49E2] text-white shadow-[0px_4px_12px_rgba(47,73,226,0.25)]"
+            ? "bg-brand text-white shadow-[0px_4px_12px_rgba(47,73,226,0.25)]"
             : "border border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60",
         )}
         aria-pressed={!isUniversity}
@@ -77,7 +77,7 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
         <div
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-            !isUniversity ? "bg-white text-[#2F49E2]" : "bg-slate-100 text-slate-800",
+            !isUniversity ? "bg-white text-brand" : "bg-slate-100 text-slate-800",
           )}
         >
           <Code2 className="size-5" />
@@ -89,7 +89,7 @@ export function CourseModeSwitcher({ mode, onModeChange }: Props) {
               !isUniversity ? "text-white" : "text-slate-900",
             )}
           >
-            Skill Courses
+            SkillOS Courses
           </span>
           <span
             className={cn(

@@ -7,7 +7,6 @@ interface Props {
   onSearchChange: (query: string) => void;
   sortBy: string;
   onSortChange: (sort: string) => void;
-  totalResults: number;
 }
 
 /**

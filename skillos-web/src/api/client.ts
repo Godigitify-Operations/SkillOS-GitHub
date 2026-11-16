@@ -1,5 +1,6 @@
 import { createAuthApi } from "@/services/auth-api";
 import { createCatalogApi } from "@/services/catalog-api";
+import { createCoursesApi } from "@/services/courses-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { directHttp, publicDirectHttp } from "./transports/direct";
@@ -44,4 +45,5 @@ export const publicApi = {
     return { sendCode, verifyCode, resetPassword };
   })(),
   catalog: createCatalogApi(publicDirectHttp),
+  courses: createCoursesApi(publicDirectHttp),
 };

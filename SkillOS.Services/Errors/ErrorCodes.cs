@@ -160,4 +160,10 @@ public static class ErrorCodes
         /// <summary>The requested channels produced nothing sendable — see NotificationResult.</summary>
         public const string NoChannelAvailable = "NOTIF_004";
     }
+
+    // Course errors
+    public static class Course
+    {
+        public const string NotFound = "COURSE_001";
+    }
 }
