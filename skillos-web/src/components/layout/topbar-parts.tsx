@@ -18,7 +18,7 @@ import { comingSoon } from "@/lib/coming-soon";
 
 export function TopbarShell({ children }: { children: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 bg-[#F6F9FE]">
+    <header className="sticky top-0 z-30 bg-portal-canvas">
       <div className="w-full px-4 md:px-6 lg:px-8">
         <div className="mx-auto flex h-[72px] w-full max-w-[1120px] items-center justify-between gap-4 lg:h-[84px] lg:gap-8">
           {children}
@@ -69,23 +69,25 @@ export function TopbarSearch({ placeholder = "Search", ariaLabel = "Search", wha
         comingSoon(what);
       }}
     >
-      <Search
-        className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#9A9A9A]"
+      <div
+        className="pointer-events-none absolute left-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
         aria-hidden="true"
-      />
+      >
+        <Search className="size-4 text-white" strokeWidth={2.2} />
+      </div>
       <input
         ref={input}
         type="search"
         name="q"
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className="h-11 w-full rounded-xl bg-[#EEF1F8] border border-[#9A9A9A]/40 pr-14 pl-12 text-xs lg:text-sm text-[#1E1E1E] outline-none placeholder:text-[#9A9A9A] focus:border-[#2F49E2] focus:ring-1 focus:ring-[#2F49E2]/30 transition-all font-sans"
+        className="h-11 w-full rounded-full bg-portal-search-bg border border-slate-300 pr-14 pl-12 text-xs lg:text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400 focus:border-portal-theme-blue focus:bg-white focus:ring-2 focus:ring-portal-theme-blue/20 transition-all font-sans"
       />
 
       {modifier && (
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-3.5 hidden -translate-y-1/2 rounded-md bg-white/80 border border-black/5 px-2 py-1 font-sans text-[0.6875rem] font-medium text-[#9A9A9A] lg:block shadow-2xs"
+          className="pointer-events-none absolute top-1/2 right-3.5 hidden -translate-y-1/2 rounded-md bg-white/80 border border-black/5 px-2 py-1 font-sans text-[0.6875rem] font-medium text-slate-400 lg:block shadow-2xs"
         >
           {modifier} K
         </kbd>
@@ -118,7 +120,7 @@ export function TopbarIconButton({
       aria-label={unread > 0 ? `${label}, ${unread} unread` : label}
       onClick={onClick}
       className={cn(
-        "relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#F5F7F9] text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:ring-2 focus-visible:ring-[#2F49E2]/40 focus-visible:outline-none cursor-pointer",
+        "relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:ring-2 focus-visible:ring-portal-theme-blue/40 focus-visible:outline-none cursor-pointer",
         className
       )}
     >
@@ -126,7 +128,7 @@ export function TopbarIconButton({
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-3.5 right-3.5 size-2 rounded-full bg-[#FF3B30] ring-2 ring-[#F5F7F9]"
+          className="absolute top-3.5 right-3.5 size-2 rounded-full bg-red-500 ring-2 ring-slate-100"
         />
       )}
     </button>

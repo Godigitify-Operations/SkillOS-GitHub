@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Student Dashboard | SkillOS",
+  title: "Student Dashboard",
   description: "SkillOS Student Learning Operating System - Dashboard in Active Development",
   robots: { index: false, follow: false },
 };

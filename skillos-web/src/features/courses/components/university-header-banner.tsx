@@ -28,7 +28,7 @@ interface Props {
 export function UniversityHeaderBanner({
   universityName = "University Catalogue",
   degreeName = "B.Tech Computer Science and Engineering",
-  logoUrl = "/courses/university-logo.png",
+  logoUrl = "/courses/university-logo.webp",
   programmes = [],
   selectedProgrammeId,
   onSelectProgramme,

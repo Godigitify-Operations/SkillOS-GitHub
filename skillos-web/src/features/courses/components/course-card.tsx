@@ -99,7 +99,7 @@ export function CourseCard({ course }: Props) {
           <div className="mt-2.5 flex items-center gap-2.5">
             <div className="relative size-[33px] shrink-0 overflow-hidden rounded-[5px] border border-black/[0.08] bg-white p-0.5">
               <Image
-                src={course.universityLogo || "/courses/university-logo.png"}
+                src={course.universityLogo || "/courses/university-logo.webp"}
                 alt={course.universityName}
                 width={30}
                 height={30}

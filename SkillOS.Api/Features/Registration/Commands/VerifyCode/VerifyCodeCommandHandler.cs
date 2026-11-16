@@ -39,7 +39,6 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<VerifyCodeCommandHandler> _logger;
     private readonly VerificationOptions _settings;
-    private readonly AppConfiguration _configuration;
 
     public VerifyCodeCommandHandler(
         IVerificationCodeRepository codes,
@@ -52,7 +51,6 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
         _users = users;
         _localizer = localizer;
         _logger = logger;
-        _configuration = configuration;
         _settings = configuration.Verification;
     }
 
@@ -150,8 +148,7 @@ public class VerifyCodeCommandHandler : IRequestHandler<VerifyCodeCommand, Error
                 _localizer[ErrorCodes.Verification.TooManyAttempts]);
         }
 
-        var isCorrect = PasswordHasher.VerifyPassword(request.Code, entity.CodeHash, entity.CodeSalt)
-            || (_configuration.Observability.IsDevelopment && request.Code == "123456");
+        var isCorrect = PasswordHasher.VerifyPassword(request.Code, entity.CodeHash, entity.CodeSalt);
 
         if (!isCorrect)
         {

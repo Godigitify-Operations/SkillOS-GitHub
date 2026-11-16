@@ -191,7 +191,7 @@ export function CoursesPage() {
             <UniversityHeaderBanner
               universityName={universityData?.universityName || "University Catalogue"}
               degreeName={universityData?.programmeName || "B.Tech Computer Science and Engineering"}
-              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.png"}
+              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.webp"}
               programmes={universityData?.programmes ?? []}
               selectedProgrammeId={selectedProgrammeId ?? universityData?.programmeId ?? undefined}
               onSelectProgramme={(programmeId) => {

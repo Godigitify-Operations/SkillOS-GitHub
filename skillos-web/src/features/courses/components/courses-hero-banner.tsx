@@ -59,7 +59,7 @@ export function CoursesHeroBanner({ onExplore }: Props) {
           {/* Image */}
           <div className="relative size-full">
             <Image
-              src="/courses/hero-student-studying.png"
+              src="/courses/hero-student-studying.webp"
               alt="Student studying in university library"
               fill
               priority

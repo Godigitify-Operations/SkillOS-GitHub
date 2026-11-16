@@ -78,6 +78,59 @@
   --color-console-alert: var(--console-alert);
   --color-console-alert-tint: var(--console-alert-tint);
 
+  /* Studio & IDE Dark Theme Tokens */
+  --color-studio-bg: var(--studio-bg);
+  --color-studio-card: var(--studio-card);
+  --color-studio-card-header: var(--studio-card-header);
+  --color-studio-panel: var(--studio-panel);
+  --color-studio-panel-border: var(--studio-panel-border);
+  --color-studio-control: var(--studio-control);
+  --color-studio-control-border: var(--studio-control-border);
+  --color-studio-control-hover: var(--studio-control-hover);
+  --color-studio-muted: var(--studio-muted);
+  --color-studio-subtle: var(--studio-subtle);
+  --color-studio-accent: var(--studio-accent);
+  --color-studio-accent-hover: var(--studio-accent-hover);
+  --color-studio-accent-purple: var(--studio-accent-purple);
+  --color-studio-editor-bg: var(--studio-editor-bg);
+  --color-studio-editor-gutter: var(--studio-editor-gutter);
+  --color-studio-editor-line: var(--studio-editor-line);
+  --color-studio-editor-selection: var(--studio-editor-selection);
+
+  /* AI Assistant Drawer Theme Tokens */
+  --color-ai-bg: var(--ai-bg);
+  --color-ai-card: var(--ai-card);
+  --color-ai-pill: var(--ai-pill);
+  --color-ai-border: var(--ai-border);
+  --color-ai-pill-border: var(--ai-pill-border);
+  --color-ai-pill-hover: var(--ai-pill-hover);
+  --color-ai-pill-hover-border: var(--ai-pill-hover-border);
+  --color-ai-accent: var(--ai-accent);
+  --color-ai-accent-hover: var(--ai-accent-hover);
+  --color-ai-text-glow: var(--ai-text-glow);
+  --color-ai-text-muted: var(--ai-text-muted);
+
+  /* Student Portal & Navbar Tokens */
+  --color-portal-bg: var(--portal-bg);
+  --color-portal-canvas: var(--portal-canvas);
+  --color-portal-search-bg: var(--portal-search-bg);
+  --color-portal-search-border: var(--portal-search-border);
+  --color-portal-theme-blue: var(--portal-theme-blue);
+  --color-portal-theme-blue-hover: var(--portal-theme-blue-hover);
+
+  /* Course Feature Card Accent Tokens */
+  --color-course-blue-border: var(--course-blue-border);
+  --color-course-blue-grad-start: var(--course-blue-grad-start);
+  --color-course-blue-btn: var(--course-blue-btn);
+  --color-course-blue-btn-hover: var(--course-blue-btn-hover);
+  --color-course-green-border: var(--course-green-border);
+  --color-course-green-grad-start: var(--course-green-grad-start);
+  --color-course-green-grad-end: var(--course-green-grad-end);
+  --color-course-green-btn: var(--course-green-btn);
+  --color-course-green-btn-hover: var(--course-green-btn-hover);
+  --color-course-peach-border: var(--course-peach-border);
+  --color-course-peach-bg: var(--course-peach-bg);
+
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
   --animate-ring-pop: ring-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-stroke-draw: stroke-draw 0.5s ease-out forwards;
@@ -315,6 +368,59 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: var(--brand);
+
+  /* Studio & IDE Dark Theme Variables */
+  --studio-bg: #0C0B17;
+  --studio-card: #121025;
+  --studio-card-header: #16132D;
+  --studio-panel: #131222;
+  --studio-panel-border: #211E3F;
+  --studio-control: #1B1739;
+  --studio-control-border: #2B2554;
+  --studio-control-hover: #25204D;
+  --studio-muted: #94A3B8;
+  --studio-subtle: #CBD5E1;
+  --studio-accent: #4F46E5;
+  --studio-accent-hover: #4338CA;
+  --studio-accent-purple: #A491FF;
+  --studio-editor-bg: #11101D;
+  --studio-editor-gutter: #11101D;
+  --studio-editor-line: #17152B;
+  --studio-editor-selection: #2E2A54;
+
+  /* AI Assistant Drawer Theme Variables */
+  --ai-bg: #121026;
+  --ai-card: #171330;
+  --ai-pill: #1B1638;
+  --ai-border: #2A2254;
+  --ai-pill-border: #342A68;
+  --ai-pill-hover: #231C47;
+  --ai-pill-hover-border: #403380;
+  --ai-accent: #6B42F6;
+  --ai-accent-hover: #5B35E3;
+  --ai-text-glow: #A492FF;
+  --ai-text-muted: #B8A8FF;
+
+  /* Student Portal & Navbar */
+  --portal-bg: #F6F7F9;
+  --portal-canvas: #F6F9FE;
+  --portal-search-bg: #EEF1F8;
+  --portal-search-border: #9A9A9A;
+  --portal-theme-blue: #2F49E2;
+  --portal-theme-blue-hover: #253DCF;
+
+  /* Course Feature Card Accents */
+  --course-blue-border: #DCEAFC;
+  --course-blue-grad-start: #E4F2FE;
+  --course-blue-btn: #2563EB;
+  --course-blue-btn-hover: #1D4ED8;
+  --course-green-border: #BCECCE;
+  --course-green-grad-start: #F3F9F5;
+  --course-green-grad-end: #D2F1D8;
+  --course-green-btn: #00875A;
+  --course-green-btn-hover: #00704A;
+  --course-peach-border: #FFE7DC;
+  --course-peach-bg: #FFF8F5;
 }
 
 .dark {
@@ -399,6 +505,59 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: var(--brand);
+
+  /* Studio & IDE Dark Theme Variables */
+  --studio-bg: #0C0B17;
+  --studio-card: #121025;
+  --studio-card-header: #16132D;
+  --studio-panel: #131222;
+  --studio-panel-border: #211E3F;
+  --studio-control: #1B1739;
+  --studio-control-border: #2B2554;
+  --studio-control-hover: #25204D;
+  --studio-muted: #94A3B8;
+  --studio-subtle: #CBD5E1;
+  --studio-accent: #4F46E5;
+  --studio-accent-hover: #4338CA;
+  --studio-accent-purple: #A491FF;
+  --studio-editor-bg: #11101D;
+  --studio-editor-gutter: #11101D;
+  --studio-editor-line: #17152B;
+  --studio-editor-selection: #2E2A54;
+
+  /* AI Assistant Drawer Theme Variables */
+  --ai-bg: #121026;
+  --ai-card: #171330;
+  --ai-pill: #1B1638;
+  --ai-border: #2A2254;
+  --ai-pill-border: #342A68;
+  --ai-pill-hover: #231C47;
+  --ai-pill-hover-border: #403380;
+  --ai-accent: #6B42F6;
+  --ai-accent-hover: #5B35E3;
+  --ai-text-glow: #A492FF;
+  --ai-text-muted: #B8A8FF;
+
+  /* Student Portal & Navbar */
+  --portal-bg: #0F172A;
+  --portal-canvas: #1E293B;
+  --portal-search-bg: #1E293B;
+  --portal-search-border: #475569;
+  --portal-theme-blue: #5B72F0;
+  --portal-theme-blue-hover: #435BD1;
+
+  /* Course Feature Card Accents */
+  --course-blue-border: #1E3A8A;
+  --course-blue-grad-start: #172554;
+  --course-blue-btn: #2563EB;
+  --course-blue-btn-hover: #1D4ED8;
+  --course-green-border: #064E3B;
+  --course-green-grad-start: #022C22;
+  --course-green-grad-end: #064E3B;
+  --course-green-btn: #00875A;
+  --course-green-btn-hover: #00704A;
+  --course-peach-border: #7C2D12;
+  --course-peach-bg: #431407;
 }
 
 @layer base {
@@ -477,6 +636,25 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+.custom-dark-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+.custom-dark-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-dark-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-dark-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+.custom-dark-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.45);
 }
 
 :root {
