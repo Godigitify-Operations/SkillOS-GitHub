@@ -71,7 +71,7 @@ function safeNext(next: string | null, origin: string): string | null {
   try {
     const url = new URL(next, origin);
     if (url.origin !== origin ||
-        /^\/(?:admin|signin|register|dashboard)(?:\/|$)/.test(url.pathname)) return null;
+        /^\/(?:admin|signin|register|dashboard|students\/dashboard)(?:\/|$)/.test(url.pathname)) return null;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return null;

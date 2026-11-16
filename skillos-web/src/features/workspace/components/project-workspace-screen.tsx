@@ -18,13 +18,12 @@ import {
   PanelLeft,
   Sparkles,
 } from "lucide-react";
-import Editor, { type Monaco } from "@monaco-editor/react";
 import { toast } from "sonner";
+import { CodeEditor } from "@/components/shared/code-editor";
 import { InviteCollaboratorsDialog } from "@/features/code-studio/components/problem-solving/invite-collaborators-dialog";
 import { PythonIcon } from "@/features/code-studio/components/problem-solving/language-icons";
 import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { THEME_COLORS } from "@/lib/theme-colors";
 
 const SAMPLE_CODE = `# AI Agent: A simple conversational agent using OpenAI
 import os
@@ -127,30 +126,6 @@ export function ProjectWorkspaceScreen() {
   const handleClearOutput = () => {
     setOutputLogs([]);
     toast.info("Output cleared.");
-  };
-
-  const handleBeforeMount = (monaco: Monaco) => {
-    monaco.editor.defineTheme("workspace-dark", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [
-        { token: "comment", foreground: "4ADE80", fontStyle: "italic" },
-        { token: "keyword", foreground: "F43F5E", fontStyle: "bold" },
-        { token: "identifier", foreground: THEME_COLORS.studio.subtle.replace("#", "") },
-        { token: "string", foreground: "FBBF24" },
-        { token: "number", foreground: "C084FC" },
-      ],
-      colors: {
-        "editor.background": THEME_COLORS.studio.editorBg,
-        "editor.foreground": THEME_COLORS.studio.subtle,
-        "editorLineNumber.foreground": THEME_COLORS.studio.editorLineNumber,
-        "editorLineNumber.activeForeground": THEME_COLORS.studio.editorActiveLine,
-        "editor.lineHighlightBackground": THEME_COLORS.studio.editorLine,
-        "editorCursor.foreground": THEME_COLORS.studio.editorCursor,
-        "editor.selectionBackground": THEME_COLORS.studio.editorSelection,
-        "editorGutter.background": THEME_COLORS.studio.editorGutter,
-      },
-    });
   };
 
   return (
@@ -523,28 +498,12 @@ export function ProjectWorkspaceScreen() {
 
               {/* Monaco Editor Area with Real-Time Collaborative Cursors (#452:2860) */}
               <div className="relative flex-1 min-h-0 w-full overflow-hidden bg-studio-editor-bg pl-3.5 sm:pl-4.5">
-                <Editor
-                  height="100%"
-                  width="100%"
+                <CodeEditor
                   language="python"
-                  theme="workspace-dark"
                   value={code}
                   onChange={(val) => setCode(val || "")}
-                  beforeMount={handleBeforeMount}
                   options={{
-                    fontSize: 13,
-                    fontFamily: "var(--font-mono), 'Fira Code', 'Cascadia Code', Consolas, monospace",
-                    lineNumbers: "on",
-                    glyphMargin: false,
-                    folding: true,
                     lineDecorationsWidth: 14,
-                    lineNumbersMinChars: 3,
-                    minimap: { enabled: false },
-                    scrollBeyondLastLine: false,
-                    automaticLayout: true,
-                    tabSize: 4,
-                    renderLineHighlight: "all",
-                    overviewRulerBorder: false,
                     overviewRulerLanes: 0,
                     hideCursorInOverviewRuler: true,
                     scrollbar: {
@@ -553,9 +512,6 @@ export function ProjectWorkspaceScreen() {
                       verticalScrollbarSize: 8,
                       horizontalScrollbarSize: 8,
                     },
-                    cursorBlinking: "smooth",
-                    smoothScrolling: true,
-                    padding: { top: 12, bottom: 12 },
                   }}
                 />
 

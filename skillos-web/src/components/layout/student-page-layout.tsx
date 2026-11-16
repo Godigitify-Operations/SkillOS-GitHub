@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Search, Bell, Menu, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
-import { SidebarNav } from "./sidebar-nav";
+import { StudentSidebarNav } from "./student-sidebar-nav";
 import { StudentProfilePill } from "./student-profile-pill";
 import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ export function StudentPageLayout({
         </div>
 
         {/* Sidebar Nav */}
-        <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
+        <StudentSidebarNav onNavigate={() => setMobileMenuOpen(false)} />
       </aside>
 
       {/* Backdrop for mobile drawer */}
