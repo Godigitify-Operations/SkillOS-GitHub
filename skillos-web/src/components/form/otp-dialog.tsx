@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MailCheck, ShieldCheck, Smartphone } from "lucide-react";
+import { MailCheck, Smartphone } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { InputOTP } from "@/components/ui/input-otp";
+import { OTPSlots } from "@/components/form/otp-slots";
 import { FluidArrowLeft } from "@/utils/fluid_arrow";
 import { cn } from "@/lib/utils";
 
@@ -121,19 +122,7 @@ export function OtpDialog({
             aria-invalid={error ? true : undefined}
             containerClassName="mt-6 w-full justify-center"
           >
-            <InputOTPGroup className="gap-2 sm:gap-2.5">
-              {Array.from({ length }, (_, index) => (
-                <InputOTPSlot
-                  key={index}
-                  index={index}
-                  className={cn(
-                    "size-11 sm:size-12 rounded-xl border border-neutral-300 bg-white text-lg font-semibold text-[#0F172A] shadow-2xs transition-all",
-                    "data-[active=true]:border-[#364DD2] data-[active=true]:ring-2 data-[active=true]:ring-[#364DD2]/20",
-                    error ? "border-destructive ring-1 ring-destructive" : ""
-                  )}
-                />
-              ))}
-            </InputOTPGroup>
+            <OTPSlots length={length} error={error} className="gap-2 sm:gap-2.5" />
           </InputOTP>
 
           {error && (

@@ -229,4 +229,99 @@ public class LearnerOnboardingPersistenceTests
             await db.SaveChangesAsync();
         }
     }
+
+    [Fact]
+    public async Task SaveAndRetrieveLearnerOnboarding_SavesSkillsAndCustomStageCorrectly()
+    {
+        var factory = new ApplicationDbContextFactory();
+        await using var db = factory.CreateDbContext([]);
+
+        var testUserId = Guid.CreateVersion7();
+        var email = $"testskills_{Guid.NewGuid():N}@skillos.test";
+
+        var testUser = new User
+        {
+            Id = testUserId,
+            UserName = email,
+            Email = email,
+            PasswordHash = "hash",
+            PasswordSalt = "salt",
+            IsActive = true,
+        };
+        await db.Users.AddAsync(testUser);
+        await db.UserRoles.AddAsync(new UserRole { UserId = testUserId, RoleId = SystemRoles.Learner });
+        await db.SaveChangesAsync();
+
+        var userContext = new UserContext
+        {
+            Id = testUserId,
+            UserId = testUserId,
+            UserName = email,
+        };
+
+        var localizer = new TestStringLocalizer();
+        var saveHandler = new SaveLearnerOnboardingHandler(
+            db,
+            userContext,
+            localizer,
+            NullLogger<SaveLearnerOnboardingHandler>.Instance);
+
+        var getHandler = new GetLearnerOnboardingHandler(
+            db,
+            userContext,
+            localizer);
+
+        try
+        {
+            // 1. Step 1: Save with custom stage ("Other" + CustomStage)
+            var step1Cmd = new SaveLearnerOnboardingCommand
+            {
+                Stage = "Other",
+                CustomStage = "PhD Research Fellow",
+                Course = "Advanced Machine Learning",
+                Institution = "Stanford University",
+                IsComplete = false,
+            };
+
+            var step1Result = await saveHandler.Handle(step1Cmd, default);
+            Assert.False(step1Result.IsError);
+            Assert.Equal("Other", step1Result.Value.Stage);
+            Assert.Equal("PhD Research Fellow", step1Result.Value.CustomStage);
+
+            // 2. Step 2: Save skills and target role
+            var skillsList = new List<string> { "Python", "React", "TypeScript", "SQL" };
+            var step2Cmd = new SaveLearnerOnboardingCommand
+            {
+                TargetRole = "Full-Stack Software Engineer (Java / MERN / Python)",
+                Language = "English (Professional)",
+                Skills = skillsList,
+                IsComplete = false,
+            };
+
+            var step2Result = await saveHandler.Handle(step2Cmd, default);
+            Assert.False(step2Result.IsError);
+            Assert.NotNull(step2Result.Value.Skills);
+            Assert.Equal(4, step2Result.Value.Skills.Count);
+            Assert.Contains("Python", step2Result.Value.Skills);
+            Assert.Contains("React", step2Result.Value.Skills);
+
+            // 3. Query back via GetLearnerOnboardingHandler
+            var getResult = await getHandler.Handle(new GetLearnerOnboardingQuery(), default);
+            Assert.False(getResult.IsError);
+            Assert.Equal("Other", getResult.Value.Stage);
+            Assert.Equal("PhD Research Fellow", getResult.Value.CustomStage);
+            Assert.NotNull(getResult.Value.Skills);
+            Assert.Equal(4, getResult.Value.Skills.Count);
+            Assert.Contains("TypeScript", getResult.Value.Skills);
+            Assert.Contains("SQL", getResult.Value.Skills);
+        }
+        finally
+        {
+            var learnerToDelete = await db.Learners.FirstOrDefaultAsync(l => l.UserId == testUserId);
+            if (learnerToDelete != null) db.Learners.Remove(learnerToDelete);
+            var userToDelete = await db.Users.FirstOrDefaultAsync(u => u.Id == testUserId);
+            if (userToDelete != null) db.Users.Remove(userToDelete);
+            await db.SaveChangesAsync();
+        }
+    }
 }

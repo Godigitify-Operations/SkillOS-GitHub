@@ -25,35 +25,48 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
         var limit = request.Limit <= 0 ? 30 : Math.Min(request.Limit, 100);
         var q = request.Query?.Trim().ToLower() ?? "";
 
-        // Enforce minimum query length to avoid full table scans across 50,000+ rows
-        if (!string.IsNullOrEmpty(q) && q.Length < 2)
-        {
-            return new InstitutionsCatalogResponse
-            {
-                Query = request.Query,
-                Total = 0,
-                Institutions = new List<string> { "Other" }
-            };
-        }
-
         var queryable = _institutions.Get()
             .Where(i => !i.IsDeleted && i.IsActive);
 
         if (!string.IsNullOrEmpty(q))
         {
-            queryable = queryable.Where(i =>
-                i.Name.ToLower().Contains(q) ||
-                (i.ShortName != null && i.ShortName.ToLower().Contains(q)) ||
-                (i.Code != null && i.Code.ToLower().Contains(q)) ||
-                (i.State != null && i.State.ToLower().Contains(q)) ||
-                (i.City != null && i.City.ToLower().Contains(q)) ||
-                (i.Aliases != null && i.Aliases.ToLower().Contains(q)));
+            if (q.Length == 1)
+            {
+                // For single-character queries, match only StartsWith on Name or ShortName to leverage indexes and prevent full table scans
+                queryable = queryable.Where(i =>
+                    i.Name.ToLower().StartsWith(q) ||
+                    (i.ShortName != null && i.ShortName.ToLower().StartsWith(q)));
+            }
+            else
+            {
+                queryable = queryable.Where(i =>
+                    i.Name.ToLower().Contains(q) ||
+                    (i.ShortName != null && i.ShortName.ToLower().Contains(q)) ||
+                    (i.Code != null && i.Code.ToLower().Contains(q)) ||
+                    (i.State != null && i.State.ToLower().Contains(q)) ||
+                    (i.City != null && i.City.ToLower().Contains(q)) ||
+                    (i.Aliases != null && i.Aliases.ToLower().Contains(q)));
+            }
         }
 
         var total = await queryable.CountAsync(cancellationToken);
 
-        var dbResults = await queryable
-            .OrderBy(i => i.DisplayOrder)
+        // Rank prefix matches first in SQL, followed by display order, and take limit directly without in-memory re-sorting
+        var query = queryable;
+        if (!string.IsNullOrEmpty(q))
+        {
+            query = query
+                .OrderByDescending(i =>
+                    i.Name.ToLower().StartsWith(q) ||
+                    (i.ShortName != null && i.ShortName.ToLower().StartsWith(q)))
+                .ThenBy(i => i.DisplayOrder);
+        }
+        else
+        {
+            query = query.OrderBy(i => i.DisplayOrder);
+        }
+
+        var dbResults = await query
             .Take(limit)
             .ToListAsync(cancellationToken);
 
@@ -62,11 +75,6 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
                 ? $"{i.ShortName} ({i.Name})"
                 : i.Name
         ).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-
-        if (!list.Contains("Other", StringComparer.OrdinalIgnoreCase))
-        {
-            list.Add("Other");
-        }
 
         return new InstitutionsCatalogResponse
         {

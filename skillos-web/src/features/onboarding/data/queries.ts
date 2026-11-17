@@ -5,7 +5,9 @@ import { queryKeys } from "@/lib/query/keys";
 import type { CompleteOnboardingPayload } from "../schemas/onboarding";
 import {
   fetchCoursesForStage,
+  fetchInstitutions,
   fetchOnboardingOptions,
+  fetchTechRoles,
   getOnboardingProfile,
   saveOnboardingStep,
   type OnboardingOptionsData,
@@ -25,6 +27,22 @@ export function useCoursesForStage(stage?: string) {
     queryFn: () => (stage ? fetchCoursesForStage(stage) : Promise.resolve([])),
     enabled: !!stage,
     staleTime: 5 * 60_000,
+  });
+}
+
+export function useInstitutions(query?: string) {
+  return useQuery<string[]>({
+    queryKey: queryKeys.catalog.institutions(query),
+    queryFn: () => fetchInstitutions(query),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useTechRoles() {
+  return useQuery<string[]>({
+    queryKey: queryKeys.catalog.techRoles(),
+    queryFn: () => fetchTechRoles(),
+    staleTime: 10 * 60_000,
   });
 }
 

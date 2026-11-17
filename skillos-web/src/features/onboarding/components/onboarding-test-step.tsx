@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -176,9 +177,12 @@ export function OnboardingTestStep({
         {/* Right Column: Floating Badge, Vector Illustration & AI Tag */}
         <div className="flex flex-col items-center justify-center lg:col-span-6 min-w-0">
           <div className="flex w-full items-center justify-center py-2">
-            <img
+            <Image
               src="/onboarding/test-ready-illustration.svg"
               alt="Adaptive Assessment Illustration"
+              width={440}
+              height={330}
+              priority
               className="h-auto max-h-[300px] sm:max-h-[320px] lg:max-h-[330px] w-full max-w-[440px] object-contain drop-shadow-sm transition-transform duration-300 hover:scale-[1.01]"
             />
           </div>

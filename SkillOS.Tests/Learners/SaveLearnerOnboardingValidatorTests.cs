@@ -185,4 +185,38 @@ public class SaveLearnerOnboardingValidatorTests
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(SaveLearnerOnboardingCommand.AssessmentStatus)
                                             && e.ErrorCode == ErrorCodes.Validation.MaxLength);
     }
+
+    [Fact]
+    public void Validator_Fails_WhenSkillsCountExceeds20()
+    {
+        var cmd = CreateValidCommand();
+        cmd.Skills = Enumerable.Range(1, 21).Select(i => $"Skill {i}").ToList();
+
+        var result = _validator.Validate(cmd);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName == nameof(SaveLearnerOnboardingCommand.Skills)
+                                            && e.ErrorCode == ErrorCodes.Validation.InvalidRange);
+    }
+
+    [Fact]
+    public void Validator_Fails_WhenSingleSkillExceeds100Characters()
+    {
+        var cmd = CreateValidCommand();
+        cmd.Skills = new List<string> { "Normal Skill", new string('S', 101) };
+
+        var result = _validator.Validate(cmd);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(SaveLearnerOnboardingCommand.Skills))
+                                            && e.ErrorCode == ErrorCodes.Validation.MaxLength);
+    }
+
+    [Fact]
+    public void Validator_Succeeds_WhenSkillsCountIs20OrLess()
+    {
+        var cmd = CreateValidCommand();
+        cmd.Skills = Enumerable.Range(1, 20).Select(i => $"Skill {i}").ToList();
+
+        var result = _validator.Validate(cmd);
+        Assert.True(result.IsValid);
+    }
 }

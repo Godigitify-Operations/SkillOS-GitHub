@@ -25,6 +25,7 @@ export interface OnboardingOptionsResponse {
   targetRoles: string[];
   roleCategories: RoleCategoryDto[];
   learningLanguages: string[];
+  skills?: string[];
   topInstitutions: string[];
 }
 
@@ -38,6 +39,7 @@ export interface LearnerOnboardingResponse {
   assessmentStatus?: string | null;
   completedAt?: string | null;
   isComplete: boolean;
+  skills?: string[] | null;
 }
 
 export interface SaveLearnerOnboardingRequest {
@@ -49,4 +51,5 @@ export interface SaveLearnerOnboardingRequest {
   language?: string | null;
   assessmentStatus?: string | null;
   isComplete?: boolean;
+  skills?: string[] | null;
 }
