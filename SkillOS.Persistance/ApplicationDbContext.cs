@@ -352,4 +352,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<CourseHighlight> CourseHighlights { get; set; } = null!;
     public DbSet<CourseCareerOutcome> CourseCareerOutcomes { get; set; } = null!;
     public DbSet<CourseReview> CourseReviews { get; set; } = null!;
+    public DbSet<CourseLab> CourseLabs { get; set; } = null!;
+    public DbSet<LabStarterFile> LabStarterFiles { get; set; } = null!;
+    public DbSet<LabAttachment> LabAttachments { get; set; } = null!;
+    public DbSet<LabTestCase> LabTestCases { get; set; } = null!;
+    public DbSet<CourseAssignment> CourseAssignments { get; set; } = null!;
+    public DbSet<CourseResource> CourseResources { get; set; } = null!;
 }

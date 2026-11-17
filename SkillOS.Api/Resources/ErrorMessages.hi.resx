@@ -207,4 +207,7 @@
   <data name="COURSE_001" xml:space="preserve">
     <value>कोर्स '{0}' नहीं मिला</value>
   </data>
+  <data name="COURSE_002" xml:space="preserve">
+    <value>कोड '{0}' वाली लैब पहले से मौजूद है।</value>
+  </data>
 </root>

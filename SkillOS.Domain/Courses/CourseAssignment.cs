@@ -1,0 +1,22 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using SkillOS.Domain.Base;
+using SkillOS.Domain.Enum;
+
+namespace SkillOS.Domain.Courses;
+
+[Table("tbl_course_assignments")]
+public class CourseAssignment : AuditableGuidBase
+{
+    public Guid LessonId { get; set; }
+    public CourseCurriculumLesson? Lesson { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int TotalPoints { get; set; } = 100;
+    public DateTime? DueDate { get; set; }
+    public ContentVisibility Visibility { get; set; } = ContentVisibility.VisibleToStudents;
+    public int OrderIndex { get; set; }
+
+    public override string? GetEntityName() => Title;
+}
+

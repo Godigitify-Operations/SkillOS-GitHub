@@ -1,9 +1,11 @@
 import {
+  BarChart3,
   BellRing,
   BookOpen,
   Bookmark,
   BookmarkCheck,
   Building2,
+  CheckSquare,
   Circle,
   FileText,
   FolderOpen,
@@ -33,11 +35,13 @@ import {
  * rows. Adding an icon here is the one code change a new menu needs.
  */
 const NAV_ICONS: Record<string, LucideIcon> = {
+  BarChart3,
   BellRing,
   BookOpen,
   Bookmark,
   BookmarkCheck,
   Building2,
+  CheckSquare,
   FileText,
   FolderOpen,
   Gift,

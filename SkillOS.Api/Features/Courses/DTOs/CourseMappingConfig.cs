@@ -96,8 +96,8 @@ public class CourseMappingConfig : IRegister
                 .OrderBy(l => l.OrderIndex));
 
         config.NewConfig<CourseProject, ProjectDto>()
-            .Map(dest => dest.ThumbnailUrl, src => src.ThumbnailBlob)
-            .Map(dest => dest.IconUrl, src => src.IconBlob)
+            .Map(dest => dest.ThumbnailUrl, src => src.ThumbnailUrl)
+            .Map(dest => dest.IconUrl, src => src.IconUrl)
             .Map(dest => dest.ToolsUsed, src => src.ToolsUsed ?? new List<string>());
 
         config.NewConfig<CourseReview, ReviewDto>()

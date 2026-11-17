@@ -42,6 +42,15 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
                 IsActive = true,
                 CreatedAt = SeedData.SeedDate,
                 IsDeleted = false
+            },
+            new Role
+            {
+                Id = SeedData.InstituteAdminRoleId,
+                Name = "InstituteAdmin",
+                Description = "University & Institute Administrator for courses, labs, students, and grading",
+                IsActive = true,
+                CreatedAt = SeedData.SeedDate,
+                IsDeleted = false
             }
         );
     }

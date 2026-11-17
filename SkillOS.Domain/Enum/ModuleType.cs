@@ -15,4 +15,7 @@ public enum ModuleType
 
     /// <summary>Account settings. Its menus are granted to every seeded role.</summary>
     Settings = 3,
+
+    /// <summary>University / Institute administration: courses, labs, students, grading and reports.</summary>
+    InstituteAdmin = 4,
 }

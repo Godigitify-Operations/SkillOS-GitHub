@@ -21,6 +21,7 @@
  */
 import type { ListQueryParams } from "@/services/types/common-types";
 import type { UniversityCoursesQueryParams } from "@/services/courses-api";
+import type { InstituteCoursesQueryParams } from "@/services/institute-courses-api";
 
 export const queryKeys = {
   me: {
@@ -46,5 +47,13 @@ export const queryKeys = {
       [...queryKeys.courses.universities(), params] as const,
     details: () => [...queryKeys.courses.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.courses.details(), slug] as const,
+  },
+  instituteCourses: {
+    all: () => ["institute-courses"] as const,
+    lists: () => [...queryKeys.instituteCourses.all(), "list"] as const,
+    list: (params: InstituteCoursesQueryParams = {}) =>
+      [...queryKeys.instituteCourses.lists(), params] as const,
+    details: () => [...queryKeys.instituteCourses.all(), "detail"] as const,
+    detail: (slug: string) => [...queryKeys.instituteCourses.details(), slug] as const,
   },
 } as const;

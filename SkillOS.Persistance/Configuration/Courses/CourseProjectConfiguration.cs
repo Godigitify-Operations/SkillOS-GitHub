@@ -10,8 +10,8 @@ public class CourseProjectConfiguration : IEntityTypeConfiguration<CourseProject
     {
         builder.Property(x => x.Title).IsRequired().HasMaxLength(200);
         builder.Property(x => x.Description).IsRequired().HasMaxLength(1000);
-        builder.Property(x => x.ThumbnailBlob).HasMaxLength(500);
-        builder.Property(x => x.IconBlob).HasMaxLength(500);
+        builder.Property(x => x.ThumbnailUrl).HasMaxLength(500);
+        builder.Property(x => x.IconUrl).HasMaxLength(500);
 
         builder.Property(x => x.ToolsUsed)
             .HasColumnType("jsonb");
@@ -24,4 +24,3 @@ public class CourseProjectConfiguration : IEntityTypeConfiguration<CourseProject
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
-

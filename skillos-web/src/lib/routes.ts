@@ -54,3 +54,5 @@ export const LANDING_PATH = "/";
  * another console menu without that grant land on their first permitted console route.
  */
 export const ADMIN_PATH = "/admin";
+export const INSTITUTE_ADMIN_PATH = "/institute-admin";
+export const INSTITUTE_COURSES_PATH = "/institute-admin/courses";

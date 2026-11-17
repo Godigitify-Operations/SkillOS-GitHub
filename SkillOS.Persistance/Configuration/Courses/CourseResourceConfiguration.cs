@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SkillOS.Domain.Courses;
+using SkillOS.Domain.Enum;
+
+namespace SkillOS.Persistance.Configuration.Courses;
+
+public class CourseResourceConfiguration : IEntityTypeConfiguration<CourseResource>
+{
+    public void Configure(EntityTypeBuilder<CourseResource> builder)
+    {
+        builder.Property(x => x.Title).IsRequired().HasMaxLength(300);
+        builder.Property(x => x.ResourceUrl).IsRequired().HasMaxLength(2000);
+
+        builder.Property(x => x.ResourceType)
+            .IsRequired()
+            .HasDefaultValue(AttachmentType.File)
+            .HasSentinel((AttachmentType)0);
+
+        builder.HasIndex(x => x.LessonId);
+
+        builder.HasOne(x => x.Lesson)
+            .WithMany(l => l.Resources)
+            .HasForeignKey(x => x.LessonId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+

@@ -18,6 +18,10 @@ public class CourseCurriculumLesson : AuditableGuidBase
     public bool IsFreePreview { get; set; }
     public int OrderIndex { get; set; }
 
+    public CourseLab? Lab { get; set; }
+    public ICollection<CourseAssignment> Assignments { get; set; } = new List<CourseAssignment>();
+    public ICollection<CourseResource> Resources { get; set; } = new List<CourseResource>();
+
     public override string? GetEntityName() => Title;
 }
 

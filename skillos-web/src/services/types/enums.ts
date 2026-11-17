@@ -42,6 +42,15 @@ export const MenuType = {
   SettingsAccount: 302,
   SettingsNotifications: 303,
   SettingsPrivacy: 304,
+
+  // Institute Admin (4)
+  InstituteDashboard: 401,
+  InstituteCourses: 402,
+  InstituteStudents: 403,
+  InstituteSubmissions: 404,
+  InstituteGrading: 405,
+  InstituteReports: 406,
+  InstituteSettings: 407,
 } as const;
 export type MenuType = (typeof MenuType)[keyof typeof MenuType];
 
@@ -75,3 +84,4 @@ export const VerificationPurpose = {
   PasswordReset: 2,
 } as const;
 export type VerificationPurpose = (typeof VerificationPurpose)[keyof typeof VerificationPurpose];
+

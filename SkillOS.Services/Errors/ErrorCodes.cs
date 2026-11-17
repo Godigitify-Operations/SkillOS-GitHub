@@ -165,5 +165,6 @@ public static class ErrorCodes
     public static class Course
     {
         public const string NotFound = "COURSE_001";
+        public const string LabCodeAlreadyExists = "COURSE_002";
     }
 }

@@ -5,6 +5,7 @@ import { createAnonymousAuthApi, createAuthApi } from "@/services/auth-api";
 import { createCatalogApi } from "@/services/catalog-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createGoogleApi } from "@/services/google-api";
+import { createInstituteCoursesApi } from "@/services/institute-courses-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { ApiError } from "@/services/errors";
@@ -36,6 +37,7 @@ export async function serverApi() {
   return {
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
+    instituteCourses: createInstituteCoursesApi(http),
   };
 }
 
@@ -51,6 +53,7 @@ export function apiAs(token: string) {
   return {
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
+    instituteCourses: createInstituteCoursesApi(http),
   };
 }
 
