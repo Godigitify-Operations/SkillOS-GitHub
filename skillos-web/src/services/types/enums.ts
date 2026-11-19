@@ -42,6 +42,15 @@ export const MenuType = {
   SettingsAccount: 302,
   SettingsNotifications: 303,
   SettingsPrivacy: 304,
+
+  // Institute Admin (4)
+  InstituteDashboard: 401,
+  InstituteCourses: 402,
+  InstituteStudents: 403,
+  InstituteSubmissions: 404,
+  InstituteGrading: 405,
+  InstituteReports: 406,
+  InstituteSettings: 407,
 } as const;
 export type MenuType = (typeof MenuType)[keyof typeof MenuType];
 
@@ -75,3 +84,32 @@ export const VerificationPurpose = {
   PasswordReset: 2,
 } as const;
 export type VerificationPurpose = (typeof VerificationPurpose)[keyof typeof VerificationPurpose];
+
+// ── Course labs — mirror SkillOS.Domain/Enum/Lab*.cs, ContentVisibility.cs, AttachmentType.cs ──
+// The API has no string-enum converter: these cross the wire as their integer values.
+
+export const LabCategory = { Guided: 1, Practice: 2, Project: 3 } as const;
+export type LabCategory = (typeof LabCategory)[keyof typeof LabCategory];
+
+export const LabSubmissionType = { Code: 1, File: 2, Link: 3 } as const;
+export type LabSubmissionType = (typeof LabSubmissionType)[keyof typeof LabSubmissionType];
+
+export const LabRuntimeLanguage = {
+  JavaScript: 1,
+  TypeScript: 2,
+  Python: 3,
+  CSharp: 4,
+  Java: 5,
+  Cpp: 6,
+  HtmlCssJs: 7,
+  Sql: 8,
+  Other: 99,
+} as const;
+export type LabRuntimeLanguage = (typeof LabRuntimeLanguage)[keyof typeof LabRuntimeLanguage];
+
+export const ContentVisibility = { Draft: 1, VisibleToStudents: 2, Hidden: 3 } as const;
+export type ContentVisibility = (typeof ContentVisibility)[keyof typeof ContentVisibility];
+
+export const AttachmentType = { File: 1, Video: 2, ExternalUrl: 3 } as const;
+export type AttachmentType = (typeof AttachmentType)[keyof typeof AttachmentType];
+

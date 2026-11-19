@@ -1,0 +1,349 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ChevronRight,
+  Filter,
+  GraduationCap,
+  Layers,
+  RotateCcw,
+  Search,
+} from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { InstituteCourseTableRowDto } from "@/services/institute-courses-api";
+import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useInstituteCoursesTable, useInstituteDepartments } from "../hooks/use-institute-courses";
+
+const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+const DEFAULT_PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
+/** Below this the search is not sent — one or two letters match nearly every course. */
+const MIN_SEARCH_LENGTH = 2;
+
+function hrefForPage(page: number): string {
+  return `${INSTITUTE_COURSES_PATH}?page=${page}`;
+}
+
+export function InstituteCoursesTablePage() {
+  const router = useRouter();
+
+  const [search, setSearch] = useState("");
+  const [departmentId, setDepartmentId] = useState<string>("all");
+  const [semester, setSemester] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+
+  const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
+  const effectiveSearch = debouncedSearch.length >= MIN_SEARCH_LENGTH ? debouncedSearch : undefined;
+
+  // Paging is server-side: the API returns one page plus the total, so every course is reachable.
+  const queryParams = useMemo(() => ({
+    search: effectiveSearch,
+    fieldOfStudyId: departmentId !== "all" ? Number(departmentId) : undefined,
+    semester: semester !== "all" ? Number(semester) : undefined,
+    page,
+    pageSize,
+  }), [effectiveSearch, departmentId, semester, page, pageSize]);
+
+  const { data, isLoading, isError, isFetching, error } = useInstituteCoursesTable(queryParams);
+  const { data: departments = [] } = useInstituteDepartments();
+
+  // A filter change starts again from page 1 — page 4 of the old result may not exist in the new one.
+  const changeSearch = (value: string) => { setSearch(value); setPage(1); };
+  const changeDepartment = (value: string) => { setDepartmentId(value); setPage(1); };
+  const changeSemester = (value: string) => { setSemester(value); setPage(1); };
+  const changePageSize = (value: number) => { setPageSize(value); setPage(1); };
+
+  const resetFilters = () => {
+    setSearch("");
+    setDepartmentId("all");
+    setSemester("all");
+    setPage(1);
+  };
+
+  const hasActiveFilters = search || departmentId !== "all" || semester !== "all";
+
+  const columns: ColumnDef<InstituteCourseTableRowDto>[] = useMemo(
+    () => [
+      {
+        accessorKey: "courseCode",
+        header: "Code",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+            {row.original.courseCode || "N/A"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "title",
+        header: "Course Name",
+        cell: ({ row }) => {
+          const course = row.original;
+          return (
+            <div className="flex flex-col gap-0.5 py-1">
+              <span className="font-semibold text-foreground hover:text-brand transition-colors">
+                {course.title}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {course.departmentName || "General Department"}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "semester",
+        header: "Semester",
+        cell: ({ row }) => (
+          <Badge variant="outline" className="text-xs font-medium">
+            Sem {row.original.semester}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "credits",
+        header: "Credits",
+        cell: ({ row }) => (
+          <span className="text-sm font-medium text-foreground">
+            {row.original.credits ? `${row.original.credits} Cr` : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "curriculum",
+        header: "Curriculum & Labs",
+        cell: ({ row }) => {
+          const c = row.original;
+          return (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                <Layers className="size-3.5 text-brand" />
+                {c.totalModules} {c.totalModules === 1 ? "Module" : "Modules"}
+              </span>
+              <span>•</span>
+              <span className="inline-flex items-center gap-1 font-medium text-brand">
+                {c.totalLabs} {c.totalLabs === 1 ? "Lab" : "Labs"}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "content",
+        header: "Assignments & Docs",
+        cell: ({ row }) => {
+          const c = row.original;
+          return (
+            <div className="text-xs text-muted-foreground">
+              <span>{c.totalAssignments} Assignments</span>
+              <span className="mx-1">•</span>
+              <span>{c.totalResources} Resources</span>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "isActive",
+        header: "Status",
+        cell: ({ row }) => {
+          const active = row.original.isActive;
+          return (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                active
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                  : "bg-muted text-muted-foreground border-border"
+              }`}
+            >
+              <span
+                className={`size-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-slate-400"}`}
+              />
+              {active ? "Active" : "Inactive"}
+            </span>
+          );
+        },
+      },
+      {
+        id: "action",
+        header: "Actions",
+        cell: ({ row }) => {
+          const course = row.original;
+          return (
+            <Link
+              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(course.slug)}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1 rounded-lg text-xs font-semibold hover:border-brand hover:text-brand"
+              >
+                Manage
+                <ChevronRight className="size-3.5" />
+              </Button>
+            </Link>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Institute Courses
+            </h1>
+            <Badge variant="secondary" className="font-semibold text-brand">
+              College Portal
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage your college course curriculum, interactive coding labs, and student submissions.
+          </p>
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          {/* Search */}
+          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => changeSearch(e.target.value)}
+              placeholder="Search by course name or code..."
+              className="h-9 pl-9 pr-3 rounded-xl text-sm"
+            />
+          </div>
+
+          {/* Department Filter */}
+          <div className="min-w-[190px]">
+            <Select value={departmentId} onValueChange={(val) => changeDepartment(val || "all")}>
+              <SelectTrigger className="h-9 rounded-xl text-xs font-medium">
+                <SelectValue placeholder="Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={String(dept.id)}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Semester Filter */}
+          <div className="min-w-[140px]">
+            <Select value={semester} onValueChange={(val) => changeSemester(val || "all")}>
+              <SelectTrigger className="h-9 rounded-xl text-xs font-medium">
+                <SelectValue placeholder="Semester" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Semesters</SelectItem>
+                {SEMESTERS.map((sem) => (
+                  <SelectItem key={sem} value={String(sem)}>
+                    Semester {sem}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={resetFilters}
+              className="h-9 gap-1.5 px-3 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="size-3.5" />
+              Reset
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 self-end sm:self-auto text-xs text-muted-foreground">
+          <GraduationCap className="size-4 text-brand" />
+          <span>
+            {isLoading ? "Loading..." : `${data?.totalCount ?? 0} total courses`}
+          </span>
+        </div>
+      </div>
+
+      {/* Main Table Content */}
+      <div className="rounded-2xl border border-border bg-card p-1 shadow-2xs">
+        {isLoading ? (
+          <div className="space-y-3 p-6">
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+          </div>
+        ) : isError ? (
+          <div className="flex flex-col items-center justify-center p-12 text-center">
+            <div className="size-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-3">
+              <Filter className="size-6" />
+            </div>
+            <h3 className="text-base font-semibold text-foreground">Failed to load courses</h3>
+            <p className="mt-1 text-xs text-muted-foreground max-w-sm">
+              {error instanceof Error ? error.message : "An error occurred while loading the courses table."}
+            </p>
+            <Button variant="outline" size="sm" onClick={resetFilters} className="mt-4">
+              Try Again
+            </Button>
+          </div>
+        ) : (
+          <DataTable
+            // The table's own page size is initial state only; remount it when the server page size changes.
+            key={pageSize}
+            columns={columns}
+            data={data?.items ?? []}
+            showToolbar={false}
+            showPagination={false}
+            pageSize={pageSize}
+            onRowClick={(row) => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(row.slug)}`)}
+          />
+        )}
+      </div>
+
+      {data && data.totalPages > 1 && (
+        <PaginationBar
+          page={data.page}
+          totalPages={data.totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          hrefForPage={hrefForPage}
+          onPageChange={setPage}
+          onPageSizeChange={changePageSize}
+          busy={isFetching}
+          ariaLabel="Courses pages"
+        />
+      )}
+    </div>
+  );
+}

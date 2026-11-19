@@ -23,7 +23,8 @@ public class ModuleConfiguration : IEntityTypeConfiguration<Module>
         builder.HasData(
             new Module { Id = (int)ModuleType.Administration, Name = "Administration", Description = "User, role and permission management, and the activity audit trail", CreatedAt = SeedDate, IsDeleted = false },
             new Module { Id = (int)ModuleType.Learner,        Name = "Learner",        Description = "The learner portal's home and profile screens", CreatedAt = SeedDate, IsDeleted = false },
-            new Module { Id = (int)ModuleType.Settings,       Name = "Settings",       Description = "Account, notification and privacy settings", CreatedAt = SeedDate, IsDeleted = false }
+            new Module { Id = (int)ModuleType.Settings,       Name = "Settings",       Description = "Account, notification and privacy settings", CreatedAt = SeedDate, IsDeleted = false },
+            new Module { Id = (int)ModuleType.InstituteAdmin, Name = "Institute Admin", Description = "University and Institute Administration for courses, labs, students, and grading", CreatedAt = SeedDate, IsDeleted = false }
         );
     }
 }

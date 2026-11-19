@@ -161,6 +161,13 @@ export const ErrorCode = {
   /** Google itself has not verified the address, so it cannot stand in for the six-digit code. */
   GoogleEmailNotVerified: "EXT_004",
 
+  /** Course errors */
+  CourseNotFound: "COURSE_001",
+  LabCodeAlreadyExists: "COURSE_002",
+  CourseModuleNotFound: "COURSE_003",
+  CourseLessonNotFound: "COURSE_004",
+  LabNotFound: "COURSE_005",
+  LessonAlreadyHasLab: "COURSE_006",
 } as const;
 
 /** True for the DOMException a fetch raises when its AbortSignal fires. */

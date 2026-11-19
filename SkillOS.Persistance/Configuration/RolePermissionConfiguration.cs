@@ -39,6 +39,19 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         (SeedData.LearnerRoleId, MenuTypes.SettingsAccount,       PermissionTypeExtensions.ViewOnly),
         (SeedData.LearnerRoleId, MenuTypes.SettingsNotifications, PermissionTypeExtensions.ViewOnly),
         (SeedData.LearnerRoleId, MenuTypes.SettingsPrivacy,       PermissionTypeExtensions.ViewOnly),
+
+        // ── ids 18-28: InstituteAdmin ──
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.AllPermission),
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteReports,     PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteSettings,    PermissionTypeExtensions.AllPermission),
+        (SeedData.InstituteAdminRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstituteAdminRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstituteAdminRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstituteAdminRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

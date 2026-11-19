@@ -12,12 +12,11 @@ public class CourseProject : AuditableGuidBase
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
 
-    public string ThumbnailBlob { get; set; } = string.Empty;
-    public string? IconBlob { get; set; }
+    public string ThumbnailUrl { get; set; } = string.Empty;
+    public string? IconUrl { get; set; }
 
     public List<string> ToolsUsed { get; set; } = new();
     public int OrderIndex { get; set; }
 
     public override string? GetEntityName() => Title;
 }
-

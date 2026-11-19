@@ -1,0 +1,1191 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { z } from "zod";
+import {
+  ArrowLeft,
+  BookOpen,
+  Calendar,
+  Check,
+  ChevronDown,
+  Clock,
+  Code2,
+  Eye,
+  FileText,
+  Link2,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+  Trophy,
+  Video,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/services/errors";
+import {
+  AttachmentType,
+  ContentVisibility,
+  LabCategory,
+  LabRuntimeLanguage,
+  LabSubmissionType,
+} from "@/services/types/enums";
+import type { CourseLabPayload } from "@/services/institute-courses-api";
+import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { RichTextEditor } from "@/components/shared/rich-text-editor";
+import {
+  useCourseContentManagerDetail,
+  useCreateCourseLab,
+  useUpdateCourseLab,
+} from "../hooks/use-institute-courses";
+
+interface Props {
+  slug: string;
+  /** Present on the edit route (`labs/[labId]/edit`); absent when adding a lab. */
+  labId?: string;
+}
+
+interface AttachmentItem {
+  id: string;
+  title: string;
+  type: AttachmentType;
+  url: string;
+}
+
+interface StarterFileItem {
+  id: string;
+  fileName: string;
+  content: string;
+  isReadOnly: boolean;
+}
+
+const RUNTIME_OPTIONS: readonly { value: LabRuntimeLanguage; label: string }[] = [
+  { value: LabRuntimeLanguage.JavaScript, label: "JavaScript (Node.js)" },
+  { value: LabRuntimeLanguage.TypeScript, label: "TypeScript" },
+  { value: LabRuntimeLanguage.Python, label: "Python 3" },
+  { value: LabRuntimeLanguage.Java, label: "Java" },
+  { value: LabRuntimeLanguage.CSharp, label: "C# (.NET)" },
+  { value: LabRuntimeLanguage.Cpp, label: "C++" },
+  { value: LabRuntimeLanguage.HtmlCssJs, label: "HTML / CSS / JS" },
+  { value: LabRuntimeLanguage.Sql, label: "SQL" },
+];
+
+const SUBMISSION_OPTIONS: readonly { value: LabSubmissionType; label: string }[] = [
+  { value: LabSubmissionType.Code, label: "Code Submission" },
+  { value: LabSubmissionType.File, label: "File Upload" },
+  { value: LabSubmissionType.Link, label: "External Link" },
+];
+
+const VISIBILITY_OPTIONS: readonly { value: ContentVisibility; label: string }[] = [
+  { value: ContentVisibility.VisibleToStudents, label: "Visible to Students" },
+  { value: ContentVisibility.Draft, label: "Draft" },
+  { value: ContentVisibility.Hidden, label: "Hidden" },
+];
+
+/** Default pass mark for a new lab, as a share of total points. Editable in the form. */
+const DEFAULT_PASS_RATIO = 0.7;
+
+/** Whitelists a Select's string value back into the enum, falling back rather than casting blind. */
+function pickEnum<T extends number>(raw: string | null, allowed: readonly { value: T }[], fallback: T): T {
+  return allowed.find((option) => String(option.value) === raw)?.value ?? fallback;
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Mirrors `CourseLabPayloadValidator` (SkillOS.Api/Features/InstituteCourses/Commands) so the common
+ * mistakes are caught before a round trip. The API stays the authority.
+ */
+const labFormSchema = z
+  .object({
+    labCode: z.string().trim().min(1, "Please enter a Lab Code (e.g. LAB-101).").max(50, "Lab Code can be at most 50 characters."),
+    title: z.string().trim().min(1, "Please enter a lab title.").max(300, "Lab title can be at most 300 characters."),
+    shortDescription: z.string().max(500, "Short description can be at most 500 characters."),
+    totalPoints: z.number().int().positive("Total points must be greater than zero."),
+    passPoints: z.number().int().min(0, "Pass points cannot be negative."),
+    availableFrom: z.date().optional(),
+    availableUntil: z.date().optional(),
+  })
+  .refine((v) => v.passPoints <= v.totalPoints, {
+    message: "Pass points cannot exceed total points.",
+    path: ["passPoints"],
+  })
+  .refine((v) => !v.availableFrom || !v.availableUntil || v.availableUntil > v.availableFrom, {
+    message: "The 'To' date must be later than the 'From' date.",
+    path: ["availableUntil"],
+  });
+
+export function AddLabPage({ slug, labId }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialModuleId = searchParams.get("moduleId") || undefined;
+  const initialLessonId = searchParams.get("lessonId") || undefined;
+
+  const isEditing = Boolean(labId);
+
+  const { data: courseDetail } = useCourseContentManagerDetail(slug);
+  const modules = courseDetail?.modules ?? [];
+
+  const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || "");
+  const [selectedLessonId, setSelectedLessonId] = useState<string>(initialLessonId || "");
+
+  const createLabMutation = useCreateCourseLab(slug);
+  const updateLabMutation = useUpdateCourseLab(slug, labId ?? "");
+  const isSaving = createLabMutation.isPending || updateLabMutation.isPending;
+
+  const activeModuleId = selectedModuleId || (modules[0]?.moduleId ? String(modules[0].moduleId) : "");
+  const currentModule = modules.find((m) => String(m.moduleId) === activeModuleId) || modules[0];
+  const moduleLessons = currentModule?.lessons ?? [];
+
+  const activeModuleTitle = currentModule?.title || (modules.length === 0 ? "Loading modules..." : "Select Module");
+
+  const activeLesson = moduleLessons.find((l) => String(l.lessonId) === selectedLessonId);
+  const activeLessonTitle = !selectedLessonId
+    ? "Select Lesson"
+    : selectedLessonId === "new"
+    ? "+ Create New Lesson for this Lab"
+    : activeLesson
+    ? `${activeLesson.lessonNumber ? `${activeLesson.lessonNumber}: ` : ""}${activeLesson.title}`
+    : "Select Lesson";
+
+  // Form State
+  const [labCode, setLabCode] = useState("");
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<LabCategory>(LabCategory.Guided);
+  const [shortDescription, setShortDescription] = useState("");
+  const [labContent, setLabContent] = useState("");
+
+  // Attachments & References — links only. There is no upload endpoint yet, and a browser
+  // `blob:` URL would be saved as an attachment that nobody else can open.
+  const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const [isAttachmentDialogOpen, setIsAttachmentDialogOpen] = useState(false);
+  const [newAttTitle, setNewAttTitle] = useState("");
+  const [newAttType, setNewAttType] = useState<AttachmentType>(AttachmentType.ExternalUrl);
+  const [newAttUrl, setNewAttUrl] = useState("");
+
+  // Code Workspace
+  const [runtimeLanguage, setRuntimeLanguage] = useState<LabRuntimeLanguage>(LabRuntimeLanguage.JavaScript);
+  const [hasStarterCode, setHasStarterCode] = useState(false);
+  const [starterFiles, setStarterFiles] = useState<StarterFileItem[]>([]);
+
+  // Submission & Grading
+  const [submissionType, setSubmissionType] = useState<LabSubmissionType>(LabSubmissionType.Code);
+  const [totalPoints, setTotalPoints] = useState<number>(100);
+  const [passPoints, setPassPoints] = useState<number>(Math.round(100 * DEFAULT_PASS_RATIO));
+
+  // Not editable on this screen, but carried through an edit so saving does not erase them.
+  const [maxAttempts, setMaxAttempts] = useState<number | null>(null);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(null);
+
+  // Visibility & Schedule
+  const [visibility, setVisibility] = useState<ContentVisibility>(ContentVisibility.VisibleToStudents);
+  const [isScheduled, setIsScheduled] = useState(false);
+  const [availableFrom, setAvailableFrom] = useState<Date | undefined>(undefined);
+  const [availableUntil, setAvailableUntil] = useState<Date | undefined>(undefined);
+
+  // Dialogs
+  const [isFileDialogOpen, setIsFileDialogOpen] = useState(false);
+  const [newFileName, setNewFileName] = useState("");
+  const [newFileContent, setNewFileContent] = useState("");
+
+  // Populate once from the course detail: every field the update replaces, so saving an edit never
+  // resets something the form did not show. Test cases are not edited here and are not sent at all,
+  // which the API treats as "unchanged".
+  const hasInitializedRef = useRef(false);
+  useEffect(() => {
+    if (!courseDetail || hasInitializedRef.current) return;
+
+    if (isEditing && labId) {
+      for (const mod of courseDetail.modules) {
+        const lab = mod.labs.find((l) => l.labId === labId);
+        if (!lab) continue;
+        hasInitializedRef.current = true;
+
+        queueMicrotask(() => {
+          setSelectedModuleId(String(mod.moduleId));
+          setSelectedLessonId(String(lab.lessonId));
+          setLabCode(lab.labNumber);
+          setTitle(lab.title);
+          setShortDescription(lab.shortDescription ?? "");
+          setLabContent(lab.labContent ?? "");
+          if (lab.category !== null) setCategory(lab.category);
+          if (lab.runtimeLanguage !== null) setRuntimeLanguage(lab.runtimeLanguage);
+          if (lab.submissionType !== null) setSubmissionType(lab.submissionType);
+          if (lab.visibility !== null) setVisibility(lab.visibility);
+          setTotalPoints(lab.points);
+          setPassPoints(lab.passPoints ?? Math.round(lab.points * DEFAULT_PASS_RATIO));
+          setMaxAttempts(lab.maxAttempts);
+          setTimeLimitMinutes(lab.timeLimitMinutes);
+          setAvailableFrom(lab.availableFrom ? new Date(lab.availableFrom) : undefined);
+          setAvailableUntil(lab.availableUntil ? new Date(lab.availableUntil) : undefined);
+          setIsScheduled(Boolean(lab.availableFrom || lab.availableUntil));
+          setHasStarterCode(lab.starterFiles.length > 0);
+          setStarterFiles(lab.starterFiles.map((sf, index) => ({
+            id: sf.id ?? `sf-${index}`,
+            fileName: sf.fileName,
+            content: sf.content ?? "",
+            isReadOnly: sf.isReadOnly,
+          })));
+          setAttachments(lab.attachments.map((a, index) => ({
+            id: a.id ?? `att-${index}`,
+            title: a.title,
+            type: a.type,
+            url: a.url,
+          })));
+        });
+        break;
+      }
+    } else if (initialLessonId) {
+      for (const mod of courseDetail.modules) {
+        const lesson = mod.lessons.find((l) => String(l.lessonId) === initialLessonId);
+        if (!lesson) continue;
+        hasInitializedRef.current = true;
+        queueMicrotask(() => {
+          setSelectedModuleId(String(mod.moduleId));
+          setSelectedLessonId(String(lesson.lessonId));
+        });
+        break;
+      }
+    }
+  }, [courseDetail, isEditing, labId, initialLessonId]);
+
+  const handleAddAttachment = () => {
+    const titleToUse = newAttTitle.trim();
+    const url = newAttUrl.trim();
+    if (!titleToUse) {
+      toast.error("Please enter a title for the reference.");
+      return;
+    }
+    if (!isHttpUrl(url)) {
+      toast.error("Please enter a full link starting with https://");
+      return;
+    }
+    const newAtt: AttachmentItem = {
+      id: `att-${Date.now()}`,
+      title: titleToUse,
+      type: newAttType,
+      url,
+    };
+    setAttachments((prev) => [...prev, newAtt]);
+    setNewAttTitle("");
+    setNewAttUrl("");
+    setIsAttachmentDialogOpen(false);
+    toast.success(`Reference '${newAtt.title}' added.`);
+  };
+
+  const handleAddStarterFile = () => {
+    if (!newFileName.trim()) {
+      toast.error("Please enter a file name (e.g. style.css).");
+      return;
+    }
+    const newFile: StarterFileItem = {
+      id: `sf-${Date.now()}`,
+      fileName: newFileName.trim(),
+      content: newFileContent,
+      isReadOnly: false,
+    };
+    setStarterFiles((prev) => [...prev, newFile]);
+    setNewFileName("");
+    setNewFileContent("");
+    setIsFileDialogOpen(false);
+    toast.success(`Starter file '${newFile.fileName}' added.`);
+  };
+
+  const handleRemoveStarterFile = (id: string) => {
+    setStarterFiles((prev) => prev.filter((f) => f.id !== id));
+  };
+
+  /**
+   * `visibilityOverride` lets "Save as Draft" save as Draft in the same click — setting state first
+   * and then reading it here would still see the old value.
+   */
+  const handleSave = async (redirectBack = true, visibilityOverride?: ContentVisibility) => {
+    const parsed = labFormSchema.safeParse({
+      labCode,
+      title,
+      shortDescription,
+      totalPoints,
+      passPoints,
+      availableFrom: isScheduled ? availableFrom : undefined,
+      availableUntil: isScheduled ? availableUntil : undefined,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Please check the form.");
+      return;
+    }
+
+    if (!isEditing && !selectedLessonId) {
+      toast.error("Please select a lesson or create a new lesson for this lab.");
+      return;
+    }
+
+    const payload: CourseLabPayload = {
+      courseSlug: slug,
+      labCode: parsed.data.labCode,
+      title: parsed.data.title,
+      shortDescription: shortDescription.trim() || null,
+      category,
+      labContent: labContent.trim(),
+      submissionType,
+      runtimeLanguage,
+      totalPoints,
+      passPoints,
+      maxAttempts,
+      timeLimitMinutes,
+      visibility: visibilityOverride ?? visibility,
+      availableFrom: isScheduled && availableFrom ? availableFrom.toISOString() : null,
+      availableUntil: isScheduled && availableUntil ? availableUntil.toISOString() : null,
+      starterFiles: hasStarterCode
+        ? starterFiles.map((sf, idx) => ({
+            fileName: sf.fileName,
+            content: sf.content,
+            isReadOnly: sf.isReadOnly,
+            orderIndex: idx + 1,
+          }))
+        : [],
+      attachments: attachments.map((att, idx) => ({
+        title: att.title,
+        type: att.type,
+        url: att.url,
+        orderIndex: idx + 1,
+      })),
+    };
+
+    try {
+      let createdLabId: string | undefined;
+      if (isEditing) {
+        await updateLabMutation.mutateAsync(payload);
+      } else {
+        const created = await createLabMutation.mutateAsync({
+          ...payload,
+          moduleId: activeModuleId || undefined,
+          lessonId: selectedLessonId === "new" ? undefined : selectedLessonId,
+        });
+        createdLabId = created.data?.labId;
+      }
+
+      if (visibilityOverride !== undefined) setVisibility(visibilityOverride);
+      toast.success("Lab saved successfully!");
+      const courseHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`;
+      if (redirectBack) {
+        router.push(courseHref);
+      } else if (createdLabId) {
+        // "Save & Continue" on a new lab: continue on its edit route, so the next save updates it
+        // instead of trying to create a second lab on the same lesson.
+        router.replace(`${courseHref}/labs/${encodeURIComponent(createdLabId)}/edit`);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to save lab. Please check inputs and try again."));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6 pb-16">
+      {/* Top Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Link
+            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
+            <Code2 className="size-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              {isEditing ? "Edit Lab (Module)" : "Add Lab (Module)"}
+            </h1>
+            <p className="text-xs text-muted-foreground sm:text-sm">
+              {isEditing
+                ? "Update coding lab learning content, instructions, and submission settings."
+                : "Create a coding lab with learning content, instructions, and submission settings."}
+            </p>
+          </div>
+        </div>
+
+        {/* Header Right Actions */}
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <Check className="size-3.5 text-emerald-600" />
+            Auto-saved 2s ago
+          </span>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => toast.info("Opening student preview...")}
+            className="h-9 gap-1.5 rounded-xl border-border bg-card text-xs font-semibold text-foreground hover:bg-muted/60"
+          >
+            <Eye className="size-3.5 text-muted-foreground" />
+            Preview
+          </Button>
+
+          <DropdownMenu>
+            <div className="inline-flex rounded-xl shadow-2xs">
+              <Button
+                size="sm"
+                disabled={isSaving}
+                onClick={() => handleSave(true)}
+                className="h-9 gap-1.5 rounded-l-xl rounded-r-none bg-brand px-4 text-xs font-semibold text-white hover:bg-brand/90"
+              >
+                {isSaving ? "Saving..." : "Save & Close"}
+              </Button>
+              <DropdownMenuTrigger
+                aria-label="Save options"
+                className="inline-flex h-9 items-center justify-center rounded-r-xl rounded-l-none border-l border-white/20 bg-brand px-2 text-white hover:bg-brand/90 cursor-pointer"
+              >
+                <ChevronDown className="size-3.5" />
+              </DropdownMenuTrigger>
+            </div>
+            <DropdownMenuContent align="end" className="w-48 rounded-xl p-1.5">
+              <DropdownMenuItem
+                onClick={() => handleSave(false)}
+                className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
+              >
+                <Check className="size-3.5 text-brand" />
+                <span>Save & Continue</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => handleSave(true, ContentVisibility.Draft)}
+                className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
+              >
+                <Clock className="size-3.5 text-muted-foreground" />
+                <span>Save as Draft</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Main Grid: Left Column (Content & Details) + Right Column (Workspace & Grading) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Column (8 cols) */}
+        <div className="flex flex-col gap-6 lg:col-span-8">
+          {/* Card 1: Basic Details */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+            {/* Card Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-border/60">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                  <FileText className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Basic Details</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Set the lab title, type and a short description.
+                  </p>
+                </div>
+              </div>
+
+              <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-muted text-muted-foreground border border-border">
+                {labCode ? `Code: ${labCode}` : "Code: Required"}
+              </span>
+            </div>
+
+            {/* Fields */}
+            <div className="mt-4 flex flex-col gap-4">
+              {/* Module & Lesson Selection (Lessons schema connection) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-foreground">
+                    Module <span className="text-rose-500">*</span>
+                  </label>
+                  <Select
+                    value={activeModuleId || "default"}
+                    disabled={isEditing}
+                    onValueChange={(val) => {
+                      setSelectedModuleId(val || "");
+                      setSelectedLessonId("");
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                      <SelectValue placeholder="Select Module">
+                        {activeModuleTitle}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {modules.map((m) => (
+                        <SelectItem key={m.moduleId} value={String(m.moduleId)}>
+                          {m.title}
+                        </SelectItem>
+                      ))}
+                      {modules.length === 0 && (
+                        <SelectItem value="default">Module 1: General Modules</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-foreground">
+                    Lesson <span className="text-rose-500">*</span>
+                  </label>
+                  <Select
+                    value={selectedLessonId}
+                    disabled={isEditing}
+                    onValueChange={(val) => setSelectedLessonId(val || "")}
+                  >
+                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                      <SelectValue placeholder="Select Lesson">
+                        <span className={!selectedLessonId ? "text-muted-foreground font-normal" : "text-foreground font-medium"}>
+                          {activeLessonTitle}
+                        </span>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="new">
+                        <span className="font-semibold text-brand">+ Create New Lesson for this Lab</span>
+                      </SelectItem>
+                      {moduleLessons.map((l) => {
+                        // A lesson holds one lab; one that already has a lab is edited from its own row.
+                        const taken = l.hasLab && String(l.lessonId) !== selectedLessonId;
+                        return (
+                          <SelectItem key={l.lessonId} value={String(l.lessonId)} disabled={taken}>
+                            {l.lessonNumber ? `${l.lessonNumber}: ` : ""}{l.title}
+                            {taken ? " (has a lab)" : ""}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Lab Code & Lab Title */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="flex flex-col gap-1.5 sm:col-span-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    Lab Code <span className="text-rose-500">*</span>
+                  </label>
+                  <Input
+                    value={labCode}
+                    maxLength={50}
+                    onChange={(e) => setLabCode(e.target.value)}
+                    placeholder="e.g. LAB-101"
+                    className="h-9 rounded-xl text-xs font-mono font-medium"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <label className="text-xs font-semibold text-foreground">
+                    Lab Title <span className="text-rose-500">*</span>
+                  </label>
+                  <Input
+                    value={title}
+                    maxLength={300}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Build a Responsive Landing Page"
+                    className="h-9 rounded-xl text-xs font-medium"
+                  />
+                </div>
+              </div>
+
+              {/* Lab Type */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Lab Type <span className="text-rose-500">*</span>
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCategory(LabCategory.Guided)}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                      category === LabCategory.Guided
+                        ? "bg-brand text-white border-brand shadow-2xs"
+                        : "bg-card text-muted-foreground border-border hover:bg-muted/60"
+                    }`}
+                  >
+                    <BookOpen className="size-3.5" />
+                    Guided
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCategory(LabCategory.Practice)}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                      category === LabCategory.Practice
+                        ? "bg-brand text-white border-brand shadow-2xs"
+                        : "bg-card text-muted-foreground border-border hover:bg-muted/60"
+                    }`}
+                  >
+                    <Code2 className="size-3.5" />
+                    Practice
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCategory(LabCategory.Project)}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                      category === LabCategory.Project
+                        ? "bg-brand text-white border-brand shadow-2xs"
+                        : "bg-card text-muted-foreground border-border hover:bg-muted/60"
+                    }`}
+                  >
+                    <Trophy className="size-3.5" />
+                    Project
+                  </button>
+                </div>
+              </div>
+
+              {/* Short Description */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Short Description
+                </label>
+                <Textarea
+                  value={shortDescription}
+                  maxLength={200}
+                  rows={2}
+                  onChange={(e) => setShortDescription(e.target.value)}
+                  placeholder="Provide a brief one-line overview of this lab..."
+                  className="rounded-xl text-xs resize-none"
+                />
+                <span className="text-right text-[11px] text-muted-foreground">
+                  {shortDescription.length} / 200
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          {/* Card 2: Lab Content */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+            {/* Card Header */}
+            <div className="flex items-center gap-3 pb-4 border-b border-border/60">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <FileText className="size-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Lab Content</h3>
+                <p className="text-xs text-muted-foreground">
+                  Add structured learning content for this lab.
+                </p>
+              </div>
+            </div>
+
+            {/* TipTap RichTextEditor (as in GetScholify) */}
+            <div className="mt-4 [&_.tiptap_h2]:text-brand [&_.tiptap_h3]:text-brand">
+              <RichTextEditor
+                value={labContent}
+                onChange={setLabContent}
+                title={title || "Lab Content"}
+                profile="article"
+                ariaLabel="Lab Content"
+                className="rounded-xl overflow-hidden border border-border shadow-2xs"
+              />
+            </div>
+
+            {/* Attachments & References */}
+            <div className="mt-5 pt-4 border-t border-border/60 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                  <Paperclip className="size-3.5 text-muted-foreground" />
+                  <span>Attachments &amp; References</span>
+                </div>
+                <span className="text-[11px] text-muted-foreground">
+                  Links to documentation or videos
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {attachments.length === 0 && (
+                  <span className="text-xs text-muted-foreground italic mr-2">
+                    No attachments added yet.
+                  </span>
+                )}
+                {attachments.map((att) => {
+                  const isPdf = att.type === AttachmentType.File;
+                  const isVideo = att.type === AttachmentType.Video;
+
+                  return (
+                    <div
+                      key={att.id}
+                      className="inline-flex items-center gap-2.5 rounded-xl border border-border/80 bg-card px-3 py-1.5 text-xs font-medium shadow-2xs hover:bg-muted/30 transition-colors"
+                    >
+                      {isPdf ? (
+                        <div className="flex size-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 font-bold text-[10px]">
+                          PDF
+                        </div>
+                      ) : isVideo ? (
+                        <div className="flex size-7 items-center justify-center rounded-lg bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+                          <Video className="size-3.5" />
+                        </div>
+                      ) : (
+                        <div className="flex size-7 items-center justify-center rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+                          <Link2 className="size-3.5" />
+                        </div>
+                      )}
+
+                      <div className="flex flex-col text-left">
+                        <span className="font-semibold text-foreground text-xs leading-tight">
+                          {att.title}
+                        </span>
+                        {att.url && (
+                          <span className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">
+                            {att.url}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                        className="ml-1 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+                        aria-label={`Remove ${att.title}`}
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewAttTitle("");
+                    setNewAttUrl("");
+                    setNewAttType(AttachmentType.ExternalUrl);
+                    setIsAttachmentDialogOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-brand/60 px-3.5 py-1.5 text-xs font-semibold text-brand hover:border-brand hover:bg-brand/5 cursor-pointer transition-colors shadow-2xs"
+                >
+                  <Plus className="size-3.5" />
+                  Add More
+                </button>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Right Column (4 cols) */}
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          {/* Card 3: Code Workspace (Optional) */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+            <div className="flex items-center gap-3 pb-3 border-b border-border/60">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <Code2 className="size-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Code Workspace</h3>
+                <p className="text-[11px] text-muted-foreground">
+                  (Optional) Provide starter code or setup for the lab.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3">
+              {/* Runtime Language Selector (only for Practice and Project Labs) */}
+              {category !== LabCategory.Guided && (
+                <div className="flex flex-col gap-1.5 pb-3 border-b border-border/60">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-foreground">
+                      Runtime Language
+                    </label>
+                    <span className="text-[10px] text-brand bg-brand/10 px-2 py-0.5 rounded-full font-semibold">
+                      {category === LabCategory.Practice ? "Practice" : "Project"}
+                    </span>
+                  </div>
+                  <Select
+                    value={String(runtimeLanguage)}
+                    onValueChange={(val) => setRuntimeLanguage(pickEnum(val, RUNTIME_OPTIONS, LabRuntimeLanguage.JavaScript))}
+                  >
+                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                      <SelectValue>
+                        {RUNTIME_OPTIONS.find((o) => o.value === runtimeLanguage)?.label}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RUNTIME_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={String(option.value)}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {/* Toggle Row */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground">
+                  Include Starter Code
+                </span>
+                <Switch
+                  checked={hasStarterCode}
+                  onCheckedChange={(checked) => setHasStarterCode(Boolean(checked))}
+                />
+              </div>
+
+              {hasStarterCode && (
+                <div className="flex flex-col gap-2 mt-1">
+                  {starterFiles.length === 0 && (
+                    <span className="text-xs text-muted-foreground italic py-1">
+                      No starter files added yet.
+                    </span>
+                  )}
+                  {starterFiles.map((file) => (
+                    <div
+                      key={file.id}
+                      className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 font-mono font-medium text-foreground">
+                        <Code2 className="size-3.5 text-brand" />
+                        <span>{file.fileName}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-muted-foreground">
+                        <button
+                          type="button"
+                          onClick={() => toast.info(`Viewing code for ${file.fileName}`)}
+                          className="p-1 hover:text-foreground cursor-pointer"
+                        >
+                          <Pencil className="size-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStarterFile(file.id)}
+                          className="p-1 hover:text-destructive cursor-pointer"
+                        >
+                          <Trash2 className="size-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => setIsFileDialogOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-2 text-xs font-semibold text-brand hover:border-brand/60 hover:bg-brand/5 cursor-pointer transition-colors"
+                  >
+                    <Plus className="size-3.5" />
+                    Add Another File
+                  </button>
+                </div>
+              )}
+            </div>
+          </Card>
+
+          {/* Card 4: Submission & Grading */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+            <div className="flex items-center gap-3 pb-3 border-b border-border/60">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <Trophy className="size-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Submission & Grading</h3>
+                <p className="text-[11px] text-muted-foreground">
+                  How students will submit and get graded.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Submission Type
+                </label>
+                <Select
+                  value={String(submissionType)}
+                  onValueChange={(val) => setSubmissionType(pickEnum(val, SUBMISSION_OPTIONS, LabSubmissionType.Code))}
+                >
+                  <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                    <SelectValue>
+                      {SUBMISSION_OPTIONS.find((o) => o.value === submissionType)?.label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUBMISSION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={String(option.value)}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Total Points
+                </label>
+                <Input
+                  type="number"
+                  value={totalPoints}
+                  min={1}
+                  onChange={(e) => setTotalPoints(Number(e.target.value) || 0)}
+                  className="h-9 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <label htmlFor="pass-points" className="text-xs font-semibold text-foreground">
+                  Pass Points
+                </label>
+                <Input
+                  id="pass-points"
+                  type="number"
+                  value={passPoints}
+                  min={0}
+                  max={totalPoints}
+                  onChange={(e) => setPassPoints(Number(e.target.value) || 0)}
+                  className="h-9 rounded-xl text-xs font-medium"
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  Students need at least this many of the {totalPoints} points to pass.
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          {/* Card 5: Visibility & Schedule */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+            <div className="flex items-center gap-3 pb-3 border-b border-border/60">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <Calendar className="size-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Visibility & Schedule</h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Control when and to whom this lab is visible.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3.5">
+              {/* Visibility Select */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-foreground">Visibility</label>
+                <Select
+                  value={String(visibility)}
+                  onValueChange={(val) => setVisibility(pickEnum(val, VISIBILITY_OPTIONS, ContentVisibility.VisibleToStudents))}
+                >
+                  <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                    <SelectValue>
+                      <span className="flex items-center gap-1.5">
+                        {visibility === ContentVisibility.VisibleToStudents && <Eye className="size-3.5 text-brand" />}
+                        {VISIBILITY_OPTIONS.find((o) => o.value === visibility)?.label}
+                      </span>
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VISIBILITY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={String(option.value)}>
+                        <span className="flex items-center gap-1.5">
+                          {option.value === ContentVisibility.VisibleToStudents && <Eye className="size-3.5 text-brand" />}
+                          {option.label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Schedule Availability Checkbox */}
+              <div className="flex items-center gap-2 pt-1">
+                <Checkbox
+                  id="schedule-check"
+                  checked={isScheduled}
+                  onCheckedChange={(checked) => setIsScheduled(Boolean(checked))}
+                />
+                <label
+                  htmlFor="schedule-check"
+                  className="text-xs font-semibold text-foreground cursor-pointer"
+                >
+                  Schedule Availability
+                </label>
+              </div>
+
+              {/* Date Inputs */}
+              {isScheduled && (
+                <div className="flex flex-col gap-2.5 pt-1">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] text-muted-foreground font-medium">From</span>
+                    <DatePicker
+                      date={availableFrom}
+                      onDateChange={setAvailableFrom}
+                      placeholder="Select start date"
+                      className="h-9 rounded-xl text-xs font-medium"
+                      clearable
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] text-muted-foreground font-medium">To</span>
+                    <DatePicker
+                      date={availableUntil}
+                      onDateChange={setAvailableUntil}
+                      minDate={availableFrom}
+                      placeholder="Select end date"
+                      className="h-9 rounded-xl text-xs font-medium"
+                      clearable
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Attachment Dialog Modal */}
+      <Dialog open={isAttachmentDialogOpen} onOpenChange={setIsAttachmentDialogOpen}>
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Add Reference Link</DialogTitle>
+            <DialogDescription className="text-xs">
+              Link a guide, documentation page or video for this lab. File uploads are not available yet.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-3 py-1 text-xs">
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">Type</label>
+              <Select
+                value={String(newAttType)}
+                onValueChange={(val) =>
+                  setNewAttType(val === String(AttachmentType.Video) ? AttachmentType.Video : AttachmentType.ExternalUrl)
+                }
+              >
+                <SelectTrigger className="h-9 w-full rounded-xl text-xs">
+                  <SelectValue>
+                    {newAttType === AttachmentType.Video ? "YouTube / Video Reference" : "External Documentation Link"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={String(AttachmentType.ExternalUrl)}>External Documentation Link</SelectItem>
+                  <SelectItem value={String(AttachmentType.Video)}>YouTube / Video Reference</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">Title</label>
+              <Input
+                value={newAttTitle}
+                maxLength={300}
+                onChange={(e) => setNewAttTitle(e.target.value)}
+                placeholder="e.g. MDN Docs - Flexbox"
+                className="h-9 rounded-xl text-xs"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">URL Link</label>
+              <Input
+                type="url"
+                inputMode="url"
+                value={newAttUrl}
+                maxLength={2000}
+                onChange={(e) => setNewAttUrl(e.target.value)}
+                placeholder="https://..."
+                className="h-9 rounded-xl text-xs"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAttachmentDialogOpen(false)}
+              className="rounded-xl text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleAddAttachment}
+              className="rounded-xl bg-brand text-white hover:bg-brand/90 text-xs font-semibold"
+            >
+              Add Link
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Starter File Dialog Modal */}
+      <Dialog open={isFileDialogOpen} onOpenChange={setIsFileDialogOpen}>
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Add Starter File</DialogTitle>
+            <DialogDescription className="text-xs">
+              Provide a filename and optional boilerplate code.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 py-2 text-xs">
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">File Name</label>
+              <Input
+                value={newFileName}
+                maxLength={255}
+                onChange={(e) => setNewFileName(e.target.value)}
+                placeholder="e.g. styles.css or script.js"
+                className="h-9 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">Boilerplate Code (Optional)</label>
+              <Textarea
+                value={newFileContent}
+                rows={5}
+                onChange={(e) => setNewFileContent(e.target.value)}
+                placeholder="/* Starter code here */"
+                className="rounded-xl text-xs font-mono resize-none"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsFileDialogOpen(false)}
+              className="rounded-xl text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleAddStarterFile}
+              className="rounded-xl bg-brand text-white hover:bg-brand/90 text-xs font-semibold"
+            >
+              Add File
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

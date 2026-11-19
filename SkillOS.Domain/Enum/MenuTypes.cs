@@ -26,4 +26,13 @@ public enum MenuTypes
     SettingsAccount = 302,
     SettingsNotifications = 303,
     SettingsPrivacy = 304,
+
+    // Institute Admin Module (4)
+    InstituteDashboard = 401,
+    InstituteCourses = 402,
+    InstituteStudents = 403,
+    InstituteSubmissions = 404,
+    InstituteGrading = 405,
+    InstituteReports = 406,
+    InstituteSettings = 407,
 }
