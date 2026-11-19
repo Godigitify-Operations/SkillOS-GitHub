@@ -24,4 +24,4 @@ SkillOS.Api/appsettings.*.local.json
 .mcp.json
 mcp.json
 .agents/
-
+.archify
