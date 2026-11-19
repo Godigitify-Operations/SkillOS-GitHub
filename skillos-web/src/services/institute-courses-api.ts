@@ -1,5 +1,13 @@
 import type { Http } from "@/api/core/http";
+import type { PathWithId } from "@/api/core/transport";
 import type { PagedResult } from "@/services/types/api-types";
+import type {
+  AttachmentType,
+  ContentVisibility,
+  LabCategory,
+  LabRuntimeLanguage,
+  LabSubmissionType,
+} from "@/services/types/enums";
 import { API_PATH } from "./apipath";
 
 export interface InstituteCourseTableRowDto {
@@ -26,37 +34,63 @@ export interface InstituteCoursesQueryParams {
   pageSize?: number;
 }
 
+export interface DepartmentOptionDto {
+  id: number;
+  name: string;
+}
+
+export interface LabStarterFileDto {
+  id?: string | null;
+  fileName: string;
+  content?: string | null;
+  isReadOnly: boolean;
+  orderIndex: number;
+}
+
+export interface LabAttachmentDto {
+  id?: string | null;
+  title: string;
+  type: AttachmentType;
+  url: string;
+  fileSizeBytes?: number | null;
+  orderIndex: number;
+}
+
+export interface LabTestCaseDto {
+  id?: string | null;
+  title: string;
+  input?: string | null;
+  expectedOutput: string;
+  isHidden: boolean;
+  pointsWeight: number;
+  orderIndex: number;
+}
+
 export interface LessonLabItemDto {
   lessonId: string;
   labId: string | null;
   labNumber: string;
   title: string;
   shortDescription?: string | null;
-  type: string; // "Guided" | "Practice" | "Project"
+  /** Display label — the lab category's name, or the lesson type when there is no lab. */
+  type: string;
   labContent?: string | null;
-  submissionType?: string | null;
-  runtimeLanguage?: string | null;
-  visibility?: string | null;
+  /** Typed lab values; null when the lesson has no lab. */
+  category: LabCategory | null;
+  submissionType: LabSubmissionType | null;
+  runtimeLanguage: LabRuntimeLanguage | null;
+  visibility: ContentVisibility | null;
   points: number;
+  passPoints: number | null;
+  maxAttempts: number | null;
+  timeLimitMinutes: number | null;
+  availableFrom: string | null;
+  availableUntil: string | null;
   submittedCount: number;
   totalStudentsCount: number;
-  submissionsRatio: string;
-  starterFiles?: {
-    id?: string;
-    fileName: string;
-    content?: string | null;
-    isReadOnly: boolean;
-    orderIndex: number;
-  }[];
-  attachments?: {
-    id?: string;
-    title: string;
-    type: string;
-    url: string;
-    fileSizeBytes?: number | null;
-    orderIndex: number;
-  }[];
-  testCases?: LabTestCaseDto[];
+  starterFiles: LabStarterFileDto[];
+  attachments: LabAttachmentDto[];
+  testCases: LabTestCaseDto[];
 }
 
 export interface AssignmentItemDto {
@@ -90,7 +124,7 @@ export interface ModuleContentDto {
   labs: LessonLabItemDto[];
   assignments: AssignmentItemDto[];
   resources: ResourceItemDto[];
-  lessons?: ModuleLessonOptionDto[];
+  lessons: ModuleLessonOptionDto[];
 }
 
 export interface CourseContentManagerDetailDto {
@@ -114,87 +148,65 @@ export interface CourseContentManagerDetailDto {
   modules: ModuleContentDto[];
 }
 
-export interface CreateCourseLabRequest {
+/**
+ * Mirrors `CourseLabPayload` (SkillOS.Api/Features/InstituteCourses/Commands). The child lists replace
+ * what the lab holds; send `null` (or omit) to leave one unchanged on update.
+ */
+export interface CourseLabPayload {
   courseSlug: string;
-  moduleId?: string;
-  lessonId?: string;
-  labCode?: string;
+  labCode: string;
   title: string;
-  shortDescription?: string;
-  category: string; // "Guided" | "Practice" | "Project"
+  shortDescription: string | null;
+  category: LabCategory;
   labContent: string;
-  submissionType: string; // "Code" | "File" | "Link"
-  runtimeLanguage?: string;
+  submissionType: LabSubmissionType;
+  runtimeLanguage: LabRuntimeLanguage;
   totalPoints: number;
-  passPoints?: number;
-  maxAttempts?: number | null;
-  timeLimitMinutes?: number | null;
-  visibility: string; // "VisibleToStudents" | "Draft" | "Hidden"
-  isScheduled: boolean;
-  availableFrom?: string | null;
-  availableUntil?: string | null;
-  hasStarterCode: boolean;
-  starterFiles: {
-    fileName: string;
-    content?: string;
-    isReadOnly: boolean;
-    orderIndex: number;
-  }[];
-  attachments: {
-    title: string;
-    type: string;
-    url: string;
-    fileSizeBytes?: number | null;
-    orderIndex: number;
-  }[];
-  testCases?: LabTestCaseDto[];
+  passPoints: number;
+  maxAttempts: number | null;
+  timeLimitMinutes: number | null;
+  visibility: ContentVisibility;
+  availableFrom: string | null;
+  availableUntil: string | null;
+  starterFiles?: LabStarterFileDto[] | null;
+  attachments?: LabAttachmentDto[] | null;
+  testCases?: LabTestCaseDto[] | null;
 }
 
-export interface LabTestCaseDto {
-  id?: string;
-  title: string;
-  input?: string | null;
-  expectedOutput: string;
-  isHidden: boolean;
-  pointsWeight: number;
-  orderIndex: number;
+/** `lessonId` omitted creates a new lesson for the lab in `moduleId` (or the first module). */
+export interface CreateCourseLabRequest extends CourseLabPayload {
+  moduleId?: string;
+  lessonId?: string;
 }
+
+export type UpdateCourseLabRequest = CourseLabPayload;
 
 export interface CourseLabDetailDto {
   labId: string;
   lessonId: string;
   labCode: string;
   title: string;
-  shortDescription?: string | null;
-  category: string;
+  shortDescription: string | null;
+  category: LabCategory;
   labContent: string;
-  submissionType: string;
-  runtimeLanguage?: string;
+  submissionType: LabSubmissionType;
+  runtimeLanguage: LabRuntimeLanguage;
   totalPoints: number;
-  passPoints?: number;
-  maxAttempts?: number | null;
-  timeLimitMinutes?: number | null;
-  visibility: string;
+  passPoints: number;
+  maxAttempts: number | null;
+  timeLimitMinutes: number | null;
+  visibility: ContentVisibility;
   isScheduled: boolean;
-  availableFrom?: string | null;
-  availableUntil?: string | null;
+  availableFrom: string | null;
+  availableUntil: string | null;
   hasStarterCode: boolean;
-  starterFiles: {
-    id?: string;
-    fileName: string;
-    content?: string | null;
-    isReadOnly: boolean;
-    orderIndex: number;
-  }[];
-  attachments: {
-    id?: string;
-    title: string;
-    type: string;
-    url: string;
-    fileSizeBytes?: number | null;
-    orderIndex: number;
-  }[];
-  testCases?: LabTestCaseDto[];
+  starterFiles: LabStarterFileDto[];
+  attachments: LabAttachmentDto[];
+  testCases: LabTestCaseDto[];
+}
+
+function bySlug(path: string, slug: string): string {
+  return path.replace("{slug}", encodeURIComponent(slug));
 }
 
 export function createInstituteCoursesApi(http: Http) {
@@ -212,20 +224,27 @@ export function createInstituteCoursesApi(http: Http) {
         signal,
       ),
 
+    getDepartments: (signal?: AbortSignal) =>
+      http.get<DepartmentOptionDto[]>(API_PATH.INSTITUTE_COURSES.DEPARTMENTS, undefined, signal),
+
     getBySlug: (slug: string, signal?: AbortSignal) =>
       http.get<CourseContentManagerDetailDto>(
-        API_PATH.INSTITUTE_COURSES.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),
+        bySlug(API_PATH.INSTITUTE_COURSES.BY_SLUG, slug),
         undefined,
         signal,
       ),
 
     createLab: (slug: string, payload: CreateCourseLabRequest) =>
-      http.post<CourseLabDetailDto>(
-        API_PATH.INSTITUTE_COURSES.LABS.replace("{slug}", encodeURIComponent(slug)),
+      http.post<CourseLabDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.LABS, slug), payload),
+
+    updateLab: (slug: string, labId: string, payload: UpdateCourseLabRequest) =>
+      http.put(
+        // Still carries `{id}` after the slug is filled in — `put` substitutes the lab id.
+        bySlug(API_PATH.INSTITUTE_COURSES.LAB_BY_ID, slug) as PathWithId,
+        labId,
         payload,
       ),
   };
 }
 
 export type InstituteCoursesApi = ReturnType<typeof createInstituteCoursesApi>;
-

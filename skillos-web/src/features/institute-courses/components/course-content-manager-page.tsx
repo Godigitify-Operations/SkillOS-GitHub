@@ -369,24 +369,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                   expandedModules[String(idx)] ??
                   idx === 0;
 
-                const rawLabs = module.labs ?? [];
-                const rawLessons = module.lessons ?? [];
-
-                // Real lessons fetched from tbl_course_curriculum_lessons in DB
-                const moduleLabs: LessonLabItemDto[] =
-                  rawLabs.length > 0
-                    ? rawLabs
-                    : rawLessons.map((l, lIdx) => ({
-                        lessonId: l.lessonId,
-                        labId: null,
-                        labNumber: l.lessonNumber || `${idx + 1}.${lIdx + 1}`,
-                        title: l.title,
-                        type: l.hasLab ? "Guided" : "Lesson",
-                        points: 0,
-                        submittedCount: 0,
-                        totalStudentsCount: 0,
-                        submissionsRatio: "—",
-                      }));
+                const moduleLabs: LessonLabItemDto[] = module.labs;
 
                 const labCount =
                   module.totalLabs ?? moduleLabs.filter((l) => Boolean(l.labId)).length;
@@ -513,7 +496,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                               type="button"
                                               onClick={() =>
                                                 router.push(
-                                                  `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?labId=${lab.labId}&moduleId=${moduleId}&lessonId=${lab.lessonId}`
+                                                  `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit`
                                                 )
                                               }
                                               className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer"
@@ -536,7 +519,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                             size="sm"
                                             onClick={() =>
                                               router.push(
-                                                `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?moduleId=${moduleId}&lessonId=${lab.lessonId}`
+                                                `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId), lessonId: lab.lessonId })}`
                                               )
                                             }
                                             className="h-7 gap-1 px-2.5 text-[11px] font-semibold text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"

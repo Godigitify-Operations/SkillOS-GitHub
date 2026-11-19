@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/shared/pagination-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,21 +27,19 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { InstituteCourseTableRowDto } from "@/services/institute-courses-api";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
-import { useInstituteCoursesTable } from "../hooks/use-institute-courses";
-
-const DEPARTMENTS = [
-  { id: 1, name: "Engineering & Technology" },
-  { id: 2, name: "Computer Science & IT" },
-  { id: 3, name: "Medicine & Health Sciences" },
-  { id: 4, name: "Business & Management" },
-  { id: 5, name: "Law & Legal Studies" },
-  { id: 6, name: "Natural Sciences" },
-  { id: 7, name: "Mathematics & Statistics" },
-  { id: 8, name: "Architecture & Urban Planning" },
-  { id: 9, name: "Arts, Design & Creative Studies" },
-];
+import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useInstituteCoursesTable, useInstituteDepartments } from "../hooks/use-institute-courses";
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+const DEFAULT_PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
+/** Below this the search is not sent — one or two letters match nearly every course. */
+const MIN_SEARCH_LENGTH = 2;
+
+function hrefForPage(page: number): string {
+  return `${INSTITUTE_COURSES_PATH}?page=${page}`;
+}
 
 export function InstituteCoursesTablePage() {
   const router = useRouter();
@@ -48,23 +47,35 @@ export function InstituteCoursesTablePage() {
   const [search, setSearch] = useState("");
   const [departmentId, setDepartmentId] = useState<string>("all");
   const [semester, setSemester] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
 
-  const queryParams = useMemo(() => {
-    return {
-      search: search.trim() || undefined,
-      fieldOfStudyId: departmentId !== "all" ? Number(departmentId) : undefined,
-      semester: semester !== "all" ? Number(semester) : undefined,
-      page: 1,
-      pageSize: 50,
-    };
-  }, [search, departmentId, semester]);
+  const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
+  const effectiveSearch = debouncedSearch.length >= MIN_SEARCH_LENGTH ? debouncedSearch : undefined;
 
-  const { data, isLoading, isError, error } = useInstituteCoursesTable(queryParams);
+  // Paging is server-side: the API returns one page plus the total, so every course is reachable.
+  const queryParams = useMemo(() => ({
+    search: effectiveSearch,
+    fieldOfStudyId: departmentId !== "all" ? Number(departmentId) : undefined,
+    semester: semester !== "all" ? Number(semester) : undefined,
+    page,
+    pageSize,
+  }), [effectiveSearch, departmentId, semester, page, pageSize]);
+
+  const { data, isLoading, isError, isFetching, error } = useInstituteCoursesTable(queryParams);
+  const { data: departments = [] } = useInstituteDepartments();
+
+  // A filter change starts again from page 1 — page 4 of the old result may not exist in the new one.
+  const changeSearch = (value: string) => { setSearch(value); setPage(1); };
+  const changeDepartment = (value: string) => { setDepartmentId(value); setPage(1); };
+  const changeSemester = (value: string) => { setSemester(value); setPage(1); };
+  const changePageSize = (value: number) => { setPageSize(value); setPage(1); };
 
   const resetFilters = () => {
     setSearch("");
     setDepartmentId("all");
     setSemester("all");
+    setPage(1);
   };
 
   const hasActiveFilters = search || departmentId !== "all" || semester !== "all";
@@ -222,7 +233,7 @@ export function InstituteCoursesTablePage() {
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => changeSearch(e.target.value)}
               placeholder="Search by course name or code..."
               className="h-9 pl-9 pr-3 rounded-xl text-sm"
             />
@@ -230,13 +241,13 @@ export function InstituteCoursesTablePage() {
 
           {/* Department Filter */}
           <div className="min-w-[190px]">
-            <Select value={departmentId} onValueChange={(val) => setDepartmentId(val || "all")}>
+            <Select value={departmentId} onValueChange={(val) => changeDepartment(val || "all")}>
               <SelectTrigger className="h-9 rounded-xl text-xs font-medium">
                 <SelectValue placeholder="Department" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Departments</SelectItem>
-                {DEPARTMENTS.map((dept) => (
+                {departments.map((dept) => (
                   <SelectItem key={dept.id} value={String(dept.id)}>
                     {dept.name}
                   </SelectItem>
@@ -247,7 +258,7 @@ export function InstituteCoursesTablePage() {
 
           {/* Semester Filter */}
           <div className="min-w-[140px]">
-            <Select value={semester} onValueChange={(val) => setSemester(val || "all")}>
+            <Select value={semester} onValueChange={(val) => changeSemester(val || "all")}>
               <SelectTrigger className="h-9 rounded-xl text-xs font-medium">
                 <SelectValue placeholder="Semester" />
               </SelectTrigger>
@@ -308,15 +319,31 @@ export function InstituteCoursesTablePage() {
           </div>
         ) : (
           <DataTable
+            // The table's own page size is initial state only; remount it when the server page size changes.
+            key={pageSize}
             columns={columns}
             data={data?.items ?? []}
             showToolbar={false}
-            showPagination={true}
-            pageSize={15}
+            showPagination={false}
+            pageSize={pageSize}
             onRowClick={(row) => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(row.slug)}`)}
           />
         )}
       </div>
+
+      {data && data.totalPages > 1 && (
+        <PaginationBar
+          page={data.page}
+          totalPages={data.totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          hrefForPage={hrefForPage}
+          onPageChange={setPage}
+          onPageSizeChange={changePageSize}
+          busy={isFetching}
+          ariaLabel="Courses pages"
+        />
+      )}
     </div>
   );
 }

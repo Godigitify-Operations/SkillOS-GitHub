@@ -102,6 +102,8 @@ export const API_PATH = {
   INSTITUTE_COURSES: {
     LIST: "institute/courses",
     BY_SLUG: "institute/courses/{slug}",
+    DEPARTMENTS: "institute/courses/departments",
     LABS: "institute/courses/{slug}/labs",
+    LAB_BY_ID: "institute/courses/{slug}/labs/{id}",
   },
 } as const;

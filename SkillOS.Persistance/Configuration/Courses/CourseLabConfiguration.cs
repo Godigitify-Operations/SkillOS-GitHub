@@ -45,7 +45,8 @@ public class CourseLabConfiguration : IEntityTypeConfiguration<CourseLab>
         builder.Ignore(x => x.IsScheduled);
         builder.Ignore(x => x.HasStarterCode);
 
-        builder.HasIndex(x => x.LessonId).IsUnique();
+        // Both uniques ignore soft-deleted rows: a deleted lab must free its lesson and its code.
+        builder.HasIndex(x => x.LessonId).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => x.LabCode).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.LessonId, x.OrderIndex });
 

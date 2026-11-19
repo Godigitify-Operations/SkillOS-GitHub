@@ -210,4 +210,16 @@
   <data name="COURSE_002" xml:space="preserve">
     <value>A lab with code '{0}' already exists.</value>
   </data>
+  <data name="COURSE_003" xml:space="preserve">
+    <value>That module does not belong to this course.</value>
+  </data>
+  <data name="COURSE_004" xml:space="preserve">
+    <value>That lesson does not belong to the selected module.</value>
+  </data>
+  <data name="COURSE_005" xml:space="preserve">
+    <value>That lab was not found in this course.</value>
+  </data>
+  <data name="COURSE_006" xml:space="preserve">
+    <value>This lesson already has a lab. Edit the existing lab instead.</value>
+  </data>
 </root>

@@ -76,15 +76,23 @@ public class LessonLabItemDto
     public string LabNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? ShortDescription { get; set; }
-    public string Type { get; set; } = "Guided"; // Guided, Practice, Project
+    /// <summary>Display label: the lab category's name, or the lesson type when there is no lab.</summary>
+    public string Type { get; set; } = "Guided";
     public string? LabContent { get; set; }
-    public string? SubmissionType { get; set; }
-    public string? RuntimeLanguage { get; set; }
-    public string? Visibility { get; set; }
-    public int Points { get; set; } = 10;
+
+    // Typed values for the edit form — null when the lesson has no lab.
+    public LabCategory? Category { get; set; }
+    public LabSubmissionType? SubmissionType { get; set; }
+    public LabRuntimeLanguage? RuntimeLanguage { get; set; }
+    public ContentVisibility? Visibility { get; set; }
+    public int Points { get; set; }
+    public int? PassPoints { get; set; }
+    public int? MaxAttempts { get; set; }
+    public int? TimeLimitMinutes { get; set; }
+    public DateTime? AvailableFrom { get; set; }
+    public DateTime? AvailableUntil { get; set; }
     public int SubmittedCount { get; set; }
     public int TotalStudentsCount { get; set; }
-    public string SubmissionsRatio => $"{SubmittedCount} / {TotalStudentsCount}";
 
     public List<LabStarterFileDto> StarterFiles { get; set; } = [];
     public List<LabAttachmentDto> Attachments { get; set; } = [];
@@ -114,15 +122,15 @@ public class CourseLabDetailDto
     public string LabCode { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? ShortDescription { get; set; }
-    public string Category { get; set; } = "Guided";
+    public LabCategory Category { get; set; }
     public string LabContent { get; set; } = string.Empty;
-    public string SubmissionType { get; set; } = "Code";
-    public LabRuntimeLanguage RuntimeLanguage { get; set; } = LabRuntimeLanguage.JavaScript;
-    public int TotalPoints { get; set; } = 100;
-    public int PassPoints { get; set; } = 70;
+    public LabSubmissionType SubmissionType { get; set; }
+    public LabRuntimeLanguage RuntimeLanguage { get; set; }
+    public int TotalPoints { get; set; }
+    public int PassPoints { get; set; }
     public int? MaxAttempts { get; set; }
     public int? TimeLimitMinutes { get; set; }
-    public string Visibility { get; set; } = "VisibleToStudents";
+    public ContentVisibility Visibility { get; set; }
     public bool IsScheduled { get; set; }
     public DateTime? AvailableFrom { get; set; }
     public DateTime? AvailableUntil { get; set; }
@@ -157,9 +165,15 @@ public class LabAttachmentDto
 {
     public Guid? Id { get; set; }
     public string Title { get; set; } = string.Empty;
-    public string Type { get; set; } = "File";
+    public AttachmentType Type { get; set; } = AttachmentType.ExternalUrl;
     public string Url { get; set; } = string.Empty;
     public long? FileSizeBytes { get; set; }
     public int OrderIndex { get; set; }
 }
 
+
+public class DepartmentOptionDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+}

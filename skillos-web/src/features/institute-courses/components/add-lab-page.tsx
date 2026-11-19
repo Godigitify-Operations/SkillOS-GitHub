@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { z } from "zod";
 import {
   ArrowLeft,
   BookOpen,
@@ -13,7 +14,6 @@ import {
   Code2,
   Eye,
   FileText,
-  FileUp,
   Link2,
   Paperclip,
   Pencil,
@@ -23,7 +23,6 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,29 +53,33 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/services/errors";
+import {
+  AttachmentType,
+  ContentVisibility,
+  LabCategory,
+  LabRuntimeLanguage,
+  LabSubmissionType,
+} from "@/services/types/enums";
+import type { CourseLabPayload } from "@/services/institute-courses-api";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { RichTextEditor } from "@/components/shared/rich-text-editor";
-import { useCourseContentManagerDetail, useCreateCourseLab } from "../hooks/use-institute-courses";
+import {
+  useCourseContentManagerDetail,
+  useCreateCourseLab,
+  useUpdateCourseLab,
+} from "../hooks/use-institute-courses";
 
 interface Props {
   slug: string;
+  /** Present on the edit route (`labs/[labId]/edit`); absent when adding a lab. */
+  labId?: string;
 }
 
 interface AttachmentItem {
   id: string;
   title: string;
-  type: "File" | "Video" | "ExternalUrl";
+  type: AttachmentType;
   url: string;
-  fileSizeBytes?: number;
-  sizeFormatted?: string;
-  fileName?: string;
-}
-
-function formatBytes(bytes?: number): string {
-  if (!bytes || bytes <= 0) return "";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
 interface StarterFileItem {
@@ -86,75 +89,133 @@ interface StarterFileItem {
   isReadOnly: boolean;
 }
 
-export function AddLabPage({ slug }: Props) {
+const RUNTIME_OPTIONS: readonly { value: LabRuntimeLanguage; label: string }[] = [
+  { value: LabRuntimeLanguage.JavaScript, label: "JavaScript (Node.js)" },
+  { value: LabRuntimeLanguage.TypeScript, label: "TypeScript" },
+  { value: LabRuntimeLanguage.Python, label: "Python 3" },
+  { value: LabRuntimeLanguage.Java, label: "Java" },
+  { value: LabRuntimeLanguage.CSharp, label: "C# (.NET)" },
+  { value: LabRuntimeLanguage.Cpp, label: "C++" },
+  { value: LabRuntimeLanguage.HtmlCssJs, label: "HTML / CSS / JS" },
+  { value: LabRuntimeLanguage.Sql, label: "SQL" },
+];
+
+const SUBMISSION_OPTIONS: readonly { value: LabSubmissionType; label: string }[] = [
+  { value: LabSubmissionType.Code, label: "Code Submission" },
+  { value: LabSubmissionType.File, label: "File Upload" },
+  { value: LabSubmissionType.Link, label: "External Link" },
+];
+
+const VISIBILITY_OPTIONS: readonly { value: ContentVisibility; label: string }[] = [
+  { value: ContentVisibility.VisibleToStudents, label: "Visible to Students" },
+  { value: ContentVisibility.Draft, label: "Draft" },
+  { value: ContentVisibility.Hidden, label: "Hidden" },
+];
+
+/** Default pass mark for a new lab, as a share of total points. Editable in the form. */
+const DEFAULT_PASS_RATIO = 0.7;
+
+/** Whitelists a Select's string value back into the enum, falling back rather than casting blind. */
+function pickEnum<T extends number>(raw: string | null, allowed: readonly { value: T }[], fallback: T): T {
+  return allowed.find((option) => String(option.value) === raw)?.value ?? fallback;
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Mirrors `CourseLabPayloadValidator` (SkillOS.Api/Features/InstituteCourses/Commands) so the common
+ * mistakes are caught before a round trip. The API stays the authority.
+ */
+const labFormSchema = z
+  .object({
+    labCode: z.string().trim().min(1, "Please enter a Lab Code (e.g. LAB-101).").max(50, "Lab Code can be at most 50 characters."),
+    title: z.string().trim().min(1, "Please enter a lab title.").max(300, "Lab title can be at most 300 characters."),
+    shortDescription: z.string().max(500, "Short description can be at most 500 characters."),
+    totalPoints: z.number().int().positive("Total points must be greater than zero."),
+    passPoints: z.number().int().min(0, "Pass points cannot be negative."),
+    availableFrom: z.date().optional(),
+    availableUntil: z.date().optional(),
+  })
+  .refine((v) => v.passPoints <= v.totalPoints, {
+    message: "Pass points cannot exceed total points.",
+    path: ["passPoints"],
+  })
+  .refine((v) => !v.availableFrom || !v.availableUntil || v.availableUntil > v.availableFrom, {
+    message: "The 'To' date must be later than the 'From' date.",
+    path: ["availableUntil"],
+  });
+
+export function AddLabPage({ slug, labId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const editLabId = searchParams.get("labId") || undefined;
   const initialModuleId = searchParams.get("moduleId") || undefined;
   const initialLessonId = searchParams.get("lessonId") || undefined;
 
-  const isEditing = Boolean(editLabId);
+  const isEditing = Boolean(labId);
 
   const { data: courseDetail } = useCourseContentManagerDetail(slug);
-  const modules = courseDetail?.modules || [];
+  const modules = courseDetail?.modules ?? [];
 
-  const [selectedModuleId, setSelectedModuleId] = useState<string>(
-    initialModuleId || ""
-  );
-  const [selectedLessonId, setSelectedLessonId] = useState<string>(
-    initialLessonId || ""
-  );
+  const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || "");
+  const [selectedLessonId, setSelectedLessonId] = useState<string>(initialLessonId || "");
 
   const createLabMutation = useCreateCourseLab(slug);
+  const updateLabMutation = useUpdateCourseLab(slug, labId ?? "");
+  const isSaving = createLabMutation.isPending || updateLabMutation.isPending;
 
   const activeModuleId = selectedModuleId || (modules[0]?.moduleId ? String(modules[0].moduleId) : "");
   const currentModule = modules.find((m) => String(m.moduleId) === activeModuleId) || modules[0];
-  const moduleLessons = (currentModule?.lessons && currentModule.lessons.length > 0)
-    ? currentModule.lessons
-    : currentModule?.labs || [];
+  const moduleLessons = currentModule?.lessons ?? [];
 
   const activeModuleTitle = currentModule?.title || (modules.length === 0 ? "Loading modules..." : "Select Module");
 
   const activeLesson = moduleLessons.find((l) => String(l.lessonId) === selectedLessonId);
-  const activeLessonNumber = activeLesson
-    ? ("labNumber" in activeLesson ? activeLesson.labNumber : (activeLesson as { lessonNumber?: string }).lessonNumber ?? "")
-    : "";
   const activeLessonTitle = !selectedLessonId
     ? "Select Lesson"
     : selectedLessonId === "new"
     ? "+ Create New Lesson for this Lab"
     : activeLesson
-    ? `${activeLessonNumber ? `${activeLessonNumber}: ` : ""}${activeLesson.title}`
+    ? `${activeLesson.lessonNumber ? `${activeLesson.lessonNumber}: ` : ""}${activeLesson.title}`
     : "Select Lesson";
 
   // Form State
-  const [labId, setLabId] = useState("");
+  const [labCode, setLabCode] = useState("");
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<"Guided" | "Practice" | "Project">("Guided");
+  const [category, setCategory] = useState<LabCategory>(LabCategory.Guided);
   const [shortDescription, setShortDescription] = useState("");
   const [labContent, setLabContent] = useState("");
 
-  // Attachments & References
+  // Attachments & References — links only. There is no upload endpoint yet, and a browser
+  // `blob:` URL would be saved as an attachment that nobody else can open.
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [isAttachmentDialogOpen, setIsAttachmentDialogOpen] = useState(false);
-  const [attMode, setAttMode] = useState<"file" | "url">("file");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [newAttTitle, setNewAttTitle] = useState("");
-  const [newAttType, setNewAttType] = useState<"File" | "Video" | "ExternalUrl">("File");
+  const [newAttType, setNewAttType] = useState<AttachmentType>(AttachmentType.ExternalUrl);
   const [newAttUrl, setNewAttUrl] = useState("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Code Workspace
-  const [runtimeLanguage, setRuntimeLanguage] = useState("javascript");
+  const [runtimeLanguage, setRuntimeLanguage] = useState<LabRuntimeLanguage>(LabRuntimeLanguage.JavaScript);
   const [hasStarterCode, setHasStarterCode] = useState(false);
   const [starterFiles, setStarterFiles] = useState<StarterFileItem[]>([]);
 
   // Submission & Grading
-  const [submissionType, setSubmissionType] = useState<string>("Code");
+  const [submissionType, setSubmissionType] = useState<LabSubmissionType>(LabSubmissionType.Code);
   const [totalPoints, setTotalPoints] = useState<number>(100);
+  const [passPoints, setPassPoints] = useState<number>(Math.round(100 * DEFAULT_PASS_RATIO));
+
+  // Not editable on this screen, but carried through an edit so saving does not erase them.
+  const [maxAttempts, setMaxAttempts] = useState<number | null>(null);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(null);
 
   // Visibility & Schedule
-  const [visibility, setVisibility] = useState<string>("VisibleToStudents");
+  const [visibility, setVisibility] = useState<ContentVisibility>(ContentVisibility.VisibleToStudents);
   const [isScheduled, setIsScheduled] = useState(false);
   const [availableFrom, setAvailableFrom] = useState<Date | undefined>(undefined);
   const [availableUntil, setAvailableUntil] = useState<Date | undefined>(undefined);
@@ -164,155 +225,90 @@ export function AddLabPage({ slug }: Props) {
   const [newFileName, setNewFileName] = useState("");
   const [newFileContent, setNewFileContent] = useState("");
 
-  // When editing, populate existing lab details from courseDetail
+  // Populate once from the course detail: every field the update replaces, so saving an edit never
+  // resets something the form did not show. Test cases are not edited here and are not sent at all,
+  // which the API treats as "unchanged".
   const hasInitializedRef = useRef(false);
   useEffect(() => {
     if (!courseDetail || hasInitializedRef.current) return;
 
-    if (isEditing && editLabId) {
+    if (isEditing && labId) {
       for (const mod of courseDetail.modules) {
-        const foundLab = mod.labs.find((l) => l.labId === editLabId);
-        if (foundLab) {
-          hasInitializedRef.current = true;
-          const labData = foundLab as unknown as Record<string, unknown>;
-          const labContentVal = typeof labData.labContent === "string" ? labData.labContent : "";
-          const runtimeLangVal = typeof labData.runtimeLanguage === "string" ? labData.runtimeLanguage.toLowerCase() : "";
-          const atts: AttachmentItem[] = [];
-          if (Array.isArray(labData.attachments)) {
-            for (const item of labData.attachments) {
-              if (item && typeof item === "object") {
-                const a = item as Record<string, unknown>;
-                const fileSizeBytes = typeof a.fileSizeBytes === "number" ? a.fileSizeBytes : undefined;
-                atts.push({
-                  id: typeof a.id === "string" ? a.id : `att-${Date.now()}-${Math.random()}`,
-                  title: typeof a.title === "string" ? a.title : "",
-                  type: (a.type === "Video" || a.type === "ExternalUrl") ? a.type : "File",
-                  url: typeof a.url === "string" ? a.url : "",
-                  fileSizeBytes,
-                  sizeFormatted: fileSizeBytes ? formatBytes(fileSizeBytes) : undefined,
-                });
-              }
-            }
-          }
+        const lab = mod.labs.find((l) => l.labId === labId);
+        if (!lab) continue;
+        hasInitializedRef.current = true;
 
-          const sFiles: StarterFileItem[] = [];
-          if (foundLab.starterFiles && foundLab.starterFiles.length > 0) {
-            for (const sf of foundLab.starterFiles) {
-              sFiles.push({
-                id: sf.id || `sf-${Date.now()}-${Math.random()}`,
-                fileName: sf.fileName,
-                content: sf.content ?? "",
-                isReadOnly: sf.isReadOnly,
-              });
-            }
-          }
-
-          const isLessonNumber = /^\d+(\.\d+)+$/.test(foundLab.labNumber || "");
-          const actualCode = isLessonNumber ? "" : (foundLab.labNumber || "");
-
-          queueMicrotask(() => {
-            setSelectedModuleId(String(mod.moduleId));
-            setSelectedLessonId(String(foundLab.lessonId));
-            setTitle(foundLab.title);
-            setLabId(actualCode);
-            if (foundLab.type === "Practice" || foundLab.type === "Project" || foundLab.type === "Guided") {
-              setCategory(foundLab.type);
-            }
-            if (foundLab.points) {
-              setTotalPoints(foundLab.points);
-            }
-            if (labContentVal) {
-              setLabContent(labContentVal);
-            }
-            if (runtimeLangVal) {
-              setRuntimeLanguage(runtimeLangVal);
-            }
-            if (sFiles.length > 0) {
-              setHasStarterCode(true);
-              setStarterFiles(sFiles);
-            }
-            if (atts.length > 0) {
-              setAttachments(atts);
-            }
-          });
-          break;
-        }
+        queueMicrotask(() => {
+          setSelectedModuleId(String(mod.moduleId));
+          setSelectedLessonId(String(lab.lessonId));
+          setLabCode(lab.labNumber);
+          setTitle(lab.title);
+          setShortDescription(lab.shortDescription ?? "");
+          setLabContent(lab.labContent ?? "");
+          if (lab.category !== null) setCategory(lab.category);
+          if (lab.runtimeLanguage !== null) setRuntimeLanguage(lab.runtimeLanguage);
+          if (lab.submissionType !== null) setSubmissionType(lab.submissionType);
+          if (lab.visibility !== null) setVisibility(lab.visibility);
+          setTotalPoints(lab.points);
+          setPassPoints(lab.passPoints ?? Math.round(lab.points * DEFAULT_PASS_RATIO));
+          setMaxAttempts(lab.maxAttempts);
+          setTimeLimitMinutes(lab.timeLimitMinutes);
+          setAvailableFrom(lab.availableFrom ? new Date(lab.availableFrom) : undefined);
+          setAvailableUntil(lab.availableUntil ? new Date(lab.availableUntil) : undefined);
+          setIsScheduled(Boolean(lab.availableFrom || lab.availableUntil));
+          setHasStarterCode(lab.starterFiles.length > 0);
+          setStarterFiles(lab.starterFiles.map((sf, index) => ({
+            id: sf.id ?? `sf-${index}`,
+            fileName: sf.fileName,
+            content: sf.content ?? "",
+            isReadOnly: sf.isReadOnly,
+          })));
+          setAttachments(lab.attachments.map((a, index) => ({
+            id: a.id ?? `att-${index}`,
+            title: a.title,
+            type: a.type,
+            url: a.url,
+          })));
+        });
+        break;
       }
     } else if (initialLessonId) {
       for (const mod of courseDetail.modules) {
-        const foundLesson = (mod.lessons || []).find((l) => String(l.lessonId) === initialLessonId);
-        if (foundLesson) {
-          hasInitializedRef.current = true;
-          queueMicrotask(() => {
-            setSelectedModuleId(String(mod.moduleId));
-            setSelectedLessonId(String(foundLesson.lessonId));
-            setLabId("");
-          });
-          break;
-        }
+        const lesson = mod.lessons.find((l) => String(l.lessonId) === initialLessonId);
+        if (!lesson) continue;
+        hasInitializedRef.current = true;
+        queueMicrotask(() => {
+          setSelectedModuleId(String(mod.moduleId));
+          setSelectedLessonId(String(lesson.lessonId));
+        });
+        break;
       }
     }
-  }, [courseDetail, isEditing, editLabId, initialLessonId]);
-
-
-
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setSelectedFile(file);
-    if (!newAttTitle.trim()) {
-      setNewAttTitle(file.name);
-    }
-  };
+  }, [courseDetail, isEditing, labId, initialLessonId]);
 
   const handleAddAttachment = () => {
-    if (attMode === "file") {
-      if (!selectedFile) {
-        toast.error("Please choose a file to attach.");
-        return;
-      }
-      const titleToUse = newAttTitle.trim() || selectedFile.name;
-      const fakeBlobUrl = URL.createObjectURL(selectedFile);
-      const newAtt: AttachmentItem = {
-        id: `att-${Date.now()}`,
-        title: titleToUse,
-        fileName: selectedFile.name,
-        type: "File",
-        url: fakeBlobUrl,
-        fileSizeBytes: selectedFile.size,
-        sizeFormatted: formatBytes(selectedFile.size),
-      };
-      setAttachments((prev) => [...prev, newAtt]);
-      setSelectedFile(null);
-      setNewAttTitle("");
-      setIsAttachmentDialogOpen(false);
-      toast.success(`Attached '${titleToUse}'.`);
-    } else {
-      if (!newAttTitle.trim()) {
-        toast.error("Please enter a title for the reference.");
-        return;
-      }
-      if (!newAttUrl.trim()) {
-        toast.error("Please enter a URL.");
-        return;
-      }
-      const newAtt: AttachmentItem = {
-        id: `att-${Date.now()}`,
-        title: newAttTitle.trim(),
-        type: newAttType,
-        url: newAttUrl.trim(),
-        sizeFormatted: undefined,
-      };
-      setAttachments((prev) => [...prev, newAtt]);
-      setNewAttTitle("");
-      setNewAttUrl("");
-      setIsAttachmentDialogOpen(false);
-      toast.success(`Reference '${newAtt.title}' added.`);
+    const titleToUse = newAttTitle.trim();
+    const url = newAttUrl.trim();
+    if (!titleToUse) {
+      toast.error("Please enter a title for the reference.");
+      return;
     }
+    if (!isHttpUrl(url)) {
+      toast.error("Please enter a full link starting with https://");
+      return;
+    }
+    const newAtt: AttachmentItem = {
+      id: `att-${Date.now()}`,
+      title: titleToUse,
+      type: newAttType,
+      url,
+    };
+    setAttachments((prev) => [...prev, newAtt]);
+    setNewAttTitle("");
+    setNewAttUrl("");
+    setIsAttachmentDialogOpen(false);
+    toast.success(`Reference '${newAtt.title}' added.`);
   };
-
-
 
   const handleAddStarterFile = () => {
     if (!newFileName.trim()) {
@@ -336,66 +332,84 @@ export function AddLabPage({ slug }: Props) {
     setStarterFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
-  const handleSave = async (redirectBack = true) => {
-    if (!labId.trim()) {
-      toast.error("Please enter a Lab Code (e.g. LAB-101).");
+  /**
+   * `visibilityOverride` lets "Save as Draft" save as Draft in the same click — setting state first
+   * and then reading it here would still see the old value.
+   */
+  const handleSave = async (redirectBack = true, visibilityOverride?: ContentVisibility) => {
+    const parsed = labFormSchema.safeParse({
+      labCode,
+      title,
+      shortDescription,
+      totalPoints,
+      passPoints,
+      availableFrom: isScheduled ? availableFrom : undefined,
+      availableUntil: isScheduled ? availableUntil : undefined,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Please check the form.");
       return;
     }
 
-    if (!title.trim()) {
-      toast.error("Please enter a lab title.");
-      return;
-    }
-
-    if (!selectedLessonId) {
+    if (!isEditing && !selectedLessonId) {
       toast.error("Please select a lesson or create a new lesson for this lab.");
       return;
     }
 
-    if (isScheduled && availableFrom && availableUntil && availableUntil <= availableFrom) {
-      toast.error("The 'To' date must be later than the 'From' date.");
-      return;
-    }
+    const payload: CourseLabPayload = {
+      courseSlug: slug,
+      labCode: parsed.data.labCode,
+      title: parsed.data.title,
+      shortDescription: shortDescription.trim() || null,
+      category,
+      labContent: labContent.trim(),
+      submissionType,
+      runtimeLanguage,
+      totalPoints,
+      passPoints,
+      maxAttempts,
+      timeLimitMinutes,
+      visibility: visibilityOverride ?? visibility,
+      availableFrom: isScheduled && availableFrom ? availableFrom.toISOString() : null,
+      availableUntil: isScheduled && availableUntil ? availableUntil.toISOString() : null,
+      starterFiles: hasStarterCode
+        ? starterFiles.map((sf, idx) => ({
+            fileName: sf.fileName,
+            content: sf.content,
+            isReadOnly: sf.isReadOnly,
+            orderIndex: idx + 1,
+          }))
+        : [],
+      attachments: attachments.map((att, idx) => ({
+        title: att.title,
+        type: att.type,
+        url: att.url,
+        orderIndex: idx + 1,
+      })),
+    };
 
     try {
-      await createLabMutation.mutateAsync({
-        courseSlug: slug,
-        moduleId: activeModuleId || undefined,
-        lessonId: selectedLessonId === "new" ? undefined : selectedLessonId,
-        labCode: labId,
-        title: title.trim(),
-        shortDescription: shortDescription.trim() || undefined,
-        category,
-        labContent: labContent.trim(),
-        submissionType,
-        runtimeLanguage: category === "Guided" ? undefined : runtimeLanguage,
-        totalPoints,
-        passPoints: Math.round(totalPoints * 0.7),
-        visibility,
-        isScheduled,
-        availableFrom: isScheduled && availableFrom ? availableFrom.toISOString() : null,
-        availableUntil: isScheduled && availableUntil ? availableUntil.toISOString() : null,
-        hasStarterCode,
-        starterFiles: hasStarterCode
-          ? starterFiles.map((sf, idx) => ({
-              fileName: sf.fileName,
-              content: sf.content,
-              isReadOnly: sf.isReadOnly,
-              orderIndex: idx + 1,
-            }))
-          : [],
-        attachments: attachments.map((att, idx) => ({
-          title: att.title,
-          type: att.type,
-          url: att.url,
-          fileSizeBytes: att.fileSizeBytes ?? null,
-          orderIndex: idx + 1,
-        })),
-      });
+      let createdLabId: string | undefined;
+      if (isEditing) {
+        await updateLabMutation.mutateAsync(payload);
+      } else {
+        const created = await createLabMutation.mutateAsync({
+          ...payload,
+          moduleId: activeModuleId || undefined,
+          lessonId: selectedLessonId === "new" ? undefined : selectedLessonId,
+        });
+        createdLabId = created.data?.labId;
+      }
 
+      if (visibilityOverride !== undefined) setVisibility(visibilityOverride);
       toast.success("Lab saved successfully!");
+      const courseHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`;
       if (redirectBack) {
-        router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`);
+        router.push(courseHref);
+      } else if (createdLabId) {
+        // "Save & Continue" on a new lab: continue on its edit route, so the next save updates it
+        // instead of trying to create a second lab on the same lesson.
+        router.replace(`${courseHref}/labs/${encodeURIComponent(createdLabId)}/edit`);
       }
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to save lab. Please check inputs and try again."));
@@ -449,11 +463,11 @@ export function AddLabPage({ slug }: Props) {
             <div className="inline-flex rounded-xl shadow-2xs">
               <Button
                 size="sm"
-                disabled={createLabMutation.isPending}
+                disabled={isSaving}
                 onClick={() => handleSave(true)}
                 className="h-9 gap-1.5 rounded-l-xl rounded-r-none bg-brand px-4 text-xs font-semibold text-white hover:bg-brand/90"
               >
-                {createLabMutation.isPending ? "Saving..." : "Save & Close"}
+                {isSaving ? "Saving..." : "Save & Close"}
               </Button>
               <DropdownMenuTrigger
                 aria-label="Save options"
@@ -471,10 +485,7 @@ export function AddLabPage({ slug }: Props) {
                 <span>Save & Continue</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => {
-                  setVisibility("Draft");
-                  handleSave(true);
-                }}
+                onClick={() => handleSave(true, ContentVisibility.Draft)}
                 className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
               >
                 <Clock className="size-3.5 text-muted-foreground" />
@@ -506,7 +517,7 @@ export function AddLabPage({ slug }: Props) {
               </div>
 
               <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-muted text-muted-foreground border border-border">
-                {labId ? `Code: ${labId}` : "Code: Required"}
+                {labCode ? `Code: ${labCode}` : "Code: Required"}
               </span>
             </div>
 
@@ -520,6 +531,7 @@ export function AddLabPage({ slug }: Props) {
                   </label>
                   <Select
                     value={activeModuleId || "default"}
+                    disabled={isEditing}
                     onValueChange={(val) => {
                       setSelectedModuleId(val || "");
                       setSelectedLessonId("");
@@ -549,6 +561,7 @@ export function AddLabPage({ slug }: Props) {
                   </label>
                   <Select
                     value={selectedLessonId}
+                    disabled={isEditing}
                     onValueChange={(val) => setSelectedLessonId(val || "")}
                   >
                     <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
@@ -563,10 +576,12 @@ export function AddLabPage({ slug }: Props) {
                         <span className="font-semibold text-brand">+ Create New Lesson for this Lab</span>
                       </SelectItem>
                       {moduleLessons.map((l) => {
-                        const num = "labNumber" in l ? l.labNumber : (l as { lessonNumber?: string }).lessonNumber ?? "";
+                        // A lesson holds one lab; one that already has a lab is edited from its own row.
+                        const taken = l.hasLab && String(l.lessonId) !== selectedLessonId;
                         return (
-                          <SelectItem key={l.lessonId} value={String(l.lessonId)}>
-                            {num ? `${num}: ` : ""}{l.title}
+                          <SelectItem key={l.lessonId} value={String(l.lessonId)} disabled={taken}>
+                            {l.lessonNumber ? `${l.lessonNumber}: ` : ""}{l.title}
+                            {taken ? " (has a lab)" : ""}
                           </SelectItem>
                         );
                       })}
@@ -582,8 +597,9 @@ export function AddLabPage({ slug }: Props) {
                     Lab Code <span className="text-rose-500">*</span>
                   </label>
                   <Input
-                    value={labId}
-                    onChange={(e) => setLabId(e.target.value)}
+                    value={labCode}
+                    maxLength={50}
+                    onChange={(e) => setLabCode(e.target.value)}
                     placeholder="e.g. LAB-101"
                     className="h-9 rounded-xl text-xs font-mono font-medium"
                   />
@@ -594,6 +610,7 @@ export function AddLabPage({ slug }: Props) {
                   </label>
                   <Input
                     value={title}
+                    maxLength={300}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Build a Responsive Landing Page"
                     className="h-9 rounded-xl text-xs font-medium"
@@ -609,9 +626,9 @@ export function AddLabPage({ slug }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setCategory("Guided")}
+                    onClick={() => setCategory(LabCategory.Guided)}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                      category === "Guided"
+                      category === LabCategory.Guided
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                     }`}
@@ -622,9 +639,9 @@ export function AddLabPage({ slug }: Props) {
 
                   <button
                     type="button"
-                    onClick={() => setCategory("Practice")}
+                    onClick={() => setCategory(LabCategory.Practice)}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                      category === "Practice"
+                      category === LabCategory.Practice
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                     }`}
@@ -635,9 +652,9 @@ export function AddLabPage({ slug }: Props) {
 
                   <button
                     type="button"
-                    onClick={() => setCategory("Project")}
+                    onClick={() => setCategory(LabCategory.Project)}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                      category === "Project"
+                      category === LabCategory.Project
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                     }`}
@@ -703,7 +720,7 @@ export function AddLabPage({ slug }: Props) {
                   <span>Attachments &amp; References</span>
                 </div>
                 <span className="text-[11px] text-muted-foreground">
-                  Attached files are saved to lab resources
+                  Links to documentation or videos
                 </span>
               </div>
 
@@ -714,8 +731,8 @@ export function AddLabPage({ slug }: Props) {
                   </span>
                 )}
                 {attachments.map((att) => {
-                  const isPdf = att.type === "File";
-                  const isVideo = att.type === "Video";
+                  const isPdf = att.type === AttachmentType.File;
+                  const isVideo = att.type === AttachmentType.Video;
 
                   return (
                     <div
@@ -740,12 +757,7 @@ export function AddLabPage({ slug }: Props) {
                         <span className="font-semibold text-foreground text-xs leading-tight">
                           {att.title}
                         </span>
-                        {att.sizeFormatted && (
-                          <span className="text-[11px] text-muted-foreground">
-                            {att.sizeFormatted}
-                          </span>
-                        )}
-                        {att.url && !att.sizeFormatted && (
+                        {att.url && (
                           <span className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">
                             {att.url}
                           </span>
@@ -767,10 +779,9 @@ export function AddLabPage({ slug }: Props) {
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedFile(null);
                     setNewAttTitle("");
                     setNewAttUrl("");
-                    setAttMode("file");
+                    setNewAttType(AttachmentType.ExternalUrl);
                     setIsAttachmentDialogOpen(true);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-brand/60 px-3.5 py-1.5 text-xs font-semibold text-brand hover:border-brand hover:bg-brand/5 cursor-pointer transition-colors shadow-2xs"
@@ -801,32 +812,31 @@ export function AddLabPage({ slug }: Props) {
 
             <div className="mt-4 flex flex-col gap-3">
               {/* Runtime Language Selector (only for Practice and Project Labs) */}
-              {(category === "Practice" || category === "Project") && (
+              {category !== LabCategory.Guided && (
                 <div className="flex flex-col gap-1.5 pb-3 border-b border-border/60">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-foreground">
                       Runtime Language
                     </label>
                     <span className="text-[10px] text-brand bg-brand/10 px-2 py-0.5 rounded-full font-semibold">
-                      {category}
+                      {category === LabCategory.Practice ? "Practice" : "Project"}
                     </span>
                   </div>
                   <Select
-                    value={runtimeLanguage}
-                    onValueChange={(val) => setRuntimeLanguage(val || "javascript")}
+                    value={String(runtimeLanguage)}
+                    onValueChange={(val) => setRuntimeLanguage(pickEnum(val, RUNTIME_OPTIONS, LabRuntimeLanguage.JavaScript))}
                   >
                     <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
-                      <SelectValue />
+                      <SelectValue>
+                        {RUNTIME_OPTIONS.find((o) => o.value === runtimeLanguage)?.label}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="javascript">JavaScript (Node.js)</SelectItem>
-                      <SelectItem value="typescript">TypeScript</SelectItem>
-                      <SelectItem value="python">Python 3</SelectItem>
-                      <SelectItem value="java">Java</SelectItem>
-                      <SelectItem value="csharp">C# (.NET)</SelectItem>
-                      <SelectItem value="cpp">C++</SelectItem>
-                      <SelectItem value="htmlcssjs">HTML / CSS / JS</SelectItem>
-                      <SelectItem value="sql">SQL</SelectItem>
+                      {RUNTIME_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={String(option.value)}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -911,22 +921,20 @@ export function AddLabPage({ slug }: Props) {
                   Submission Type
                 </label>
                 <Select
-                  value={submissionType}
-                  onValueChange={(val) => setSubmissionType(val || "Code")}
+                  value={String(submissionType)}
+                  onValueChange={(val) => setSubmissionType(pickEnum(val, SUBMISSION_OPTIONS, LabSubmissionType.Code))}
                 >
                   <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
                     <SelectValue>
-                      {submissionType === "Code"
-                        ? "Code Submission"
-                        : submissionType === "File"
-                        ? "File Upload"
-                        : "External Link"}
+                      {SUBMISSION_OPTIONS.find((o) => o.value === submissionType)?.label}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Code">Code Submission</SelectItem>
-                    <SelectItem value="File">File Upload</SelectItem>
-                    <SelectItem value="Link">External Link</SelectItem>
+                    {SUBMISSION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={String(option.value)}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -942,6 +950,24 @@ export function AddLabPage({ slug }: Props) {
                   onChange={(e) => setTotalPoints(Number(e.target.value) || 0)}
                   className="h-9 rounded-xl text-xs font-medium"
                 />
+              </div>
+
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <label htmlFor="pass-points" className="text-xs font-semibold text-foreground">
+                  Pass Points
+                </label>
+                <Input
+                  id="pass-points"
+                  type="number"
+                  value={passPoints}
+                  min={0}
+                  max={totalPoints}
+                  onChange={(e) => setPassPoints(Number(e.target.value) || 0)}
+                  className="h-9 rounded-xl text-xs font-medium"
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  Students need at least this many of the {totalPoints} points to pass.
+                </span>
               </div>
             </div>
           </Card>
@@ -965,30 +991,26 @@ export function AddLabPage({ slug }: Props) {
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-foreground">Visibility</label>
                 <Select
-                  value={visibility}
-                  onValueChange={(val) => setVisibility(val || "VisibleToStudents")}
+                  value={String(visibility)}
+                  onValueChange={(val) => setVisibility(pickEnum(val, VISIBILITY_OPTIONS, ContentVisibility.VisibleToStudents))}
                 >
                   <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
                     <SelectValue>
-                      {visibility === "VisibleToStudents" && (
-                        <span className="flex items-center gap-1.5">
-                          <Eye className="size-3.5 text-brand" />
-                          Visible to Students
-                        </span>
-                      )}
-                      {visibility === "Draft" && "Draft"}
-                      {visibility === "Hidden" && "Hidden"}
+                      <span className="flex items-center gap-1.5">
+                        {visibility === ContentVisibility.VisibleToStudents && <Eye className="size-3.5 text-brand" />}
+                        {VISIBILITY_OPTIONS.find((o) => o.value === visibility)?.label}
+                      </span>
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="VisibleToStudents">
-                      <span className="flex items-center gap-1.5">
-                        <Eye className="size-3.5 text-brand" />
-                        Visible to Students
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="Draft">Draft</SelectItem>
-                    <SelectItem value="Hidden">Hidden</SelectItem>
+                    {VISIBILITY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={String(option.value)}>
+                        <span className="flex items-center gap-1.5">
+                          {option.value === ContentVisibility.VisibleToStudents && <Eye className="size-3.5 text-brand" />}
+                          {option.label}
+                        </span>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -1044,114 +1066,54 @@ export function AddLabPage({ slug }: Props) {
       <Dialog open={isAttachmentDialogOpen} onOpenChange={setIsAttachmentDialogOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Add Attachment / Reference</DialogTitle>
+            <DialogTitle className="text-base font-bold">Add Reference Link</DialogTitle>
             <DialogDescription className="text-xs">
-              Attach a PDF, DOC guide, or an external reference link for this lab.
+              Link a guide, documentation page or video for this lab. File uploads are not available yet.
             </DialogDescription>
           </DialogHeader>
 
-          {/* Mode Switcher */}
-          <div className="flex rounded-xl bg-muted/60 p-1 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setAttMode("file")}
-              className={cn(
-                "flex-1 py-1.5 rounded-lg transition-all cursor-pointer text-center",
-                attMode === "file" ? "bg-card text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Upload Document / File
-            </button>
-            <button
-              type="button"
-              onClick={() => setAttMode("url")}
-              className={cn(
-                "flex-1 py-1.5 rounded-lg transition-all cursor-pointer text-center",
-                attMode === "url" ? "bg-card text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              External Link / Video
-            </button>
-          </div>
-
           <div className="flex flex-col gap-3 py-1 text-xs">
-            {attMode === "file" ? (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx,.ppt,.pptx,.zip"
-                  className="sr-only"
-                  onChange={handleFileChange}
-                />
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border p-5 text-center cursor-pointer hover:border-brand/60 hover:bg-brand/5 transition-colors"
-                >
-                  <div className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                    <FileUp className="size-5" />
-                  </div>
-                  {selectedFile ? (
-                    <div className="flex flex-col items-center">
-                      <span className="font-semibold text-foreground text-xs">{selectedFile.name}</span>
-                      <span className="text-[11px] text-muted-foreground">{formatBytes(selectedFile.size)}</span>
-                      <span className="mt-1 text-[11px] text-brand font-medium">Click to change file</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center">
-                      <span className="font-semibold text-foreground text-xs">Click to browse file</span>
-                      <span className="text-[11px] text-muted-foreground">PDF, DOC, DOCX, PPT, ZIP (Max 15MB)</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold">Display Title</label>
-                  <Input
-                    value={newAttTitle}
-                    onChange={(e) => setNewAttTitle(e.target.value)}
-                    placeholder="e.g. Lab_Guide.pdf or Solution Manual"
-                    className="h-9 rounded-xl text-xs"
-                  />
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold">Type</label>
-                  <Select
-                    value={newAttType}
-                    onValueChange={(val) => setNewAttType((val as "Video" | "ExternalUrl") || "ExternalUrl")}
-                  >
-                    <SelectTrigger className="h-9 w-full rounded-xl text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ExternalUrl">External Documentation Link</SelectItem>
-                      <SelectItem value="Video">YouTube / Video Reference</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold">Title</label>
-                  <Input
-                    value={newAttTitle}
-                    onChange={(e) => setNewAttTitle(e.target.value)}
-                    placeholder="e.g. MDN Docs - Flexbox"
-                    className="h-9 rounded-xl text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold">URL Link</label>
-                  <Input
-                    value={newAttUrl}
-                    onChange={(e) => setNewAttUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="h-9 rounded-xl text-xs"
-                  />
-                </div>
-              </>
-            )}
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">Type</label>
+              <Select
+                value={String(newAttType)}
+                onValueChange={(val) =>
+                  setNewAttType(val === String(AttachmentType.Video) ? AttachmentType.Video : AttachmentType.ExternalUrl)
+                }
+              >
+                <SelectTrigger className="h-9 w-full rounded-xl text-xs">
+                  <SelectValue>
+                    {newAttType === AttachmentType.Video ? "YouTube / Video Reference" : "External Documentation Link"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={String(AttachmentType.ExternalUrl)}>External Documentation Link</SelectItem>
+                  <SelectItem value={String(AttachmentType.Video)}>YouTube / Video Reference</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">Title</label>
+              <Input
+                value={newAttTitle}
+                maxLength={300}
+                onChange={(e) => setNewAttTitle(e.target.value)}
+                placeholder="e.g. MDN Docs - Flexbox"
+                className="h-9 rounded-xl text-xs"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="font-semibold">URL Link</label>
+              <Input
+                type="url"
+                inputMode="url"
+                value={newAttUrl}
+                maxLength={2000}
+                onChange={(e) => setNewAttUrl(e.target.value)}
+                placeholder="https://..."
+                className="h-9 rounded-xl text-xs"
+              />
+            </div>
           </div>
 
           <DialogFooter>
@@ -1168,7 +1130,7 @@ export function AddLabPage({ slug }: Props) {
               onClick={handleAddAttachment}
               className="rounded-xl bg-brand text-white hover:bg-brand/90 text-xs font-semibold"
             >
-              Add Attachment
+              Add Link
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1188,6 +1150,7 @@ export function AddLabPage({ slug }: Props) {
               <label className="font-semibold">File Name</label>
               <Input
                 value={newFileName}
+                maxLength={255}
                 onChange={(e) => setNewFileName(e.target.value)}
                 placeholder="e.g. styles.css or script.js"
                 className="h-9 rounded-xl text-xs font-mono"

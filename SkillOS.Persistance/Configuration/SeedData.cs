@@ -17,7 +17,6 @@ internal static class SeedData
     public static readonly DateTime SeedDate = new(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     public static readonly Guid AdminUserId = new("b1f4c2e0-6d1a-4e7b-9c3f-5a8d2e0b74c1");
-    public static readonly Guid InstituteAdminUserId = new("c2e5b3f1-7e2b-4d8c-8d4e-6b9e3f1c85d2");
 
     /// <summary>
     /// Aliases for <see cref="SystemRoles"/>, which is where these now live.

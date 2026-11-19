@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -13,31 +13,15 @@ namespace SkillOS.Persistance.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
-                DO $$
-                BEGIN
-                    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='tbl_course_projects' AND column_name='thumbnail_blob') THEN
-                        ALTER TABLE tbl_course_projects RENAME COLUMN thumbnail_blob TO thumbnail_url;
-                    END IF;
-                    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='tbl_course_projects' AND column_name='icon_blob') THEN
-                        ALTER TABLE tbl_course_projects RENAME COLUMN icon_blob TO icon_url;
-                    END IF;
-                END $$;
+            migrationBuilder.RenameColumn(
+                name: "thumbnail_blob",
+                table: "tbl_course_projects",
+                newName: "thumbnail_url");
 
-                DROP TABLE IF EXISTS tbl_lab_test_cases CASCADE;
-                DROP TABLE IF EXISTS tbl_lab_starter_files CASCADE;
-                DROP TABLE IF EXISTS tbl_lab_attachments CASCADE;
-                DROP TABLE IF EXISTS tbl_course_labs CASCADE;
-                DROP TABLE IF EXISTS tbl_course_resources CASCADE;
-                DROP TABLE IF EXISTS tbl_course_assignments CASCADE;
-
-                DELETE FROM tbl_role_permissions WHERE id IN (18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28);
-                DELETE FROM tbl_user_roles WHERE id = 1000;
-                DELETE FROM tbl_users WHERE id = 'c2e5b3f1-7e2b-4d8c-8d4e-6b9e3f1c85d2';
-                DELETE FROM tbl_roles WHERE id = '7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50';
-                DELETE FROM tbl_menus WHERE id BETWEEN 401 AND 407;
-                DELETE FROM tbl_modules WHERE id = 4;
-            ");
+            migrationBuilder.RenameColumn(
+                name: "icon_blob",
+                table: "tbl_course_projects",
+                newName: "icon_url");
 
             migrationBuilder.CreateTable(
                 name: "tbl_course_assignments",
@@ -308,16 +292,11 @@ namespace SkillOS.Persistance.Migrations
                 values: new object[] { new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "University & Institute Administrator for courses, labs, students, and grading", true, false, "InstituteAdmin", null, null });
 
             migrationBuilder.InsertData(
-                table: "tbl_users",
-                columns: new[] { "id", "created_at", "created_by", "email", "is_active", "is_deleted", "language_code", "password_hash", "password_salt", "phone", "refresh_token", "refresh_token_expires_at", "tokens_revoked_before", "updated_at", "updated_by", "user_name" },
-                values: new object[] { new Guid("c2e5b3f1-7e2b-4d8c-8d4e-6b9e3f1c85d2"), new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "institute.admin@techlearns.com", true, false, "en", "dEPWesZTxWykanVwFZPscL9r8h/XN9dbYMxq7xjDuK0=", "skillos+admin+seed+salt+2026+fixed==", null, null, null, null, null, null, "institute.admin@techlearns.com" });
-
-            migrationBuilder.InsertData(
                 table: "tbl_menus",
                 columns: new[] { "id", "created_at", "description", "display_order", "icon", "is_deleted", "module_id", "name", "nav_section", "parent_menu_id", "permissions_supported", "route", "updated_at" },
                 values: new object[,]
                 {
-                    { 401, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Institute admin portal dashboard", 1, "LayoutDashboard", false, 4, "Dashboard", 1, null, new[] { 1 }, "/institute-admin", null },
+                    { 401, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Institute admin portal dashboard", 1, "LayoutDashboard", false, 4, "Dashboard", 2, null, new[] { 1 }, "/institute-admin", null },
                     { 402, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Manage college courses and interactive labs", 2, "BookOpen", false, 4, "Courses", 2, null, new[] { 1, 2, 3, 4 }, "/institute-admin/courses", null },
                     { 403, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Manage enrolled students and roll numbers", 3, "Users", false, 4, "Students", 2, null, new[] { 1, 2, 3, 4 }, "/institute-admin/students", null },
                     { 404, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "View student lab submissions", 4, "FileText", false, 4, "Submissions", 2, null, new[] { 1, 2, 3, 4 }, "/institute-admin/submissions", null },
@@ -334,19 +313,7 @@ namespace SkillOS.Persistance.Migrations
                     { 25, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 301, new[] { 1 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
                     { 26, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 302, new[] { 1 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
                     { 27, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 303, new[] { 1 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
-                    { 28, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 304, new[] { 1 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null }
-                });
-
-            migrationBuilder.InsertData(
-                table: "tbl_user_roles",
-                columns: new[] { "id", "created_at", "created_by", "is_active", "is_deleted", "role_id", "updated_at", "updated_by", "user_id" },
-                values: new object[] { 1000, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null, new Guid("c2e5b3f1-7e2b-4d8c-8d4e-6b9e3f1c85d2") });
-
-            migrationBuilder.InsertData(
-                table: "tbl_role_permissions",
-                columns: new[] { "id", "created_at", "created_by", "is_active", "is_deleted", "menu_id", "permissions", "role_id", "updated_at", "updated_by" },
-                values: new object[,]
-                {
+                    { 28, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 304, new[] { 1 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
                     { 18, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 401, new[] { 1 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
                     { 19, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 402, new[] { 1, 2, 3, 4 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
                     { 20, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 403, new[] { 1, 2, 3, 4 }, new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"), null, null },
@@ -387,7 +354,8 @@ namespace SkillOS.Persistance.Migrations
                 name: "ix_tbl_course_labs_lesson_id",
                 table: "tbl_course_labs",
                 column: "lesson_id",
-                unique: true);
+                unique: true,
+                filter: "is_deleted = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_tbl_course_labs_lesson_id_order_index",
@@ -539,11 +507,6 @@ namespace SkillOS.Persistance.Migrations
                 keyValue: 28);
 
             migrationBuilder.DeleteData(
-                table: "tbl_user_roles",
-                keyColumn: "id",
-                keyValue: 1000);
-
-            migrationBuilder.DeleteData(
                 table: "tbl_menus",
                 keyColumn: "id",
                 keyValue: 401);
@@ -584,25 +547,19 @@ namespace SkillOS.Persistance.Migrations
                 keyValue: new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50"));
 
             migrationBuilder.DeleteData(
-                table: "tbl_users",
-                keyColumn: "id",
-                keyValue: new Guid("c2e5b3f1-7e2b-4d8c-8d4e-6b9e3f1c85d2"));
-
-            migrationBuilder.DeleteData(
                 table: "tbl_modules",
                 keyColumn: "id",
                 keyValue: 4);
 
-            migrationBuilder.Sql(@"
-                DO $$
-                BEGIN
-                    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='tbl_course_projects' AND column_name='thumbnail_url') THEN
-                        ALTER TABLE tbl_course_projects RENAME COLUMN thumbnail_url TO thumbnail_blob;
-                    END IF;
-                    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='tbl_course_projects' AND column_name='icon_url') THEN
-                        ALTER TABLE tbl_course_projects RENAME COLUMN icon_url TO icon_blob;
-                    END IF;
-                END $$;");
+            migrationBuilder.RenameColumn(
+                name: "thumbnail_url",
+                table: "tbl_course_projects",
+                newName: "thumbnail_blob");
+
+            migrationBuilder.RenameColumn(
+                name: "icon_url",
+                table: "tbl_course_projects",
+                newName: "icon_blob");
         }
     }
 }

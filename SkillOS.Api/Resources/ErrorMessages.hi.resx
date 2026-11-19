@@ -210,4 +210,16 @@
   <data name="COURSE_002" xml:space="preserve">
     <value>कोड '{0}' वाली लैब पहले से मौजूद है।</value>
   </data>
+  <data name="COURSE_003" xml:space="preserve">
+    <value>यह मॉड्यूल इस कोर्स का हिस्सा नहीं है।</value>
+  </data>
+  <data name="COURSE_004" xml:space="preserve">
+    <value>यह पाठ चुने गए मॉड्यूल का हिस्सा नहीं है।</value>
+  </data>
+  <data name="COURSE_005" xml:space="preserve">
+    <value>यह लैब इस कोर्स में नहीं मिली।</value>
+  </data>
+  <data name="COURSE_006" xml:space="preserve">
+    <value>इस पाठ में पहले से एक लैब है। मौजूदा लैब को संपादित करें।</value>
+  </data>
 </root>

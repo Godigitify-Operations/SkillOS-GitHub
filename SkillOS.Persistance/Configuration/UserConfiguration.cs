@@ -42,18 +42,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 CreatedBy = null,
                 CreatedAt = SeedData.SeedDate,
                 IsDeleted = false
-            },
-            new User
-            {
-                Id = SeedData.InstituteAdminUserId,
-                Email = "institute.admin@techlearns.com",
-                UserName = "institute.admin@techlearns.com",
-                PasswordHash = AdminPasswordHash,
-                PasswordSalt = AdminPasswordSalt,
-                IsActive = true,
-                CreatedBy = null,
-                CreatedAt = SeedData.SeedDate,
-                IsDeleted = false
             }
         );
     }

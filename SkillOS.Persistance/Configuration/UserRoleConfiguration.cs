@@ -31,15 +31,6 @@ public class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
                 IsActive = true,
                 CreatedAt = SeedData.SeedDate,
                 IsDeleted = false
-            },
-            new UserRole
-            {
-                Id = 1000,
-                UserId = SeedData.InstituteAdminUserId,
-                RoleId = SeedData.InstituteAdminRoleId,
-                IsActive = true,
-                CreatedAt = SeedData.SeedDate,
-                IsDeleted = false
             }
         );
     }

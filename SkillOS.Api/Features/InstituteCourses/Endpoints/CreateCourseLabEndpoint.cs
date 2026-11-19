@@ -13,7 +13,7 @@ namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 [SkillOSAccess(MenuTypes.InstituteCourses, PermissionType.Add)]
 public class CreateCourseLabEndpoint : Endpoint<
     CreateCourseLabCommand,
-    Results<Ok<ApiResponse<CourseLabDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Created<ApiResponse<CourseLabDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
 
@@ -28,16 +28,19 @@ public class CreateCourseLabEndpoint : Endpoint<
         Options(x => x.WithTags("InstituteCourses"));
         Summary(s =>
         {
-            s.Summary = "Create or attach a course lab";
-            s.Description = "Adds a coding lab to a course lesson with starter files, attachments, and grading settings.";
+            s.Summary = "Add a lab to a course lesson";
+            s.Description = "Adds a coding lab to an existing lesson that has none, or to a new lesson when LessonId is omitted. 409 when the lesson already has a lab or the lab code is taken; editing a lab is PUT .../labs/{LabId}.";
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<CourseLabDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Created<ApiResponse<CourseLabDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         CreateCourseLabCommand req,
         CancellationToken ct)
     {
         var result = await _mediator.Send(req, ct);
-        return ResponseHandler.ProcessErrorOrOk(result);
+        var location = result.IsError
+            ? $"/api/institute/courses/{req.CourseSlug}"
+            : $"/api/institute/courses/{req.CourseSlug}/labs/{result.Value.LabId}";
+        return ResponseHandler.ProcessErrorOrCreated(result, location, "Lab created");
     }
 }

@@ -1,4 +1,5 @@
 using ErrorOr;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -117,39 +118,21 @@ public class GetCourseContentManagerDetailHandler : IRequestHandler<GetCourseCon
                     ShortDescription = lab?.ShortDescription,
                     Type = lab != null ? lab.Category.ToString() : lesson.LessonType.ToString(),
                     LabContent = lab?.LabContent,
-                    SubmissionType = lab?.SubmissionType.ToString(),
-                    RuntimeLanguage = lab?.RuntimeLanguage.ToString(),
-                    Visibility = lab?.Visibility.ToString(),
+                    Category = lab?.Category,
+                    SubmissionType = lab?.SubmissionType,
+                    RuntimeLanguage = lab?.RuntimeLanguage,
+                    Visibility = lab?.Visibility,
                     Points = lab?.TotalPoints ?? 0,
+                    PassPoints = lab?.PassPoints,
+                    MaxAttempts = lab?.MaxAttempts,
+                    TimeLimitMinutes = lab?.TimeLimitMinutes,
+                    AvailableFrom = lab?.AvailableFrom,
+                    AvailableUntil = lab?.AvailableUntil,
                     SubmittedCount = 0,
                     TotalStudentsCount = 0,
-                    StarterFiles = lab?.StarterFiles.Select(sf => new LabStarterFileDto
-                    {
-                        Id = sf.Id,
-                        FileName = sf.FileName,
-                        Content = sf.Content,
-                        IsReadOnly = sf.IsReadOnly,
-                        OrderIndex = sf.OrderIndex
-                    }).ToList() ?? [],
-                    Attachments = lab?.Attachments.Select(att => new LabAttachmentDto
-                    {
-                        Id = att.Id,
-                        Title = att.Title,
-                        Type = att.Type.ToString(),
-                        Url = att.Url,
-                        FileSizeBytes = att.FileSizeBytes,
-                        OrderIndex = att.OrderIndex
-                    }).ToList() ?? [],
-                    TestCases = lab?.TestCases.Select(tc => new LabTestCaseDto
-                    {
-                        Id = tc.Id,
-                        Title = tc.Title,
-                        Input = tc.Input,
-                        ExpectedOutput = tc.ExpectedOutput,
-                        IsHidden = tc.IsHidden,
-                        PointsWeight = tc.PointsWeight,
-                        OrderIndex = tc.OrderIndex
-                    }).ToList() ?? []
+                    StarterFiles = lab?.StarterFiles.OrderBy(f => f.OrderIndex).Adapt<List<LabStarterFileDto>>() ?? [],
+                    Attachments = lab?.Attachments.OrderBy(a => a.OrderIndex).Adapt<List<LabAttachmentDto>>() ?? [],
+                    TestCases = lab?.TestCases.OrderBy(t => t.OrderIndex).Adapt<List<LabTestCaseDto>>() ?? []
                 });
 
                 foreach (var assign in lesson.Assignments.OrderBy(a => a.OrderIndex))
