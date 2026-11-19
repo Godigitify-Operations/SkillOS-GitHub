@@ -285,12 +285,3 @@ granted a menu, nobody can reach it.
 - **`learners` and `verification_codes` are unprefixed**, while `tbl_Users` and `tbl_Roles` are not.
   They follow the newer `notification_*` tables rather than the older `tbl_*` ones. Worth settling
   one way before there are many more.
-
-## Tests
-
-- `SkillOS.Tests/Api/VerificationDestinationTests.cs` — normalization and code generation. The
-  whole flow rests on three handlers turning the same typed address into the same stored string.
-- `SkillOS.Tests/Api/VerificationSettingsTests.cs` — what an absent config section produces,
-  which is what every new contributor runs with.
-- `SkillOS.Tests/Services/VerificationCodeSenderTests.cs` — the three-way delivery result, and
-  that the Development log transport cannot reach production.

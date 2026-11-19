@@ -13,14 +13,13 @@ namespace SkillOS.Persistance.Extensions;
 public static class SearchQueryExtensions
 {
     /// <summary>
-    /// Applies the optional, per-request global toggles to a queryable. Tenant isolation
-    /// (InstituteId) and soft-delete (IsDeleted) are enforced globally by EF Core named query
-    /// filters in <see cref="ApplicationDbContext"/> — they are NOT re-implemented here.
+    /// Applies the optional, per-request global toggles to a queryable. Soft-delete (IsDeleted) is
+    /// enforced globally by the EF Core named query filter in <see cref="ApplicationDbContext"/> —
+    /// it is NOT re-implemented here.
     /// <para>
     /// When <see cref="SearchQuery{TResponse}.IncludeDeleted"/> is true this ignores only the
-    /// soft-delete named filter, so deleted rows become visible while tenant isolation stays
-    /// enforced by EF. <see cref="SearchQuery{TResponse}.IsActive"/> is an opt-in filter and is
-    /// applied here when set.
+    /// soft-delete named filter, so deleted rows become visible.
+    /// <see cref="SearchQuery{TResponse}.IsActive"/> is an opt-in filter and is applied here when set.
     /// </para>
     /// </summary>
     public static IQueryable<TEntity> ApplyGlobalFilters<TEntity, TResponse>(
@@ -30,7 +29,7 @@ public static class SearchQueryExtensions
     {
         if (searchQuery.IncludeDeleted && typeof(AuditableBase).IsAssignableFrom(typeof(TEntity)))
         {
-            // Ignore ONLY the soft-delete filter — tenant isolation remains enforced by EF.
+            // Ignore ONLY the soft-delete named filter, not every query filter.
             query = query.IgnoreQueryFilters(new[] { ApplicationDbContext.SoftDeleteQueryFilter });
         }
 
@@ -115,7 +114,7 @@ public static class SearchQueryExtensions
     /// Multiple entries are combined with AND.
     /// <para>
     /// Call this on the ENTITY query for entity-column filters, or — via
-    /// <see cref="ApplyResponseQueryAsync{TResponse}"/> — on the projected response so joined /
+    /// <see cref="ApplyResponseFilters{TResponse}"/> — on the projected response so joined /
     /// computed columns (e.g. <c>ZoneName</c>, <c>DistancePolicy</c>) become filterable too. The
     /// matching logic is shared, so both paths get the string-Contains / numeric-prefix behaviour.
     /// </para>

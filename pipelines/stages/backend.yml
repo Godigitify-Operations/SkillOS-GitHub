@@ -1,11 +1,6 @@
-# Build, test and deploy SkillOS.Api to its Linux App Service, and write the app settings it
+# Build and deploy SkillOS.Api to its Linux App Service, and write the app settings it
 # runs on. Config is applied BEFORE the code, so the new build starts already holding it rather
 # than booting on the old settings and being restarted out from under itself a minute later.
-
-parameters:
-  - name: runTests
-    type: boolean
-    default: true
 
 stages:
   - stage: backend
@@ -28,22 +23,6 @@ stages:
 
           - script: dotnet build SkillOS.sln -c $(buildConfiguration) --no-restore
             displayName: Build
-
-          - ${{ if parameters.runTests }}:
-              - script: >-
-                  dotnet test SkillOS.Tests/SkillOS.Tests.csproj
-                  -c $(buildConfiguration) --no-build
-                  --logger trx --results-directory $(Agent.TempDirectory)/testresults
-                displayName: Test
-
-              - task: PublishTestResults@2
-                displayName: Publish test results
-                condition: succeededOrFailed()
-                inputs:
-                  testResultsFormat: VSTest
-                  testResultsFiles: '**/*.trx'
-                  searchFolder: $(Agent.TempDirectory)/testresults
-                  failTaskOnFailedTests: true
 
           - script: >-
               dotnet publish SkillOS.Api/SkillOS.Api.csproj

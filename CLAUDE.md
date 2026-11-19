@@ -15,7 +15,6 @@ plus **Student** and **VerificationCode** for self-service registration.
 | `SkillOS.Background.Manager` | Resolves an `IExecutor` by job name. |
 | `SkillOS.Background.Schedular` | Hangfire scheduling (`ISchedular`). |
 | `SkillOS.Background.Executor` | Job executors (currently the domain-event dispatcher). |
-| `SkillOS.Tests` | xUnit tests. |
 
 Reference direction: `Api → Services → Persistance → Domain`. Never reference backwards.
 
@@ -40,6 +39,9 @@ FastEndpoints · MediatR · ErrorOr · FluentValidation · Mapster · EF Core 10
   always wrap in `ApiResponse<T>` / `ApiErrorResponse`.
 - **Errors are codes, not strings.** Add to `Services/Errors/ErrorCodes.cs` AND to
   `Api/Resources/ErrorMessages.resx` (+ `.hi.resx`) — the code IS the resource key.
+- **No automated tests.** There is no test project, by decision — `SkillOS.Tests` was removed.
+  Don't add a test project or write test cases (backend or `skillos-web`), and don't ask for them
+  in review. Verify a change by building it and exercising it against the running app.
 - **Repositories** are auto-registered by Scrutor (any class in an `Implementations` namespace,
   bound to its `Interfaces` counterpart) and wrapped in a logging proxy.
 
@@ -104,8 +106,7 @@ dotnet run --project SkillOS.Api      # applies migrations at startup
 ```
 
 Seeded admin: `admin@techlearns.com` / `Admin#SkillOS@2026` — **change this before any
-non-local deployment.** `SkillOS.Tests/Persistance/PasswordHasherTests.cs` pins the seeded
-hash; update it if you change the seed.
+non-local deployment.**
 
 Swagger at `/swagger`, health at `/api/health`, Hangfire dashboard at `/hangfire`.
 

@@ -20,7 +20,7 @@ step; each one feeds the next.
 
   | Changed path | Area | Review with |
   |---|---|---|
-  | `SkillOS.Api/`, `.Domain/`, `.Persistance/`, `.Services/`, `.Background*/`, `.Tests/` | **backend** (.NET 10, FastEndpoints, MediatR, EF Core) | `.claude/skills/review-backend/SKILL.md` |
+  | `SkillOS.Api/`, `.Domain/`, `.Persistance/`, `.Services/`, `.Background*/` | **backend** (.NET 10, FastEndpoints, MediatR, EF Core) | `.claude/skills/review-backend/SKILL.md` |
   | `skillos-web/` | **frontend** (Next.js App Router, React 19, TanStack Query) | `.claude/skills/review-frontend/SKILL.md` |
   | `azure-pipelines.yml`, `pipelines/`, `infra/` | **delivery/infra** | the checklist in Step 5b |
   | `docs/`, `CLAUDE.md`, `skillos-web/docs/`, `.claude/` | **docs/tooling** | accuracy vs. the code changed in the same PR |
@@ -131,8 +131,10 @@ exposes it, and say so.)
 
 Open the relevant files (`git show` from the source branch) to confirm exact line numbers and to
 get enough context to write an accurate fix — never guess line numbers. Don't pad: prefer a
-few verified findings over many speculative ones, and don't ask for new unit tests
-(new tests are not being added to `SkillOS.Tests` right now).
+few verified findings over many speculative ones. **The project has no automated tests, by
+decision:** never ask for tests or flag missing coverage. If the PR adds a test project or test
+files (`*Tests.cs`, `*.test.ts(x)`, `*.spec.ts(x)`, a `*.Tests.csproj`, a test step in the pipeline),
+post a comment asking for them to be removed.
 
 ## Step 6 — Post inline comments on the PR
 

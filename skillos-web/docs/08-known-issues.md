@@ -48,8 +48,6 @@ The API used to emit three error shapes. It now emits one, `ApiErrorResponse`:
 - The endpoint configurator declares `Produces<ApiErrorResponse>(401/403)` for every protected
   endpoint, so Swagger stops implying authentication can't fail.
 
-`SkillOS.Tests/Api/ErrorResponseContractTests.cs` pins the wire shape.
-
 Still dead code: `GlobalExceptionHandlingMiddleware.HandleValidationException` — no MediatR
 `ValidationBehavior` is registered, so `ValidationException` is never thrown, and FastEndpoints
 validates before the handler anyway.
@@ -126,7 +124,7 @@ trap waiting for someone.
 ### Seeded admin password
 
 `admin@techlearns.com` / `Admin#SkillOS@2026` is in `CLAUDE.md` and in the seed. Change it before
-any non-local deployment. `PasswordHasherTests` pins the seeded hash and will need updating.
+any non-local deployment.
 
 ## Frontend limitations
 

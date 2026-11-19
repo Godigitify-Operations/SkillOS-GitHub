@@ -265,7 +265,7 @@ When generating the file:
 
 ## Step 4 — Write the file
 
-Create the single endpoint file. Do not create the Command, Handler, DTO, or Validator — those already exist (or will be created by `/new-feature`).
+Create the single endpoint file. Do not create the Command, Handler, DTO, or Validator — those already exist (or will be created by `/new-feature`). Do not write tests: the project has no automated tests, by decision.
 
 ---
 

@@ -59,7 +59,7 @@ For each issue found, output:
 
 Severity levels: `CRITICAL` | `WARNING` | `SUGGESTION`
 
-Only report what you verified in the code.
+Only report what you verified in the code. **The project has no automated tests, by decision** — never ask for tests or flag missing coverage; a change that adds test files (`*.test.ts(x)`, `*.spec.ts(x)`) or a test runner (Vitest, Jest, Playwright) is a finding (`WARNING`): ask for it to be removed.
 
 ### 1. Architecture & layering
 

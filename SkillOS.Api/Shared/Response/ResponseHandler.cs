@@ -28,10 +28,6 @@ namespace SkillOS.Api.Shared;
 /// 5. For async operations (returns Accepted):
 ///    return ResponseHandler.ProcessErrorOrAccepted(result);
 ///
-/// 6. For custom responses:
-///    return ResponseHandler.ProcessErrorOrResult(result, data =>
-///        TypedResults.Ok(new { message = "Custom response", data = data }));
-///
 /// Error Mapping:
 /// - Validation errors -> 400 Bad Request
 /// - Conflict errors -> 409 Conflict

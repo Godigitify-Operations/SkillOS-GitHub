@@ -2,7 +2,7 @@ using System;
 
 namespace SkillOS.Domain.Base;
 
-public abstract class DateTimeAuditableBase : DateTimeAuditableDomainEntity
+public abstract class DateTimeAuditableBase : DomainEntity
 {
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }

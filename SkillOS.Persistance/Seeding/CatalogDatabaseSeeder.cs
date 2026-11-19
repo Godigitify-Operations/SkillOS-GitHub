@@ -189,8 +189,6 @@ public static class CatalogDatabaseSeeder
         }
     }
 
-    public static string? GetDataDirectory() => FindDataDirectory();
-
     private static string? FindDataDirectory()
     {
         var candidates = new[]

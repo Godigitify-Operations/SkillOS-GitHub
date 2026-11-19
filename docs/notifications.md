@@ -346,9 +346,3 @@ rather than a failure, an exception, or silence.
 - **A preferences UI.** The table and the resolution logic are here; nothing writes to it yet.
 - **Template seeding.** No templates ship in the migration, so `SendAsync` currently finds nothing
   and returns a result saying so.
-
-## Tests
-
-[`SkillOS.Tests/Services/NotificationTests.cs`](../SkillOS.Tests/Services/NotificationTests.cs)
-— 11 tests, no database and no provider, covering the two behaviours the hub exists for: rendering
-per channel from one request, and channels failing independently.
