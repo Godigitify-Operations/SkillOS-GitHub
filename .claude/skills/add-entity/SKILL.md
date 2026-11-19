@@ -139,6 +139,7 @@ If Scrutor assembly scanning is configured, verify if it picks this up automatic
 - [ ] Repository interface only declares methods that will be used
 - [ ] Repository implementation uses async EF Core queries
 - [ ] DbSet registered in `ApplicationDbContext`
+- [ ] No test files or test project created — the project has no automated tests, by decision
 
 ---
 

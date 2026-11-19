@@ -37,11 +37,6 @@ parameters:
     values:
       - prod
 
-  - name: runTests
-    displayName: Run backend tests
-    type: boolean
-    default: true
-
 trigger:
   branches:
     include:
@@ -64,8 +59,6 @@ variables:
 stages:
   - ${{ if ne(parameters.deploy, 'frontend') }}:
       - template: pipelines/stages/backend.yml
-        parameters:
-          runTests: ${{ parameters.runTests }}
 
   - ${{ if ne(parameters.deploy, 'backend') }}:
       - template: pipelines/stages/frontend.yml

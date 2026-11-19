@@ -8,8 +8,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     // Precomputed PBKDF2-SHA256 (100,000 iterations, 32-byte key) for "Admin#SkillOS@2026".
     // Seeded so the first login works on a fresh database — CHANGE THIS PASSWORD AFTER FIRST LOGIN.
-    // Regenerate with PasswordHasher.HashPasswordWithSalt(...) if you change the seed credentials;
-    // PasswordHasherTests pins these values.
+    // Regenerate with PasswordHasher.HashPasswordWithSalt(...) if you change the seed credentials.
     private const string AdminPasswordSalt = "skillos+admin+seed+salt+2026+fixed==";
     private const string AdminPasswordHash = "dEPWesZTxWykanVwFZPscL9r8h/XN9dbYMxq7xjDuK0=";
 

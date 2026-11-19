@@ -4,8 +4,8 @@ import type { ApiErrorItem } from "./types/api-types";
 /**
  * One error type for the whole app: everything throws `ApiError`, whatever came back.
  *
- * The API has exactly one error envelope, guaranteed by `ErrorResponseContractTests` on the backend
- * — if those fail, this file is what breaks. So no shape-sniffing here; what remains is the work no
+ * The API has exactly one error envelope (`ApiErrorResponse`) — if that shape ever changes, this
+ * file is what breaks. So no shape-sniffing here; what remains is the work no
  * HTTP client does for you: `fetch` doesn't throw on 4xx/5xx, `instanceof` needs a real `Error`, and
  * many failures produce no API body at all (a gateway's HTML 502, an empty response, offline).
  *

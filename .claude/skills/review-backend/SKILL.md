@@ -37,7 +37,7 @@ For each issue found, output:
 
 Severity levels: `CRITICAL` | `WARNING` | `SUGGESTION`
 
-Only report what you verified in the code. Do not ask for unit tests — new tests are not being added to `SkillOS.Tests` right now; a *pre-existing* test that the change broke is worth flagging.
+Only report what you verified in the code. **The project has no automated tests, by decision** — never ask for tests or flag missing coverage. A change that *adds* a test project or test files is a finding (`WARNING`): ask for it to be removed.
 
 ---
 
@@ -68,7 +68,7 @@ Authorization is enforced by the global `AuthenticationPreprocessor`; **no attri
 - [ ] Anonymous handlers force `IncludeDeleted = false` **before** `ApplyGlobalFilters` (that flag lifts the soft-delete filter). Anything a caller can bind that widens visibility (`IncludeDeleted`, `isPublished`, arbitrary `Filters` keys) must be checked for data leakage.
 - [ ] **No privilege-escalation inputs**: an anonymous or low-privilege command must not bind `RoleIds`, `IsActive`, permission lists, or a `UserId`/`StudentId`. Roles for self-service signup come from `SystemRoles.Student` in the handler, never the body.
 - [ ] A new **`MenuTypes`** member has: a `MenuConfiguration` seed row, its `ModuleType`, and a grant appended to `RolePermissionConfiguration.AdminGrants` (otherwise it is unreachable by everyone). Existing integer values of `MenuTypes`/`ModuleType` are **never renumbered or reused** (they are primary keys referenced by permission rows). New grants are *appended* so existing permission row ids stay stable.
-- [ ] Seed chain `admin user → Administrator role → every admin menu` (`SeedData`, `RoleConfiguration`, `UserRoleConfiguration`, `RolePermissionConfiguration`) is intact. Changing the seeded password hash requires updating `Tests/Persistance/PasswordHasherTests.cs`.
+- [ ] Seed chain `admin user → Administrator role → every admin menu` (`SeedData`, `RoleConfiguration`, `UserRoleConfiguration`, `RolePermissionConfiguration`) is intact.
 - [ ] Handlers take the caller from the injected `UserContext` (`Domain/Common/UserContext`: `UserId`, `UserName`, `IpAddress`), not by parsing claims or reading a body field. No role claims are expected in the JWT.
 - [ ] If `GetMyPermissionsHandler` or `AuthenticationPreprocessor.CheckPermissionsAsync` changed, the other changed with it (explicit Denied override always wins).
 

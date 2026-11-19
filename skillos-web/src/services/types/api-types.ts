@@ -29,7 +29,7 @@ export interface ApiResponse<TData = unknown> {
 
 /**
  * Failure envelope — the ONLY one the API emits, for handler failures, request validation and the
- * auth pre-processor's 401/403 alike. Pinned by ErrorResponseContractTests on the backend.
+ * auth pre-processor's 401/403 alike.
  * Nothing should read this directly; go through `parseApiError`, which also covers the responses
  * that don't come from the API at all.
  */

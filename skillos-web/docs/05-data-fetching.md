@@ -189,8 +189,8 @@ if (error instanceof ApiError) {
 ```
 
 The API emits **one** error envelope — `ApiErrorResponse`, with `errors` always an array — for
-handler failures, request validation and the auth pre-processor's 401/403 alike. `ErrorResponseContractTests`
-in `SkillOS.Tests/Api/` pins that; if it fails, `errors.ts` is what breaks.
+handler failures, request validation and the auth pre-processor's 401/403 alike. If that shape
+ever changes, `errors.ts` is what breaks.
 
 > It used to emit three shapes, one of which keyed `errors` by field name. If you're reading older
 > frontend code that sniffs the shape of `errors`, that's why — it's no longer needed.

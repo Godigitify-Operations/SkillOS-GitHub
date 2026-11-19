@@ -124,6 +124,7 @@ After creating all files, verify:
 - [ ] Validator inherits `AbstractValidator<{FeatureName}Command>` (NOT the request)
 - [ ] No `async void` — all async methods return `Task` or `Task<T>`
 - [ ] Route follows REST conventions (e.g., `/api/students`, `/api/students/{id}`)
+- [ ] No test files or test project created — the project has no automated tests, by decision
 
 ---
 
