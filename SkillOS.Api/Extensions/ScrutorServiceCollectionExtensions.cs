@@ -1,15 +1,34 @@
 using Castle.DynamicProxy;
 using SkillOS.Api.Interceptors;
+using SkillOS.Services.Interfaces;
+using Scrutor;
 using System.Reflection;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Domain.Common;
-using SkillOS.Services.Configuration;
 
 namespace SkillOS.Api.Extensions;
 
 public static class ScrutorServiceCollectionExtensions
 {
     private static readonly ProxyGenerator _proxyGenerator = new();
+
+    /// <summary>
+    /// Registers all services from SkillOS.Services assembly using Scrutor with automatic interface matching
+    /// </summary>
+    public static IServiceCollection AddServicesWithScrutor(this IServiceCollection services)
+    {
+        // Register all services from SkillOS.Services assembly
+        services.Scan(scan => scan
+            .FromAssemblyOf<ITestService>() // Scan from SkillOS.Services assembly
+            .AddClasses(classes => classes
+                .Where(type => type.IsClass && !type.IsAbstract)
+                .Where(type => type.Namespace != null && type.Namespace.Contains("Implementations")))
+            .UsingRegistrationStrategy(RegistrationStrategy.Skip)
+            .AsImplementedInterfaces()
+            .WithScopedLifetime());
+
+        return services;
+    }
 
     /// <summary>
     /// Registers all repositories from SkillOS.Persistance assembly using Scrutor with automatic interface matching and logging proxy
@@ -51,7 +70,7 @@ public static class ScrutorServiceCollectionExtensions
     public static IServiceCollection AddServicesWithScrutorAndLoggingProxy(this IServiceCollection services)
     {
         // Get all service types from SkillOS.Services assembly
-        var serviceTypes = typeof(AppConfiguration).Assembly
+        var serviceTypes = Assembly.GetAssembly(typeof(ITestService))!
             .GetTypes()
             .Where(type => type.IsClass && !type.IsAbstract)
             .Where(type => type.Namespace != null && type.Namespace.Contains("Implementations"))
@@ -81,12 +100,30 @@ public static class ScrutorServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the request-scoped user context and the HTTP context accessor it is filled from
+    /// Registers services with Scrutor using custom naming conventions
+    /// </summary>
+    public static IServiceCollection AddServicesWithScrutorConventions(this IServiceCollection services)
+    {
+        services.Scan(scan => scan
+            .FromAssemblyOf<ITestService>()
+            .AddClasses(classes => classes
+                .Where(type => type.IsClass && !type.IsAbstract)
+                .Where(type => type.Namespace != null && type.Namespace.Contains("Implementations")))
+            .UsingRegistrationStrategy(RegistrationStrategy.Skip)
+            .AsMatchingInterface()
+            .WithScopedLifetime());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers user connect service with Scrutor
     /// </summary>
     public static IServiceCollection AddUtilityServices(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
         services.AddScoped<UserContext>();
+        services.AddScoped<SkillOS.Api.Utilities.UserContextService>();
         return services;
     }
 }
