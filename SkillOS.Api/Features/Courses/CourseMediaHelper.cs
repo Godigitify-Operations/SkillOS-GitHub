@@ -83,14 +83,6 @@ internal static class CourseMediaHelper
         _ => "All Levels"
     };
 
-    public static string FormatLanguage(CourseLanguage language) => language switch
-    {
-        CourseLanguage.English => "ENGLISH",
-        CourseLanguage.Hinglish => "HINGLISH",
-        CourseLanguage.Hindi => "HINDI",
-        _ => "ENGLISH"
-    };
-
     public static string FormatLessonType(LessonType type) => type switch
     {
         LessonType.Video => "Video",
