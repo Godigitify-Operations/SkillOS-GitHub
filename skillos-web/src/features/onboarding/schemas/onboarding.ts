@@ -19,9 +19,7 @@ export type EducationStage = (typeof EDUCATION_STAGES)[number];
  * Base validation schema for Step 1: Education Details & Academic/Role Background.
  */
 export const educationBackgroundBaseSchema = z.object({
-  stage: z.enum(EDUCATION_STAGES, {
-    message: "Please select your current education or career stage",
-  }),
+  stage: z.string().trim().min(1, "Please select your current education or career stage"),
   customStage: z.string().trim().max(100, "Custom stage title is too long").nullable().optional(),
   course: z
     .string()
@@ -59,9 +57,11 @@ export const skillsAndRoleSchema = z.object({
   targetRole: z
     .string()
     .trim()
-    .min(1, "Please select or specify your target engineering role")
-    .max(200, "Target role is too long"),
-  targetRoles: z.array(z.string()).optional(),
+    .max(200, "Target role is too long")
+    .optional(),
+  targetRoles: z
+    .array(z.string().trim().min(1).max(150))
+    .min(1, "Please select at least one target engineering role"),
   language: z
     .string()
     .trim()

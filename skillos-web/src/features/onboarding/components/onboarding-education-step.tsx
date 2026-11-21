@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   BookOpen,
   Building2,
   Check,
   GraduationCap,
   Loader2,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   X,
@@ -29,12 +31,23 @@ import {
 
 export function OnboardingEducationStep() {
   const router = useRouter();
-  const { data: optionsData } = useOnboardingOptions();
-  const { data: existingProfile } = useOnboardingProfile();
+  const {
+    data: optionsData,
+    isLoading: isOptionsLoading,
+    isError: isOptionsError,
+    refetch: refetchOptions,
+  } = useOnboardingOptions();
+  const {
+    data: existingProfile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    refetch: refetchProfile,
+  } = useOnboardingProfile();
   const saveStepMutation = useSaveOnboardingStepMutation();
+  const hasInitializedRef = useRef(false);
 
-  // State: Stage
-  const [selectedStage, setSelectedStage] = useState<string>("Undergraduate");
+  // State: Stage (unselected by default for new users)
+  const [selectedStage, setSelectedStage] = useState<string>("");
   const [customStage, setCustomStage] = useState<string>("");
   const [isCustomStage, setIsCustomStage] = useState(false);
 
@@ -45,18 +58,20 @@ export function OnboardingEducationStep() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // State: Course
-  const [selectedCourse, setSelectedCourse] = useState<string>("B.Tech CSE");
+  // State: Course (unselected by default for new users)
+  const [selectedCourse, setSelectedCourse] = useState<string>("");
   const [customCourse, setCustomCourse] = useState<string>("");
   const [isCustomCourse, setIsCustomCourse] = useState(false);
 
+  // Dynamic stages from backend options - memoized so reference remains stable across renders
+  const availableStages = useMemo(() => {
+    return (optionsData?.educationStages || []).filter(
+      (s) => s.toLowerCase() !== "other"
+    );
+  }, [optionsData?.educationStages]);
+
   // Dynamic courses query when stage changes
   const { data: dynamicCourses, isLoading: isCoursesLoading } = useCoursesForStage(selectedStage);
-
-  // Dynamic stages from backend options
-  const availableStages = (optionsData?.educationStages || []).filter(
-    (s) => s.toLowerCase() !== "other"
-  );
 
   // Institution search state & debouncing via shared hook (min 2 chars to avoid full scans)
   const debouncedInstitution = useDebouncedValue(institution.trim(), 250);
@@ -68,35 +83,32 @@ export function OnboardingEducationStep() {
   // Submitting
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Prepopulate from existing profile if available
+  // Prepopulate from existing profile if available (runs once on initial profile load)
   useEffect(() => {
-    if (!existingProfile) return;
+    if (!existingProfile || hasInitializedRef.current) return;
 
-    const timer = setTimeout(() => {
-      if (existingProfile.stage) {
-        if (existingProfile.stage === "Other") {
-          setSelectedStage("Other");
-          setCustomStage(existingProfile.customStage || "");
-          setIsCustomStage(true);
-        } else if (availableStages.length === 0 || availableStages.includes(existingProfile.stage)) {
-          setSelectedStage(existingProfile.stage);
-          setIsCustomStage(false);
-          setCustomStage("");
-        } else {
-          setSelectedStage("Other");
-          setCustomStage(existingProfile.customStage || existingProfile.stage);
-          setIsCustomStage(true);
-        }
+    if (existingProfile.stage) {
+      if (existingProfile.stage === "Other") {
+        setSelectedStage("Other");
+        setCustomStage(existingProfile.customStage || "");
+        setIsCustomStage(true);
+      } else if (availableStages.length === 0 || availableStages.includes(existingProfile.stage)) {
+        setSelectedStage(existingProfile.stage);
+        setIsCustomStage(false);
+        setCustomStage("");
+      } else {
+        setSelectedStage("Other");
+        setCustomStage(existingProfile.customStage || existingProfile.stage);
+        setIsCustomStage(true);
       }
-      if (existingProfile.institution) {
-        setInstitution(existingProfile.institution);
-      }
-      if (existingProfile.course) {
-        setSelectedCourse(existingProfile.course);
-      }
-    }, 0);
-
-    return () => clearTimeout(timer);
+    }
+    if (existingProfile.institution) {
+      setInstitution(existingProfile.institution);
+    }
+    if (existingProfile.course) {
+      setSelectedCourse(existingProfile.course);
+    }
+    hasInitializedRef.current = true;
   }, [existingProfile, availableStages]);
 
   // Close university dropdown on outside click
@@ -126,7 +138,7 @@ export function OnboardingEducationStep() {
     ? ""
     : displayedCourses.includes(selectedCourse)
       ? selectedCourse
-      : displayedCourses[0] || selectedCourse;
+      : "";
 
   // Dynamic Popular Institutions from backend options
   const popularInstitutions = (optionsData?.topInstitutions || [])
@@ -167,11 +179,7 @@ export function OnboardingEducationStep() {
     setSelectedStage(stage);
     setIsCustomStage(false);
     setIsCustomCourse(false);
-    const stageCourses = optionsData?.coursesByStage?.[stage];
-    if (stageCourses && stageCourses.length > 0) {
-      const firstValidCourse = stageCourses.find((c) => c.toLowerCase() !== "other") || stageCourses[0];
-      setSelectedCourse(firstValidCourse);
-    }
+    setSelectedCourse("");
   };
 
   // Handle course change
@@ -232,6 +240,19 @@ export function OnboardingEducationStep() {
     }
   };
 
+  const stageFinal = isCustomStage ? (customStage.trim() ? "Other" : "") : selectedStage;
+  const isCustomCourseChosen = isCustomCourse || selectedCourse.toLowerCase() === "other";
+  const courseFinal = isCustomCourseChosen ? customCourse.trim() : activeCourse;
+
+  const isContinueDisabled =
+    isSubmitting ||
+    !stageFinal ||
+    !courseFinal ||
+    isOptionsLoading ||
+    isProfileLoading ||
+    isOptionsError ||
+    isProfileError;
+
   return (
     <div className="w-full max-w-[1360px] xl:max-w-[1440px] 2xl:max-w-[1520px] mx-auto py-2 sm:py-3 px-4 sm:px-6 lg:px-8">
       {/* 3-Column Layout: Column 1 = Image, Column 2 = Education & Course, Column 3 = Institution & Continue */}
@@ -257,6 +278,24 @@ export function OnboardingEducationStep() {
         {/* Column 2: Current Education / Career Stage & Course Name */}
         {/* ======================================================== */}
         <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 min-h-0 h-full">
+          {(isOptionsError || isProfileError) && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 flex items-center justify-between text-xs text-red-700 shrink-0">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="size-4 shrink-0 text-red-600" />
+                <span>Failed to load profile data or options.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isOptionsError) refetchOptions();
+                  if (isProfileError) refetchProfile();
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-red-800 hover:underline cursor-pointer ml-2"
+              >
+                <RefreshCw className="size-3" /> Retry
+              </button>
+            </div>
+          )}
           
           {/* Card 1: Current Education / Career Stage */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm shrink-0">
@@ -346,42 +385,52 @@ export function OnboardingEducationStep() {
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin flex flex-wrap content-start gap-2 pr-1">
-                {displayedCourses.map((course) => {
-                  const isSelected = activeCourse === course && !isCustomCourse;
-                  return (
+                {!selectedStage && !isCustomStage ? (
+                  <div className="h-full w-full flex flex-col items-center justify-center text-center p-4">
+                    <p className="text-xs sm:text-[13px] text-slate-500">
+                      Please select your education or career stage above to view available courses.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {displayedCourses.map((course) => {
+                      const isSelected = activeCourse === course && !isCustomCourse;
+                      return (
+                        <button
+                          key={course}
+                          type="button"
+                          onClick={() => handleSelectCourse(course)}
+                          className={cn(
+                            "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                            isSelected
+                              ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
+                              : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                          )}
+                        >
+                          {isSelected && <Check className="size-3 stroke-[3]" />}
+                          <span>{course}</span>
+                        </button>
+                      );
+                    })}
+
                     <button
-                      key={course}
                       type="button"
-                      onClick={() => handleSelectCourse(course)}
+                      onClick={() => {
+                        setIsCustomCourse(true);
+                        setSelectedCourse("");
+                      }}
                       className={cn(
-                        "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                        isSelected
-                          ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
-                          : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        "inline-flex items-center gap-1 rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                        isCustomCourse
+                          ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
+                          : "border border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary"
                       )}
                     >
-                      {isSelected && <Check className="size-3 stroke-[3]" />}
-                      <span>{course}</span>
+                      <Plus className="size-3.5 stroke-[2.5]" />
+                      <span>Other</span>
                     </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCustomCourse(true);
-                    setSelectedCourse("");
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                    isCustomCourse
-                      ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary"
-                  )}
-                >
-                  <Plus className="size-3.5 stroke-[2.5]" />
-                  <span>Other</span>
-                </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -643,8 +692,8 @@ export function OnboardingEducationStep() {
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="group flex w-full h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm sm:text-[15px] font-semibold text-primary-foreground shadow-md transition-all duration-200 hover:bg-primary/90 active:scale-[0.99] cursor-pointer disabled:opacity-60"
+              disabled={isContinueDisabled}
+              className="group flex w-full h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm sm:text-[15px] font-semibold text-primary-foreground shadow-md transition-all duration-200 hover:bg-primary/90 active:scale-[0.99] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <Loader2 className="size-4 animate-spin" />

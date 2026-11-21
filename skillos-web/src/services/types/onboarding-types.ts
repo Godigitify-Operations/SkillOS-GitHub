@@ -16,6 +16,7 @@ export interface LearnerOnboardingResponse {
   course?: string | null;
   institution?: string | null;
   targetRole?: string | null;
+  targetRoles?: string[] | null;
   language?: string | null;
   assessmentStatus?: string | null;
   completedAt?: string | null;
@@ -29,6 +30,7 @@ export interface SaveLearnerOnboardingRequest {
   course?: string | null;
   institution?: string | null;
   targetRole?: string | null;
+  targetRoles?: string[] | null;
   language?: string | null;
   assessmentStatus?: string | null;
   isComplete?: boolean;

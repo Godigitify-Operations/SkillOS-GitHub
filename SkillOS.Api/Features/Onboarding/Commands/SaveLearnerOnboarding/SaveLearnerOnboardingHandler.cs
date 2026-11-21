@@ -157,7 +157,43 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             }
         }
 
-        if (request.TargetRole != null)
+        // 4. Target Role & Target Roles
+        if (request.TargetRoles != null)
+        {
+            var cleanRoles = request.TargetRoles
+                .Where(r => !string.IsNullOrWhiteSpace(r))
+                .Select(r => r.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            learner.TargetRoles = cleanRoles;
+
+            var primaryRole = cleanRoles.FirstOrDefault();
+            if (primaryRole != null)
+            {
+                var matchedRole = await _dbContext.TechRoles
+                    .FirstOrDefaultAsync(r => r.Title.ToLower() == primaryRole.ToLower(), cancellationToken);
+                if (matchedRole != null)
+                {
+                    learner.TargetRoleId = matchedRole.Id;
+                    learner.TargetRole = matchedRole;
+                    learner.CustomRole = null;
+                }
+                else
+                {
+                    learner.TargetRoleId = null;
+                    learner.TargetRole = null;
+                    learner.CustomRole = primaryRole;
+                }
+            }
+            else
+            {
+                learner.TargetRoleId = null;
+                learner.TargetRole = null;
+                learner.CustomRole = null;
+            }
+        }
+        else if (request.TargetRole != null)
         {
             var roleTitle = request.TargetRole.Trim();
             if (string.IsNullOrEmpty(roleTitle))
@@ -165,6 +201,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                 learner.TargetRoleId = null;
                 learner.TargetRole = null;
                 learner.CustomRole = null;
+                learner.TargetRoles = new List<string>();
             }
             else
             {
@@ -182,6 +219,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                     learner.TargetRole = null;
                     learner.CustomRole = roleTitle;
                 }
+                learner.TargetRoles = new List<string> { roleTitle };
             }
         }
 
@@ -221,7 +259,8 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             CustomStage = learner.CustomEducationStage,
             Course = learner.Course?.Name ?? learner.CustomCourse,
             Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
-            TargetRole = learner.TargetRole?.Title ?? learner.CustomRole,
+            TargetRole = learner.TargetRole?.Title ?? learner.CustomRole ?? learner.TargetRoles?.FirstOrDefault(),
+            TargetRoles = learner.TargetRoles?.ToList() ?? new List<string>(),
             Language = learner.LearningLanguage,
             Skills = learner.Skills?.ToList() ?? new List<string>(),
             AssessmentStatus = learner.AssessmentStatus,

@@ -1,3 +1,4 @@
+import { StatusCodes } from "http-status-codes";
 import {
   CompleteOnboardingPayload,
   type EducationStage,
@@ -82,21 +83,33 @@ export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload 
     const res = await api.onboarding.getProfile();
     const data = res.data;
     if (!data) return null;
+
+    const targetRoles = Array.isArray(data.targetRoles) && data.targetRoles.length > 0
+      ? data.targetRoles
+      : data.targetRole
+        ? [data.targetRole.trim()]
+        : [];
+
     return {
-      stage: (data.stage as EducationStage) ?? "School",
+      stage: (data.stage as EducationStage) || undefined,
       educationStage: data.stage ?? "",
       customStage: data.customStage ?? undefined,
       course: data.course ?? "",
       institution: data.institution ?? "",
-      targetRole: data.targetRole ?? "",
+      targetRole: targetRoles[0] ?? data.targetRole ?? "",
+      targetRoles,
       language: data.language ?? "",
       learningLanguage: data.language ?? "",
       assessmentStatus: (data.assessmentStatus as "started" | "skipped" | "completed") ?? "completed",
       skills: data.skills ?? [],
     } as unknown as CompleteOnboardingPayload;
-  } catch (error) {
+  } catch (error: unknown) {
+    const status = (error as { status?: number })?.status;
+    if (status === StatusCodes.NOT_FOUND || status === StatusCodes.NO_CONTENT) {
+      return null;
+    }
     console.error("Failed to load onboarding profile:", error);
-    return null;
+    throw error;
   }
 }
 
@@ -112,7 +125,8 @@ export async function saveOnboardingStep(
       customStage: stepData.customStage,
       course: stepData.course,
       institution: stepData.institution,
-      targetRole: stepData.targetRole,
+      targetRole: stepData.targetRole ?? stepData.targetRoles?.[0],
+      targetRoles: stepData.targetRoles,
       language: stepData.language ?? stepData.learningLanguage,
       assessmentStatus: stepData.assessmentStatus,
       isComplete: stepData.isComplete,

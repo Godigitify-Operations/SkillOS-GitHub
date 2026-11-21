@@ -2696,6 +2696,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("target_role_id");
 
+                    b.PrimitiveCollection<string>("TargetRoles")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("target_roles");
+
                     b.Property<DateTime?>("TermsAcceptedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("terms_accepted_at");

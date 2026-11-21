@@ -62,6 +62,16 @@ public class SaveLearnerOnboardingValidator : LocalizedValidatorBase<SaveLearner
             .MaximumLength(200)
             .WithErrorCode(ErrorCodes.Validation.MaxLength);
 
+        RuleFor(x => x.TargetRoles)
+            .Must(r => r == null || r.Count <= 10)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleForEach(x => x.TargetRoles)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .MaximumLength(150)
+            .WithErrorCode(ErrorCodes.Validation.MaxLength);
+
         RuleFor(x => x.Language)
             .MaximumLength(100)
             .WithErrorCode(ErrorCodes.Validation.MaxLength);

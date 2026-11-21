@@ -65,7 +65,12 @@ public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQ
             CustomStage = learner.CustomEducationStage,
             Course = learner.Course?.Name ?? learner.CustomCourse,
             Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
-            TargetRole = learner.TargetRole?.Title ?? learner.CustomRole,
+            TargetRole = learner.TargetRole?.Title ?? learner.CustomRole ?? learner.TargetRoles.FirstOrDefault(),
+            TargetRoles = learner.TargetRoles != null && learner.TargetRoles.Count > 0
+                ? learner.TargetRoles.ToList()
+                : (!string.IsNullOrEmpty(learner.TargetRole?.Title ?? learner.CustomRole)
+                    ? new List<string> { (learner.TargetRole?.Title ?? learner.CustomRole)! }
+                    : new List<string>()),
             Language = learner.LearningLanguage,
             Skills = learner.Skills?.ToList() ?? new List<string>(),
             AssessmentStatus = learner.AssessmentStatus,
