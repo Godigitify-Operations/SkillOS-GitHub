@@ -10,47 +10,28 @@ namespace SkillOS.Api.Utilities;
 
 public static class JwtTokenGenerator
 {
-    // Resolved ONCE at Initialize() — never re-read from IConfiguration at request time.
-    // This guarantees the token generator always uses the same key that was loaded at startup,
-    // matching the IssuerSigningKey baked into AddJwtBearer's TokenValidationParameters.
+    // Set once at Initialize(), from the same object AddJwtBearer validates with.
     private static string _secretKey        = string.Empty;
     private static string _issuer           = string.Empty;
     private static string _audience         = string.Empty;
     private static int    _expirationMinutes = 60;
 
-    /// <summary>
-    /// Safe diagnostic preview of the active signing key.
-    /// Shows the first 8 characters and total length — never the full secret.
-    /// Compare this at startup against what AddJwtBearer loaded to confirm they match.
-    /// </summary>
+    /// <summary>First 8 characters and length only — for the startup key check.</summary>
     public static string KeyPreview => _secretKey.Length >= 8
         ? $"{_secretKey[..8]}... ({_secretKey.Length} chars)"
         : "(key not initialized — call JwtTokenGenerator.Initialize() at startup)";
 
-    /// <summary>
-    /// Copies the JWT settings out of the bound configuration at startup.
-    /// Must be called before the first login request.
-    ///
-    /// It takes <see cref="AppConfiguration"/> rather than <c>IConfiguration</c> so this class and
-    /// the bearer middleware cannot resolve the key differently — they are handed the same object.
-    /// The values are copied into statics because this type is called from handlers as a static, and
-    /// re-reading configuration per token is work that only creates a window for them to disagree.
-    /// </summary>
+    /// <summary>Call once at startup, before the first login.</summary>
     public static void Initialize(AppConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        // Non-empty by the time this runs: AppConfiguration.Validate() refuses to start without it.
         _secretKey = configuration.Jwt.SecretKey;
         _issuer = configuration.Jwt.Issuer;
         _audience = configuration.Jwt.Audience;
         _expirationMinutes = configuration.Jwt.TokenExpirationMinutes;
     }
 
-    /// <summary>
-    /// Generates a signed JWT access token for the given user.
-    /// The token is signed with the key resolved at Initialize() time.
-    /// </summary>
     public static string GenerateToken(User user)
     {
         if (string.IsNullOrEmpty(_secretKey))
@@ -80,9 +61,7 @@ public static class JwtTokenGenerator
             claims.Add(new(ClaimTypes.Email,              user.Email));
         }
 
-        // No role claims are emitted: authorization is resolved from the database on every request
-        // (see AuthenticationPreprocessor), so a permission change takes effect immediately rather
-        // than lingering until the caller's token expires.
+        // No role claims: permissions are resolved from the database per request, so changes apply immediately.
 
         var token = new JwtSecurityToken(
             issuer:             _issuer,
@@ -96,9 +75,6 @@ public static class JwtTokenGenerator
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-    /// <summary>
-    /// Generates a cryptographically secure refresh token.
-    /// </summary>
     public static string GenerateRefreshToken()
     {
         var randomNumber = new byte[64];
@@ -107,11 +83,7 @@ public static class JwtTokenGenerator
         return Convert.ToBase64String(randomNumber);
     }
 
-    /// <summary>
-    /// Computes a cryptographically secure SHA-256 hash of a refresh token to safely store in the database.
-    /// Mitigates Database breach risk (Risk 1): even with a full database dump, attackers cannot
-    /// recover the raw refresh token or forge session renewals.
-    /// </summary>
+    /// <summary>SHA-256 of the refresh token; only the hash is stored.</summary>
     public static string HashRefreshToken(string rawRefreshToken)
     {
         if (string.IsNullOrWhiteSpace(rawRefreshToken))

@@ -66,10 +66,8 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
         GetOnboardingOptionsQuery request,
         CancellationToken cancellationToken)
     {
-        // 1. Education stages
         var stages = MasterStages.ToList();
 
-        // 2. Courses by stage from database
         var coursesByStage = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var dbCourses = await _courses.Get()
             .Where(c => !c.IsDeleted && c.IsActive)
@@ -86,7 +84,7 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
             coursesByStage[group.Key] = list;
         }
 
-        // Ensure every known stage has at least an entry
+        // Every known stage gets at least an entry.
         foreach (var stg in stages)
         {
             if (!coursesByStage.ContainsKey(stg))
@@ -95,7 +93,6 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
             }
         }
 
-        // 3. Tech roles from database
         var roleCategories = new List<RoleCategoryDto>();
         var dbRoles = await _techRoles.Get()
             .Where(r => !r.IsDeleted && r.IsActive)
@@ -122,7 +119,6 @@ public class GetOnboardingOptionsHandler : IRequestHandler<GetOnboardingOptionsQ
             targetRoles.Add("Other");
         }
 
-        // 4. Top Institutions from database
         var dbInstitutions = await _institutions.Get()
             .Where(i => !i.IsDeleted && i.IsActive)
             .OrderBy(i => i.DisplayOrder)

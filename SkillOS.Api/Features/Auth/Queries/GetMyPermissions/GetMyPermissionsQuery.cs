@@ -4,10 +4,7 @@ using SkillOS.Api.Features.Auth.DTOs;
 
 namespace SkillOS.Api.Features.Auth.Queries.GetMyPermissions;
 
-/// <summary>
-/// Returns the authenticated caller's effective permissions. Takes no Id — the user is resolved
-/// from UserContext, so a caller can never read another user's permissions through this query.
-/// </summary>
+/// <summary>No id: the caller comes from UserContext.</summary>
 public class GetMyPermissionsQuery : IRequest<ErrorOr<MyPermissionsResponse>>
 {
 }

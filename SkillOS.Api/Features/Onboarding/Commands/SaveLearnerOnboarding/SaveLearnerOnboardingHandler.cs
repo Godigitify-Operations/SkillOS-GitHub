@@ -41,8 +41,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        // Enforce the role even when a learner profile already exists. Role removal must revoke
-        // access to this learner-only endpoint, not merely prevent creating a new profile.
+        // Check the role even when a profile exists, so removing the role revokes access.
         var isLearner = await _dbContext.UserRoles
             .AnyAsync(ur => ur.UserId == userId && ur.RoleId == SystemRoles.Learner, cancellationToken);
 
@@ -68,7 +67,6 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             await _dbContext.Learners.AddAsync(learner, cancellationToken);
         }
 
-        // 1. Stage
         if (!string.IsNullOrWhiteSpace(request.Stage))
         {
             var stage = request.Stage.Trim();
@@ -95,7 +93,6 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                 : null;
         }
 
-        // 2. Course
         if (request.Course != null)
         {
             var courseName = request.Course.Trim();
@@ -127,7 +124,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             }
         }
 
-        // 3. Institution (allows explicit clearing to null)
+        // Institution may be explicitly cleared to null.
         if (request.Institution != null)
         {
             var instName = request.Institution.Trim();
@@ -160,7 +157,6 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             }
         }
 
-        // 4. Target Role
         if (request.TargetRole != null)
         {
             var roleTitle = request.TargetRole.Trim();
@@ -189,13 +185,11 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             }
         }
 
-        // 5. Language
         if (!string.IsNullOrWhiteSpace(request.Language))
         {
             learner.LearningLanguage = request.Language.Trim();
         }
 
-        // 6. Skills
         if (request.Skills != null)
         {
             var cleanSkills = request.Skills
@@ -207,13 +201,11 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             learner.Skills = cleanSkills;
         }
 
-        // 7. Assessment Status
         if (!string.IsNullOrWhiteSpace(request.AssessmentStatus))
         {
             learner.AssessmentStatus = request.AssessmentStatus.Trim();
         }
 
-        // 8. Completion
         if (request.IsComplete == true)
         {
             learner.OnboardingCompletedAt ??= DateTime.UtcNow;

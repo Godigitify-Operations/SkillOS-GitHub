@@ -3,10 +3,7 @@ using SkillOS.Api.Features.InstituteCourses.DTOs;
 
 namespace SkillOS.Api.Features.InstituteCourses.Shared;
 
-/// <summary>
-/// The lab fields shared by create and update. Enums bind as their integer values, like every other
-/// enum on this API — there is no string-enum converter, so a name such as "python" is a 400.
-/// </summary>
+/// <summary>Lab fields shared by create and update. Enums bind as integers.</summary>
 public abstract class CourseLabPayload
 {
     public string CourseSlug { get; set; } = string.Empty;
@@ -25,11 +22,7 @@ public abstract class CourseLabPayload
     public DateTime? AvailableFrom { get; set; }
     public DateTime? AvailableUntil { get; set; }
 
-    /// <summary>
-    /// Child collections replace what the lab holds. <c>null</c> means "leave unchanged" — on create
-    /// that is the same as empty; on update it keeps the existing rows, so a form that does not edit
-    /// test cases cannot erase them by omitting the field.
-    /// </summary>
+    /// <summary>Null leaves the existing rows unchanged; a list replaces them.</summary>
     public List<LabStarterFileDto>? StarterFiles { get; set; }
     public List<LabAttachmentDto>? Attachments { get; set; }
     public List<LabTestCaseDto>? TestCases { get; set; }

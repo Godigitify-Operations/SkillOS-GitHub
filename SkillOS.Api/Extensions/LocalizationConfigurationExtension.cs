@@ -10,7 +10,6 @@ public static class LocalizationConfigurationExtension
 {
     public static IServiceCollection ConfigureLocalization(this IServiceCollection services)
     {
-        // Add localization services
         services.AddLocalization(options =>
         {
             options.ResourcesPath = "Resources";
@@ -20,19 +19,17 @@ public static class LocalizationConfigurationExtension
         {
             var supportedCultures = new[]
             {
-                new CultureInfo("en"), // Default English
-                new CultureInfo("hi") // Hindi
+                new CultureInfo("en"),
+                new CultureInfo("hi")
             };
 
-            options.DefaultRequestCulture = new RequestCulture("en"); // English as default
+            options.DefaultRequestCulture = new RequestCulture("en");
             options.SupportedCultures = supportedCultures;
             options.SupportedUICultures = supportedCultures;
 
-            // Get culture from Accept-Language header
             options.RequestCultureProviders.Insert(0, new AcceptLanguageHeaderRequestCultureProvider());
         });
 
-        // Register IStringLocalizer for ErrorMessages resource
         services.AddScoped(provider =>
         {
             var factory = provider.GetRequiredService<IStringLocalizerFactory>();

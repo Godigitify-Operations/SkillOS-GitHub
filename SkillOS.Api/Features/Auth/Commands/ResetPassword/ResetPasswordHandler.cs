@@ -83,7 +83,7 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand, ErrorO
                     _localizer[ErrorCodes.Verification.CodeNotFound]);
             }
 
-            // Atomic check-and-increment in the database to prevent concurrent guessing past MaxAttempts
+            // Atomic check-and-increment so concurrent guesses can't pass MaxAttempts.
             var rowsAffected = await _codes.Get()
                 .Where(c => c.Id == codeEntity.Id && c.AttemptCount < _settings.MaxAttempts)
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.AttemptCount, c => c.AttemptCount + 1), cancellationToken);
@@ -115,7 +115,6 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand, ErrorO
                 _localizer[ErrorCodes.Validation.Required]);
         }
 
-        // Once the proof is validated, load the user account
         var user = await _users.Get()
             .FirstOrDefaultAsync(u => (u.Email != null && u.Email.ToLower() == destination)
                                    || u.UserName.ToLower() == destination, cancellationToken);
@@ -128,21 +127,17 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand, ErrorO
                 _localizer[ErrorCodes.Verification.NotVerified, VerificationDestination.Describe(VerificationChannel.Email)]);
         }
 
-        // Generate new hash and salt
         var (hash, salt) = PasswordHasher.HashPasswordWithSalt(request.NewPassword);
         user.PasswordHash = hash;
         user.PasswordSalt = salt;
 
-        // Invalidate existing sessions and access tokens
         user.RefreshToken = null;
         user.RefreshTokenExpiresAt = null;
         user.TokensRevokedBefore = now;
 
-        // Atomically consume verification code and save updated password in one transaction.
-        // If the password update fails, the proof consumption rolls back so the reset can be retried.
+        // One transaction: if the password update fails, the proof isn't consumed and the reset can be retried.
         await using var tx = await _users.BeginTransactionAsync(cancellationToken);
 
-        // Atomically consume verification code and record VerifiedAt for security audit log
         var consumed = await _codes.Get()
             .Where(c => c.Id == codeEntity.Id && c.ConsumedAt == null)
             .ExecuteUpdateAsync(s => s

@@ -16,22 +16,9 @@ using SkillOS.Api.Features.Registration.Shared;
 namespace SkillOS.Api.Features.Registration.Commands.VerifyCode;
 
 /// <summary>
-/// Checks a code and, if it is right, turns the row into proof of address.
-///
-/// ## Only the newest code counts
-///
-/// Once a replacement code is successfully accepted by the delivery provider, earlier unconsumed
-/// codes for the destination are retired. This handler loads the most recent unspent row for the
-/// address, ensuring obsolete or superseded codes cannot be verified.
-///
-/// ## It also answers "that address already has an account"
-///
-/// Not the send step — <b>that</b> would be an enumeration oracle, one unauthenticated request per
-/// address. Here the caller has typed the code that was mailed to the address, so the only person
-/// who can get an answer is the person holding the mailbox, which is the same bar the register step
-/// already clears. What it buys is that they are told before filling in a password and a name for an
-/// account that cannot be created. Register re-checks regardless — this is a courtesy, not the
-/// gate, and nothing stops a client calling register without ever calling verify.
+/// Checks a code against the newest unspent row for the address and turns it into proof of
+/// address. Also answers USER_002 for a registered address — safe here, because only the mailbox
+/// holder gets this far. Register re-checks regardless.
 /// </summary>
 public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<VerifyCodeResponse>>
 {
@@ -69,9 +56,7 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
                 _localizer[ErrorCodes.Validation.InvalidRequest]);
         }
 
-        // Get() is AsNoTracking (see BaseRepository), so this row is detached and every write below
-        // goes back through UpdateAsync. Ordering is the reason it cannot use FindFirstAsync, which
-        // tracks but takes a predicate only.
+        // Get() is AsNoTracking, so writes go through UpdateAsync. FindFirstAsync can't order.
         var query = _codes.Get()
             .Where(c => c.IsActive
                      && c.Channel == request.Channel
@@ -101,9 +86,7 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
                 _localizer[ErrorCodes.Verification.CodeExpired]);
         }
 
-        // Checked before the guess is counted, so the cap is a ceiling on attempts rather than on
-        // attempts-plus-one, and a caller who keeps going past it gets the same answer every time
-        // instead of an ever-growing counter.
+        // Checked before counting, so the cap is exact and the answer stays the same past it.
         if (entity.AttemptCount >= _settings.MaxAttempts)
         {
             return Error.Validation(
@@ -111,11 +94,8 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
                 _localizer[ErrorCodes.Verification.TooManyAttempts]);
         }
 
-        // Already verified and still inside its window — hand back the same token rather than
-        // demanding the code again. This is the double-submit case (a retried request, a
-        // double-tapped button), and treating it as an error would strand a user whose
-        // verification actually succeeded.
-        // Even for a repeated submission, the submitted code must still be correct.
+        // Already verified and in its window (a double submit): return the same token, but the code must
+        // still be correct.
         if (entity.VerifiedAt is not null)
         {
             var isCorrectOnReplay = PasswordHasher.VerifyPassword(request.Code, entity.CodeHash, entity.CodeSalt);
@@ -136,8 +116,7 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
                 : new VerifyCodeResponse { VerificationToken = entity.Id, ExpiresAt = entity.ExpiresAt };
         }
 
-        // Atomic check-and-increment in the database. Serialized by Postgres row lock, so parallel
-        // attempts cannot race past the attempt cap.
+        // Atomic check-and-increment, so parallel attempts can't race past the cap.
         var rowsAffected = await _codes.Get()
             .Where(c => c.Id == entity.Id && c.AttemptCount < _settings.MaxAttempts)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.AttemptCount, c => c.AttemptCount + 1), cancellationToken);
@@ -161,9 +140,7 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
                 _localizer[ErrorCodes.Verification.CodeInvalid]);
         }
 
-        // Checked here for registration only. Ahead of the code check it would answer for any address
-        // anybody typed; behind it, only for one whose code the caller has read. The row is left
-        // unverified, so nothing has been proven for an address that cannot be registered anyway.
+        // Only after the code check, so it only answers for an address whose code the caller read.
         if (entity.Purpose == VerificationPurpose.Registration &&
             await AddressAlreadyRegisteredAsync(request.Channel, destination, cancellationToken))
         {
@@ -173,10 +150,7 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
 
         entity.VerifiedAt = now;
 
-        // The window is re-based, not extended from the original expiry. Before this line the row
-        // was a code somebody had to type and the clock was short on purpose; from here it is proof
-        // of address that the user still has a form to finish. Same column, different job — see the
-        // note on VerificationCode.ExpiresAt.
+        // Re-based to the proof window, not extended from the code's expiry.
         entity.ExpiresAt = now.AddMinutes(_settings.VerifiedTokenMinutes);
 
         await _codes.UpdateAsync(entity, cancellationToken);
@@ -191,15 +165,8 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
     }
 
     /// <summary>
-    /// Whether an account already holds this address.
-    ///
-    /// The predicates are <c>RegisterLearnerHandler</c>'s, called rather than copied: two
-    /// spellings of "already taken" that disagree would send somebody through verification only to
-    /// be refused at register, or the reverse — told an address is taken when registering would have
-    /// worked. Soft-deleted rows count, for the reason given there.
-    ///
-    /// Phone returns false always: nothing can verify a number yet (no SMS provider), so the branch
-    /// is unreachable, and pre-judging it here would be a rule nobody could test.
+    /// Uses RegisterLearnerHandler's predicates so verify and register can't disagree. Phone is always
+    /// false: nothing can verify a number yet.
     /// </summary>
     private Task<bool> AddressAlreadyRegisteredAsync(
         VerificationChannel channel,
@@ -211,9 +178,6 @@ public class VerifyCodeHandler : IRequestHandler<VerifyCodeCommand, ErrorOr<Veri
                 .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken)
             : Task.FromResult(false);
 
-    /// <summary>
-    /// The same error the register step answers with, so a client has one code to react to.
-    /// </summary>
     private ErrorOr<VerifyCodeResponse> AlreadyRegistered(string destination) =>
         Error.Conflict(
             ErrorCodes.User.EmailAlreadyExists,

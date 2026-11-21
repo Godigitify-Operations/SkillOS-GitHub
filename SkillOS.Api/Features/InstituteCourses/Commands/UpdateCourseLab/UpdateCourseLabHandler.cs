@@ -24,7 +24,7 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
-        // Scoped to the course in the route, so a lab id from another course is a 404, not an edit.
+        // Scoped to the route's course: another course's lab id is a 404.
         var lab = await _db.CourseLabs
             .Include(l => l.StarterFiles)
             .Include(l => l.Attachments)

@@ -11,14 +11,8 @@ using SkillOS.Api.Features.Users.DTOs;
 
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
-// Identity-scoped: any authenticated user may read their OWN profile. The handler resolves the user
-// from UserContext and the query carries no id, which is exactly the contract SkillOSAuthenticated
-// documents — and there is no parameter for a caller to tamper with.
-//
-// This was [SkillOSAccess(ManageUsers, View)], which only ever worked because the one seeded role
-// held every administration permission. Self-registered learners hold none, so they got a 403
-// reading their own profile; and the fix cannot be to grant them ManageUsers/View, because the same
-// permission guards GetAllUsersEndpoint — every learner would be able to list every user.
+// Any signed-in user, reading their own profile (no id in the request). Not ManageUsers/View:
+// that permission also guards listing every user.
 [SkillOSAuthenticated]
 public class GetMeEndpoint : EndpointWithoutRequest<Results<Ok<ApiResponse<UserResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {

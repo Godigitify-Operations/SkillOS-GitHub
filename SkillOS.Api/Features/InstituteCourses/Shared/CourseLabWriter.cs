@@ -5,10 +5,7 @@ using SkillOS.Persistance;
 
 namespace SkillOS.Api.Features.InstituteCourses.Shared;
 
-/// <summary>
-/// Applies a validated <see cref="CourseLabPayload"/> to a tracked lab through the Mapster configs in
-/// <c>InstituteCourseMappingConfig</c>. Saves nothing — the handler commits once.
-/// </summary>
+/// <summary>Applies a validated payload to a tracked lab. Saves nothing; the handler commits once.</summary>
 internal static class CourseLabWriter
 {
     public static void Apply(ApplicationDbContext db, CourseLab lab, CourseLabPayload payload)
@@ -24,7 +21,6 @@ internal static class CourseLabWriter
             Replace(db.LabTestCases, lab.TestCases, payload.TestCases, now, (row, order) => row.OrderIndex = order);
     }
 
-    /// <summary>Swaps a child collection for the payload's rows, numbered in request order.</summary>
     private static void Replace<TEntity, TDto>(
         Microsoft.EntityFrameworkCore.DbSet<TEntity> set,
         ICollection<TEntity> current,

@@ -8,9 +8,7 @@ using SkillOS.Api.Features.Notifications.Commands.MarkNotificationRead;
 
 namespace SkillOS.Api.Features.Notifications.Endpoints;
 
-// Takes an Id from the route, so unlike the list endpoint this one CANNOT rely on the query shape
-// for its safety. MarkNotificationReadHandler matches the id against the caller's own UserContext
-// in the same predicate it loads by — see the note there.
+// Takes an id: the handler matches it against the caller in the same predicate it loads by.
 [SkillOSAuthenticated]
 public class MarkNotificationReadEndpoint : Endpoint<
     MarkNotificationReadCommand,

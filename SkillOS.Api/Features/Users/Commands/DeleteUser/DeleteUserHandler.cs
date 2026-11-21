@@ -25,7 +25,6 @@ public class DeleteUserHandler : IRequestHandler<DeleteUserCommand, ErrorOr<bool
         if (user is null)
             return Error.NotFound(ErrorCodes.User.NotFound, _localizer[ErrorCodes.User.NotFound, request.Id]);
 
-        // Soft delete — the IsDeleted global query filter hides the row from every subsequent read.
         await _userRepository.SoftDeleteAsync(user, cancellationToken);
 
         _logger.LogInformation("DeleteUserHandler:Handle: Deleted user {UserId}", user.Id);

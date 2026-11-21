@@ -56,7 +56,6 @@ public class UpdateUserHandler : IRequestHandler<UpdateUserCommand, ErrorOr<bool
         user.Phone        = request.Phone;
         user.LanguageCode = request.LanguageCode ?? user.LanguageCode;
 
-        // Reconcile the role set: soft-delete the ones dropped, add the ones new.
         var existingRoleIds = user.UserRoles.Where(ur => !ur.IsDeleted).Select(ur => ur.RoleId).ToList();
 
         foreach (var userRole in user.UserRoles.Where(ur => !ur.IsDeleted && !requestedRoleIds.Contains(ur.RoleId)))

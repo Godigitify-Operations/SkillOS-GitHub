@@ -37,7 +37,7 @@ public class RefreshTokenHandler : IRequestHandler<RefreshTokenCommand, ErrorOr<
             return Error.Unauthorized(ErrorCodes.User.InvalidRefreshToken, _localizer[ErrorCodes.User.InvalidRefreshToken]);
         }
 
-        // The database only holds SHA-256 hashes. Hash the caller's incoming token to find the matching user row.
+        // Only SHA-256 hashes are stored.
         var hashedToken = JwtTokenGenerator.HashRefreshToken(request.RefreshToken);
 
         var user = await _userRepository.FindFirstAsync(
@@ -62,8 +62,7 @@ public class RefreshTokenHandler : IRequestHandler<RefreshTokenCommand, ErrorOr<
         var tokenExpiresAt        = DateTime.UtcNow.AddMinutes(_configuration.Jwt.TokenExpirationMinutes);
         var refreshTokenExpiresAt = DateTime.UtcNow.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
 
-        // Rotate the refresh token on every renewal atomically using Compare-And-Swap (CAS).
-        // This guarantees distributed race safety across multiple server instances without in-memory state.
+        // Compare-and-swap rotation, safe across instances.
         var newRefreshToken = JwtTokenGenerator.GenerateRefreshToken();
         var newHashedToken = JwtTokenGenerator.HashRefreshToken(newRefreshToken);
 

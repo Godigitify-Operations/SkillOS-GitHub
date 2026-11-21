@@ -26,14 +26,8 @@ public class MarkAllNotificationsReadHandler : IRequestHandler<MarkAllNotificati
     {
         var now = DateTime.UtcNow;
 
-        // ExecuteUpdate — one UPDATE statement, no entities loaded and no change tracker involved.
-        // A user with a thousand unread notifications would otherwise mean a thousand objects
-        // materialized to set two fields on each.
-        //
-        // The trade is that this bypasses SaveChanges, so the audit columns and domain events that
-        // ApplicationDbContext applies do not fire. Acceptable precisely here: "user read their own
-        // notifications" is not an auditable business event, and IsRead/ReadAt are the only columns
-        // touched. Do NOT copy this pattern to anything a domain event depends on.
+        // ExecuteUpdate: one UPDATE, no entities loaded. It bypasses SaveChanges, so no audit columns or
+        // domain events — fine for read flags, don't copy it where a domain event matters.
         await _notifications.Get()
             .Where(n => n.UserId == _userContext.UserId
                 && n.Channel == NotificationChannel.InApp

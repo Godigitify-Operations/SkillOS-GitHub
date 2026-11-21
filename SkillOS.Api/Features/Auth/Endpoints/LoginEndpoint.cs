@@ -12,7 +12,6 @@ using SkillOS.Api.Features.Auth.DTOs;
 
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
-// Deliberately no [SkillOSAccess] — login must be reachable without a token.
 public class LoginEndpoint : Endpoint<LoginCommand, Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;

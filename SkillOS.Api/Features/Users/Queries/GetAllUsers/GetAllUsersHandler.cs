@@ -34,9 +34,7 @@ public class GetAllUsersHandler : IRequestHandler<GetAllUsersQuery, ErrorOr<Page
                 (u.Phone != null && u.Phone.Contains(search)));
         }
 
-        // UserRoles is a navigation collection with an extra !IsDeleted condition — a shape
-        // reflection can't express — so RoleId stays a hand-written filter. Everything else
-        // (Email, UserName, …) resolves through the bag below.
+        // RoleId needs the !IsDeleted join condition, which the reflective filter can't express.
         if (request.Filters != null && request.Filters.TryGetValue("RoleId", out var roleIdStr) && Guid.TryParse(roleIdStr, out var roleId))
             query = query.Where(u => u.UserRoles.Any(ur => ur.RoleId == roleId && !ur.IsDeleted));
 
@@ -44,7 +42,6 @@ public class GetAllUsersHandler : IRequestHandler<GetAllUsersQuery, ErrorOr<Page
             .ApplyDynamicFilters(request)
             .ApplyDynamicSort(request, defaultSortBy: "CreatedAt", defaultDirection: "desc");
 
-        // ProjectToType projects the flattened role list (UserMappingConfig) — no Include needed.
         return await query
             .ProjectToType<UserResponse>()
             .ApplyPaginationAsync(request, cancellationToken);

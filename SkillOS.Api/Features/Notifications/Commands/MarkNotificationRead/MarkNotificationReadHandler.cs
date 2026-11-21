@@ -29,9 +29,7 @@ public class MarkNotificationReadHandler : IRequestHandler<MarkNotificationReadC
         MarkNotificationReadCommand request,
         CancellationToken cancellationToken)
     {
-        // Id AND owner in the same predicate, not a lookup followed by a check. Fetching by id
-        // first and comparing afterwards is the version people write, and it is one early return
-        // away from being an authorization hole.
+        // Id and owner in one predicate — never load by id and check afterwards.
         var notification = await _notifications.Get()
             .FirstOrDefaultAsync(
                 n => n.Id == request.Id && n.UserId == _userContext.UserId,
@@ -39,16 +37,13 @@ public class MarkNotificationReadHandler : IRequestHandler<MarkNotificationReadC
 
         if (notification is null)
         {
-            // Deliberately NotFound rather than Forbidden, and NOTIF_002 shares NOTIF_001's message
-            // for the same reason: distinguishing "does not exist" from "is not yours" tells an
-            // attacker which ids are real. There is nothing a caller can legitimately do with that.
+            // NotFound, not Forbidden: "not yours" must look the same as "doesn't exist".
             return Error.NotFound(
                 ErrorCodes.Notification.NotFound,
                 _localizer[ErrorCodes.Notification.NotFound]);
         }
 
-        // Idempotent. Marking a read notification read again is a duplicate click, not an error,
-        // and returning success keeps clients from having to special-case it.
+        // Idempotent.
         if (notification.IsRead)
         {
             return Result.Success;

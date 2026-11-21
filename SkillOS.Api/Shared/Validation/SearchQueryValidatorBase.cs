@@ -3,10 +3,6 @@ using FluentValidation;
 
 namespace SkillOS.Api.Shared.Validation;
 
-/// <summary>
-/// Base validator for all SearchQuery-derived queries.
-/// Provides standard pagination and sorting validation rules.
-/// </summary>
 public abstract class SearchQueryValidatorBase<TQuery, TResponse> : LocalizedValidatorBase<TQuery>
     where TQuery : SearchQuery<TResponse>
 {

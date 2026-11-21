@@ -8,9 +8,6 @@ using SkillOS.Api.Features.Notifications.DTOs;
 
 namespace SkillOS.Api.Features.Notifications.Queries.GetMyNotifications;
 
-/// <summary>
-/// Reads the caller's in-app inbox.
-/// </summary>
 public class GetMyNotificationsHandler
     : IRequestHandler<GetMyNotificationsQuery, ErrorOr<PagedResult<NotificationResponse>>>
 {
@@ -29,11 +26,9 @@ public class GetMyNotificationsHandler
     {
         var query = _notifications.Get()
             .AsNoTracking()
-            // The caller, from the token — never from the request. This single line is what the
-            // endpoint's [SkillOSAuthenticated] rests on.
+            // The caller from the token, never from the request.
             .Where(n => n.UserId == _userContext.UserId)
-            // InApp only. Email and SMS rows live in the same table as delivery history, and
-            // showing them here would put a copy of every email in the notification bell.
+            // InApp only; email and SMS rows share this table.
             .Where(n => n.Channel == NotificationChannel.InApp);
 
         if (request.UnreadOnly == true)
@@ -49,9 +44,7 @@ public class GetMyNotificationsHandler
                 (n.Message != null && n.Message.ToLower().Contains(search)));
         }
 
-        // Newest first, always. An inbox has one meaningful order, and SortBy is deliberately not
-        // honoured here — a silently-ignored sort parameter is worse than one that was never
-        // offered. The composite index (user_id, channel, created_at DESC) serves this directly.
+        // Always newest first; SortBy is ignored. Served by the (user_id, channel, created_at DESC) index.
         query = query.OrderByDescending(n => n.CreatedAt);
 
         var totalCount = await query.CountAsync(cancellationToken);

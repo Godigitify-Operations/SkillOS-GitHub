@@ -108,7 +108,6 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     HasLab = hasLab
                 });
 
-                // Map lesson directly from tbl_course_curriculum_lessons
                 moduleDto.Labs.Add(new LessonLabItemDto
                 {
                     LessonId = lesson.Id,

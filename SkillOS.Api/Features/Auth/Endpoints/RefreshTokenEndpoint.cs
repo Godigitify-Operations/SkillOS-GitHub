@@ -9,8 +9,7 @@ using SkillOS.Api.Features.Auth.DTOs;
 
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
-// Deliberately no [SkillOSAccess] — the refresh token itself is the credential here,
-// and the caller's access token has usually already expired.
+// Anonymous: the refresh token is the credential, and the access token has usually expired.
 public class RefreshTokenEndpoint : Endpoint<RefreshTokenCommand, Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;

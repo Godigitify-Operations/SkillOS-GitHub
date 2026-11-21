@@ -39,8 +39,7 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         if (course is null)
             return Error.NotFound(ErrorCodes.Course.NotFound, _localizer[ErrorCodes.Course.NotFound, request.CourseSlug]);
 
-        // Every check runs before anything is written, so a rejected request leaves no partial
-        // module or lesson behind. A supplied id that does not resolve is an error, never a fallback.
+        // Every check runs before any write, so a rejected request leaves nothing behind.
         CourseCurriculumModule? module;
         if (request.ModuleId.HasValue)
         {
@@ -108,7 +107,6 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         CourseLabWriter.Apply(_db, lab, request);
         _db.CourseLabs.Add(lab);
 
-        // One commit for module, lesson, lab and children.
         await _db.SaveChangesAsync(cancellationToken);
 
         return lab.Adapt<CourseLabDetailDto>();

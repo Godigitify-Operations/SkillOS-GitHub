@@ -10,10 +10,7 @@ using SkillOS.Api.Features.Auth.Queries.GetMyPermissions;
 
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
-// Identity-scoped: every signed-in user must be able to ask "what may I do?", including users with
-// no permissions at all — a client needs that answer to render navigation and guard routes. So this
-// requires authentication but no menu permission. The handler resolves the caller from UserContext
-// and accepts no Id, so it cannot leak another user's permissions.
+// Any signed-in user, even with no permissions — clients need it to build navigation.
 [SkillOSAuthenticated]
 public class GetMyPermissionsEndpoint : EndpointWithoutRequest<Results<Ok<ApiResponse<MyPermissionsResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {

@@ -10,7 +10,6 @@ public class CourseMappingConfig : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
-        // SQL-translatable projection for paged list queries (no Include chains needed).
         config.NewConfig<CourseDetail, CourseSummaryDto>()
             .Map(dest => dest.Category, src =>
                 src.Category == CourseCategory.ArtificialIntelligence ? "Artificial Intelligence" :
@@ -88,7 +87,7 @@ public class CourseMappingConfig : IRegister
 
         config.NewConfig<CourseCurriculumLesson, LessonDto>()
             .Map(dest => dest.LessonType, src => CourseMediaHelper.FormatLessonType(src.LessonType))
-            // Never expose paid lesson video blobs on the anonymous details endpoint.
+            // Never expose paid lesson videos on the anonymous endpoint.
             .Map(dest => dest.VideoUrl, src => src.IsFreePreview ? src.VideoBlob : null);
 
         config.NewConfig<CourseCurriculumModule, ModuleDto>()

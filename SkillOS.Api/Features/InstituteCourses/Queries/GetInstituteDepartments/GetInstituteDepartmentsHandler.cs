@@ -19,7 +19,7 @@ public class GetInstituteDepartmentsHandler : IRequestHandler<GetInstituteDepart
         GetInstituteDepartmentsQuery request,
         CancellationToken cancellationToken)
     {
-        // Same population the courses table lists, so every option filters to at least one row.
+        // Same population as the courses table, so every option matches at least one row.
         return await _dbContext.FieldsOfStudy
             .AsNoTracking()
             .Where(f => f.Programmes.Any(p => p.ProgrammeCourses.Any(pc => pc.IsActive && pc.Course != null)))

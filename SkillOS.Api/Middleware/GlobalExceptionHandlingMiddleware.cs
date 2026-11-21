@@ -13,21 +13,17 @@ using System.Reflection;
 
 namespace SkillOS.Api.Middleware;
 
-/// <summary>
-/// Global exception handling middleware with FluentValidation support and localization
-/// </summary>
 public class GlobalExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<GlobalExceptionHandlingMiddleware> _logger;
     
-    // .NET 10 strict serialization preset for security and consistency
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        AllowDuplicateProperties = false, // Prevents duplicate key security vulnerabilities
+        AllowDuplicateProperties = false,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-        WriteIndented = true // Better readability for error responses
+        WriteIndented = true
     };
 
     public GlobalExceptionHandlingMiddleware(RequestDelegate next, ILogger<GlobalExceptionHandlingMiddleware> logger)
@@ -44,10 +40,7 @@ public class GlobalExceptionHandlingMiddleware
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
-            // The client went away (e.g. a debounced search superseded by the next keystroke). This is a
-            // normal client-cancelled request, not a server fault — log it quietly and return 499 (Client
-            // Closed Request) instead of surfacing it as a 500/Critical error. Nothing is written to the
-            // (already-aborted) response body.
+            // The client went away (e.g. a superseded search): answer 499 quietly, not a 500.
             _logger.LogDebug("Request {Method} {Path} was cancelled by the client.",
                 context.Request.Method, context.Request.Path);
 
@@ -56,7 +49,6 @@ public class GlobalExceptionHandlingMiddleware
         }
         catch (Exception ex)
         {
-            // Resolve IStringLocalizer from request scope
             var localizer = context.RequestServices.GetRequiredService<IStringLocalizer>();
             await HandleExceptionAsync(context, ex, localizer);
         }
@@ -94,8 +86,7 @@ public class GlobalExceptionHandlingMiddleware
 
         if (IsUniqueViolation(exception))
         {
-            // An expected outcome of a lost race, not a fault: one line, no stack, and not Critical.
-            // The constraint name goes to the log only — it names schema, so it never reaches the caller.
+            // A lost race, not a fault: one line, no stack. The constraint name is logged, never returned.
             _logger.LogWarning(
                 "Unique violation ({Constraint}) on {Method} {Path}; returning 409.",
                 (exception.InnerException as PostgresException)?.ConstraintName,
@@ -103,9 +94,7 @@ public class GlobalExceptionHandlingMiddleware
         }
         else if (exception.GetType() != typeof(ValidationException))
         {
-            // Get service method information for logging
             var serviceMethodInfo = GetServiceMethodInfo(exception);
-            // Log the exception with comprehensive details
             LogException(exception, serviceMethodInfo, context);
         }
 
@@ -130,10 +119,8 @@ public class GlobalExceptionHandlingMiddleware
     }
 
     /// <summary>
-    /// A write hit a unique index (SQLSTATE 23505). A handler's pre-check reads then writes, so two
-    /// concurrent requests can both pass it and the loser lands here — in every feature, not just the
-    /// one that happened to notice. Handlers that must answer something other than 409 for a duplicate
-    /// (an idempotent subscribe returns the existing row) catch it themselves before it gets this far.
+    /// SQLSTATE 23505: two requests passed a handler's pre-check and the loser lands here as 409.
+    /// Handlers that need a different answer catch it themselves.
     /// </summary>
     private static bool IsUniqueViolation(Exception exception) =>
         exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } };

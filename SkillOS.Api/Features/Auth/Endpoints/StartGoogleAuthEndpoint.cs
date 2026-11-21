@@ -8,11 +8,7 @@ using SkillOS.Api.Features.Auth.DTOs;
 
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
-/// <summary>
-/// Anonymous by design, like the rest of the registration surface — the whole point is that nobody
-/// has a session yet. It creates nothing and reveals nothing: the answer is the same URL shape for
-/// every caller, and says nothing about whether any address has an account.
-/// </summary>
+/// <summary>Anonymous. Creates nothing and reveals nothing about which addresses have accounts.</summary>
 public class StartGoogleAuthEndpoint : Endpoint<
     StartGoogleAuthCommand,
     Results<Ok<ApiResponse<GoogleAuthUrlResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

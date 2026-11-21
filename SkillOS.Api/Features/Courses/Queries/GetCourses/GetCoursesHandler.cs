@@ -31,7 +31,7 @@ public class GetCoursesHandler : IRequestHandler<GetCoursesQuery, ErrorOr<PagedR
         GetCoursesQuery request,
         CancellationToken cancellationToken)
     {
-        // Anonymous catalog endpoint: enforce published, active, non-deleted visibility.
+        // Anonymous: always published, active and not deleted, whatever the request says.
         request.IncludeDeleted = false;
         request.IsActive = true;
 

@@ -10,16 +10,8 @@ using SkillOS.Api.Features.Auth.Shared;
 namespace SkillOS.Api.Features.Auth.Commands.StartGoogleAuth;
 
 /// <summary>
-/// Mints one attempt: a signed state, and the Google URL carrying it.
-///
-/// ## Why the front end does not build this URL itself
-///
-/// The client id and redirect URI are not secrets, so a browser could assemble the same string —
-/// and that is exactly the arrangement this avoids. Google compares the <c>redirect_uri</c> sent to
-/// authorize against the one sent to the token endpoint and rejects a mismatch, so the two have to
-/// agree; with the URL built in the browser they agree only for as long as nobody edits a constant
-/// in a different repository. Building it here means one value, one deployment, one place to change
-/// it — and the state can be signed, which a client-built URL could never be.
+/// Mints a signed state and the Google URL carrying it. Built here, not in the browser, so
+/// redirect_uri matches the token exchange.
 /// </summary>
 public class StartGoogleAuthHandler
     : IRequestHandler<StartGoogleAuthCommand, ErrorOr<GoogleAuthUrlResponse>>
@@ -45,9 +37,7 @@ public class StartGoogleAuthHandler
         StartGoogleAuthCommand request,
         CancellationToken cancellationToken)
     {
-        // A fresh checkout has no Google client, and this is the honest answer for it: the button
-        // exists, pressing it says the feature is not switched on here. The alternative — throwing
-        // from BuildAuthorizationUrl — is a 500 for a configuration state that is entirely normal.
+        // No Google client configured: answer EXT_001 rather than 500.
         if (!_google.IsConfigured)
         {
             _logger.LogWarning("Google sign-in was requested but Authentication:Google is not configured.");

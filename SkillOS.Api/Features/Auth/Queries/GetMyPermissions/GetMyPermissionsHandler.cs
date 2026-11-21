@@ -11,16 +11,9 @@ using SkillOS.Api.Features.Auth.DTOs;
 namespace SkillOS.Api.Features.Auth.Queries.GetMyPermissions;
 
 /// <summary>
-/// Resolves the caller's effective permissions across every menu.
-///
-/// This MUST stay behaviourally identical to
-/// <see cref="PreProcessors.AuthenticationPreprocessor.CheckPermissionsAsync"/>, which decides the
-/// same thing for a single (menu, permission) pair on every request. If the two ever disagree the
-/// UI will offer actions the API then rejects with a 403 (or hide actions that would have worked).
-/// The rule, per (menu, permission):
-///   explicit user Denied  -> no
-///   explicit user Granted -> yes
-///   otherwise             -> yes iff some role of the user grants it
+/// Must match <see cref="PreProcessors.AuthenticationPreprocessor.CheckPermissionsAsync"/>, or the UI
+/// offers actions the API rejects. Per menu and permission: user Denied → no; user Granted → yes;
+/// otherwise yes if any of the user's roles grants it.
 /// </summary>
 public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, ErrorOr<MyPermissionsResponse>>
 {
@@ -56,7 +49,6 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
         if (userId == Guid.Empty)
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
 
-        // The soft-delete global query filter covers IsDeleted on every one of these.
         var roleIds = await _userRoleRepository.Get()
             .Where(ur => ur.UserId == userId)
             .Select(ur => ur.RoleId)
@@ -78,8 +70,7 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
             .Select(x => (x.MenuId, Overrides: x.OverWritePermissions.ToList()))
             .ToList();
 
-        // A user may hold several UserPermission rows for the same menu (e.g. one per role), so
-        // flatten first and let Denied win across all of them — matching the preprocessor.
+        // Several UserPermission rows per menu are possible; Denied wins across all of them.
         var denied = overrides
             .SelectMany(o => o.Overrides
                 .Where(p => p.IsGranted == PermissionStatus.Denied)
@@ -115,9 +106,7 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
                     m.ModuleId, m.Module.Name))
                 .ToListAsync(cancellationToken);
 
-        // A menu row that is soft-deleted (or missing) still leaves its permission rows behind, so
-        // effective may name menus the join drops. Surfacing that is better than silently shrinking
-        // the user's navigation.
+        // Permission rows can outlive a deleted menu; the join drops those.
         if (rows.Count != effective.Count)
         {
             _logger.LogWarning(
@@ -159,7 +148,6 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
         };
     }
 
-    /// <summary>Flat projection of the menu rows the caller holds, before they are grouped by module.</summary>
     private sealed record MenuRow(
         int MenuId,
         string Name,

@@ -16,20 +16,8 @@ using SkillOS.Api.Features.Registration.Shared;
 namespace SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
 
 /// <summary>
-/// Issues a code and sends it.
-///
-/// ## This endpoint is anonymous, so the rate limit is the security control
-///
-/// Anyone on the internet can call it, and every successful call sends a message somebody did not
-/// ask for and puts a charge on the ACS bill. Two limits, both keyed on the DESTINATION rather than
-/// on the caller's IP: an attacker rotates addresses trivially, but the person being spammed is
-/// pinned by their own inbox, and it is their inbox the limit exists to protect.
-///
-/// ## It never says whether the address is already registered
-///
-/// Checking would make this a free account-enumeration oracle: a loop over a leaked address list
-/// tells you who has an account here, unauthenticated, in one request each. The conflict surfaces
-/// at the register step instead, where the caller has already proven they hold the mailbox.
+/// Issues and sends a code. Anonymous, so the rate limits are the security control — keyed on the
+/// destination, not the IP. Never reveals whether the address is registered.
 /// </summary>
 public class SendVerificationCodeHandler
     : IRequestHandler<SendVerificationCodeCommand, ErrorOr<SendVerificationCodeResponse>>
@@ -68,9 +56,7 @@ public class SendVerificationCodeHandler
     {
         var destination = VerificationDestination.Normalize(request.Channel, request.Destination);
 
-        // Asked before a code is generated. An unavailable channel otherwise costs a database row
-        // and a stored secret that nothing could ever spend — and answers "we sent you a code",
-        // which is a lie the user waits on.
+        // Checked before generating a code, so an unavailable channel doesn't claim "we sent you a code".
         if (!_sender.IsChannelAvailable(request.Channel))
         {
             return Error.Validation(
@@ -91,8 +77,7 @@ public class SendVerificationCodeHandler
 
         try
         {
-            // Anti-enumeration: For password reset, if the account does not exist, do NOT leak 404.
-            // Return a generic success response without generating or sending a code.
+            // Password reset for an unknown account: generic success, no code — no enumeration.
             if (request.Purpose == Domain.Enum.VerificationPurpose.PasswordReset)
             {
                 var userExists = await _users.Get()
@@ -112,7 +97,7 @@ public class SendVerificationCodeHandler
 
             var now = DateTime.UtcNow;
 
-            // Distributed coordination across multiple API instances using Postgres transaction advisory lock
+            // Postgres advisory lock, so concurrent sends across instances are serialized.
             await using var tx = _dbContext.Database.IsRelational()
                 ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
                 : null;
@@ -157,8 +142,7 @@ public class SendVerificationCodeHandler
 
             var entity = new VerificationCode
             {
-                // v4 rather than the CreateVersion7 used elsewhere — this id is handed to the client as
-                // a bearer token, and v7 leaks the issue time into it. See the note on VerificationCode.
+                // v4, not CreateVersion7: the id is a bearer token and v7 leaks its issue time.
                 Id = Guid.NewGuid(),
                 Channel = request.Channel,
                 Purpose = request.Purpose,
@@ -169,10 +153,7 @@ public class SendVerificationCodeHandler
                 IsActive = true,
             };
 
-            // Saved BEFORE the send, deliberately. The row is what the rate limit counts, so a caller
-            // who hammers a failing provider still gets throttled — save-after-send would leave the
-            // most expensive path (repeated provider calls) completely unmetered. The cost is that a
-            // failed send burns one of the hour's five attempts, which is the right way round.
+            // Saved before sending, so the rate limit counts failed sends too.
             await _codes.AddAsync(entity, cancellationToken);
 
             if (tx is not null)
@@ -185,9 +166,7 @@ public class SendVerificationCodeHandler
 
             if (!dispatch.IsDelivered)
             {
-                // The new code was persisted before delivery so failed sends still count toward
-                // rate limits. Retire that undelivered code, but keep the user's previous code
-                // usable so a provider outage does not strand them.
+                // Retire this undelivered code but keep the previous one usable.
                 await _codes.Get()
                     .Where(c => c.Id == entity.Id && c.ConsumedAt == null)
                     .ExecuteUpdateAsync(s => s
@@ -201,8 +180,7 @@ public class SendVerificationCodeHandler
                     : Error.Validation(ErrorCodes.Verification.ChannelUnavailable, _localizer[ErrorCodes.Verification.ChannelUnavailable]);
             }
 
-            // Retire prior codes only after ACS has accepted the replacement. If delivery fails,
-            // the failed row above is retired while the last delivered code remains usable.
+            // Retire older codes only once ACS has accepted the replacement.
             await _codes.Get()
                 .Where(c => c.Id != entity.Id
                          && c.Channel == request.Channel

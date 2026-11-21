@@ -4,10 +4,6 @@ using MediatR;
 
 namespace SkillOS.Api.Features.Auth.Commands.ResetPassword;
 
-/// <summary>
-/// Self-service password reset request from an unauthenticated user who proved ownership
-/// of their registered email address using a verification code or token.
-/// </summary>
 public class ResetPasswordCommand : IRequest<ErrorOr<bool>>
 {
     public string Email { get; set; } = string.Empty;

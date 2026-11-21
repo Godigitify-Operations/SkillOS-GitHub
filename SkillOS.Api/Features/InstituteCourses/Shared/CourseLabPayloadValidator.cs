@@ -4,10 +4,7 @@ using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteCourses.Shared;
 
-/// <summary>
-/// Shape rules shared by create and update. Lengths match the EF configurations, so oversize input
-/// is a 400 here rather than a database exception.
-/// </summary>
+/// <summary>Lengths match the EF configuration, so oversize input is a 400, not a database error.</summary>
 public abstract class CourseLabPayloadValidator<T> : LocalizedValidatorBase<T> where T : CourseLabPayload
 {
     public const int MaxStarterFiles = 20;
@@ -74,10 +71,7 @@ public abstract class CourseLabPayloadValidator<T> : LocalizedValidatorBase<T> w
         });
     }
 
-    /// <summary>
-    /// Attachments are rendered as links for students, so only absolute http(s) URLs are stored —
-    /// never <c>javascript:</c>, <c>data:</c>, or a browser-local <c>blob:</c> URL.
-    /// </summary>
+    /// <summary>Absolute http(s) only — attachments render as links, so no javascript:, data: or blob:.</summary>
     private static bool BeHttpUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri)
         && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);

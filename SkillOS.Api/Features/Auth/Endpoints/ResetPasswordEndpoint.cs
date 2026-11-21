@@ -9,9 +9,6 @@ using SkillOS.Api.Features.Auth.Commands.ResetPassword;
 
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
-/// <summary>
-/// Unauthenticated endpoint allowing a user to reset their password using proof of email ownership.
-/// </summary>
 public class ResetPasswordEndpoint : Endpoint<
     ResetPasswordCommand,
     Results<Ok<ApiResponse<bool>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

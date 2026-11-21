@@ -2,10 +2,7 @@ using System;
 
 namespace SkillOS.Api.Features.Users.Shared;
 
-/// <summary>
-/// Fields shared by the create and update user commands. Password is deliberately NOT here —
-/// it is set only on create, and changed only via the dedicated ResetUserPassword command.
-/// </summary>
+/// <summary>Shared by create and update. No Password: it is set on create and changed via ResetUserPassword.</summary>
 public abstract class UserCommandBase
 {
     public string UserName { get; set; } = string.Empty;
@@ -13,9 +10,6 @@ public abstract class UserCommandBase
     public string? Phone { get; set; }
     public string? LanguageCode { get; set; }
 
-    /// <summary>
-    /// Roles to assign. Replaces the user's existing role set on update. A user with no roles has
-    /// no access to any protected endpoint — there is no implicit admin bypass.
-    /// </summary>
+    /// <summary>Replaces the role set on update. No roles means no access to anything protected.</summary>
     public List<Guid> RoleIds { get; set; } = new();
 }

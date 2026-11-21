@@ -1,4 +1,3 @@
-
 using Serilog;
 using Serilog.Events;
 using Serilog.Core;
@@ -24,16 +23,11 @@ public static class LoggerUtility
         };
     }
 
-    /// <summary>
-    /// Serilog runs before the DI container exists, so it is handed the bound configuration object
-    /// directly rather than resolving one.
-    /// </summary>
     public static IHostBuilder ConfigureSerilog(this IHostBuilder hostBuilder, AppConfiguration configuration)
     {
         return hostBuilder.UseSerilog((context, services, loggerConfiguration) =>
         {
-            // "Local", not "Development": this branch writes a rolling file to ./Logs, which is a
-            // deliberate opt-in rather than what every developer machine gets by default.
+            // "Local", not "Development": file logging to ./Logs is opt-in.
             var isLocal = configuration.Observability.Environment.Equals("Local", StringComparison.OrdinalIgnoreCase);
 
             loggerConfiguration
@@ -49,7 +43,6 @@ public static class LoggerUtility
 
             if (isLocal)
             {
-                // Development/Local configuration - File and Console logging
                 loggerConfiguration
                     .WriteTo.Console(outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Caller} {Message:lj}{NewLine}{Exception}")
                     .WriteTo.File(
@@ -59,7 +52,6 @@ public static class LoggerUtility
             }
             else
             {
-                // Production configuration - Application Insights
                 var connectionString = configuration.Observability.ApplicationInsightsConnectionString;
                 if (!string.IsNullOrEmpty(connectionString))
                 {
@@ -67,7 +59,6 @@ public static class LoggerUtility
                 }
                 else
                 {
-                    // Fallback to console if Application Insights connection string is not provided
                     loggerConfiguration.WriteTo.Console(outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Caller} {Message:lj}{NewLine}{Exception}");
                 }
             }

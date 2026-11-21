@@ -20,7 +20,6 @@ public class InstituteCourseDetailDto
     public int CourseProgressPercentage { get; set; }
     public int CompletedModulesCount { get; set; }
 
-    // Lab submission overview metrics
     public int TotalSubmissions { get; set; }
     public int GradedSubmissions { get; set; }
     public int PendingReviewSubmissions { get; set; }
@@ -59,11 +58,11 @@ public class LessonLabItemDto
     public string LabNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? ShortDescription { get; set; }
-    /// <summary>Display label: the lab category's name, or the lesson type when there is no lab.</summary>
+    /// <summary>The lab category's name, or the lesson type when there is no lab.</summary>
     public string Type { get; set; } = "Guided";
     public string? LabContent { get; set; }
 
-    // Typed values for the edit form — null when the lesson has no lab.
+    // For the edit form; null when the lesson has no lab.
     public LabCategory? Category { get; set; }
     public LabSubmissionType? SubmissionType { get; set; }
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }

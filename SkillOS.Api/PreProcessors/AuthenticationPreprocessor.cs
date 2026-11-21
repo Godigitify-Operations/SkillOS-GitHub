@@ -38,23 +38,18 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
     }
 
     /// <summary>
-    /// Global FastEndpoints pre-processor that authenticates the caller (JWT bearer),
-    /// populates <see cref="UserContext"/>, and enforces the
-    /// <see cref="SkillOSAccessAttribute"/> permission/role check.
-    ///
-    /// Endpoints without access attributes are anonymous and bypass authentication checks.
+    /// Authenticates the caller, populates <see cref="UserContext"/> and enforces
+    /// <see cref="SkillOSAccessAttribute"/>. Endpoints without an access attribute are anonymous.
     /// </summary>
     public async Task PreProcessAsync(IPreProcessorContext ctx, CancellationToken ct)
     {
         var endpoint = ctx.HttpContext.GetEndpoint();
 
-        // FastEndpoints doesn't copy arbitrary class attributes into IEndpointMetadataCollection,
-        // so we read the attribute via reflection from the EndpointDefinition's handler type.
+        // FastEndpoints doesn't copy class attributes into the metadata, so read them by reflection.
         var endpointDef = endpoint?.Metadata.GetMetadata<EndpointDefinition>();
         var endpointType = endpointDef?.EndpointType;
         var authorizeAttr = endpointType?.GetCustomAttribute<SkillOSAccessAttribute>(inherit: true);
         var authenticatedAttr = endpointType?.GetCustomAttribute<SkillOSAuthenticatedAttribute>(inherit: true);
-        // Anonymous endpoints bypass authentication and permission checks.
         if (authorizeAttr == null && authenticatedAttr == null)
             return;
 
@@ -67,13 +62,10 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
 
         await SetUserContextAndLocalizationAsync(ctx.HttpContext, user, ct);
 
-        // [SkillOSAuthenticated] only → a valid token is all that's required. UserContext is now
-        // populated, which is what identity-scoped endpoints resolve the caller from.
-        // SkillOSAccess takes precedence if both are somehow present.
+        // [SkillOSAuthenticated] only needs a valid token. SkillOSAccess wins if both are present.
         if (authorizeAttr == null)
             return;
 
-        // Check authorization (permissions)
         var isAuthorized = await CheckPermissionsAsync(ctx.HttpContext, user,
             authorizeAttr.Permission, authorizeAttr.Menu, ct);
         if (!isAuthorized)
@@ -83,11 +75,7 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         }
     }
 
-    /// <summary>
-    /// Returns true if the user holds the required permission for the menu. There is no role-based
-    /// bypass — access comes from an explicit user permission OR a role permission, and an explicit
-    /// Denied user permission overrides any role grant.
-    /// </summary>
+    /// <summary>A user Denied override always wins; then a user Granted; then any role grant. No bypass.</summary>
     private async Task<bool> CheckPermissionsAsync(HttpContext httpContext, User user, PermissionType permission,
         MenuTypes menu, CancellationToken ct)
     {
@@ -96,15 +84,9 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         var menuId = (int)menu;
         var userId = user.Id;
 
-        // Get user's explicit permission status (if any) in a single query.
-        // A user may legitimately have multiple UserPermission rows for the same menu (e.g. one
-        // per assigned role). For a given permission we look at every matching override and
-        // collapse them with "Denied wins" — an explicit Denied anywhere overrides any Granted.
-        // OverWritePermissions is mapped to a jsonb column (UserPermissionConfiguration), not a
-        // related table, so its contents cannot be filtered in SQL — SelectMany/Where over it makes
-        // EF throw "The LINQ expression could not be translated", which surfaced as a 400 SYS_002 on
-        // EVERY [SkillOSAccess] endpoint. Read the column, then filter in memory; the row count is
-        // bounded by the user's overrides for one menu. GetMyPermissionsHandler does the same.
+        // Several UserPermission rows per menu are possible; Denied wins across them.
+        // OverWritePermissions is a jsonb column EF can't filter in SQL, so filter in memory (same as
+        // GetMyPermissionsHandler).
         var overridesPerRow = await dbContext.UserPermissions
             .Where(up => up.UserId == userId
                 && up.MenuId == menuId
@@ -124,19 +106,16 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
                 ? PermissionStatus.Granted
                 : default;
 
-        // If explicitly denied, return false immediately
         if (userPermissionStatus == PermissionStatus.Denied)
         {
             return false;
         }
 
-        // If explicitly granted, return true
         if (userPermissionStatus == PermissionStatus.Granted)
         {
             return true;
         }
 
-        // If no explicit user permission, check role permissions
         return await dbContext.RolePermissions
             .Where(rp => !rp.IsDeleted
                 && rp.MenuId == menuId
@@ -148,18 +127,13 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
             .AnyAsync(ct);
     }
 
-    /// <summary>
-    /// Extracts and validates the JWT bearer token from the request, then loads the corresponding
-    /// active <see cref="User"/> from the database. Returns null when the token is missing,
-    /// invalid, expired, or when the resolved user does not exist or is inactive — the caller
-    /// is expected to translate that into a 401 response.
-    /// </summary>
+    /// <summary>Validates the bearer token and loads the active user; null means 401.</summary>
     private async Task<User?> ValidateAuthenticationAsync(HttpContext httpContext, CancellationToken ct)
     {
         var token = ExtractToken(httpContext);
         if (string.IsNullOrEmpty(token))
         {
-            // Path only — never include QueryString (may carry tokens or PII)
+            // Path only — the query string may carry tokens or PII.
             _logger.LogWarning("AUTH_FAIL: No Bearer token in Authorization header for {Method} {Path}",
                 httpContext.Request.Method, httpContext.Request.Path.Value);
             return null;
@@ -167,8 +141,7 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
 
         try
         {
-            // The same bound object JwtTokenGenerator was initialized from, so the key that signs a
-            // token and the key that validates it here cannot come apart.
+            // The same bound object JwtTokenGenerator uses, so signing and validation keys can't diverge.
             var secretKey = _configuration.Jwt.SecretKey;
             var issuer = _configuration.Jwt.Issuer;
             var audience = _configuration.Jwt.Audience;
@@ -199,8 +172,7 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
             }
             catch (Exception)
             {
-                // Avoid logging exception details — the message can include token fragments
-                // or other sensitive validation context.
+                // Don't log the exception: its message can include token fragments.
                 _logger.LogWarning("AUTH_FAIL: Token validation failed");
                 return null;
             }
@@ -213,7 +185,6 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
                 return null;
             }
 
-            // Get user from database
             using var scope = _serviceProvider.CreateScope();
             var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
             var user = await userRepository.GetByIdAsync(userId, ct);
@@ -285,7 +256,7 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         }
         catch (Exception ex)
         {
-            // Path only — never include QueryString (may carry tokens or PII)
+            // Path only — the query string may carry tokens or PII.
             _logger.LogError(ex, "AUTH_FAIL: Unexpected exception during authentication for {Method} {Path}",
                 httpContext.Request.Method, httpContext.Request.Path.Value);
             return null;
@@ -294,7 +265,6 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
 
     private string? ExtractToken(HttpContext httpContext)
     {
-        // Try to get token from Authorization header
         var authHeader = httpContext.Request.Headers["Authorization"].FirstOrDefault();
         if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
@@ -304,12 +274,7 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         return null;
     }
 
-    /// <summary>
-    /// Writes the SAME <see cref="ApiErrorResponse"/> envelope that <c>ResponseHandler</c>
-    /// produces. This used to be an anonymous <c>{ success, message, errors }</c> object, which meant
-    /// clients had to recognise a second error shape that appeared nowhere in the Swagger document.
-    /// If you add another short-circuit response here, build it the same way.
-    /// </summary>
+    /// <summary>Same ApiErrorResponse envelope as ResponseHandler. Build any new short-circuit response this way.</summary>
     private static async Task WriteErrorResponse(HttpContext httpContext, HttpStatusCode statusCode, string message, string errorCode)
     {
         httpContext.Response.StatusCode = (int)statusCode;
@@ -332,9 +297,8 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         => WriteErrorResponse(httpContext, HttpStatusCode.Forbidden, message, ErrorCodes.User.Forbidden);
 
     /// <summary>
-    /// Populates the request-scoped <see cref="UserContext"/> (Id, UserId, UserName, UserRole, IpAddress)
-    /// and sets the request culture from the user's preferred language. UserRole is resolved with global
-    /// EF Core query filters disabled so the soft-delete filter cannot hide the row.
+    /// Populates UserContext and the request culture. UserRole is read with query filters disabled so
+    /// soft-delete can't hide it.
     /// </summary>
     private async Task SetUserContextAndLocalizationAsync(HttpContext httpContext, User user, CancellationToken ct)
     {
@@ -366,17 +330,14 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
     }
 
     /// <summary>
-    /// Resolves the originating client IP. Behind Docker / a reverse proxy,
-    /// <see cref="ConnectionInfo.RemoteIpAddress"/> is the proxy hop (e.g. ::ffff:172.18.0.2),
-    /// so the first entry of X-Forwarded-For is preferred when present. IPv4-mapped IPv6
-    /// addresses are normalised back to plain IPv4.
+    /// Client IP: the first X-Forwarded-For hop behind a proxy, else the connection address. IPv4-mapped
+    /// IPv6 is normalized to IPv4.
     /// </summary>
     private static string? ResolveClientIpAddress(HttpContext httpContext)
     {
         var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].ToString();
         if (!string.IsNullOrWhiteSpace(forwardedFor))
         {
-            // Header may be a comma-separated chain "client, proxy1, proxy2" — take the first hop.
             var first = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                                     .FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(first) && System.Net.IPAddress.TryParse(first, out var parsed))

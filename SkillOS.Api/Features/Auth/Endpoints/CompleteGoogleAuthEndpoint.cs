@@ -9,14 +9,8 @@ using SkillOS.Api.Features.Auth.DTOs;
 namespace SkillOS.Api.Features.Auth.Endpoints;
 
 /// <summary>
-/// Anonymous, and it is the one endpoint in this feature that can hand out a session — so read
-/// <see cref="CompleteGoogleAuthHandler"/> before changing it. Everything that makes it safe
-/// to be anonymous is in there: the state must verify, the authorization code must survive an
-/// exchange with Google using this application's client secret, and the address must come back
-/// verified.
-///
-/// <c>ProcessErrorOrOkWithConflict</c> rather than the plain Ok variant, because 409 is a real
-/// answer here: an address that already has an account, refused on the register branch.
+/// Anonymous and can issue a session — read <see cref="CompleteGoogleAuthHandler"/> before changing it.
+/// 409 is a real answer: an existing account on the register branch.
 /// </summary>
 public class CompleteGoogleAuthEndpoint : Endpoint<
     CompleteGoogleAuthCommand,

@@ -4,11 +4,7 @@ using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.Auth.Commands.CompleteGoogleAuth;
 
-/// <summary>
-/// Shape only. Whether the code is real is Google's answer to give, and whether the state holds up
-/// is the MAC's — neither is something a validator can pre-judge, so this stops at "both fields
-/// were sent" and at lengths that keep a megabyte of nonsense out of an HMAC and an HTTP call.
-/// </summary>
+/// <summary>Shape and length only; Google and the state MAC decide validity.</summary>
 public class CompleteGoogleAuthValidator : LocalizedValidatorBase<CompleteGoogleAuthCommand>
 {
     public CompleteGoogleAuthValidator()

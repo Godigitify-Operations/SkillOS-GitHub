@@ -10,7 +10,7 @@ using SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 
 namespace SkillOS.Api.Features.Registration.Endpoints;
 
-// Anonymous — see SendVerificationCodeEndpoint for why every endpoint in this feature is.
+// Anonymous by design; see docs/registration.md.
 public class RegisterLearnerEndpoint : Endpoint<
     RegisterLearnerCommand,
     Results<Created<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
@@ -40,9 +40,7 @@ public class RegisterLearnerEndpoint : Endpoint<
     {
         var result = await _mediator.Send(req, ct);
 
-        // Location points at the caller's own profile rather than at /api/users/{id}, which needs
-        // the ManageUsers permission a learner will never hold — a 201 whose Location answers 403
-        // is worse than no Location at all.
+        // Location is the caller's own profile: /api/users/{id} needs ManageUsers, which a learner lacks.
         return ResponseHandler.ProcessErrorOrCreated(result, "/api/auth/me", "Account created");
     }
 }

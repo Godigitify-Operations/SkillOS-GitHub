@@ -23,7 +23,6 @@ public class GetCourseDetailsEndpoint : Endpoint<
     {
         Get("{slug}");
         Group<CoursesGroup>();
-        // Public read-only course syllabus/details for published courses (no PII).
         AllowAnonymous();
         Summary(s =>
         {

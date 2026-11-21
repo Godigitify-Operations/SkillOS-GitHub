@@ -24,8 +24,7 @@ public class GetCoursesEndpoint : Endpoint<
     {
         Get("/");
         Group<CoursesGroup>();
-        // Public read-only list of published SkillOS courses (no PII). Not the same data as
-        // /api/catalog/courses, which lists degree names per education stage for onboarding.
+        // Not /api/courses/by-stage, which lists degree names per education stage.
         AllowAnonymous();
         Summary(s =>
         {

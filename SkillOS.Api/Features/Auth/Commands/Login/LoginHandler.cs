@@ -32,17 +32,12 @@ public class LoginHandler : IRequestHandler<LoginCommand, ErrorOr<LoginResponse>
 
     public async Task<ErrorOr<LoginResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        // Matched case-insensitively. Registration stores the email lowercased as the username, so
-        // an exact comparison rejects the very string the user typed into the signup form one
-        // screen earlier — as "invalid credentials", which reads as a forgotten password rather
-        // than as a casing rule nobody was told about. Lowering both sides rather than only the
-        // input keeps any mixed-case username an administrator created working too.
+        // Case-insensitive: registration stores the email lowercased as the username.
         var identifier = request.LoginIdentifier.ToLower();
         var user = await _userRepository.FindFirstAsync(
             x => x.UserName.ToLower() == identifier || (x.Email != null && x.Email.ToLower() == identifier), cancellationToken);
 
-        // A missing user and a bad password return the SAME error — distinguishing them would let an
-        // unauthenticated caller enumerate valid usernames.
+        // Same error for unknown user and wrong password, so usernames can't be enumerated.
         if (user == null || !PasswordHasher.VerifyPassword(request.Password, user.PasswordHash, user.PasswordSalt))
         {
             _logger.LogWarning("LoginHandler:Handle: Invalid credentials for {Identifier}", request.LoginIdentifier);

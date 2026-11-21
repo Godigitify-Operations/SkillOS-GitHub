@@ -23,7 +23,6 @@ public class GetUniversityCoursesEndpoint : Endpoint<
     {
         Get("university");
         Group<CoursesGroup>();
-        // Public read-only catalogue of published university programmes and courses (no PII).
         AllowAnonymous();
         Summary(s =>
         {
