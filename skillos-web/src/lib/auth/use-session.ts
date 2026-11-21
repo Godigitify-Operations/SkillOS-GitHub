@@ -17,7 +17,7 @@ import { buildNavigation, type Navigation } from "./navigation";
 /**
  * The signed-in user and what they can do.
  *
- * Sourced from GET /api/users/me/permissions rather than from the JWT: the API deliberately puts
+ * Sourced from GET /api/auth/me/permissions rather than from the JWT: the API deliberately puts
  * no role or permission claims in the token, and resolves authorization from the database on every
  * request. That means permission changes take effect immediately — but also that the token tells us
  * nothing, so we must ask.

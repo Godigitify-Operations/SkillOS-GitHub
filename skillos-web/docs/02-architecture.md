@@ -80,9 +80,9 @@ A component asks for a list — `users` here, the first admin screen still to be
 exist today (`api.auth.myPermissions()`, `api.auth.myProfile()`) take the identical path:
 
 ```
-useUsers()                                    features/users/hooks/…         ← caching, invalidation
-  └─ api.users.list(params)                   services/user-api.ts           ← the HTTP contract
-      └─ http.get(API_PATH.USERS.LIST)        api/core/http.ts               ← URL, JSON, errors
+useCourses()                                  features/courses/hooks/…       ← caching, invalidation
+  └─ api.courses.getAll(params)               services/courses-api.ts        ← the HTTP contract
+      └─ http.get(API_PATH.COURSES.LIST)      api/core/http.ts               ← URL, JSON, errors
           ├─ transport.headers()              api/transports/direct.ts
           │   └─ getAccessToken()             lib/auth/access-token.ts       ← cached in memory;
           │                                                                    fetches only if the
@@ -104,7 +104,7 @@ worth internalizing:
 
 1. Permission changes take effect immediately, not at token expiry.
 2. The frontend cannot learn anything about permissions by decoding the token. It has to ask —
-   which is what `GET /api/users/me/permissions` is for.
+   which is what `GET /api/auth/me/permissions` is for.
 
 ## One pipeline, three transports
 

@@ -127,7 +127,7 @@ export interface ModuleContentDto {
   lessons: ModuleLessonOptionDto[];
 }
 
-export interface CourseContentManagerDetailDto {
+export interface InstituteCourseDetailDto {
   courseId: string;
   title: string;
   slug: string;
@@ -228,7 +228,7 @@ export function createInstituteCoursesApi(http: Http) {
       http.get<DepartmentOptionDto[]>(API_PATH.INSTITUTE_COURSES.DEPARTMENTS, undefined, signal),
 
     getBySlug: (slug: string, signal?: AbortSignal) =>
-      http.get<CourseContentManagerDetailDto>(
+      http.get<InstituteCourseDetailDto>(
         bySlug(API_PATH.INSTITUTE_COURSES.BY_SLUG, slug),
         undefined,
         signal,

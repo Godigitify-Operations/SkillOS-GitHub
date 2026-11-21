@@ -73,7 +73,7 @@ export function createAnonymousAuthApi(http: Http) {
       http.post<LoginResponse, LoginRequest>(API_PATH.AUTH.LOGIN, body),
 
     /**
-     * The API ROTATES the refresh token on every use (RefreshTokenCommandHandler) — the old token
+     * The API ROTATES the refresh token on every use (RefreshTokenHandler) — the old token
      * stops working the moment a new one is issued. Callers must persist the returned pair.
      */
     refresh: (body: RefreshTokenRequest) =>

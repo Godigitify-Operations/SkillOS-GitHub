@@ -3,7 +3,7 @@ import { API_PATH } from "./apipath";
 import type { LoginResponse } from "./types/auth-types";
 
 /**
- * "Continue with Google" — `SkillOS.Api/Features/GoogleAuth/`.
+ * "Continue with Google" — `SkillOS.Api/Features/Auth/`.
  *
  * PURE, like `auth-api.ts`: it takes an `Http` rather than importing one. Only the server wires it
  * up (`anonymousApi.google`), because the callback answers with a token pair whose refresh half only

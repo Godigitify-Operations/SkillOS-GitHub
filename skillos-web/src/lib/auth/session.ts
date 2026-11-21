@@ -11,7 +11,7 @@ import type { AccessTokenResponse, LoginResponse } from "@/services/types/auth-t
  * server reads and manages the session cookie and rotates refresh tokens.
  *
  * The cookie holds the access token AND the refresh token, because the API rotates the refresh
- * token on every use (RefreshTokenCommandHandler) and both must be replaced atomically. Short-lived
+ * token on every use (RefreshTokenHandler) and both must be replaced atomically. Short-lived
  * in-memory access tokens are provided to the browser for direct calls to the .NET API.
  */
 

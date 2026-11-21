@@ -167,7 +167,7 @@ export default function Page() {
 
 ## 8. Turn on the nav item
 
-**There is no nav file to edit.** The sidebar is built from `GET /api/users/me/permissions`: each
+**There is no nav file to edit.** The sidebar is built from `GET /api/auth/me/permissions`: each
 menu the user holds arrives with its name, route, icon and section (`lib/auth/navigation.ts` shapes
 it). So a screen appears in the nav in two steps, one on each side:
 

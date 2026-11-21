@@ -1,7 +1,7 @@
 ---
 name: new-endpoint
 description: Scaffold a FastEndpoints endpoint for the SkillOS backend following all project conventions — SkillOSAccess attribute, ResponseHandler, MediatR, typed Results, ApiResponse wrapper. Use when adding any new HTTP endpoint.
-argument-hint: "[create|update|delete|getbyid|getall|status] [EntityName] [DomainPath] [ApiTag] [MenuType]"
+argument-hint: "[create|update|delete|getbyid|getall|status] [EntityName] [Feature] [MenuType]"
 disable-model-invocation: false
 allowed-tools: Read, Glob, Grep, Write, Edit
 ---
@@ -15,15 +15,15 @@ You are creating a **FastEndpoints** endpoint for the **SkillOS** backend (.NET 
 - `$ARGUMENTS[0]` = **OperationType** — one of: `create`, `update`, `delete`, `getbyid`, `getall`, `status`
   (or any custom verb — use best judgement for HTTP method and response shape)
 - `$ARGUMENTS[1]` = **EntityName** — PascalCase entity name, e.g. `User`, `Role`, `Menu`
-- `$ARGUMENTS[2]` = **DomainPath** — folder path under `SkillOS.Api/Features/`, e.g. `HR/Departments`, `Students`, `Sections`
-- `$ARGUMENTS[3]` = **ApiTag** — Swagger tag, e.g. `Users`, `Roles`, `Permissions`
-- `$ARGUMENTS[4]` = **MenuType** — `MenuTypes.{X}` value, e.g. `ManageUsers`, `ManageRoles`, `ActivityLogs`
+- `$ARGUMENTS[2]` = **Feature** — the folder under `SkillOS.Api/Features/`, e.g. `Users`, `InstituteCourses`
+- `$ARGUMENTS[3]` = **MenuType** — `MenuTypes.{X}` value, e.g. `ManageUsers`, `InstituteCourses`
+
+There is no Swagger-tag argument: the feature's `{Feature}Group` owns the tag and the route prefix.
 
 Operation: **$ARGUMENTS[0]**
 Entity: **$ARGUMENTS[1]**
-Domain path: **$ARGUMENTS[2]**
-Tag: **$ARGUMENTS[3]**
-MenuType: **$ARGUMENTS[4]**
+Feature: **$ARGUMENTS[2]**
+MenuType: **$ARGUMENTS[3]**
 
 ---
 
@@ -31,7 +31,9 @@ MenuType: **$ARGUMENTS[4]**
 
 Before writing anything, read these files to confirm namespaces, existing types, and import paths:
 
-1. List `SkillOS.Api/Features/$ARGUMENTS[2]/` to find existing Commands, Queries, DTOs, and Endpoints folders
+1. List `SkillOS.Api/Features/$ARGUMENTS[2]/` to find existing Commands, Queries, DTOs, and Endpoints folders, and
+   read its `{Feature}Group.cs` for the route prefix. A new feature folder needs one first — copy any
+   existing group (e.g. `Features/Users/UsersGroup.cs`) and change the class, prefix and tag.
 2. Read the **Command or Query** file that this endpoint will invoke (e.g. `Create{Entity}Command.cs`, `Get{Entity}ByIdQuery.cs`)
 3. Read the **Response DTO** (e.g. `{Entity}Response.cs` or `{Entity}FullResponse.cs`)
 4. Read one existing endpoint in the same domain folder for exact import style
@@ -57,8 +59,8 @@ public class Create{Entity}Endpoint
 {
     public override void Configure()
     {
-        Post("/api/{route}");
-        Options(x => x.WithTags("{Tag}"));
+        Post("/");
+        Group<{Feature}Group>();
         Summary(s => s.Summary = "Create a new {entity}");
     }
 
@@ -66,7 +68,7 @@ public class Create{Entity}Endpoint
     {
         var mediator = Resolve<IMediator>();
         var result = await mediator.Send(req, ct);
-        return ResponseHandler.ProcessErrorOrCreated(result, $"/api/{route}/{result.Value?.Id}");
+        return ResponseHandler.ProcessErrorOrCreated(result, $"/api/{prefix}/{result.Value?.Id}");
     }
 }
 ```
@@ -84,8 +86,8 @@ public class Update{Entity}Endpoint
 {
     public override void Configure()
     {
-        Put("/api/{route}/{Id:guid}");
-        Options(x => x.WithTags("{Tag}"));
+        Put("{id:guid}");
+        Group<{Feature}Group>();
         Summary(s => s.Summary = "Update {entity}");
     }
 
@@ -111,8 +113,8 @@ public class Delete{Entity}Endpoint
 {
     public override void Configure()
     {
-        Delete("/api/{route}/{Id:guid}");
-        Options(x => x.WithTags("{Tag}"));
+        Delete("{id:guid}");
+        Group<{Feature}Group>();
         Summary(s => s.Summary = "Delete {entity}");
     }
 
@@ -138,8 +140,8 @@ public class Get{Entity}ByIdEndpoint
 {
     public override void Configure()
     {
-        Get("/api/{route}/{id:guid}");
-        Options(x => x.WithTags("{Tag}"));
+        Get("{id:guid}");
+        Group<{Feature}Group>();
         Summary(s => s.Summary = "Get {entity} by ID");
     }
 
@@ -166,8 +168,8 @@ public class Get{Entity}sEndpoint
 {
     public override void Configure()
     {
-        Get("/api/{route}");
-        Options(x => x.WithTags("{Tag}"));
+        Get("/");
+        Group<{Feature}Group>();
         Summary(s => s.Summary = "Get {entity} list");
     }
 
@@ -193,8 +195,8 @@ public class Change{Entity}StatusEndpoint
 {
     public override void Configure()
     {
-        Put("/api/{route}/{Id:guid}/status");
-        Options(x => x.WithTags("{Tag}"));
+        Put("{id:guid}/status");
+        Group<{Feature}Group>();
         Summary(s => s.Summary = "Enable or disable a {entity}");
     }
 
@@ -213,8 +215,8 @@ public class Change{Entity}StatusEndpoint
 
 When generating the file:
 
-1. **Namespace** — always `SkillOS.Api.Features.{DomainPath (slashes → dots)}.Endpoints`
-   e.g. `HR/Departments` → `SkillOS.Api.Features.HR.Departments.Endpoints`
+1. **Namespace** — always `SkillOS.Api.Features.{Feature}.Endpoints`. The group class lives one level
+   up, in `SkillOS.Api.Features.{Feature}`, so it needs no `using`.
 
 2. **Usings** — always include all of these (match exact casing from existing endpoints):
    ```csharp
@@ -239,12 +241,17 @@ When generating the file:
    - `getbyid` / `getall` → `PermissionType.View`
    - `delete` → `PermissionType.Delete`
 
-4. **Route casing** — use kebab-case, plural for collections. Derive from the `DomainPath`:
-   - `Users` → `/api/users`
-   - `Roles` → `/api/roles`
-   - `Roles/Permissions` → `/api/roles/permissions`
+4. **Routes are relative to the group, and there is exactly one.** Write `Get("{id:guid}")`, not
+   `Get("/api/users/{id:guid}")`; `"/"` is the group root. Never pass a second route or call
+   `Verbs()` with two verbs — an alias is a second URL to secure and a second row in Swagger. Never
+   set tags on the endpoint: the group sets the tag. Path segments are kebab-case; collections are
+   plural. Caller-scoped resources use `me` (`me`, `me/permissions`). Don't put a fixed segment
+   beside a parameter (`courses/university` next to `courses/{slug}`): the fixed word becomes a slug
+   that can never be fetched.
 
-5. **`{Id:guid}` vs `{id:guid}`** — route segments used by FastEndpoints for binding use PascalCase `{Id:guid}` in command endpoints (where the command has `public Guid Id { get; set; }`). For `EndpointWithoutRequest`, use lowercase `{id:guid}` and read via `Route<Guid>("id")`.
+5. **Route parameters are camelCase** — `{id:guid}`, `{courseSlug}`, `{labId}`. FastEndpoints binds
+   them to the request's `Id` / `CourseSlug` / `LabId` properties case-insensitively. For
+   `EndpointWithoutRequest`, read them with `Route<Guid>("id")`.
 
 6. **Summary block** — use a single-line `Summary(s => s.Summary = "...")` for simple endpoints. Use the multi-line block when adding a `Description`:
    ```csharp
@@ -259,7 +266,7 @@ When generating the file:
 
 8. **Conflict response** — only add `Conflict<ApiErrorResponse>` to the Results union when the operation can logically produce a duplicate/conflict (typically `create` and sometimes `update`). Do NOT add it to `delete`, `getbyid`, `getall`, or `status` endpoints.
 
-9. **File location** — always `SkillOS.Api/Features/{DomainPath}/Endpoints/{OperationType}{Entity}Endpoint.cs`
+9. **File location** — always `SkillOS.Api/Features/{Feature}/Endpoints/{OperationType}{Entity}Endpoint.cs`, one endpoint class per file
 
 ---
 
@@ -274,7 +281,7 @@ Create the single endpoint file. Do not create the Command, Handler, DTO, or Val
 Output:
 
 ```
-✓ Created: SkillOS.Api/Features/{DomainPath}/Endpoints/{ClassName}.cs
+✓ Created: SkillOS.Api/Features/{Feature}/Endpoints/{ClassName}.cs
 ```
 
 Then show the complete generated file content so the user can review it.

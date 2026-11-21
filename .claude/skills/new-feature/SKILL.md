@@ -1,129 +1,131 @@
 ---
 name: new-feature
 description: Scaffold a complete vertical CQRS feature slice for this .NET SkillOS project. Use when adding a new API capability, implementing a new business operation, or creating a new command or query. Covers Command, Handler, Validator, DTO, and FastEndpoints endpoint.
-argument-hint: [FeatureName] [DomainName] [http-method]
+argument-hint: [OperationName] [Feature] [http-method]
 disable-model-invocation: false
 allowed-tools: Read, Glob, Grep, Write, Edit
 ---
 
 # New Feature Scaffold — SkillOS Backend
 
-You are scaffolding a new vertical CQRS feature slice for the **SkillOS** backend. This is a .NET 10 project using **FastEndpoints**, **MediatR**, **FluentValidation**, **ErrorOr**, and **Mapster**.
+You are scaffolding a new vertical CQRS slice for the **SkillOS** backend. This is a .NET 10 project using **FastEndpoints**, **MediatR**, **FluentValidation**, **ErrorOr**, and **Mapster**.
 
 ## Arguments
 
-- `$ARGUMENTS[0]` = **FeatureName** (e.g. `CreateRole`, `UpdateMenu`, `GetUserPermissions`)
-- `$ARGUMENTS[1]` = **DomainName** (e.g. `Students`, `Institutes`, `Users`) — maps to the `SkillOS.Api/Features/{DomainName}/` folder
+- `$ARGUMENTS[0]` = **OperationName** (e.g. `CreateRole`, `UpdateMenu`, `GetUserPermissions`)
+- `$ARGUMENTS[1]` = **Feature** (e.g. `Users`, `InstituteCourses`) — the `SkillOS.Api/Features/{Feature}/` folder
 - `$ARGUMENTS[2]` = **HTTP Method** (e.g. `POST`, `PUT`, `GET`, `DELETE`) — defaults to `POST` if omitted
 
-Feature: **$ARGUMENTS[0]**
-Domain: **$ARGUMENTS[1]**
+Operation: **$ARGUMENTS[0]**
+Feature: **$ARGUMENTS[1]**
 Method: **$ARGUMENTS[2]**
+
+---
+
+## The layout every feature follows
+
+```
+SkillOS.Api/Features/{Feature}/
+  {Feature}Group.cs               route prefix + Swagger tag for every endpoint in the folder
+  Commands/{Op}/                  {Op}Command.cs · {Op}Handler.cs · {Op}Validator.cs
+  Queries/{Op}/                   {Op}Query.cs   · {Op}Handler.cs · {Op}Validator.cs
+                                  (+ {Op}Request.cs when the endpoint binds a different shape)
+  DTOs/                           response DTOs and the feature's Mapster config
+  Endpoints/                      {Op}Endpoint.cs — one endpoint class per file
+  Shared/                         helpers used by more than one operation in this feature
+```
+
+- Namespace = folder: `SkillOS.Api.Features.{Feature}.Commands.{Op}`, `...{Feature}.DTOs`, and so on.
+- One folder is one Swagger group is one route prefix. An operation that belongs to another group
+  belongs in that folder — sign-in lives in `Auth`, not `Users`, because its routes are `/api/auth/*`.
+- Handlers are always `{Op}Handler` — never `{Op}CommandHandler` / `{Op}QueryHandler`.
+- One top-level type per file, except that a response DTO may keep the child types only it uses.
 
 ---
 
 ## Step 1 — Read existing examples
 
-Before writing any file, read at least ONE existing feature for reference:
+Before writing any file, read one existing slice end to end:
 
-1. Read the directory listing: `SkillOS.Api/Features/Users/Commands/CreateUser/`
-2. Read all files inside it to understand the exact pattern used
-3. Read `SkillOS.Api/Features/Institutes/` for another example if needed
-4. Read `SkillOS.Api/Utilities/ResponseHandler.cs` to understand error handling
-5. Read `SkillOS.Domain/Base/` for DomainEntity base class
+1. `SkillOS.Api/Features/Users/Commands/CreateUser/` (a command) or
+   `SkillOS.Api/Features/Users/Queries/GetUserById/` (a query) — every file in it
+2. `SkillOS.Api/Features/Users/Endpoints/CreateUserEndpoint.cs` and `SkillOS.Api/Features/Users/UsersGroup.cs`
+3. `SkillOS.Api/Shared/Response/ResponseHandler.cs` for the `ProcessErrorOr*` helpers
+4. `SkillOS.Domain/Base/` for the `DomainEntity` base class
 
 ---
 
-## Step 2 — Determine folder structure
+## Step 2 — Determine the folder
 
-The feature lives at:
-```
-SkillOS.Api/Features/{DomainName}/Commands/{FeatureName}/
-```
+`POST` / `PUT` / `PATCH` / `DELETE` → `SkillOS.Api/Features/{Feature}/Commands/{OperationName}/`
 
-If the HTTP method is `GET`, place it under `Queries/` instead of `Commands/`:
-```
-SkillOS.Api/Features/{DomainName}/Queries/{FeatureName}/
-```
+`GET` → `SkillOS.Api/Features/{Feature}/Queries/{OperationName}/`
+
+If `Features/{Feature}/` does not exist yet, create `{Feature}Group.cs` first by copying
+`Features/Users/UsersGroup.cs` and changing the class name, the prefix (`api/{kebab-feature}`) and
+the tag.
 
 ---
 
 ## Step 3 — Create the files
 
-Create ALL of the following files. Match the namespace, using statements, and coding style exactly as in the existing features you read.
+Match the namespaces, usings and style of the slice you read.
 
-### 3a. Command (or Query) — `{FeatureName}Command.cs`
+### 3a. Command (or Query) — `Commands/{Op}/{Op}Command.cs`
 
 ```csharp
-// Namespace: SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}
-// Implement IRequest<ErrorOr<{FeatureName}Response>>
-// Properties should be minimal — only what the endpoint receives
+// Namespace: SkillOS.Api.Features.{Feature}.Commands.{Op}
+// Implements IRequest<ErrorOr<{Response}>>
+// Properties: only what the endpoint receives. Route values (Id, Slug…) are properties too.
 ```
 
-### 3b. Request DTO — `{FeatureName}Request.cs`
+### 3b. Validator — `Commands/{Op}/{Op}Validator.cs`
 
 ```csharp
-// Namespace: SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}
-// Properties matching the JSON request body
-// Used by FastEndpoints — NOT the MediatR command directly
+// Namespace: SkillOS.Api.Features.{Feature}.Commands.{Op}
+// Extends AbstractValidator<{Op}Command>; messages are ErrorCodes keys (see CLAUDE.md)
 ```
 
-### 3c. Response DTO — `{FeatureName}Response.cs`
+### 3c. Handler — `Commands/{Op}/{Op}Handler.cs`
 
 ```csharp
-// Namespace: SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}
-// Represents the API response payload
-// Keep it flat and serialization-friendly
+// Namespace: SkillOS.Api.Features.{Feature}.Commands.{Op}
+// Implements IRequestHandler<{Op}Command, ErrorOr<{Response}>>
+// Returns ErrorOr — never throws for an expected failure
+// Repositories via constructor; Mapster for mapping
 ```
 
-### 3d. Validator — `{FeatureName}Validator.cs`
+### 3d. Response DTO — `DTOs/{Response}.cs` (only if no existing DTO fits)
 
 ```csharp
-// Namespace: SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}
-// Extends AbstractValidator<{FeatureName}Command>
-// Use FluentValidation rules: NotEmpty, MaximumLength, EmailAddress, etc.
-// Reference IStringLocalizer for error messages if needed
+// Namespace: SkillOS.Api.Features.{Feature}.DTOs
+// Flat and serialization-friendly
 ```
 
-### 3e. Handler — `{FeatureName}CommandHandler.cs`
+### 3e. Endpoint — `Endpoints/{Op}Endpoint.cs`
+
+Use `/new-endpoint` for the exact template. In short:
 
 ```csharp
-// Namespace: SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}
-// Implements IRequestHandler<{FeatureName}Command, ErrorOr<{FeatureName}Response>>
-// Use ErrorOr<T> for return: return Error.Conflict(...) or Result for success
-// Inject repositories via constructor, use IUnitOfWork if mutations needed
-// Use Mapster for mapping: command.Adapt<EntityType>()
-```
-
-### 3f. Endpoint — `{FeatureName}Endpoint.cs`
-
-```csharp
-// Namespace: SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}
-// Extends Endpoint<{FeatureName}Request, ApiResponse<{FeatureName}Response>>
-// OR Endpoint<{FeatureName}Request> for non-returning endpoints
+// Namespace: SkillOS.Api.Features.{Feature}.Endpoints
+// [SkillOSAccess(MenuTypes.X, PermissionType.Y)], [SkillOSAuthenticated], or AllowAnonymous()
 // Configure():
-//   - Verbs(Http.{METHOD})
-//   - Routes("{api-route}")
-//   - Policies(SkillOSAccessAttribute.Policy) for protected routes
-//   - AllowAnonymous() for public routes
-// HandleAsync():
-//   - Map request to command using Mapster or manual mapping
-//   - Send via mediator.Send(command, ct)
-//   - Use ResponseHandler to convert ErrorOr result to HTTP response
+//   Post("relative/route");        // exactly one route, relative to the group prefix
+//   Group<{Feature}Group>();       // never WithTags — the group owns the tag
+//   Summary(...)
+// ExecuteAsync(): mediator.Send(...) then ResponseHandler.ProcessErrorOr*
 ```
 
 ---
 
 ## Step 4 — Verify conventions
 
-After creating all files, verify:
-- [ ] Namespaces follow pattern `SkillOS.Api.Features.{DomainName}.Commands.{FeatureName}`
-- [ ] All files use `global using` directives (no explicit `using` needed for common namespaces — check `GlobalUsings.cs`)
-- [ ] Handler returns `ErrorOr<T>` — never throws exceptions
-- [ ] Endpoint uses `ResponseHandler` utilities (e.g., `SendCreatedAsync`, `SendBadRequestAsync`)
-- [ ] Validator inherits `AbstractValidator<{FeatureName}Command>` (NOT the request)
-- [ ] No `async void` — all async methods return `Task` or `Task<T>`
-- [ ] Route follows REST conventions (e.g., `/api/students`, `/api/students/{id}`)
+- [ ] Files sit in `Commands/{Op}/` or `Queries/{Op}/`, and namespaces match the folders
+- [ ] Handler is named `{Op}Handler` and returns `ErrorOr<T>`
+- [ ] Validator targets the command/query, not a request class
+- [ ] Endpoint has one route, relative to its group, and no `WithTags`
+- [ ] A protected endpoint's menu is granted to some role (`RolePermissionConfiguration`) — see CLAUDE.md
+- [ ] `dotnet build` is clean and the endpoint appears once, under its group, in `/swagger`
 - [ ] No test files or test project created — the project has no automated tests, by decision
 
 ---
@@ -134,11 +136,10 @@ After creating all files, output a summary table:
 
 | File | Path | Status |
 |------|------|--------|
-| Command | SkillOS.Api/Features/{DomainName}/Commands/{FeatureName}/{FeatureName}Command.cs | ✓ Created |
-| Request DTO | ... | ✓ Created |
-| Response DTO | ... | ✓ Created |
+| Command | SkillOS.Api/Features/{Feature}/Commands/{Op}/{Op}Command.cs | ✓ Created |
 | Validator | ... | ✓ Created |
 | Handler | ... | ✓ Created |
+| Response DTO | ... | ✓ Created / reused |
 | Endpoint | ... | ✓ Created |
 
 Then ask: "Do you want me to also create the domain entity or repository for this feature?"

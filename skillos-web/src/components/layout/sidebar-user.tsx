@@ -18,8 +18,8 @@ import { AccountMenuItems } from "./account-menu";
  * second "this is you / you are here" surface on the column, so it belongs to the same family
  * rather than being a third treatment.
  *
- * The name comes from `GET /api/users/me/permissions` (already loaded for the sidebar); the email
- * from `GET /api/users/profile`. No photograph yet — the avatar falls back to initials.
+ * The name comes from `GET /api/auth/me/permissions` (already loaded for the sidebar); the email
+ * from `GET /api/auth/me`. No photograph yet — the avatar falls back to initials.
  *
  * The menu is the topbar's — see `account-menu.tsx`. Click, not hover, unlike the avatar up there:
  * this trigger is a full-width row at the very bottom of the sidebar, and a menu that opened

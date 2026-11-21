@@ -14,7 +14,7 @@ export interface LoginRequest {
   password: string;
 }
 
-/** POST /api/users/login and POST /api/users/refresh-token both return this. */
+/** POST /api/auth/login and POST /api/auth/refresh both return this. */
 export interface LoginResponse {
   userId: string;
   token: string;
@@ -44,7 +44,7 @@ export interface AccessTokenResponse {
 }
 
 /**
- * A user record as `GET /api/users/profile` returns it.
+ * A user record as `GET /api/auth/me` returns it.
  *
  * This lived in `user-api.ts` while there was a Users screen. It is here now because the only
  * caller left is `myProfile` — "who am I", which is a session read, not a user-management one. When
