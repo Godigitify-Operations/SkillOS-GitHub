@@ -9,15 +9,9 @@ using SkillOS.Services.Storage.Models;
 
 namespace SkillOS.Services.Storage.Implementations;
 
-/// <summary>
-/// Azure Blob Storage, SAS-based — see <c>StorageOptions</c> for the config keys and why a shared
-/// key is enough here rather than a user-delegation/Azure-AD SAS.
-/// </summary>
 public class AzureBlobStorageService : IBlobStorageService
 {
-    /// <summary>Reused across requests for the same reason AcsEmailSender caches EmailClient — a
-    /// BlobServiceClient owns an HTTP pipeline and is meant to be shared, and Scrutor registers this
-    /// class per-scope.</summary>
+    /// <summary>Cached: BlobServiceClient owns an HTTP pipeline and this class is scoped.</summary>
     private static readonly ConcurrentDictionary<string, BlobServiceClient> Clients = new();
 
     private readonly StorageOptions _options;
@@ -103,8 +97,7 @@ public class AzureBlobStorageService : IBlobStorageService
     {
         if (!IsConfigured)
         {
-            // Keep failures explicit for any handler that calls the service without first checking
-            // IsConfigured; otherwise the Azure SDK reports an opaque connection-string error.
+            // Explicit error instead of the SDK's opaque connection-string failure.
             throw new InvalidOperationException("Blob storage is not configured. Set Storage:ConnectionString.");
         }
 
@@ -116,8 +109,7 @@ public class AzureBlobStorageService : IBlobStorageService
         BlobContainerName = container,
         BlobName = blobKey,
         Resource = "b",
-        // A small clock-skew allowance, same shape as a JWT's not-before: the signing machine's
-        // clock and the machine that first uses the URL are never perfectly in sync.
+        // Clock-skew allowance.
         StartsOn = DateTimeOffset.UtcNow.AddMinutes(-5),
         ExpiresOn = expiresAt,
     };

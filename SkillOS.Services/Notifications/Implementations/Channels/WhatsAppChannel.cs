@@ -5,14 +5,8 @@ using SkillOS.Services.Notifications.Models;
 namespace SkillOS.Services.Notifications.Implementations.Channels;
 
 /// <summary>
-/// WhatsApp — registered, with no Business API account behind it yet. Same shape and same reasoning
-/// as <see cref="SmsChannel"/>.
-///
-/// Its own extra constraint when it does arrive: WhatsApp only permits a pre-approved template
-/// outside a 24-hour window that the USER opens by messaging first. So a notification the learner
-/// did not ask for must be a registered template, which is what
-/// <c>NotificationTemplate.WhatsAppProviderTemplateId</c> and <c>IsWhatsAppApproved</c> already
-/// carry.
+/// WhatsApp — registered but disabled, like <see cref="SmsChannel"/>. Outside the 24-hour user
+/// window only pre-approved templates may be sent.
 /// </summary>
 public class WhatsAppChannel : INotificationChannel
 {

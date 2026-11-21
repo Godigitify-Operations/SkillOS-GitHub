@@ -1,10 +1,6 @@
 namespace SkillOS.Services.Errors;
 
-/// <summary>
-/// Centralized error codes for the SkillOS system.
-/// Every code must have a matching entry in SkillOS.Api/Resources/ErrorMessages.resx (and its
-/// localized variants) — the code itself is the resource key that IStringLocalizer resolves.
-/// </summary>
+/// <summary>Error codes. Each one is also the key of an entry in Api/Resources/ErrorMessages.resx (+ .hi.resx).</summary>
 public static class ErrorCodes
 {
     // User-related errors (1000-1999)
@@ -29,22 +25,19 @@ public static class ErrorCodes
     // Registration / one-time code errors (VERIF_xxx)
     public static class Verification
     {
-        /// <summary>No code has been sent to this address, or the last one was already spent.</summary>
         public const string CodeNotFound = "VERIF_001";
 
         public const string CodeExpired = "VERIF_002";
         public const string CodeInvalid = "VERIF_003";
 
-        /// <summary>Too many wrong guesses against one code. The code is dead; ask for a new one.</summary>
         public const string TooManyAttempts = "VERIF_004";
 
-        /// <summary>Nothing is configured to reach this channel — SMS today. Retrying will not help.</summary>
+        /// <summary>No provider is configured for this channel (SMS today).</summary>
         public const string ChannelUnavailable = "VERIF_005";
 
         /// <summary>
-        /// Registration was handed a token that does not prove the address it was submitted with:
-        /// unknown, unverified, expired, already spent, or issued for a different destination.
-        /// One code for all five on purpose — telling them apart maps out the token space.
+        /// Unknown, unverified, expired, spent or mismatched token — one code for all five, so callers
+        /// can't map out the token space.
         /// </summary>
         public const string NotVerified = "VERIF_006";
 
@@ -56,30 +49,16 @@ public static class ErrorCodes
     // Federated / external identity provider errors (EXT_xxx)
     public static class ExternalAuth
     {
-        /// <summary>
-        /// No provider credentials are configured — a fresh checkout's normal state. Retrying will
-        /// not help; somebody has to set <c>Authentication:Google</c>.
-        /// </summary>
+        /// <summary>Authentication:Google is not configured.</summary>
         public const string NotConfigured = "EXT_001";
 
-        /// <summary>
-        /// The <c>state</c> on the callback was not minted here, was tampered with, or has expired.
-        /// One code for all three on purpose — the user's answer is the same, and telling them apart
-        /// tells somebody probing it which guess was closer.
-        /// </summary>
+        /// <summary>State not minted here, tampered with or expired — deliberately one code.</summary>
         public const string InvalidState = "EXT_002";
 
-        /// <summary>
-        /// Google refused the authorization code, or its answer could not be read. Covers the
-        /// ordinary case of a code that was already spent — the browser's Back button on the
-        /// callback page.
-        /// </summary>
+        /// <summary>Google refused the code or its answer was unreadable, e.g. a code already spent.</summary>
         public const string ExchangeFailed = "EXT_003";
 
-        /// <summary>
-        /// The provider does not vouch for the address itself, so it proves nothing the six-digit
-        /// code would not still have to establish.
-        /// </summary>
+        /// <summary>Google doesn't vouch for the address (email_verified is false).</summary>
         public const string EmailNotVerified = "EXT_004";
     }
 
@@ -134,9 +113,8 @@ public static class ErrorCodes
         public const string ServiceUnavailable = "SYS_003";
 
         /// <summary>
-        /// A unique index rejected a write. Raised by <c>GlobalExceptionHandlingMiddleware</c> for the
-        /// race a handler's own pre-check cannot close (two requests both find the value free); the
-        /// pre-check's specific code (e.g. USER_002) is still what a non-racing duplicate returns.
+        /// A unique index rejected a write — the race a handler's pre-check can't close. Raised by
+        /// GlobalExceptionHandlingMiddleware.
         /// </summary>
         public const string DuplicateRecord = "SYS_004";
     }
@@ -152,12 +130,10 @@ public static class ErrorCodes
     {
         public const string NotFound = "NOTIF_001";
 
-        /// <summary>The caller asked about a notification belonging to somebody else.</summary>
         public const string NotYours = "NOTIF_002";
 
         public const string TemplateNotFound = "NOTIF_003";
 
-        /// <summary>The requested channels produced nothing sendable — see NotificationResult.</summary>
         public const string NoChannelAvailable = "NOTIF_004";
     }
 
