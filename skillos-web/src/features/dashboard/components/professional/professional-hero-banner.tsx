@@ -1,0 +1,172 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import { ChevronDown, Info, Sparkles } from "lucide-react";
+import type { CareerGoal, ReadinessScore } from "../../types/professional-dashboard";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  learnerName: string;
+  careerGoals: CareerGoal[];
+  selectedGoalId: string;
+  onGoalChange?: (goalId: string) => void;
+  readinessScore: ReadinessScore;
+}
+
+/**
+ * Working Professional Hero Banner
+ * Matches Figma Frame #959:149 ("Header Container")
+ * Background: #3445CA, borderRadius: 16px, designedHeight: 207px
+ * Layout:
+ * - Left (x: ~24 to ~400): Greeting, Career Goal, Readiness Score with green bar
+ * - Center (x: ~500 to ~660): Single learner with thumbs up (hero-learner-man.webp) flush with bottom
+ * - Right (x: ~700 to ~1000): Floating icons constellation (hero-floating-icons.svg)
+ */
+export function ProfessionalHeroBanner({
+  learnerName,
+  careerGoals,
+  selectedGoalId,
+  onGoalChange,
+  readinessScore,
+}: Props) {
+  const [greeting, setGreeting] = useState("afternoon");
+
+  useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening");
+  }, []);
+
+  const currentGoal =
+    careerGoals.find(
+      (g) => g.id === selectedGoalId || g.label.toLowerCase() === selectedGoalId.toLowerCase()
+    ) || careerGoals[0];
+
+  return (
+    <div className="relative w-full overflow-hidden rounded-2xl bg-[#3445CA] px-6 py-5 sm:px-8 sm:py-5.5 text-white shadow-md min-h-[210px] lg:h-[214px]">
+      {/* 1. Left Section: Greetings & Metrics */}
+      <div className="relative z-20 flex h-full flex-col justify-between max-w-2xl">
+        {/* Greeting */}
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-[1.25]">
+            Good {greeting}, {learnerName}!
+          </h1>
+          <p className="text-sm font-normal text-white/90">
+            Keep building, one skill at a time.
+          </p>
+        </div>
+
+        {/* Career Goal & Readiness Row */}
+        <div className="flex flex-wrap items-center gap-5 sm:gap-6 pt-2">
+          {/* Career Goal Dropdown */}
+          <div className="relative">
+            <span className="block text-[11px] font-semibold text-[#F0F0F0]">
+              Career Goal
+            </span>
+
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger
+                className="group mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none cursor-pointer max-w-[280px] sm:max-w-[340px]"
+                aria-label="Select career goal"
+              >
+                <span className="truncate" title={currentGoal?.label}>
+                  {currentGoal?.label || "Select Career Goal"}
+                </span>
+                <ChevronDown className="size-4 shrink-0 opacity-80 transition-transform duration-200 group-data-[popup-open]:rotate-180 group-data-[state=open]:rotate-180" />
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent
+                align="start"
+                side="bottom"
+                sideOffset={8}
+                className="z-50 min-w-[280px] max-w-md w-auto max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl"
+              >
+                {careerGoals.length > 1 && (
+                  <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Your Selected Goals
+                  </div>
+                )}
+                {careerGoals.map((goal) => {
+                  const isSelected =
+                    goal.id === selectedGoalId ||
+                    goal.label.toLowerCase() === (currentGoal?.label || "").toLowerCase();
+                  return (
+                    <DropdownMenuItem
+                      key={goal.id}
+                      onClick={() => onGoalChange?.(goal.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                        isSelected
+                          ? "bg-[#3445CA] text-white focus:bg-[#3445CA] focus:text-white"
+                          : "hover:bg-slate-100 text-slate-700 focus:bg-slate-100 focus:text-slate-900"
+                      )}
+                    >
+                      <span className="truncate">{goal.label}</span>
+                      {isSelected && <Sparkles className="size-3.5 shrink-0 ml-2 text-amber-300" />}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          {/* Divider Matching Figma #959:171 */}
+          <div className="h-10 w-px bg-white/25 shrink-0" />
+
+          {/* Readiness Score Matching Figma #959:164 */}
+          <div className="flex flex-col shrink-0">
+            <div className="flex items-center gap-1 text-[11px] font-normal text-white">
+              <span>Readiness Score</span>
+              <Info className="size-3 text-white/80" />
+            </div>
+
+            <div className="mt-1 flex items-center gap-2.5">
+              <span className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                {readinessScore.percentage}%
+              </span>
+              <span className="inline-flex items-center rounded-md bg-[#E4F9EC] px-2 py-0.5 text-[10px] font-bold text-[#12894E]">
+                ↑ +{readinessScore.changePercentage}%
+              </span>
+            </div>
+
+            {/* Progress Track Matching Figma #959:169 & #959:170 */}
+            <div className="mt-1.5 h-[9px] w-36 sm:w-40 overflow-hidden rounded-full bg-white">
+              <div
+                className="h-full rounded-full bg-[#50CD84] transition-all duration-500"
+                style={{ width: `${readinessScore.percentage}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Center-Right: Single Learner Character with Thumbs Up (Placed cleanly between score and icons) */}
+      <div className="pointer-events-none absolute bottom-0 right-[255px] xl:right-[290px] z-10 hidden lg:block h-[202px] w-[155px]">
+        <Image
+          src="/dashboard/hero-learner-man.webp"
+          alt="Learner Character"
+          fill
+          priority
+          className="object-contain object-bottom"
+        />
+      </div>
+
+      {/* 3. Right: Floating Icons Constellation (Matching Figma #959:173) */}
+      <div className="pointer-events-none absolute -top-1.5 right-0 z-0 hidden lg:block h-[215px] w-[285px] select-none">
+        <Image
+          src="/dashboard/hero-floating-icons.svg"
+          alt="Floating Skill Icons"
+          fill
+          priority
+          className="object-contain object-right"
+        />
+      </div>
+    </div>
+  );
+}

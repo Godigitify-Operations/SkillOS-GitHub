@@ -14,22 +14,23 @@ interface AuthLayoutProps {
  */
 export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps) {
   const isSvg = heroIllustration?.endsWith(".svg");
+  const heroBg = isSvg
+    ? "bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980]"
+    : "bg-[#00248F]";
 
   return (
     <main
       className={cn(
-        "grid min-h-svh grid-cols-1 font-[family-name:var(--font-geist-sans)] lg:h-svh",
+        "grid min-h-svh w-full max-w-full overflow-hidden grid-cols-1 font-[family-name:var(--font-geist-sans)] lg:h-svh",
         mode === "signup" ? "lg:grid-cols-[minmax(540px,50%)_1fr]" : "lg:grid-cols-2",
-        isSvg
-          ? "bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980]"
-          : "bg-gradient-to-br from-[#F7F9FE] to-[#F0F4FD]",
+        heroBg,
       )}
     >
       {/* Hero Showcase Column: Always on the RIGHT (order 2 on desktop) */}
       <div
         className={cn(
-          "hidden h-full lg:flex lg:order-2",
-          isSvg && "bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980]",
+          "hidden h-full lg:flex lg:order-2 overflow-hidden",
+          heroBg,
         )}
       >
         <AuthHero mode={mode} illustrationSrc={heroIllustration} />
@@ -37,7 +38,7 @@ export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps
 
       {/* Form Container Column: Always on the LEFT (order 1 on desktop) with clean white background and rounded right edge */}
       <div
-        className="flex flex-col items-center overflow-y-auto px-6 py-4 sm:px-8 lg:px-12 bg-white lg:order-1 lg:rounded-r-[36px] shadow-[4px_0_24px_rgba(0,0,0,0.02)]"
+        className="flex flex-col items-center overflow-y-auto no-scrollbar px-6 py-4 sm:px-8 lg:px-12 bg-white lg:order-1 lg:rounded-r-[48px] shadow-[14px_0_48px_rgba(0,0,0,0.22)] z-10"
       >
         {/* Content / Card slot with my-auto for safe vertical centering */}
         <div className="my-auto flex w-full justify-center py-1 sm:py-2">
