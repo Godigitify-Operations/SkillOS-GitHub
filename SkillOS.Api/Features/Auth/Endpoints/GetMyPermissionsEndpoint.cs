@@ -19,8 +19,8 @@ public class GetMyPermissionsEndpoint : EndpointWithoutRequest<Results<Ok<ApiRes
 {
     public override void Configure()
     {
-        Get("/api/users/me/permissions");
-        Options(x => x.WithTags("Users"));
+        Get("me/permissions");
+        Group<AuthGroup>();
         Summary(s =>
         {
             s.Summary = "Get the signed-in user's effective permissions";

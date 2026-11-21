@@ -28,7 +28,7 @@ export function createCatalogApi(http: Http) {
       http.get<TechRolesCatalogResponse>(API_PATH.CATALOG.TECH_ROLES),
 
     getOnboardingOptions: () =>
-      http.get<OnboardingOptionsResponse>(API_PATH.LEARNERS.ONBOARDING_OPTIONS),
+      http.get<OnboardingOptionsResponse>(API_PATH.ONBOARDING.OPTIONS),
   };
 }
 

@@ -21,8 +21,8 @@ public class GetMyNotificationsEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Get("/api/notifications/me");
-        Options(x => x.WithTags("Notifications"));
+        Get("me");
+        Group<NotificationsGroup>();
         Summary(s =>
         {
             s.Summary = "List the signed-in user's notifications";

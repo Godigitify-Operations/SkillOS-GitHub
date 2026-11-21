@@ -24,8 +24,8 @@ public class GetInstituteCourseEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/institute/courses/{CourseSlug}");
-        Options(x => x.WithTags("InstituteCourses"));
+        Get("courses/{courseSlug}");
+        Group<InstituteCoursesGroup>();
         Summary(s =>
         {
             s.Summary = "Get course content manager details";

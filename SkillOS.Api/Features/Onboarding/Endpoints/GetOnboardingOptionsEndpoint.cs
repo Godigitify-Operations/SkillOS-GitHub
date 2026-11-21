@@ -20,9 +20,9 @@ public class GetOnboardingOptionsEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("/api/learners/onboarding/options", "/api/catalog/options");
+        Get("options");
+        Group<OnboardingGroup>();
         AllowAnonymous();
-        Options(x => x.WithTags("Learners", "Onboarding", "Catalog"));
         Summary(s =>
         {
             s.Summary = "Get onboarding options and catalog metadata";

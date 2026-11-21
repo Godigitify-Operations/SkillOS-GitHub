@@ -18,8 +18,8 @@ public class VerifyCodeEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("/api/auth/verification/verify");
-        Options(x => x.WithTags("Registration"));
+        Post("verification/verify");
+        Group<RegistrationGroup>();
         Summary(s =>
         {
             s.Summary = "Verify a code";

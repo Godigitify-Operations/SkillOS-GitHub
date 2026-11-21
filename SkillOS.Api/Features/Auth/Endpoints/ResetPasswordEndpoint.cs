@@ -18,9 +18,9 @@ public class ResetPasswordEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("/api/auth/password/reset", "/api/auth/reset-password");
+        Post("password/reset");
+        Group<AuthGroup>();
         AllowAnonymous();
-        Options(x => x.WithTags("Auth"));
         Summary(s =>
         {
             s.Summary = "Self-service password reset";

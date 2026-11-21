@@ -22,10 +22,11 @@ public class GetCoursesEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/courses");
-        // Public read-only catalog of published courses (no PII); mirrors /api/catalog/courses.
+        Get("/");
+        Group<CoursesGroup>();
+        // Public read-only list of published SkillOS courses (no PII). Not the same data as
+        // /api/catalog/courses, which lists degree names per education stage for onboarding.
         AllowAnonymous();
-        Options(x => x.WithTags("Courses"));
         Summary(s =>
         {
             s.Summary = "Get published courses";

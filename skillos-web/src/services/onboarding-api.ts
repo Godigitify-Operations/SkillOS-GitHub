@@ -8,11 +8,11 @@ import type {
 export function createOnboardingApi(http: Http) {
   return {
     getProfile: () =>
-      http.get<LearnerOnboardingResponse>(API_PATH.LEARNERS.ONBOARDING),
+      http.get<LearnerOnboardingResponse>(API_PATH.ONBOARDING.ME),
 
     saveProfile: (body: SaveLearnerOnboardingRequest) =>
       http.post<LearnerOnboardingResponse, SaveLearnerOnboardingRequest>(
-        API_PATH.LEARNERS.ONBOARDING,
+        API_PATH.ONBOARDING.ME,
         body
       ),
   };

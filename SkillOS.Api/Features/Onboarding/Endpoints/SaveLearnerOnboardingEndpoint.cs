@@ -23,9 +23,8 @@ public class SaveLearnerOnboardingEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Verbs(Http.POST, Http.PUT);
-        Routes("/api/learners/onboarding");
-        Options(x => x.WithTags("Learners", "Onboarding"));
+        Post("me");
+        Group<OnboardingGroup>();
         Summary(s =>
         {
             s.Summary = "Save learner onboarding profile or step";

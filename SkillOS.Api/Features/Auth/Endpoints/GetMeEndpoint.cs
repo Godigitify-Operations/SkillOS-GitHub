@@ -31,8 +31,8 @@ public class GetMeEndpoint : EndpointWithoutRequest<Results<Ok<ApiResponse<UserR
 
     public override void Configure()
     {
-        Get("/api/auth/me", "/api/users/profile");
-        Options(x => x.WithTags("Auth", "Users"));
+        Get("me");
+        Group<AuthGroup>();
         Summary(s =>
         {
             s.Summary = "Get current authenticated user profile";

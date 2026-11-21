@@ -25,8 +25,8 @@ public class LogoutEndpoint : EndpointWithoutRequest<Results<Ok<ApiResponse<bool
 
     public override void Configure()
     {
-        Post("/api/auth/logout", "/api/users/logout");
-        Options(x => x.WithTags("Auth", "Users"));
+        Post("logout");
+        Group<AuthGroup>();
         Summary(s =>
         {
             s.Summary = "Sign out user";

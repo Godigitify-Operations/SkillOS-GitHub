@@ -21,9 +21,9 @@ public class GetCatalogCoursesEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/catalog/courses", "/api/learners/onboarding/courses");
+        Get("courses");
+        Group<CatalogGroup>();
         AllowAnonymous();
-        Options(x => x.WithTags("Catalog"));
         Summary(s =>
         {
             s.Summary = "Get courses catalog";

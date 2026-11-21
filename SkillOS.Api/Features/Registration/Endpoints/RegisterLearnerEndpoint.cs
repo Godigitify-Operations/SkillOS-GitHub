@@ -24,8 +24,8 @@ public class RegisterLearnerEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Post("/api/auth/register");
-        Options(x => x.WithTags("Auth", "Registration"));
+        Post("register");
+        Group<RegistrationGroup>();
         Summary(s =>
         {
             s.Summary = "Register a learner";
@@ -43,6 +43,6 @@ public class RegisterLearnerEndpoint : Endpoint<
         // Location points at the caller's own profile rather than at /api/users/{id}, which needs
         // the ManageUsers permission a learner will never hold — a 201 whose Location answers 403
         // is worse than no Location at all.
-        return ResponseHandler.ProcessErrorOrCreated(result, "/api/users/profile", "Account created");
+        return ResponseHandler.ProcessErrorOrCreated(result, "/api/auth/me", "Account created");
     }
 }

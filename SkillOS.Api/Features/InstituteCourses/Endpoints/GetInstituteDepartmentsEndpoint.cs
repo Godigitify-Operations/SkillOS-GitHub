@@ -23,8 +23,8 @@ public class GetInstituteDepartmentsEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("/api/institute/courses/departments");
-        Options(x => x.WithTags("InstituteCourses"));
+        Get("departments");
+        Group<InstituteCoursesGroup>();
         Summary(s =>
         {
             s.Summary = "Department options for the institute courses table";

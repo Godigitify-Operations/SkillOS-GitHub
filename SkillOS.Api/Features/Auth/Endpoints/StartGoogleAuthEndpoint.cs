@@ -19,8 +19,8 @@ public class StartGoogleAuthEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("/api/auth/google/url");
-        Options(x => x.WithTags("Google sign-in"));
+        Post("google/url");
+        Group<AuthGroup>();
         Summary(s =>
         {
             s.Summary = "Begin a Google sign-in or sign-up";

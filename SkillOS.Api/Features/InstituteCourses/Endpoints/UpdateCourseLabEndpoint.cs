@@ -23,8 +23,8 @@ public class UpdateCourseLabEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Put("/api/institute/courses/{CourseSlug}/labs/{LabId}");
-        Options(x => x.WithTags("InstituteCourses"));
+        Put("courses/{courseSlug}/labs/{labId}");
+        Group<InstituteCoursesGroup>();
         Summary(s =>
         {
             s.Summary = "Update a course lab";

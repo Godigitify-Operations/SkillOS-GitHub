@@ -21,10 +21,10 @@ public class GetUniversityCoursesEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/courses/university");
+        Get("university");
+        Group<CoursesGroup>();
         // Public read-only catalogue of published university programmes and courses (no PII).
         AllowAnonymous();
-        Options(x => x.WithTags("Courses"));
         Summary(s =>
         {
             s.Summary = "List university programme courses";

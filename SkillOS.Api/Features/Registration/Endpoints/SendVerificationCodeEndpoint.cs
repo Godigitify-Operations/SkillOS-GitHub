@@ -21,8 +21,8 @@ public class SendVerificationCodeEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("/api/auth/verification/send");
-        Options(x => x.WithTags("Registration"));
+        Post("verification/send");
+        Group<RegistrationGroup>();
         Summary(s =>
         {
             s.Summary = "Send a verification code";

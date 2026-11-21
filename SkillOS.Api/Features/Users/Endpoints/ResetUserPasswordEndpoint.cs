@@ -15,8 +15,8 @@ public class ResetUserPasswordEndpoint : Endpoint<ResetUserPasswordCommand, Resu
 {
     public override void Configure()
     {
-        Post("/api/users/{Id}/reset-password");
-        Options(x => x.WithTags("Users"));
+        Post("{id}/reset-password");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Reset a user's password";

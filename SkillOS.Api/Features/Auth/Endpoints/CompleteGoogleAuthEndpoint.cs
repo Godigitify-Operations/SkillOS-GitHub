@@ -24,8 +24,8 @@ public class CompleteGoogleAuthEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("/api/auth/google/callback");
-        Options(x => x.WithTags("Google sign-in"));
+        Post("google/callback");
+        Group<AuthGroup>();
         Summary(s =>
         {
             s.Summary = "Complete a Google sign-in or sign-up";

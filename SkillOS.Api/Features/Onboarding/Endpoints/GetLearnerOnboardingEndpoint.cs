@@ -22,8 +22,8 @@ public class GetLearnerOnboardingEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("/api/learners/onboarding", "/api/learners/profile/onboarding");
-        Options(x => x.WithTags("Learners", "Onboarding"));
+        Get("me");
+        Group<OnboardingGroup>();
         Summary(s =>
         {
             s.Summary = "Get learner onboarding profile";

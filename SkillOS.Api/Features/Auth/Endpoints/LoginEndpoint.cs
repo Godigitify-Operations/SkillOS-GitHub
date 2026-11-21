@@ -24,10 +24,10 @@ public class LoginEndpoint : Endpoint<LoginCommand, Results<Ok<ApiResponse<Login
 
     public override void Configure()
     {
-        Post("/api/auth/login", "/api/users/login");
+        Post("login");
+        Group<AuthGroup>();
         Options(x =>
         {
-            x.WithTags("Auth", "Users");
             x.RequireRateLimiting("auth-login");
         });
         Summary(s =>

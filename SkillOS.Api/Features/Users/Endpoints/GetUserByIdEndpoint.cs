@@ -16,8 +16,8 @@ public class GetUserByIdEndpoint : Endpoint<GetUserByIdQuery, Results<Ok<ApiResp
 {
     public override void Configure()
     {
-        Get("/api/users/{Id}");
-        Options(x => x.WithTags("Users"));
+        Get("{id}");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Get a user by id";

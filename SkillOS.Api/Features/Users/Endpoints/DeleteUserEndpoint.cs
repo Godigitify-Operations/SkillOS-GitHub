@@ -15,8 +15,8 @@ public class DeleteUserEndpoint : Endpoint<DeleteUserCommand, Results<NoContent,
 {
     public override void Configure()
     {
-        Delete("/api/users/{Id}");
-        Options(x => x.WithTags("Users"));
+        Delete("{id}");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Delete a user";

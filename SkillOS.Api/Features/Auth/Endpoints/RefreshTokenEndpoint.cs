@@ -22,8 +22,8 @@ public class RefreshTokenEndpoint : Endpoint<RefreshTokenCommand, Results<Ok<Api
 
     public override void Configure()
     {
-        Post("/api/auth/refresh", "/api/auth/refresh-token", "/api/users/refresh-token");
-        Options(x => x.WithTags("Auth", "Users"));
+        Post("refresh");
+        Group<AuthGroup>();
         Summary(s =>
         {
             s.Summary = "Refresh JWT access token";

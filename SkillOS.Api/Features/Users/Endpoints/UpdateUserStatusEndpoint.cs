@@ -15,8 +15,8 @@ public class UpdateUserStatusEndpoint : Endpoint<UpdateUserStatusCommand, Result
 {
     public override void Configure()
     {
-        Patch("/api/users/{Id}/status");
-        Options(x => x.WithTags("Users"));
+        Patch("{id}/status");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Enable or disable a user";

@@ -18,8 +18,8 @@ public class MarkNotificationReadEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Patch("/api/notifications/{Id}/read");
-        Options(x => x.WithTags("Notifications"));
+        Patch("{id}/read");
+        Group<NotificationsGroup>();
         Summary(s =>
         {
             s.Summary = "Mark one notification as read";

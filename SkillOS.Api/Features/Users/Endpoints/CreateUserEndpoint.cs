@@ -15,8 +15,8 @@ public class CreateUserEndpoint : Endpoint<CreateUserCommand, Results<Created<Ap
 {
     public override void Configure()
     {
-        Post("/api/users");
-        Options(x => x.WithTags("Users"));
+        Post("/");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Create a user";

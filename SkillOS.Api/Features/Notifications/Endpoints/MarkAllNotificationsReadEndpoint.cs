@@ -14,8 +14,8 @@ public class MarkAllNotificationsReadEndpoint : EndpointWithoutRequest<
 {
     public override void Configure()
     {
-        Patch("/api/notifications/me/read-all");
-        Options(x => x.WithTags("Notifications"));
+        Patch("me/read-all");
+        Group<NotificationsGroup>();
         Summary(s =>
         {
             s.Summary = "Mark every unread notification as read";

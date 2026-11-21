@@ -20,9 +20,9 @@ public class GetCatalogTechRolesEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("/api/catalog/tech-roles", "/api/learners/onboarding/tech-roles");
+        Get("tech-roles");
+        Group<CatalogGroup>();
         AllowAnonymous();
-        Options(x => x.WithTags("Catalog"));
         Summary(s =>
         {
             s.Summary = "Get tech roles catalog";

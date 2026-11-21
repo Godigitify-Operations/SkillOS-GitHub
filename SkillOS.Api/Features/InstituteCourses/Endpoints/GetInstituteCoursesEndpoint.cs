@@ -25,8 +25,8 @@ public class GetInstituteCoursesEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/institute/courses");
-        Options(x => x.WithTags("InstituteCourses"));
+        Get("courses");
+        Group<InstituteCoursesGroup>();
         Summary(s =>
         {
             s.Summary = "Get college courses table for Institute Admin";

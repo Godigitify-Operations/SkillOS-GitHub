@@ -21,10 +21,10 @@ public class GetCourseDetailsEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/courses/{Slug}");
+        Get("{slug}");
+        Group<CoursesGroup>();
         // Public read-only course syllabus/details for published courses (no PII).
         AllowAnonymous();
-        Options(x => x.WithTags("Courses"));
         Summary(s =>
         {
             s.Summary = "Get course details by slug";

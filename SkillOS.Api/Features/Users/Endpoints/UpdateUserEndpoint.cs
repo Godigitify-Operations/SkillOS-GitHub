@@ -15,8 +15,8 @@ public class UpdateUserEndpoint : Endpoint<UpdateUserCommand, Results<NoContent,
 {
     public override void Configure()
     {
-        Put("/api/users/{Id}");
-        Options(x => x.WithTags("Users"));
+        Put("{id}");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Update a user";

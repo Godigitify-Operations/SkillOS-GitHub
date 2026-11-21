@@ -17,8 +17,8 @@ public class GetAllUsersEndpoint : Endpoint<GetAllUsersQuery, Results<Ok<ApiResp
 {
     public override void Configure()
     {
-        Get("/api/users");
-        Options(x => x.WithTags("Users"));
+        Get("/");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "List users";
