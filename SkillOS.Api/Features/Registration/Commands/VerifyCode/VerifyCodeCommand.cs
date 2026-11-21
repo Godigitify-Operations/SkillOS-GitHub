@@ -1,7 +1,7 @@
 using ErrorOr;
-using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Domain.Enum;
 using MediatR;
+using SkillOS.Api.Features.Registration.DTOs;
 
 namespace SkillOS.Api.Features.Registration.Commands.VerifyCode;
 

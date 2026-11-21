@@ -1,12 +1,12 @@
 using FastEndpoints;
-using SkillOS.Api.Features.Registration.Commands.RegisterLearner;
-using SkillOS.Api.Features.Users.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 using SkillOS.Api.Utilities;
+using SkillOS.Api.Features.Auth.DTOs;
+using SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 
 namespace SkillOS.Api.Features.Registration.Endpoints;
 

@@ -1,10 +1,10 @@
 using FastEndpoints;
-using SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
-using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
+using SkillOS.Api.Features.Registration.DTOs;
 
 namespace SkillOS.Api.Features.Registration.Endpoints;
 

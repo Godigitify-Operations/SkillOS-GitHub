@@ -1,17 +1,12 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
-using SkillOS.Api.Features.Catalog.DTOs;
-using SkillOS.Api.Features.Catalog.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
+using SkillOS.Api.Features.Catalog.DTOs;
+using SkillOS.Api.Features.Catalog.Queries.GetCatalogCourses;
 
 namespace SkillOS.Api.Features.Catalog.Endpoints;
-
-public class GetCatalogCoursesRequest
-{
-    public string? Stage { get; set; }
-}
 
 public class GetCatalogCoursesEndpoint : Endpoint<
     GetCatalogCoursesRequest,

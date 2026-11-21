@@ -1,10 +1,10 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
-using SkillOS.Api.Features.Catalog.DTOs;
-using SkillOS.Api.Features.Catalog.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
+using SkillOS.Api.Features.Catalog.DTOs;
+using SkillOS.Api.Features.Catalog.Queries.GetCatalogTechRoles;
 
 namespace SkillOS.Api.Features.Catalog.Endpoints;
 

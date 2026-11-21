@@ -2,6 +2,7 @@ using Mapster;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
+using SkillOS.Api.Features.Courses.Shared;
 
 namespace SkillOS.Api.Features.Courses.DTOs;
 

@@ -1,6 +1,6 @@
 using Mapster;
-using SkillOS.Api.Features.InstituteCourses.Commands;
 using SkillOS.Domain.Courses;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.DTOs;
 

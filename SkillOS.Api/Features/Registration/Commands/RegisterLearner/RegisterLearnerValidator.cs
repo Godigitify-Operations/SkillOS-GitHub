@@ -1,6 +1,7 @@
 using FluentValidation;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
+using SkillOS.Api.Features.Registration.Shared;
 
 namespace SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 

@@ -1,12 +1,12 @@
 using FastEndpoints;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Features.Notifications.DTOs;
-using SkillOS.Api.Features.Notifications.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Notifications.DTOs;
+using SkillOS.Api.Features.Notifications.Queries.GetMyNotifications;
 
 namespace SkillOS.Api.Features.Notifications.Endpoints;
 

@@ -1,7 +1,7 @@
 using System;
 using ErrorOr;
-using SkillOS.Api.Features.Users.DTOs;
 using MediatR;
+using SkillOS.Api.Features.Auth.DTOs;
 
 namespace SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 

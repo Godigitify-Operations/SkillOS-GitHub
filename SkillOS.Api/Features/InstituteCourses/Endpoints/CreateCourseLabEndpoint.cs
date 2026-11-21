@@ -2,11 +2,11 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Features.InstituteCourses.Commands;
-using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Enum;
+using SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
+using SkillOS.Api.Features.InstituteCourses.DTOs;
 
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
