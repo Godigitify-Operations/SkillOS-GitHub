@@ -11,8 +11,7 @@ using SkillOS.Domain.Enum;
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
 [SkillOSAccess(MenuTypes.InstituteCourses, PermissionType.View)]
-public class GetInstituteDepartmentsEndpoint : Endpoint<
-    GetInstituteDepartmentsQuery,
+public class GetInstituteDepartmentsEndpoint : EndpointWithoutRequest<
     Results<Ok<ApiResponse<List<DepartmentOptionDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
@@ -34,10 +33,9 @@ public class GetInstituteDepartmentsEndpoint : Endpoint<
     }
 
     public override async Task<Results<Ok<ApiResponse<List<DepartmentOptionDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
-        GetInstituteDepartmentsQuery req,
         CancellationToken ct)
     {
-        var result = await _mediator.Send(req, ct);
+        var result = await _mediator.Send(new GetInstituteDepartmentsQuery(), ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }
