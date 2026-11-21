@@ -31,17 +31,14 @@ public class MenuConfiguration : IEntityTypeConfiguration<Menu>
         builder.Property(m => m.Icon)
             .HasMaxLength(64);
 
-        // Restrict, not Cascade: deleting a parent menu that still has children is a mistake, and a
-        // cascade would quietly take rows that permission grants point at.
+        // Restrict: a cascade would silently delete rows that permission grants point at.
         builder.HasOne(m => m.ParentMenu)
             .WithMany(m => m.Children)
             .HasForeignKey(m => m.ParentMenuId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasData(
-            // ── Administration (1) — console ──────────────────────────────────────────────
-            // NavSection.Portal, not Console: the dashboard sits flat at the top of the column, above
-            // every module heading — one landing-screen row per user type, never grouped under a module.
+            // Administration (1). The dashboard is Portal so it sits above the module headings.
             new Menu { Id = (int)MenuTypes.AdminDashboard,         ModuleId = (int)ModuleType.Administration, Name = "Dashboard",              Description = "The console's landing screen",                                  Route = "/admin",                  Icon = "LayoutDashboard", DisplayOrder = 1, NavSection = NavSection.Portal,  CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.ManageUsers,            ModuleId = (int)ModuleType.Administration, Name = "Manage Users",           Description = "Create, edit and deactivate user accounts",                     Route = "/admin/users",            Icon = "Users",           DisplayOrder = 2, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.AllPermission },
             new Menu { Id = (int)MenuTypes.ManageRoles,            ModuleId = (int)ModuleType.Administration, Name = "Manage Roles",           Description = "Create and edit roles",                                         Route = "/admin/roles",            Icon = "ShieldCheck",     DisplayOrder = 3, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.AllPermission },
@@ -50,19 +47,17 @@ public class MenuConfiguration : IEntityTypeConfiguration<Menu>
             new Menu { Id = (int)MenuTypes.ActivityLogs,           ModuleId = (int)ModuleType.Administration, Name = "Activity Logs",          Description = "Audit trail of entity changes",                                 Route = "/admin/activity-logs",    Icon = "ScrollText",      DisplayOrder = 6, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.ManageLearners,         ModuleId = (int)ModuleType.Administration, Name = "Manage Learners",        Description = "Browse learner records",                                        Route = "/admin/learners",         Icon = "GraduationCap",   DisplayOrder = 7, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
 
-            // ── Learner (2) — portal ──────────────────────────────────────────────────────
+            // Learner (2)
             new Menu { Id = (int)MenuTypes.LearnerDashboard,       ModuleId = (int)ModuleType.Learner,        Name = "Home",                   Description = "The learner portal's landing screen",                           Route = "/dashboard",              Icon = "LayoutDashboard", DisplayOrder = 1, NavSection = NavSection.Portal,  CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.MyProfile,              ModuleId = (int)ModuleType.Learner,        Name = "Profile",                Description = "The learner's own profile",                                     Route = "/profile",                Icon = "User",            DisplayOrder = 2, NavSection = NavSection.Portal,  CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
 
-            // ── Settings (3) — pinned to the foot of the column ───────────────────────────
-            // 301 has no Route: it is the expandable parent, and a row that both navigates and
-            // expands is two controls in one target.
+            // Settings (3). 301 is the expandable parent, so it has no Route.
             new Menu { Id = (int)MenuTypes.Settings,               ModuleId = (int)ModuleType.Settings,       Name = "Settings",               Description = "Account settings",                                              Route = null,                      Icon = "Settings",        DisplayOrder = 1, NavSection = NavSection.Pinned, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.SettingsAccount,        ModuleId = (int)ModuleType.Settings,       Name = "Account",                Description = "Name, email and password",                                      Route = "/settings/account",       Icon = "UserCog",         DisplayOrder = 2, NavSection = NavSection.Pinned, ParentMenuId = (int)MenuTypes.Settings, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.SettingsNotifications,  ModuleId = (int)ModuleType.Settings,       Name = "Notifications",          Description = "Which channels this account hears from",                        Route = "/settings/notifications", Icon = "BellRing",        DisplayOrder = 3, NavSection = NavSection.Pinned, ParentMenuId = (int)MenuTypes.Settings, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.SettingsPrivacy,        ModuleId = (int)ModuleType.Settings,       Name = "Privacy & Security",     Description = "Privacy and security preferences",                              Route = "/settings/privacy",       Icon = "ShieldCheck",     DisplayOrder = 4, NavSection = NavSection.Pinned, ParentMenuId = (int)MenuTypes.Settings, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
 
-            // ── Institute Admin (4) — console ─────────────────────────────────────────────
+            // Institute Admin (4)
             new Menu { Id = (int)MenuTypes.InstituteDashboard,     ModuleId = (int)ModuleType.InstituteAdmin, Name = "Dashboard",              Description = "Institute admin portal dashboard",                             Route = "/institute-admin",            Icon = "LayoutDashboard", DisplayOrder = 1, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.ViewOnly },
             new Menu { Id = (int)MenuTypes.InstituteCourses,       ModuleId = (int)ModuleType.InstituteAdmin, Name = "Courses",                Description = "Manage college courses and interactive labs",                   Route = "/institute-admin/courses",    Icon = "BookOpen",        DisplayOrder = 2, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.AllPermission },
             new Menu { Id = (int)MenuTypes.InstituteStudents,      ModuleId = (int)ModuleType.InstituteAdmin, Name = "Students",               Description = "Manage enrolled students and roll numbers",                     Route = "/institute-admin/students",   Icon = "Users",           DisplayOrder = 3, NavSection = NavSection.Console, CreatedAt = SeedDate, IsDeleted = false, PermissionsSupported = PermissionTypeExtensions.AllPermission },

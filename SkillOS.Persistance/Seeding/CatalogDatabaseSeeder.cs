@@ -36,7 +36,6 @@ public static class CatalogDatabaseSeeder
             return;
         }
 
-        // 1. Seed Courses
         if (!await db.Courses.AnyAsync(ct))
         {
             var coursesFile = Path.Combine(dataDir, "courses.json");
@@ -72,7 +71,6 @@ public static class CatalogDatabaseSeeder
             }
         }
 
-        // 2. Seed Tech Roles
         if (!await db.TechRoles.AnyAsync(ct))
         {
             var rolesFile = Path.Combine(dataDir, "roles.json");
@@ -111,7 +109,6 @@ public static class CatalogDatabaseSeeder
             }
         }
 
-        // 3. Seed Institutions
         if (!await db.Institutions.AnyAsync(ct))
         {
             var institutionsFile = Path.Combine(dataDir, "institutions.json");

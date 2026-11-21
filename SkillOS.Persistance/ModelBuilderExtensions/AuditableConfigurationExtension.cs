@@ -22,7 +22,6 @@ public static class ModelBuilderExtensions
             .OnDelete(DeleteBehavior.SetNull);
     }
 
-        // New generic method that works with any auditable base type
     public static void ApplyAllAuditableConfigurations(this ModelBuilder modelBuilder)
     {
         var auditableEntityTypes = modelBuilder.Model.GetEntityTypes()

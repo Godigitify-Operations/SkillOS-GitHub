@@ -35,11 +35,7 @@ public class ApplicationDbContext : DbContext
         _logger = logger;
     }
 
-    /// <summary>
-    /// Persists every DateTime as UTC and reads it back with Kind=Utc. PostgreSQL 'timestamp with time
-    /// zone' (timestamptz) rejects any DateTime whose Kind is not Utc. Unspecified is assumed to already
-    /// be UTC; Local is converted to UTC.
-    /// </summary>
+    /// <summary>Writes every DateTime as UTC (Unspecified is assumed UTC); timestamptz rejects other kinds.</summary>
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter = new(
         v => v.Kind == DateTimeKind.Utc ? v
            : v.Kind == DateTimeKind.Local ? v.ToUniversalTime()
@@ -55,7 +51,6 @@ public class ApplicationDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Configure snake_case naming convention for PostgreSQL
         modelBuilder.UseSnakeCaseNamingConvention();
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
@@ -66,11 +61,8 @@ public class ApplicationDbContext : DbContext
     }
 
     /// <summary>
-    /// Applies the UTC converter to EVERY DateTime / DateTime? property in the model. Runs after all
-    /// entity configurations so it covers every mapped date column, including nullable ones (which the
-    /// ConfigureConventions Properties&lt;DateTime&gt;() convention does not reach). This is the single
-    /// guard against Npgsql's "Cannot write DateTime with Kind=Unspecified to timestamptz" — it operates
-    /// at the value-conversion layer, so it covers all write paths (AddRange/BulkAddAsync, Update, etc.).
+    /// Applies the UTC converter to every DateTime and DateTime? property, after all configurations —
+    /// ConfigureConventions doesn't reach nullable ones.
     /// </summary>
     private static void ApplyUtcDateTimeConverters(ModelBuilder modelBuilder)
     {
@@ -86,10 +78,7 @@ public class ApplicationDbContext : DbContext
         }
     }
 
-    /// <summary>
-    /// Applies global query filters: IsDeleted (soft-delete).
-    /// IsActive is NOT filtered here — use SearchQuery.IsActive or explicit .Where() instead.
-    /// </summary>
+    /// <summary>Soft-delete is the only global filter. IsActive is filtered per query, not here.</summary>
     private void ApplyGlobalQueryFilters(ModelBuilder modelBuilder)
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
@@ -106,10 +95,6 @@ public class ApplicationDbContext : DbContext
         }
     }
 
-    /// <summary>
-    /// Named query filter key for soft-delete (IsDeleted). Ignore this one to include deleted records.
-    /// This is the single source of truth for soft-delete — application code must not re-implement it.
-    /// </summary>
     public const string SoftDeleteQueryFilter = "SoftDeleteFilter";
 
     private void ApplyGlobalFilterForEntity<T>(ModelBuilder modelBuilder) where T : class
@@ -162,11 +147,8 @@ public class ApplicationDbContext : DbContext
     {
         var processedKeys = new HashSet<string>();
 
-        // VerificationCode is excluded alongside ActivityLog, and for a related reason: neither is
-        // a business fact worth an audit event. A signup writes one row per code sent and one
-        // update per guess, and each event becomes a Hangfire job and an ActivityLog row — so the
-        // audit trail would be mostly one-time codes, and it would carry a second copy of every
-        // email address and phone number somebody typed into the registration form.
+        // Not audited: one row per code sent and one update per guess would flood the trail with
+        // one-time codes and copies of every address typed into registration.
         foreach (var entry in ChangeTracker.Entries<DomainEntity>()
                                            .Where(e => e.Entity is not ActivityLog
                                                        and not VerificationCode))
@@ -191,8 +173,7 @@ public class ApplicationDbContext : DbContext
                     break;
 
                 case EntityState.Modified:
-                    // Priority 1: a domain method (Enable/Disable/Archive/Delete/Restore) already
-                    // raised StatusChanged without a diff — enrich it with the change-tracker changes.
+                    // A domain method raised StatusChanged without a diff: add the tracked changes.
                     var statusEvent = entity.GetDomainEvents().OfType<EntityStatusChangedEvent>().FirstOrDefault();
                     if (statusEvent is not null)
                     {
@@ -200,14 +181,12 @@ public class ApplicationDbContext : DbContext
                         break;
                     }
                     var changes = BuildFieldChanges(entry);
-                    // Priority 2: a status field was changed — emit correct action
                     if (HasAnyStatusFieldModified(entry))
                     {
                         entity.AddDomainEvent(new EntityStatusChangedEvent(
                             typeName, entityId, ResolveStatusAction(entry), entityName) { Changes = changes });
                         break;
                     }
-                    // Priority 3: plain data update
                     entity.AddDomainEvent(new EntityUpdatedEvent(typeName, entityId, entityName) { Changes = changes });
                     break;
 
@@ -223,27 +202,20 @@ public class ApplicationDbContext : DbContext
     private static readonly HashSet<string> _statusFieldNames =
         new(StringComparer.OrdinalIgnoreCase) { "Status", "IsActive", "IsDeleted" };
 
-    // Audit/system columns excluded from the captured Changes diff — they're noise on the timeline.
     private static readonly HashSet<string> _changeExcludedFieldNames =
         new(StringComparer.OrdinalIgnoreCase)
         {
             "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy"
         };
 
-    // Never surface secrets in an activity-log diff. CodeHash/CodeSalt belong here for the same
-    // reason as the password pair, and more urgently: a verification code is six digits, so a
-    // leaked hash and salt is minutes of offline work rather than a hard problem.
+    // Never put secrets in an activity-log diff. A six-digit code's hash and salt fall to offline
+    // brute force in minutes.
     private static readonly HashSet<string> _sensitiveFieldNames =
         new(StringComparer.OrdinalIgnoreCase)
         {
             "PasswordHash", "PasswordSalt", "RefreshToken", "CodeHash", "CodeSalt"
         };
 
-    /// <summary>
-    /// Builds the field-level diff for a Modified entry: every scalar property whose value
-    /// actually changed, excluding audit/system and sensitive columns. Values are stored as raw
-    /// strings (FK Guids and enums show as-is; friendly-name resolution is a later concern).
-    /// </summary>
     private static List<FieldChange>? BuildFieldChanges(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
     {
         var changes = entry.Properties
@@ -262,11 +234,6 @@ public class ApplicationDbContext : DbContext
         return changes.Count > 0 ? changes : null;
     }
 
-    /// <summary>
-    /// Builds the initial field snapshot for an Added entry: every scalar property with a
-    /// non-null value, excluding audit/system and sensitive columns. OldValue is null since the
-    /// entity is new. Mirrors <see cref="BuildFieldChanges"/> so created logs carry the same payload.
-    /// </summary>
     private static List<FieldChange>? BuildCreatedFieldChanges(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
     {
         var changes = entry.Properties
@@ -287,8 +254,7 @@ public class ApplicationDbContext : DbContext
     private static bool HasEvent<TEvent>(DomainEntity entity) where TEvent : class, IDomainEvent
         => entity.GetDomainEvents().OfType<TEvent>().Any();
 
-    // entities.Update() marks ALL properties as Modified even if values didn't change,
-    // so we must compare CurrentValue vs OriginalValue to detect a real status change.
+    // Update() marks every property Modified, so compare current and original values.
     private static bool HasAnyStatusFieldModified(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
         => entry.Properties.Any(p =>
             _statusFieldNames.Contains(p.Metadata.Name) &&

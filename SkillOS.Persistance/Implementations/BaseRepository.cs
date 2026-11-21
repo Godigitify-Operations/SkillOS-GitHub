@@ -226,13 +226,11 @@ namespace SkillOS.Persistance.Implementations
 
             IQueryable<T> query = context.Set<T>();
 
-            // Apply includes
             if (includeFilter?.Length > 0)
             {
                 query = includeFilter.Aggregate(query, (current, include) => current.Include(include));
             }
 
-            // Apply predicates
             if (predicate?.Count > 0)
             {
                 foreach (var pred in predicate)
@@ -241,22 +239,18 @@ namespace SkillOS.Persistance.Implementations
                 }
             }
 
-            // Apply ordering
             if (orderBy != null)
             {
                 query = orderBy(query);
             }
 
-            // Apply grouping
             if (groupBy != null)
             {
                 query = query.GroupBy(groupBy).SelectMany(x => x);
             }
 
-            // Get total count
             var totalCount = await query.AsNoTracking().CountAsync(cancellationToken).ConfigureAwait(false);
 
-            // Apply pagination
             var skip = (page - 1) * pageSize;
             var items = await query.AsNoTracking()
                 .Skip(skip)

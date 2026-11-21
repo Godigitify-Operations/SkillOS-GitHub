@@ -14,10 +14,7 @@ public class UserRepository: BaseRepository<User>, IUserRepository
     {
     }
 
-    /// <summary>
-    /// Atomically rotates a user's refresh token using Compare-And-Swap (CAS).
-    /// Row-level locking in PostgreSQL guarantees only one concurrent request succeeds across any number of instances.
-    /// </summary>
+    /// <summary>Compare-and-swap rotation: Postgres row locking lets only one concurrent request win.</summary>
     public async Task<bool> RotateRefreshTokenAsync(
         Guid userId,
         string oldHashedToken,

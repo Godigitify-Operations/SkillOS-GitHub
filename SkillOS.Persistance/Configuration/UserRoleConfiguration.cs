@@ -8,7 +8,6 @@ public class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
 {
     public void Configure(EntityTypeBuilder<UserRole> builder)
     {
-        // One row per user/role pair. The preprocessor joins through this to resolve permissions.
         builder.HasIndex(ur => new { ur.UserId, ur.RoleId }).IsUnique();
 
         builder.HasOne(ur => ur.User)
@@ -21,7 +20,6 @@ public class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
             .HasForeignKey(ur => ur.RoleId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Binds the seeded admin to the Administrator role — without this the admin has no access.
         builder.HasData(
             new UserRole
             {
