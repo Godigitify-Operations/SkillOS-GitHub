@@ -11,11 +11,19 @@ using './main.bicep'
 param env = 'prod'
 param location = 'centralindia'
 
-// Verified on the ACS email service (Domain, SPF, DKIM, DKIM2) with a DoNotReply
-// sender, so the app sends as DoNotReply@techlearns.com. It was linked by hand
-// before it was written down here; naming it keeps a redeploy from unlinking it,
-// since linkedDomains replaces rather than adds.
-param emailCustomDomain = 'techlearns.com'
+// Prod shares the existing TechLearns resource group (resource groups cannot be renamed).
+// SkillOS resources inside it keep their own names: app-skillos-prod-cin, psql-skillos-prod-cin, …
+param resourceGroupName = 'rg-techlearns-prod-cin'
+
+// Its own plan, separate from asp-techlearns-prod-cin. B1 rather than the template's F1 default:
+// Always On (Hangfire keeps running), and no 15-restarts-a-day quota for deploys to trip.
+param appServicePlanSku = 'B1'
+
+// Empty until techlearns.com is added and verified (Domain, SPF, DKIM, DKIM2) on THIS template's
+// email service, email-skillos-prod-cin. Today it is verified on a different email service, and
+// linking a domain that doesn't exist on this one fails the deployment. Until then the app sends
+// from the Azure-managed *.azurecomm.net address.
+param emailCustomDomain = ''
 
 param postgresAdminPassword = readEnvironmentVariable('SKILLOS_POSTGRES_ADMIN_PASSWORD')
 param jwtSecretKey = readEnvironmentVariable('SKILLOS_JWT_SECRET_KEY')

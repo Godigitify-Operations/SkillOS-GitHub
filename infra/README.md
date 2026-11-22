@@ -19,8 +19,13 @@ Every name is `<type>-<workload>-<env>-<region>`, built by `main.bicep` from the
 | `env` | `prod` \| `stage` \| `dev` |
 | `region` | `cin` (Central India), `sin` (South India), `win` (West India) |
 
-So prod is `rg-skillos-prod-cin`, `app-skillos-prod-cin`, `psql-skillos-prod-cin`, …
-and the frontend, which is its own workload named for the repo folder it deploys, is
+So prod is `app-skillos-prod-cin`, `psql-skillos-prod-cin`, … The one exception is the resource
+group: prod deploys into the existing `rg-techlearns-prod-cin`, shared with the TechLearns stack
+(set by `resourceGroupName` in `main.prod.bicepparam`; leave it empty to create `rg-<suffix>`). The
+template only references that group — its tags are left alone, and an incremental deployment never
+touches the TechLearns resources in it.
+
+The frontend, which is its own workload named for the repo folder it deploys, is
 `app-skillos-web-prod-cin`. There is no `asp-skillos-web-*` — both sites run on
 `asp-skillos-prod-cin`.
 
@@ -67,8 +72,8 @@ pipeline can exhaust it without the site ever serving a request. When it trips, 
 nothing about quotas. Check it with:
 
 ```powershell
-az webapp show -n app-skillos-prod-cin -g rg-skillos-prod-cin --query "{state:state,usageState:usageState}"
-az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/rg-skillos-prod-cin/providers/Microsoft.Web/serverfarms/asp-skillos-prod-cin/usages?api-version=2023-12-01" --query "value[?limit!=\`-1\`].{name:name.value,current:currentValue,limit:limit}" -o table
+az webapp show -n app-skillos-prod-cin -g rg-techlearns-prod-cin --query "{state:state,usageState:usageState}"
+az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/rg-techlearns-prod-cin/providers/Microsoft.Web/serverfarms/asp-skillos-prod-cin/usages?api-version=2023-12-01" --query "value[?limit!=\`-1\`].{name:name.value,current:currentValue,limit:limit}" -o table
 ```
 
 It clears on its own at the daily UTC boundary. Scaling the plan to B1 clears it immediately and

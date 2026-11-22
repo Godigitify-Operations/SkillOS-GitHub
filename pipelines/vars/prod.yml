@@ -41,8 +41,9 @@ variables:
   - name: azureServiceConnection
     value: svc-skillos-prod
 
+  # Shared with the TechLearns stack; SkillOS resources inside it keep their skillos names.
   - name: resourceGroup
-    value: rg-skillos-prod-cin
+    value: rg-techlearns-prod-cin
   - name: keyVaultName
     value: kv-skillos-prod-cin
   - name: appInsightsName

@@ -27,6 +27,9 @@ param location string = 'centralindia'
 @description('Workload name used in every resource name.')
 param workload string = 'skillos'
 
+@description('An EXISTING resource group to deploy into, e.g. rg-techlearns-prod-cin. Empty creates rg-<workload>-<env>-<region> instead. When set, the group is only referenced — its tags and location are left alone, because it may hold other workloads.')
+param resourceGroupName string = ''
+
 @description('App Service plan SKU. One plan runs BOTH the API and the Next.js frontend, so this scales the pair. F1 is free (no Always On — cold starts, Hangfire only runs while the site is warm; 60 CPU-min/day and 15 worker restarts/day shared between the two sites). Move to B1 when real traffic arrives, or when deploys start tripping the quota.')
 param appServicePlanSku string = 'F1'
 
@@ -81,14 +84,18 @@ var webTags = union(tags, {
   workload: webWorkload
 })
 
-resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: 'rg-${suffix}'
+var createResourceGroup = empty(resourceGroupName)
+var rgName = createResourceGroup ? 'rg-${suffix}' : resourceGroupName
+
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = if (createResourceGroup) {
+  name: rgName
   location: location
   tags: tags
 }
 
 module resources 'resources.bicep' = {
-  scope: rg
+  scope: resourceGroup(rgName)
+  dependsOn: [rg]
   name: 'resources-${env}'
   params: {
     location: location
@@ -108,7 +115,7 @@ module resources 'resources.bicep' = {
 
 output apiUrl string = resources.outputs.apiUrl
 output webUrl string = resources.outputs.webUrl
-output resourceGroupName string = rg.name
+output resourceGroupName string = rgName
 
 // Consumed by the deployment pipeline, which owns every app setting.
 output keyVaultName string = resources.outputs.keyVaultName
