@@ -82,12 +82,6 @@ export const API_PATH = {
     REGISTER: "auth/register",
   },
 
-  CATALOG: {
-    INSTITUTIONS: "catalog/institutions",
-    COURSES: "catalog/courses",
-    TECH_ROLES: "catalog/tech-roles",
-  },
-
   ONBOARDING: {
     OPTIONS: "onboarding/options",
     /** The signed-in learner's own profile: GET reads it, POST saves the whole form or one step. */
@@ -97,7 +91,17 @@ export const API_PATH = {
   COURSES: {
     LIST: "courses",
     UNIVERSITY: "courses/university",
+    /** Degree names per education stage — the onboarding course pick-list. */
+    BY_STAGE: "courses/by-stage",
     BY_SLUG: "courses/{slug}",
+  },
+
+  INSTITUTIONS: {
+    LIST: "institutions",
+  },
+
+  TECH_ROLES: {
+    LIST: "tech-roles",
   },
 
   INSTITUTE_COURSES: {

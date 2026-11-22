@@ -159,6 +159,12 @@ export interface UniversityCoursesResponseDto {
   items: PagedResult<UniversityCourseSummaryDto>;
 }
 
+export interface CoursesByStageResponseDto {
+  stage?: string;
+  courses: string[];
+  coursesByStage: Record<string, string[]>;
+}
+
 export interface UniversityCoursesQueryParams {
   semester?: number;
   programmeId?: number;
@@ -189,6 +195,8 @@ export function createCoursesApi(http: Http) {
         },
         signal,
       ),
+    getByStage: (stage?: string) =>
+      http.get<CoursesByStageResponseDto>(API_PATH.COURSES.BY_STAGE, { stage: stage?.trim() || undefined }),
     getBySlug: (slug: string, signal?: AbortSignal) =>
       http.get<CourseDetailsDto>(
         API_PATH.COURSES.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),

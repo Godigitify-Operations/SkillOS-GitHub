@@ -15,7 +15,7 @@ import {
 
 export function useOnboardingOptions() {
   return useQuery<OnboardingOptionsData | null>({
-    queryKey: queryKeys.catalog.options(),
+    queryKey: queryKeys.onboarding.options(),
     queryFn: () => fetchOnboardingOptions(),
     staleTime: 10 * 60_000,
   });
@@ -23,7 +23,7 @@ export function useOnboardingOptions() {
 
 export function useCoursesForStage(stage?: string) {
   return useQuery<string[]>({
-    queryKey: queryKeys.catalog.courses(stage),
+    queryKey: queryKeys.courses.byStage(stage),
     queryFn: () => (stage ? fetchCoursesForStage(stage) : Promise.resolve([])),
     enabled: !!stage,
     staleTime: 5 * 60_000,
@@ -32,7 +32,7 @@ export function useCoursesForStage(stage?: string) {
 
 export function useInstitutions(query?: string) {
   return useQuery<string[]>({
-    queryKey: queryKeys.catalog.institutions(query),
+    queryKey: queryKeys.institutions.search(query),
     queryFn: () => fetchInstitutions(query),
     staleTime: 5 * 60_000,
   });
@@ -40,7 +40,7 @@ export function useInstitutions(query?: string) {
 
 export function useTechRoles() {
   return useQuery<string[]>({
-    queryKey: queryKeys.catalog.techRoles(),
+    queryKey: queryKeys.techRoles.all(),
     queryFn: () => fetchTechRoles(),
     staleTime: 10 * 60_000,
   });

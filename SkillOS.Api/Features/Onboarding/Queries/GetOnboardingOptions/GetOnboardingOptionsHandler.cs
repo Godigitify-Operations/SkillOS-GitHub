@@ -6,6 +6,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Api.Features.Onboarding.DTOs;
+using SkillOS.Api.Features.TechRoles.DTOs;
 
 namespace SkillOS.Api.Features.Onboarding.Queries.GetOnboardingOptions;
 

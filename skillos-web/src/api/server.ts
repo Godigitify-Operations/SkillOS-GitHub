@@ -2,7 +2,6 @@ import "server-only";
 
 import { StatusCodes } from "http-status-codes";
 import { createAnonymousAuthApi, createAuthApi } from "@/services/auth-api";
-import { createCatalogApi } from "@/services/catalog-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createGoogleApi } from "@/services/google-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
@@ -66,7 +65,6 @@ export const anonymousApi = {
   auth: createAnonymousAuthApi(anonymousHttp()),
   registration: createRegistrationApi(anonymousHttp()),
   google: createGoogleApi(anonymousHttp()),
-  catalog: createCatalogApi(anonymousHttp()),
   courses: createCoursesApi(anonymousHttp()),
 };
 

@@ -5,25 +5,25 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Persistance.Interfaces;
-using SkillOS.Api.Features.Catalog.DTOs;
+using SkillOS.Api.Features.Institutions.DTOs;
 
-namespace SkillOS.Api.Features.Catalog.Queries.GetCatalogInstitutions;
+namespace SkillOS.Api.Features.Institutions.Queries.GetInstitutions;
 
-public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstitutionsQuery, ErrorOr<InstitutionsCatalogResponse>>
+public class GetInstitutionsHandler : IRequestHandler<GetInstitutionsQuery, ErrorOr<InstitutionsResponseDto>>
 {
     private readonly IInstitutionRepository _institutions;
 
-    public GetCatalogInstitutionsHandler(IInstitutionRepository institutions)
+    public GetInstitutionsHandler(IInstitutionRepository institutions)
     {
         _institutions = institutions;
     }
 
-    public async Task<ErrorOr<InstitutionsCatalogResponse>> Handle(
-        GetCatalogInstitutionsQuery request,
+    public async Task<ErrorOr<InstitutionsResponseDto>> Handle(
+        GetInstitutionsQuery request,
         CancellationToken cancellationToken)
     {
         var limit = request.Limit <= 0 ? 30 : Math.Min(request.Limit, 100);
-        var q = request.Query?.Trim().ToLower() ?? "";
+        var q = request.Q?.Trim().ToLower() ?? "";
 
         var queryable = _institutions.Get()
             .Where(i => !i.IsDeleted && i.IsActive);
@@ -32,7 +32,7 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
         {
             if (q.Length == 1)
             {
-                // For single-character queries, match only StartsWith on Name or ShortName to leverage indexes and prevent full table scans
+                // One character: prefix match only, so the indexes are used.
                 queryable = queryable.Where(i =>
                     i.Name.ToLower().StartsWith(q) ||
                     (i.ShortName != null && i.ShortName.ToLower().StartsWith(q)));
@@ -51,7 +51,6 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
 
         var total = await queryable.CountAsync(cancellationToken);
 
-        // Rank prefix matches first in SQL, followed by display order, and take limit directly without in-memory re-sorting
         var query = queryable;
         if (!string.IsNullOrEmpty(q))
         {
@@ -76,9 +75,9 @@ public class GetCatalogInstitutionsHandler : IRequestHandler<GetCatalogInstituti
                 : i.Name
         ).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        return new InstitutionsCatalogResponse
+        return new InstitutionsResponseDto
         {
-            Query = request.Query,
+            Query = request.Q,
             Total = total,
             Institutions = list
         };

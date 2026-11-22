@@ -5,22 +5,21 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Persistance.Interfaces;
-using SkillOS.Api.Features.Catalog.DTOs;
-using SkillOS.Api.Features.Onboarding.DTOs;
+using SkillOS.Api.Features.TechRoles.DTOs;
 
-namespace SkillOS.Api.Features.Catalog.Queries.GetCatalogTechRoles;
+namespace SkillOS.Api.Features.TechRoles.Queries.GetTechRoles;
 
-public class GetCatalogTechRolesHandler : IRequestHandler<GetCatalogTechRolesQuery, ErrorOr<TechRolesCatalogResponse>>
+public class GetTechRolesHandler : IRequestHandler<GetTechRolesQuery, ErrorOr<TechRolesResponseDto>>
 {
     private readonly ITechRoleRepository _techRoles;
 
-    public GetCatalogTechRolesHandler(ITechRoleRepository techRoles)
+    public GetTechRolesHandler(ITechRoleRepository techRoles)
     {
         _techRoles = techRoles;
     }
 
-    public async Task<ErrorOr<TechRolesCatalogResponse>> Handle(
-        GetCatalogTechRolesQuery request,
+    public async Task<ErrorOr<TechRolesResponseDto>> Handle(
+        GetTechRolesQuery request,
         CancellationToken cancellationToken)
     {
         var roleCategories = new List<RoleCategoryDto>();
@@ -50,7 +49,7 @@ public class GetCatalogTechRolesHandler : IRequestHandler<GetCatalogTechRolesQue
             targetRoles.Add("Other");
         }
 
-        return new TechRolesCatalogResponse
+        return new TechRolesResponseDto
         {
             Roles = targetRoles,
             Categories = roleCategories

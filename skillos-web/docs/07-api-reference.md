@@ -53,21 +53,26 @@ every endpoint has exactly one route. `/swagger` is the authority on request and
 | POST | `/api/onboarding/me` | authenticated learner | `ApiResponse<LearnerOnboardingResponse>` |
 | GET | `/api/onboarding/options` | anonymous | `ApiResponse<OnboardingOptionsResponse>` |
 
-**Catalog** — `/api/catalog`, onboarding pick-lists
-
-| Verb | Route | Access | Returns |
-|---|---|---|---|
-| GET | `/api/catalog/courses` | anonymous | `ApiResponse<CoursesCatalogResponse>` — degree names by education stage |
-| GET | `/api/catalog/institutions` | anonymous | `ApiResponse<InstitutionsCatalogResponse>` |
-| GET | `/api/catalog/tech-roles` | anonymous | `ApiResponse<TechRolesCatalogResponse>` |
-
 **Courses** — `/api/courses`, the public SkillOS course catalogue
 
 | Verb | Route | Access | Returns |
 |---|---|---|---|
 | GET | `/api/courses` | anonymous | `ApiResponse<PagedResult<CourseSummaryDto>>` |
 | GET | `/api/courses/university` | anonymous | `ApiResponse<UniversityCoursesResponseDto>` |
+| GET | `/api/courses/by-stage` | anonymous | `ApiResponse<CoursesByStageResponseDto>` — degree names by education stage (`?stage=`) |
 | GET | `/api/courses/{slug}` | anonymous | `ApiResponse<CourseDetailsDto>` |
+
+**Institutions** — `/api/institutions`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/institutions` | anonymous | `ApiResponse<InstitutionsResponseDto>` — search with `?q=&limit=` |
+
+**Tech Roles** — `/api/tech-roles`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/tech-roles` | anonymous | `ApiResponse<TechRolesResponseDto>` |
 
 **Institute Courses** — `/api/institute`
 

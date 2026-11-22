@@ -1,9 +1,10 @@
 import { createAuthApi } from "@/services/auth-api";
-import { createCatalogApi } from "@/services/catalog-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
+import { createInstitutionsApi } from "@/services/institutions-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
+import { createTechRolesApi } from "@/services/tech-roles-api";
 import { directHttp, publicDirectHttp } from "./transports/direct";
 
 /**
@@ -46,6 +47,12 @@ export const publicApi = {
     const { sendCode, verifyCode, resetPassword } = createRegistrationApi(publicDirectHttp);
     return { sendCode, verifyCode, resetPassword };
   })(),
-  catalog: createCatalogApi(publicDirectHttp),
+  // Only the anonymous call: the profile calls need a bearer, which this transport never sends.
+  onboarding: (() => {
+    const { getOptions } = createOnboardingApi(publicDirectHttp);
+    return { getOptions };
+  })(),
   courses: createCoursesApi(publicDirectHttp),
+  institutions: createInstitutionsApi(publicDirectHttp),
+  techRoles: createTechRolesApi(publicDirectHttp),
 };

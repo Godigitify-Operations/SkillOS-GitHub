@@ -5,21 +5,21 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Persistance.Interfaces;
-using SkillOS.Api.Features.Catalog.DTOs;
+using SkillOS.Api.Features.Courses.DTOs;
 
-namespace SkillOS.Api.Features.Catalog.Queries.GetCatalogCourses;
+namespace SkillOS.Api.Features.Courses.Queries.GetCoursesByStage;
 
-public class GetCatalogCoursesHandler : IRequestHandler<GetCatalogCoursesQuery, ErrorOr<CoursesCatalogResponse>>
+public class GetCoursesByStageHandler : IRequestHandler<GetCoursesByStageQuery, ErrorOr<CoursesByStageResponseDto>>
 {
     private readonly ICourseRepository _courses;
 
-    public GetCatalogCoursesHandler(ICourseRepository courses)
+    public GetCoursesByStageHandler(ICourseRepository courses)
     {
         _courses = courses;
     }
 
-    public async Task<ErrorOr<CoursesCatalogResponse>> Handle(
-        GetCatalogCoursesQuery request,
+    public async Task<ErrorOr<CoursesByStageResponseDto>> Handle(
+        GetCoursesByStageQuery request,
         CancellationToken cancellationToken)
     {
         var dbCourses = await _courses.Get()
@@ -47,7 +47,7 @@ public class GetCatalogCoursesHandler : IRequestHandler<GetCatalogCoursesQuery, 
                 allCourses.Add("Other");
             }
 
-            return new CoursesCatalogResponse
+            return new CoursesByStageResponseDto
             {
                 Courses = allCourses,
                 CoursesByStage = coursesByStage
@@ -56,7 +56,7 @@ public class GetCatalogCoursesHandler : IRequestHandler<GetCatalogCoursesQuery, 
 
         if (coursesByStage.TryGetValue(request.Stage.Trim(), out var specificCourses))
         {
-            return new CoursesCatalogResponse
+            return new CoursesByStageResponseDto
             {
                 Stage = request.Stage,
                 Courses = specificCourses,
@@ -64,7 +64,7 @@ public class GetCatalogCoursesHandler : IRequestHandler<GetCatalogCoursesQuery, 
             };
         }
 
-        return new CoursesCatalogResponse
+        return new CoursesByStageResponseDto
         {
             Stage = request.Stage,
             Courses = new List<string> { "Other" },

@@ -27,7 +27,7 @@ export interface OnboardingOptionsData {
  */
 export async function fetchOnboardingOptions(): Promise<OnboardingOptionsData | null> {
   try {
-    const res = await publicApi.catalog.getOnboardingOptions();
+    const res = await publicApi.onboarding.getOptions();
     return res.data ?? null;
   } catch (error) {
     console.error("Failed to fetch onboarding options from backend:", error);
@@ -40,7 +40,7 @@ export async function fetchOnboardingOptions(): Promise<OnboardingOptionsData | 
  */
 export async function fetchCoursesForStage(stage: string): Promise<string[]> {
   try {
-    const res = await publicApi.catalog.getCourses(stage);
+    const res = await publicApi.courses.getByStage(stage);
     return res.data?.courses ?? [];
   } catch (error) {
     console.error(`Failed to fetch courses for stage ${stage}:`, error);
@@ -49,11 +49,11 @@ export async function fetchCoursesForStage(stage: string): Promise<string[]> {
 }
 
 /**
- * Search and retrieve institutions catalog dynamically from .NET backend API.
+ * Search institutions from the .NET backend API.
  */
 export async function fetchInstitutions(query?: string): Promise<string[]> {
   try {
-    const res = await publicApi.catalog.getInstitutions(query, 50);
+    const res = await publicApi.institutions.search(query, 50);
     return res.data?.institutions ?? [];
   } catch (error) {
     console.error("Failed to search institutions from backend:", error);
@@ -62,11 +62,11 @@ export async function fetchInstitutions(query?: string): Promise<string[]> {
 }
 
 /**
- * Fetch tech roles catalog directly from .NET backend API.
+ * Fetch tech roles directly from the .NET backend API.
  */
 export async function fetchTechRoles(): Promise<string[]> {
   try {
-    const res = await publicApi.catalog.getTechRoles();
+    const res = await publicApi.techRoles.getAll();
     return res.data?.roles ?? [];
   } catch (error) {
     console.error("Failed to fetch tech roles from backend:", error);

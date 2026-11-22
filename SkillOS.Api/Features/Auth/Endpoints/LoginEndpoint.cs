@@ -1,3 +1,4 @@
+using SkillOS.Api.Extensions;
 using System;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
@@ -27,7 +28,7 @@ public class LoginEndpoint : Endpoint<LoginCommand, Results<Ok<ApiResponse<Login
         Group<AuthGroup>();
         Options(x =>
         {
-            x.RequireRateLimiting("auth-login");
+            x.RequireRateLimiting(HttpPolicyExtensions.AuthLoginRateLimitPolicy);
         });
         Summary(s =>
         {

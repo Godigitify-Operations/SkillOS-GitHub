@@ -1,12 +1,7 @@
 using System.Collections.Generic;
+using SkillOS.Api.Features.TechRoles.DTOs;
 
 namespace SkillOS.Api.Features.Onboarding.DTOs;
-
-public class RoleCategoryDto
-{
-    public string Category { get; set; } = string.Empty;
-    public List<string> Roles { get; set; } = new();
-}
 
 public class OnboardingOptionsResponse
 {
