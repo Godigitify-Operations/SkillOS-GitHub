@@ -8,9 +8,7 @@ public class Course : AuditableGuidBase
 {
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Academic / life stage: School, Diploma, Undergraduate, Postgraduate, Working Professional, Career Switcher
-    /// </summary>
+    /// <summary>School, Diploma, Undergraduate, Postgraduate, Working Professional or Career Switcher.</summary>
     public string Stage { get; set; } = string.Empty;
 
     public string? Code { get; set; }

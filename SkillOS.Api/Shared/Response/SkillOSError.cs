@@ -2,9 +2,6 @@ using System;
 
 namespace SkillOS.Api.Shared.Response;
 
-/// <summary>
-/// Validation error details with error code support
-/// </summary>
 public class SkillOSError
 {
     public string ErrorCode { get; set; } = string.Empty;
@@ -30,7 +27,6 @@ public class SkillOSError
         AttemptedValue = attemptedValue;
     }
 
-    // Backward compatibility constructor
     public SkillOSError(string propertyName, string errorMessage, object? attemptedValue = null)
     {
         ErrorCode = string.Empty;

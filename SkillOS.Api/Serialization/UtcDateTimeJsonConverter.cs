@@ -5,11 +5,8 @@ using System.Text.Json.Serialization;
 namespace SkillOS.Api.Serialization;
 
 /// <summary>
-/// Normalizes DateTime values to UTC at the API boundary.
-/// Inbound: strings carrying an offset (…Z or ±hh:mm) are converted to UTC; naked strings with no
-/// offset are assumed to already be UTC — the frontend contract is to always send UTC. This guarantees
-/// every DateTime reaches the persistence layer with Kind=Utc regardless of how the client formatted it.
-/// Outbound: always written with a 'Z' suffix so the browser can render it in local time unambiguously.
+/// Reads offset strings as UTC and treats offset-less strings as already UTC; always writes a 'Z'
+/// suffix.
 /// </summary>
 public sealed class UtcDateTimeJsonConverter : JsonConverter<DateTime>
 {
@@ -36,7 +33,6 @@ public sealed class UtcDateTimeJsonConverter : JsonConverter<DateTime>
     };
 }
 
-/// <summary>Nullable counterpart of <see cref="UtcDateTimeJsonConverter"/>.</summary>
 public sealed class UtcNullableDateTimeJsonConverter : JsonConverter<DateTime?>
 {
     public override DateTime? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

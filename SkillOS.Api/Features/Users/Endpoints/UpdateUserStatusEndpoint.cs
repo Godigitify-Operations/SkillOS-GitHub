@@ -1,12 +1,12 @@
 using System;
 using SkillOS.Api.Attributes;
 using SkillOS.Domain.Enum;
-using SkillOS.Api.Features.Users.Commands.UpdateUserStatus;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Users.Commands.UpdateUserStatus;
 
 namespace SkillOS.Api.Features.Users.Endpoints;
 
@@ -15,8 +15,8 @@ public class UpdateUserStatusEndpoint : Endpoint<UpdateUserStatusCommand, Result
 {
     public override void Configure()
     {
-        Patch("/api/users/{Id}/status");
-        Options(x => x.WithTags("Users"));
+        Patch("{id}/status");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Enable or disable a user";

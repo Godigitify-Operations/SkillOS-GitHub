@@ -8,13 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace SkillOS.Services.Notifications.Implementations;
 
-/// <summary>
-/// The entry point: resolve the recipient, apply their preferences, deliver, record what happened.
-///
-/// Policy lives here and mechanism lives in the orchestrator. The split is what lets you test "does
-/// an opted-out user get an email" without a single provider, and "do five channels run in
-/// parallel" without a database.
-/// </summary>
+/// <summary>Resolves the recipient, applies preferences, delivers, and records history.</summary>
 public class NotificationHubService : INotificationHubService
 {
     private readonly IUserRepository _users;
@@ -41,15 +35,12 @@ public class NotificationHubService : INotificationHubService
         NotificationRequest request,
         CancellationToken cancellationToken = default)
     {
-        // One id per send, written to every row it produces. This is what makes "did we reach them
-        // at all" answerable later — see NotificationLog.GroupId.
         var groupId = Guid.CreateVersion7();
         request.CorrelationId ??= groupId.ToString();
 
         var recipient = request.Recipient ?? await ResolveRecipientAsync(request.UserId, cancellationToken);
         if (recipient is null)
         {
-            // No user, nothing to send, and nothing worth writing a history row about.
             _logger.LogWarning("Notification {TemplateKey} skipped: user {UserId} not found or inactive.",
                 request.TemplateKey, request.UserId);
             return NotificationResult.Failure(groupId, "Recipient not found.");
@@ -78,8 +69,7 @@ public class NotificationHubService : INotificationHubService
     {
         var results = new List<NotificationResult>();
 
-        // Sequential. See INotificationHubService for why — providers rate-limit, and this runs
-        // where throughput matters more than latency.
+        // Sequential: providers rate-limit.
         foreach (var request in requests)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -108,23 +98,14 @@ public class NotificationHubService : INotificationHubService
     }
 
     /// <summary>
-    /// Narrows the requested channels to the ones this user still accepts.
-    ///
-    /// Only ever removes. A preference cannot add a channel the caller did not ask for — the
-    /// calling feature knows what kind of message this is and the user does not, so "notify me by
-    /// SMS" must not turn a routine notice into a text message.
-    ///
-    /// Resolution is most-specific-first: a row for this template beats the account-wide row.
-    /// No row at all means everything stays enabled — see UserNotificationPreference for why
-    /// absence is consent.
+    /// Narrows the requested channels to those the user accepts — never adds one. A template-specific
+    /// row beats the account-wide row; no row means all channels.
     /// </summary>
     private async Task<NotificationChannelFlags> ApplyPreferencesAsync(
         NotificationRequest request,
         CancellationToken cancellationToken)
     {
-        // Urgent ignores preferences entirely. You cannot opt out of a password reset or a security
-        // alert, and a system that lets you is one support ticket away from an account nobody can
-        // recover.
+        // Urgent bypasses preferences: you can't opt out of a password reset.
         if (request.Priority == NotificationPriority.Urgent)
         {
             return request.Channels;
@@ -155,16 +136,8 @@ public class NotificationHubService : INotificationHubService
     }
 
     /// <summary>
-    /// One history row per channel, written after delivery.
-    ///
-    /// After, not before: the alternative is writing Pending rows first and updating them, which
-    /// doubles the writes and leaves permanent Pending rows behind whenever the process dies
-    /// mid-send. The cost is that a crash between sending and recording loses the record of a
-    /// message that did go out — the right trade while delivery is synchronous and fast, and the
-    /// thing to revisit if this ever moves behind a queue.
-    ///
-    /// Skipped channels are NOT recorded. A row saying "we deliberately did not send this" for
-    /// every disabled channel on every notification would quickly outnumber the real ones.
+    /// One history row per channel, written after delivery (writing Pending rows first leaves orphans
+    /// when the process dies). Skipped channels are not recorded.
     /// </summary>
     private async Task RecordAsync(
         NotificationRequest request,
@@ -206,10 +179,7 @@ public class NotificationHubService : INotificationHubService
         }
         catch (Exception ex)
         {
-            // Swallowed on purpose. The messages have already gone out; throwing here would report
-            // a failed notification the recipient has already received, and would roll a caller's
-            // surrounding transaction back over a bookkeeping problem. Logged at Error because
-            // losing the audit trail still needs looking at.
+            // Swallowed: the messages already went out, and throwing would roll back the caller's work.
             _logger.LogError(ex, "Notification {GroupId} was delivered but its history could not be written.", groupId);
         }
     }

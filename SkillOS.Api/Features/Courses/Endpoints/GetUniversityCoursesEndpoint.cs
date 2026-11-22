@@ -1,10 +1,10 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
-using SkillOS.Api.Features.Courses.DTOs;
-using SkillOS.Api.Features.Courses.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
+using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.Courses.Queries.GetUniversityCourses;
 
 namespace SkillOS.Api.Features.Courses.Endpoints;
 
@@ -21,10 +21,9 @@ public class GetUniversityCoursesEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/courses/university");
-        // Public read-only catalogue of published university programmes and courses (no PII).
+        Get("university");
+        Group<CoursesGroup>();
         AllowAnonymous();
-        Options(x => x.WithTags("Courses"));
         Summary(s =>
         {
             s.Summary = "List university programme courses";

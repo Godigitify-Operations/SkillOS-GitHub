@@ -8,7 +8,7 @@ export const revalidate = 0;
  * The one shell for every signed-in screen — learner and admin alike.
  *
  * There is a single sidebar and a single topbar. What differs between users is only the data in the
- * sidebar: `SidebarNav` filters `APP_NAV` through the permissions `GET /api/users/me/permissions`
+ * sidebar: `SidebarNav` filters `APP_NAV` through the permissions `GET /api/auth/me/permissions`
  * returns, so a role grant changes which rows appear without a second layout.
  *
  * No auth check here — `proxy.ts` redirects anonymous users before this renders, and the API

@@ -8,14 +8,35 @@ why it's not written down anywhere in the backend).
 
 ## Endpoints
 
-`Features/Users/` is the only feature slice that exists. Everything below is it.
+One section per feature folder under `SkillOS.Api/Features/`. Each folder's `Group` class sets the
+route prefix and the Swagger tag, so this table, the folders and `/swagger` line up one-to-one, and
+every endpoint has exactly one route. `/swagger` is the authority on request and response shapes.
+
+**Auth** — `/api/auth`
 
 | Verb | Route | Access | Returns |
 |---|---|---|---|
-| POST | `/api/users/login` | anonymous | `ApiResponse<LoginResponse>` |
-| POST | `/api/users/refresh-token` | anonymous | `ApiResponse<LoginResponse>` |
-| GET | `/api/users/me/permissions` | authenticated | `ApiResponse<MyPermissionsResponse>` |
-| GET | `/api/users/profile` | `ManageUsers/View` | `ApiResponse<UserResponse>` |
+| POST | `/api/auth/login` | anonymous, rate-limited | `ApiResponse<LoginResponse>` |
+| POST | `/api/auth/refresh` | anonymous | `ApiResponse<LoginResponse>` |
+| POST | `/api/auth/logout` | authenticated | `ApiResponse<bool>` |
+| POST | `/api/auth/password/reset` | anonymous | `ApiResponse<bool>` |
+| GET | `/api/auth/me` | authenticated | `ApiResponse<UserResponse>` |
+| GET | `/api/auth/me/permissions` | authenticated | `ApiResponse<MyPermissionsResponse>` |
+| POST | `/api/auth/google/url` | anonymous | `ApiResponse<GoogleAuthUrlResponse>` |
+| POST | `/api/auth/google/callback` | anonymous | `ApiResponse<GoogleAuthResultResponse>` |
+
+**Registration** — also `/api/auth`, tagged separately ([docs/registration.md](../../docs/registration.md))
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| POST | `/api/auth/verification/send` | anonymous | `ApiResponse<SendVerificationCodeResponse>` |
+| POST | `/api/auth/verification/verify` | anonymous | `ApiResponse<VerifyCodeResponse>` |
+| POST | `/api/auth/register` | anonymous | 201 `ApiResponse<LoginResponse>` |
+
+**Users** — `/api/users`, admin user management
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
 | GET | `/api/users` | `ManageUsers/View` | `ApiResponse<PagedResult<UserResponse>>` |
 | GET | `/api/users/{id}` | `ManageUsers/View` | `ApiResponse<UserResponse>` |
 | POST | `/api/users` | `ManageUsers/Add` | 201 `ApiResponse<Guid>` |
@@ -23,6 +44,53 @@ why it's not written down anywhere in the backend).
 | PATCH | `/api/users/{id}/status` | `ManageUsers/Edit` | **204** |
 | POST | `/api/users/{id}/reset-password` | `ManageUsers/Edit` | **204** |
 | DELETE | `/api/users/{id}` | `ManageUsers/Delete` | **204** |
+
+**Onboarding** — `/api/onboarding`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/onboarding/me` | authenticated learner | `ApiResponse<LearnerOnboardingResponse>` |
+| POST | `/api/onboarding/me` | authenticated learner | `ApiResponse<LearnerOnboardingResponse>` |
+| GET | `/api/onboarding/options` | anonymous | `ApiResponse<OnboardingOptionsResponse>` |
+
+**Courses** — `/api/courses`, the public SkillOS course catalogue
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/courses` | anonymous | `ApiResponse<PagedResult<CourseSummaryDto>>` |
+| GET | `/api/courses/university` | anonymous | `ApiResponse<UniversityCoursesResponseDto>` |
+| GET | `/api/courses/by-stage` | anonymous | `ApiResponse<CoursesByStageResponseDto>` — degree names by education stage (`?stage=`) |
+| GET | `/api/courses/{slug}` | anonymous | `ApiResponse<CourseDetailsDto>` |
+
+**Institutions** — `/api/institutions`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/institutions` | anonymous | `ApiResponse<InstitutionsResponseDto>` — search with `?q=&limit=` |
+
+**Tech Roles** — `/api/tech-roles`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/tech-roles` | anonymous | `ApiResponse<TechRolesResponseDto>` |
+
+**Institute Courses** — `/api/institute`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/institute/courses` | `InstituteCourses/View` | `ApiResponse<PagedResult<InstituteCourseTableRowDto>>` |
+| GET | `/api/institute/courses/{courseSlug}` | `InstituteCourses/View` | `ApiResponse<InstituteCourseDetailDto>` |
+| GET | `/api/institute/departments` | `InstituteCourses/View` | `ApiResponse<List<DepartmentOptionDto>>` |
+| POST | `/api/institute/courses/{courseSlug}/labs` | `InstituteCourses/Add` | 201 `ApiResponse<CourseLabDetailDto>` |
+| PUT | `/api/institute/courses/{courseSlug}/labs/{labId}` | `InstituteCourses/Edit` | **204** |
+
+**Notifications** — `/api/notifications`
+
+| Verb | Route | Access | Returns |
+|---|---|---|---|
+| GET | `/api/notifications/me` | authenticated | `ApiResponse<PagedResult<NotificationResponse>>` |
+| PATCH | `/api/notifications/{id}/read` | authenticated, own notifications only | **204** |
+| PATCH | `/api/notifications/me/read-all` | authenticated | **204** |
 
 Also: `GET /api/health` (anonymous) → `{"status":"healthy"}`.
 
@@ -48,7 +116,7 @@ hides the difference.
 ## Payloads
 
 ```jsonc
-// POST /api/users/login
+// POST /api/auth/login
 { "userName": "admin@techlearns.com", "password": "…" }
 // → { userId, token, refreshToken, tokenExpiresAt, refreshTokenExpiresAt }
 
@@ -163,5 +231,5 @@ Conflict→409, Failure→500. Client-aborted requests → **499 with an empty b
 - Claims: `sub`, `unique_name`, `jti`, `nameid`, `name`, and `email` when set.
 - **No role or permission claims.** Authorization is resolved from the database per request.
 
-That last point is the one to remember. It's why `/api/users/me/permissions` exists, and why
+That last point is the one to remember. It's why `/api/auth/me/permissions` exists, and why
 permission changes apply immediately rather than at token expiry.

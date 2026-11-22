@@ -7,8 +7,7 @@ public class UserMappingConfig : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
-        // Roles are flattened from the UserRole join so the projection stays a single SQL query
-        // (ProjectToType) — no Include needed at the call site.
+        // Roles flattened from UserRole so ProjectToType stays one SQL query.
         config.NewConfig<User, UserResponse>()
             .Map(dest => dest.FullName,
                  src => src.Learner != null && !string.IsNullOrEmpty(src.Learner.FullName)

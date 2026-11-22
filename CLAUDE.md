@@ -34,7 +34,11 @@ FastEndpoints · MediatR · ErrorOr · FluentValidation · Mapster · EF Core 10
   configs use the fluent API.
 - **UTC everywhere.** A value converter forces `DateTimeKind.Utc` on every mapped `DateTime`,
   because Npgsql `timestamptz` rejects non-UTC kinds.
-- **Vertical slices** under `Api/Features/{Feature}/` → `Commands/`, `Queries/`, `DTOs/`, `Endpoints/`.
+- **Vertical slices** under `Api/Features/{Feature}/` → `Commands/{Op}/` and `Queries/{Op}/` (the
+  command or query, `{Op}Handler`, validator), `DTOs/`, `Endpoints/`, `Shared/`. One folder = one
+  Swagger tag = one route prefix, set once by its `{Feature}Group`; each endpoint calls
+  `Group<{Feature}Group>()` with **one** relative route — no aliases, no `WithTags`. `Auth` is
+  sign-in and the session (`/api/auth/*`); `Users` is admin user management only.
 - **Handlers return `ErrorOr<T>`**; endpoints convert via `ResponseHandler.ProcessErrorOr*` and
   always wrap in `ApiResponse<T>` / `ApiErrorResponse`.
 - **Errors are codes, not strings.** Add to `Services/Errors/ErrorCodes.cs` AND to

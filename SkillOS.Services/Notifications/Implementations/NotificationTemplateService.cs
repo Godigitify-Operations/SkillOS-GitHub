@@ -8,12 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace SkillOS.Services.Notifications.Implementations;
 
-/// <summary>
-/// Loads a template row and renders every requested channel from it.
-///
-/// The one place that knows a template has five bodies. Everything upstream deals in a template key
-/// and a bag of values; everything downstream deals in a finished string.
-/// </summary>
+/// <summary>Loads a template and renders each requested channel from it.</summary>
 public class NotificationTemplateService : INotificationTemplateService
 {
     private readonly INotificationTemplateRepository _templates;
@@ -41,9 +36,7 @@ public class NotificationTemplateService : INotificationTemplateService
         var template = await FindAsync(templateKey, cancellationToken);
         if (template is null)
         {
-            // Empty rather than an exception. Every channel then reads as "no body", the
-            // orchestrator skips them all, and the caller gets a result saying so — which is more
-            // useful than a 500 halfway through a background job.
+            // Empty, not an exception: every channel then reports as skipped.
             _logger.LogError("Notification template {TemplateKey} not found or inactive.", templateKey);
             return rendered;
         }
@@ -52,10 +45,7 @@ public class NotificationTemplateService : INotificationTemplateService
         {
             var result = await RenderOneAsync(template, channel, values, cancellationToken);
 
-            // Only successful renders go in the dictionary. A channel the template says nothing on
-            // is ABSENT, which the orchestrator reads as a skip; a channel whose template is broken
-            // is present-and-failed, which it reads as a failure. Two different situations, and
-            // conflating them either hides a broken template or alerts on a deliberate omission.
+            // Absent = the template has no body for this channel (skip); present-and-failed = broken (failure).
             if (result is not null)
             {
                 rendered[channel] = result;
@@ -70,8 +60,7 @@ public class NotificationTemplateService : INotificationTemplateService
         NotificationChannel channel,
         CancellationToken cancellationToken = default)
     {
-        // Only the two regulated channels have one. Returning null for the rest is correct, not a
-        // missing case.
+        // Only SMS and WhatsApp have one.
         if (channel is not (NotificationChannel.Sms or NotificationChannel.WhatsApp))
         {
             return null;
@@ -93,13 +82,6 @@ public class NotificationTemplateService : INotificationTemplateService
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.TemplateKey == templateKey && t.IsActive, cancellationToken);
 
-    /// <summary>
-    /// Renders one channel, or returns null when the template has nothing to say on it.
-    ///
-    /// The subject and body of an email are rendered as two separate templates rather than one,
-    /// because they are two outputs — and rendering a subject through the same path means a
-    /// placeholder works identically in both, which is what an author expects.
-    /// </summary>
     private async Task<RenderedTemplate?> RenderOneAsync(
         NotificationTemplate template,
         NotificationChannel channel,
@@ -117,8 +99,7 @@ public class NotificationTemplateService : INotificationTemplateService
 
                 var subject = await _renderer.RenderAsync(template.EmailSubject, values, cancellationToken);
 
-                // A failed subject is not fatal. An email with a blank subject line still arrives
-                // and still says what it needs to; refusing to send it does not.
+                // A failed subject isn't fatal; the email still says what it needs to.
                 return RenderedTemplate.Success(body.Content!, subject.IsSuccess ? subject.Content : null);
             }
 
@@ -148,8 +129,7 @@ public class NotificationTemplateService : INotificationTemplateService
             {
                 if (string.IsNullOrWhiteSpace(template.SmsBody)) return null;
 
-                // Not approved is a skip, not a failure. The operator would reject the send, and an
-                // unapproved template is a paperwork state rather than a defect.
+                // Not approved is a skip: the operator would reject it.
                 if (!template.IsSmsApproved)
                 {
                     _logger.LogDebug("SMS body for {TemplateKey} is not operator-approved; skipping.", template.TemplateKey);
@@ -177,13 +157,7 @@ public class NotificationTemplateService : INotificationTemplateService
         }
     }
 
-    /// <summary>
-    /// Turns the flags a caller asked for into the individual channels they name.
-    ///
-    /// Explicit rather than a cast: the two enums cannot share values, because a flags enum needs
-    /// one bit each while <see cref="NotificationChannel"/> is a dense sequence. A cast would
-    /// compile and be quietly wrong.
-    /// </summary>
+    /// <summary>Explicit mapping, never a cast: the flag and channel enums use different numbers.</summary>
     internal static IEnumerable<NotificationChannel> Expand(NotificationChannelFlags flags)
     {
         if (flags.HasFlag(NotificationChannelFlags.InApp)) yield return NotificationChannel.InApp;

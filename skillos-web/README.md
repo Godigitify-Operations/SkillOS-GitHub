@@ -78,7 +78,7 @@ The SkillOS platform layer is in place:
 
 - **Auth** — sign in, register with an emailed six-digit code, Continue with Google, sign out.
 - **Shell** — one portal layout for learners and admins. The sidebar is built from
-  `GET /api/users/me/permissions`, so a role grant changes the navigation with no deploy.
+  `GET /api/auth/me/permissions`, so a role grant changes the navigation with no deploy.
 - **Screens** — `/` landing page, `/dashboard` (learner home, empty states until the learning modules
   have APIs), `/admin` (one card per console menu the user holds).
 

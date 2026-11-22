@@ -13,9 +13,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
         builder.Property(x => x.Description).HasMaxLength(500);
         builder.Property(x => x.Category).HasMaxLength(100);
 
-        // Subject and the short bodies are capped; the email body is not. An SMS that exceeds its
-        // segment is a cost problem the operator will tell you about, but an email body has no
-        // meaningful ceiling and a max length there only ever truncates a legitimate template.
+        // The email body is uncapped; a limit there only ever truncates a legitimate template.
         builder.Property(x => x.EmailSubject).HasMaxLength(300);
         builder.Property(x => x.SmsBody).HasMaxLength(1000);
         builder.Property(x => x.WhatsAppBody).HasMaxLength(4096);
@@ -30,10 +28,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
 
         builder.Property(x => x.Placeholders).HasColumnType("jsonb");
 
-        // A template key is how every caller refers to a template, so two rows sharing one is not a
-        // duplicate — it is an ambiguity that resolves differently depending on row order. The
-        // filter scopes the constraint to live rows: soft-deleting a template must not stop you
-        // creating a replacement under the same key.
+        // Unique among live rows, so a soft-deleted template's key can be reused.
         builder.HasIndex(x => x.TemplateKey)
             .IsUnique()
             .HasFilter("is_deleted = false");
@@ -44,17 +39,8 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
     }
 
     /// <summary>
-    /// The one template that ships in a migration rather than being added by an operator.
-    ///
-    /// Everything else about this table is built so templates are data somebody edits without a
-    /// deploy — and this one is still seeded, because registration cannot work without it. A fresh
-    /// database with no templates means every signup gets as far as "we sent you a code" and no
-    /// code exists. That is a broken checkout, not a configuration choice.
-    ///
-    /// SMS carries a body too, even though the SMS channel is switched off and nothing renders it
-    /// today. It costs one string now, and it is what the operator has to submit for DLT approval
-    /// before phone verification can ever go live — writing it here is the difference between
-    /// "turn the channel on" and "turn the channel on, then write and register a template".
+    /// The registration code template — seeded because signup cannot work without it. The SMS body
+    /// is what the operator submits for DLT approval before phone verification can go live.
     /// </summary>
     private static void SeedVerificationTemplate(EntityTypeBuilder<NotificationTemplate> builder)
     {
@@ -68,24 +54,16 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
 
             EmailSubject = "{{ code }} is your SkillOS verification code",
 
-            // Normalized to LF, and this is NOT cosmetic. A raw string literal takes its newlines
-            // from the source file, so on a Windows checkout with core.autocrlf the compiled string
-            // holds \r\n while the migration snapshot — scaffolded on LF — holds \n. EF sees two
-            // different seed values, reports PendingModelChangesWarning, and `Database.Migrate()`
-            // throws at startup: the API refuses to boot on a clean tree with nothing to migrate.
-            // Normalizing here makes the model independent of how git checked the file out.
+            // Normalized to LF on purpose: with core.autocrlf the raw string holds \r\n while the
+            // migration snapshot holds \n, EF reports PendingModelChangesWarning, and Migrate() throws
+            // at startup.
             EmailBody = VerificationEmailBody.ReplaceLineEndings("\n"),
 
             SmsBody = "{{ code }} is your SkillOS verification code. It expires in {{ expiryMinutes }} minutes. Do not share it with anyone.",
             IsSmsApproved = false,
 
-            // Placeholders is left null, and not by choice: EF Core's migration scaffolder cannot
-            // emit a C# literal for a jsonb-mapped POCO list, so setting it here fails
-            // `migrations add` outright with "Cannot scaffold C# literals of type
-            // TemplatePlaceholder". Nothing reads the column yet — it is metadata for the template
-            // editor that does not exist — so the two this template takes are documented here
-            // instead: `code` (the six digits) and `expiryMinutes` (how long it lasts). Fill the
-            // column in alongside that editor, from the editor.
+            // Placeholders stays null: the migration scaffolder can't emit a jsonb POCO list literal.
+            // This template takes `code` and `expiryMinutes`.
 
             IsActive = true,
             CreatedAt = SeedData.SeedDate,
@@ -94,39 +72,16 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
     }
 
     /// <summary>
-    /// Where the logo is served from.
-    ///
-    /// A public blob, because a mail client cannot read the web app's <c>/public</c> folder: an
-    /// <c>&lt;img&gt;</c> in an email needs an absolute, unauthenticated URL that still resolves
-    /// years after the mail was sent. Inlining it as a <c>data:</c> URI is the obvious alternative
-    /// and is worse — Gmail strips those from <c>&lt;img&gt;</c>, and clients that keep them count
-    /// the base64 against the 102KB body limit that makes Gmail clip the rest of the message.
-    ///
-    /// Hard-coded rather than configured. The name is deterministic
-    /// (<c>st&lt;workload&gt;&lt;env&gt;&lt;region&gt;</c>, see infra/modules/storage.bicep), the
-    /// file is a public logo, and a template is a database row an operator edits — a value threaded
-    /// through configuration into a row that can be edited anyway is a second source of truth for
-    /// the same string. `infra`'s <c>brandAssetsUrl</c> output exists to check it against.
+    /// Public blob URL for the logo — mail clients need an absolute, unauthenticated URL, and Gmail
+    /// strips data: URIs. The account name is deterministic (infra/modules/storage.bicep).
     /// </summary>
     private const string BrandAssetsUrl = "https://stskillosprodcin.blob.core.windows.net/brand";
 
     /// <summary>
-    /// Self-contained HTML: table layout, inline styles, no stylesheet. Email clients strip
-    /// &lt;style&gt; blocks, so anything relying on one renders in a browser preview and falls apart
-    /// in Outlook — and a verification mail that arrives as a broken box is a signup that does not
-    /// complete.
-    ///
-    /// The palette is the app's, sampled from the same artwork as globals.css: #0340E9 brand blue,
-    /// #EEF2FF the tint behind the code, #F6F3F2 the warm off-white page. Arriving in the product's
-    /// colours is most of what tells somebody this mail is the one they just asked for.
-    ///
-    /// **Every word survives the image being blocked.** Gmail and Outlook both suppress remote
-    /// images for a sender you have never written to, which is every first-time registrant — so the
-    /// logo carries alt text and nothing that matters, least of all the code, lives inside it.
+    /// Self-contained HTML — tables and inline styles, since mail clients strip &lt;style&gt;. Nothing that
+    /// matters lives in the logo: first-time senders have remote images blocked.
     /// </summary>
-    // THREE dollar signs, deliberately: in a $$$""" raw string an interpolation is {{{expr}}}, which
-    // leaves Liquid's own {{ code }} and {{ expiryMinutes }} untouched. A single $ would try to
-    // compile the Liquid tags as C# and a $$ would swallow them silently.
+    // $$$ raw string: interpolation is {{{expr}}}, leaving Liquid's {{ code }} untouched.
     private const string VerificationEmailBody = $$$"""
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
           <tr>

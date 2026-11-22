@@ -1,6 +1,7 @@
 using System;
 using ErrorOr;
 using MediatR;
+using SkillOS.Api.Features.Users.Shared;
 
 namespace SkillOS.Api.Features.Users.Commands.UpdateUser;
 

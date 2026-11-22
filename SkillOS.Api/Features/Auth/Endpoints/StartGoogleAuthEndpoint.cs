@@ -1,0 +1,36 @@
+using FastEndpoints;
+using SkillOS.Api.Shared;
+using SkillOS.Api.Shared.Response;
+using MediatR;
+using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Auth.Commands.StartGoogleAuth;
+using SkillOS.Api.Features.Auth.DTOs;
+
+namespace SkillOS.Api.Features.Auth.Endpoints;
+
+/// <summary>Anonymous. Creates nothing and reveals nothing about which addresses have accounts.</summary>
+public class StartGoogleAuthEndpoint : Endpoint<
+    StartGoogleAuthCommand,
+    Results<Ok<ApiResponse<GoogleAuthUrlResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+{
+    public override void Configure()
+    {
+        Post("google/url");
+        Group<AuthGroup>();
+        Summary(s =>
+        {
+            s.Summary = "Begin a Google sign-in or sign-up";
+            s.Description =
+                "Returns the Google authorization URL to send the browser to, plus the signed state it carries. "
+                + "The caller must remember the state and refuse any callback that does not present the same one. "
+                + "Answers EXT_001 when Authentication:Google is not configured.";
+        });
+    }
+
+    public override async Task<Results<Ok<ApiResponse<GoogleAuthUrlResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+        StartGoogleAuthCommand req, CancellationToken ct)
+    {
+        var result = await Resolve<IMediator>().Send(req, ct);
+        return ResponseHandler.ProcessErrorOrOk(result);
+    }
+}

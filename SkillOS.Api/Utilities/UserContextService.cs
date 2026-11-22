@@ -3,10 +3,6 @@ using SkillOS.Domain.Common;
 
 namespace SkillOS.Api.Utilities;
 
-/// <summary>
-/// Reads UserId and InstituteId directly from the JWT claims on the current HTTP request.
-/// Used as a lightweight, claim-based alternative to the DB-loaded UserContext.
-/// </summary>
 public class UserContextService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -28,10 +24,6 @@ public class UserContextService
         }
     }
 
-    /// <summary>
-    /// Populates the scoped UserContext from JWT claims.
-    /// Called by the preprocessor after token validation.
-    /// </summary>
     public void Populate(UserContext userContext)
     {
         var userId = UserId;

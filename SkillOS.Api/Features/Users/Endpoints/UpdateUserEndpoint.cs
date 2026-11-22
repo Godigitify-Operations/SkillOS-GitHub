@@ -1,12 +1,12 @@
 using System;
 using SkillOS.Api.Attributes;
 using SkillOS.Domain.Enum;
-using SkillOS.Api.Features.Users.Commands.UpdateUser;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Users.Commands.UpdateUser;
 
 namespace SkillOS.Api.Features.Users.Endpoints;
 
@@ -15,8 +15,8 @@ public class UpdateUserEndpoint : Endpoint<UpdateUserCommand, Results<NoContent,
 {
     public override void Configure()
     {
-        Put("/api/users/{Id}");
-        Options(x => x.WithTags("Users"));
+        Put("{id}");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Update a user";

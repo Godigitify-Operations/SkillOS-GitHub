@@ -6,10 +6,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace SkillOS.Persistance.DesignTime;
 
-/// <summary>
-/// Used by EF Core tools (<c>dotnet ef migrations</c>) so the DbContext can be created without
-/// starting the API host (JWT, Hangfire, etc.). Matches runtime wiring: PostgreSQL + domain services.
-/// </summary>
+/// <summary>Builds the DbContext for <c>dotnet ef</c> without starting the API host.</summary>
 public sealed class ApplicationDbContextFactory : IDesignTimeDbContextFactory<ApplicationDbContext>
 {
     public ApplicationDbContext CreateDbContext(string[] args)
@@ -21,9 +18,7 @@ public sealed class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Ap
             .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
             .AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: false)
             .AddJsonFile("secrets.json", optional: true, reloadOnChange: false)
-            // The id is spelled out rather than taken from AddUserSecrets<T>(), which reads the
-            // UserSecretsAssemblyInfo attribute of the assembly holding T — that assembly is
-            // SkillOS.Api, and Persistance may not reference it. Keep in step with the
+            // Spelled out because Persistance can't reference SkillOS.Api. Keep in step with
             // <UserSecretsId> in SkillOS.Api.csproj.
             .AddUserSecrets("d2e2e136-9c44-4deb-a927-9069d98cfac8")
             .AddEnvironmentVariables()

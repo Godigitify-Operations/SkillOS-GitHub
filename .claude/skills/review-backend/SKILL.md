@@ -44,7 +44,8 @@ Only report what you verified in the code. **The project has no automated tests,
 ### 1. Layering & vertical slices
 
 - [ ] Reference direction is `Api → Services → Persistance → Domain`. Nothing references backwards (e.g. Domain importing EF/Npgsql, Persistance importing `Api`).
-- [ ] Feature lives under `Api/Features/{Feature}/` with `Commands/`, `Queries/`, `DTOs/`, `Endpoints/`.
+- [ ] Feature lives under `Api/Features/{Feature}/` with `Commands/{Op}/`, `Queries/{Op}/` (command or query, `{Op}Handler`, validator together), `DTOs/`, `Endpoints/`, `Shared/`.
+- [ ] The endpoint calls `Group<{Feature}Group>()` and declares **one** relative route — no second route string, no two-verb `Verbs()`, no `WithTags` (the group owns the tag). Route params are camelCase; caller-scoped routes use `me`; no fixed segment beside a parameter (`courses/university` next to `courses/{slug}`).
 - [ ] Command/Query implements `IRequest<ErrorOr<T>>`; handler is `IRequestHandler<…, ErrorOr<T>>`.
 - [ ] The **handler** is the only place with business rules. Endpoints only run command → mediator → `ResponseHandler`; validators only check shape/presence.
 - [ ] Mapster (`*MappingConfig`) maps entity ↔ DTO instead of hand-written property copying. Entities are never returned from an endpoint — DTOs only.

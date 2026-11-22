@@ -1,10 +1,10 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
-using SkillOS.Api.Features.Courses.DTOs;
-using SkillOS.Api.Features.Courses.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
+using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.Courses.Queries.GetCourseDetails;
 
 namespace SkillOS.Api.Features.Courses.Endpoints;
 
@@ -21,10 +21,9 @@ public class GetCourseDetailsEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/courses/{Slug}");
-        // Public read-only course syllabus/details for published courses (no PII).
+        Get("{slug}");
+        Group<CoursesGroup>();
         AllowAnonymous();
-        Options(x => x.WithTags("Courses"));
         Summary(s =>
         {
             s.Summary = "Get course details by slug";

@@ -1,0 +1,41 @@
+using FastEndpoints;
+using SkillOS.Api.Shared;
+using SkillOS.Api.Shared.Response;
+using MediatR;
+using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Auth.Commands.CompleteGoogleAuth;
+using SkillOS.Api.Features.Auth.DTOs;
+
+namespace SkillOS.Api.Features.Auth.Endpoints;
+
+/// <summary>
+/// Anonymous and can issue a session — read <see cref="CompleteGoogleAuthHandler"/> before changing it.
+/// 409 is a real answer: an existing account on the register branch.
+/// </summary>
+public class CompleteGoogleAuthEndpoint : Endpoint<
+    CompleteGoogleAuthCommand,
+    Results<Ok<ApiResponse<GoogleAuthResultResponse>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+{
+    public override void Configure()
+    {
+        Post("google/callback");
+        Group<AuthGroup>();
+        Summary(s =>
+        {
+            s.Summary = "Complete a Google sign-in or sign-up";
+            s.Description =
+                "Exchanges the authorization code Google returned. Answers either a session (the address "
+                + "already has an account and the flow began on the sign-in screen) or a registration draft "
+                + "carrying the verified email, the name, and the proof-of-address token that "
+                + "POST /api/auth/register accepts. A 409 USER_002 means the address already has an account "
+                + "and the flow began on the register screen.";
+        });
+    }
+
+    public override async Task<Results<Ok<ApiResponse<GoogleAuthResultResponse>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+        CompleteGoogleAuthCommand req, CancellationToken ct)
+    {
+        var result = await Resolve<IMediator>().Send(req, ct);
+        return ResponseHandler.ProcessErrorOrOkWithConflict(result);
+    }
+}

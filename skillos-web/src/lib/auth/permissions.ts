@@ -2,7 +2,7 @@ import { MenuType, type PermissionType } from "@/services/types/enums";
 import type { MyPermissionsResponse } from "@/services/types/auth-types";
 
 /**
- * Helpers over GET /api/users/me/permissions.
+ * Helpers over GET /api/auth/me/permissions.
  *
  * Remember what this is for: hiding UI the user can't use. It is NOT enforcement. The .NET
  * AuthenticationPreprocessor re-resolves permissions from the database on every request, so a user

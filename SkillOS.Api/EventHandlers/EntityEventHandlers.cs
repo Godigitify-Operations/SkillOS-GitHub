@@ -9,9 +9,8 @@ using SkillOS.Persistance.Interfaces;
 namespace SkillOS.Api.EventHandlers;
 
 /// <summary>
-/// Handles entity lifecycle events by persisting an ActivityLog record.
-/// Each handler wraps in try-catch so a logging failure never breaks the calling flow.
-/// UserContext is pre-populated by DomainEventDispatcherExecutor from the envelope actor context.
+/// Writes ActivityLog rows for entity events. A logging failure never breaks the caller. UserContext
+/// is restored from the envelope by DomainEventDispatcherExecutor.
 /// </summary>
 public sealed class EntityCreatedEventHandler : INotificationHandler<EntityCreatedEvent>
 {
@@ -184,10 +183,7 @@ public sealed class EntityStatusChangedEventHandler : INotificationHandler<Entit
 
 }
 
-/// <summary>
-/// Shared activity-log change helpers. Strips identifier field changes (the entity's own Id and
-/// any FK *Id columns) from a Changes payload — raw Guids are noise on the activity timeline.
-/// </summary>
+/// <summary>Strips the entity's Id and FK *Id columns from a change payload.</summary>
 internal static class ActivityLogChanges
 {
     public static List<FieldChange>? WithoutIds(List<FieldChange>? changes)
@@ -195,8 +191,7 @@ internal static class ActivityLogChanges
         if (changes is null)
             return null;
 
-        // Ordinal (case-sensitive) so PascalCase identifiers like "Id" / "LearnerId" are dropped,
-        // while ordinary words ending in "id" (e.g. "Paid", "Valid") are kept.
+        // Ordinal: drops "Id" / "LearnerId" but keeps words like "Paid" and "Valid".
         var filtered = changes
             .Where(c => !c.Field.EndsWith("Id", StringComparison.Ordinal))
             .ToList();
@@ -205,15 +200,11 @@ internal static class ActivityLogChanges
     }
 }
 
-/// <summary>
-/// Maps entity type names to their ModuleType.
-/// Unrecognised entity types fall back to ModuleType.Administration.
-/// </summary>
+/// <summary>Entity type → ModuleType; unknown types fall back to Administration.</summary>
 internal static class EntityModuleMap
 {
     private static readonly Dictionary<string, ModuleType> Map = new(StringComparer.OrdinalIgnoreCase)
     {
-        // Administration
         { "User",            ModuleType.Administration },
         { "Role",            ModuleType.Administration },
         { "UserRole",        ModuleType.Administration },

@@ -2,11 +2,11 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Features.InstituteCourses.Commands;
-using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Enum;
+using SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
+using SkillOS.Api.Features.InstituteCourses.DTOs;
 
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
@@ -24,12 +24,12 @@ public class CreateCourseLabEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Post("/api/institute/courses/{CourseSlug}/labs");
-        Options(x => x.WithTags("InstituteCourses"));
+        Post("courses/{courseSlug}/labs");
+        Group<InstituteCoursesGroup>();
         Summary(s =>
         {
             s.Summary = "Add a lab to a course lesson";
-            s.Description = "Adds a coding lab to an existing lesson that has none, or to a new lesson when LessonId is omitted. 409 when the lesson already has a lab or the lab code is taken; editing a lab is PUT .../labs/{LabId}.";
+            s.Description = "Adds a coding lab to an existing lesson that has none, or to a new lesson when LessonId is omitted. 409 when the lesson already has a lab or the lab code is taken; editing a lab is PUT .../labs/{labId}.";
         });
     }
 

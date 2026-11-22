@@ -22,7 +22,7 @@ public class CourseDetail : AuditableGuidBase
     public decimal DiscountedPrice { get; set; }
     public DateTime? DiscountExpiresAt { get; set; }
 
-    // Azure Blob Storage relative keys
+    // Relative Azure Blob Storage keys
     public string ThumbnailBlob { get; set; } = string.Empty;
     public string PreviewVideoBlob { get; set; } = string.Empty;
     public string? PreviewVideoDuration { get; set; }

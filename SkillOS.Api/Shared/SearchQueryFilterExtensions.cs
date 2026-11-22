@@ -4,22 +4,11 @@ using SkillOS.Domain.Common;
 
 namespace SkillOS.Api.Shared;
 
-/// <summary>
-/// Promotes flat query-string keys that don't map to a known query property
-/// into the query's <see cref="ISearchQuery.Filters"/> bag, enabling dynamic
-/// per-field filtering (e.g. <c>?name=foo&amp;status=Active</c>) without each
-/// endpoint having to enumerate its own reserved keys.
-/// </summary>
+/// <summary>Moves unknown query-string keys into the query's Filters bag (e.g. ?name=foo).</summary>
 public static class SearchQueryFilterExtensions
 {
-    // Reserved keys for a query are simply its own public property names.
-    // Cached per concrete query type to avoid repeated reflection.
     private static readonly ConcurrentDictionary<Type, HashSet<string>> ReservedKeysCache = new();
 
-    /// <summary>
-    /// Copies any query-string entry whose key is neither a known property of the
-    /// query nor a bound <c>Filters[...]</c> entry into <see cref="ISearchQuery.Filters"/>.
-    /// </summary>
     public static void PromoteUnknownQueryKeysToFilters(this ISearchQuery req, IQueryCollection query)
     {
         if (query.Count == 0) return;

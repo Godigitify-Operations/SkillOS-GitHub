@@ -3,10 +3,6 @@ using SkillOS.Api.Shared.Response;
 
 namespace SkillOS.Api.Shared;
 
-/// <summary>
-/// Standard API response wrapper for all endpoints
-/// </summary>
-/// <typeparam name="T">Type of data being returned</typeparam>
 public class ApiResponse<T>
 {
     public HttpStatusCode StatusCode { get; set; }

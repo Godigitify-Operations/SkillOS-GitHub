@@ -7,10 +7,8 @@ using SkillOS.Domain.Events;
 namespace SkillOS.Api.EventHandlers;
 
 /// <summary>
-/// Enqueues domain events via ISchedular.RunNow so the DomainEventDispatcherExecutor runs in background.
-/// Registered as IDomainEventEnqueuer; ApplicationDbContext calls Enqueue after save.
-/// Actor context (user id, name, role, IP) is captured from the HTTP scope here so it
-/// survives serialization into the Hangfire job payload.
+/// Queues domain events as a Hangfire job, capturing the actor from the HTTP scope so it survives
+/// serialization.
 /// </summary>
 public sealed class SchedularDomainEventEnqueuer : IDomainEventEnqueuer
 {

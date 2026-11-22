@@ -18,9 +18,7 @@ public class Institution : AuditableGuidBase
 
     public string Country { get; set; } = "India";
 
-    /// <summary>
-    /// Comma-separated or search aliases/acronyms for fuzzy lookup.
-    /// </summary>
+    /// <summary>Comma-separated aliases and acronyms for fuzzy lookup.</summary>
     public string? Aliases { get; set; }
 
     public int DisplayOrder { get; set; } = 0;

@@ -12,15 +12,15 @@
  */
 export const API_PATH = {
   /**
-   * Session endpoints only. The user-management paths went with the Users screen — the .NET API
-   * still serves them; add them back beside their feature rather than leaving them with no caller.
+   * Session endpoints — the API's `Auth` group. Admin user management (`users/*`) has no caller
+   * here yet; add those paths beside their feature when the Users screen comes back.
    */
-  USERS: {
+  AUTH: {
     /** Handled by this app's own route, not the proxy — see `createAnonymousAuthApi`. */
-    LOGIN: "users/login",
-    REFRESH_TOKEN: "users/refresh-token",
-    PROFILE: "users/profile",
-    MY_PERMISSIONS: "users/me/permissions",
+    LOGIN: "auth/login",
+    REFRESH_TOKEN: "auth/refresh",
+    PROFILE: "auth/me",
+    MY_PERMISSIONS: "auth/me/permissions",
     LOGOUT: "auth/logout",
   },
 
@@ -82,27 +82,32 @@ export const API_PATH = {
     REGISTER: "auth/register",
   },
 
-  CATALOG: {
-    INSTITUTIONS: "catalog/institutions",
-    COURSES: "catalog/courses",
-    TECH_ROLES: "catalog/tech-roles",
-  },
-
-  LEARNERS: {
-    ONBOARDING_OPTIONS: "learners/onboarding/options",
-    ONBOARDING: "learners/onboarding",
+  ONBOARDING: {
+    OPTIONS: "onboarding/options",
+    /** The signed-in learner's own profile: GET reads it, POST saves the whole form or one step. */
+    ME: "onboarding/me",
   },
 
   COURSES: {
     LIST: "courses",
     UNIVERSITY: "courses/university",
+    /** Degree names per education stage — the onboarding course pick-list. */
+    BY_STAGE: "courses/by-stage",
     BY_SLUG: "courses/{slug}",
+  },
+
+  INSTITUTIONS: {
+    LIST: "institutions",
+  },
+
+  TECH_ROLES: {
+    LIST: "tech-roles",
   },
 
   INSTITUTE_COURSES: {
     LIST: "institute/courses",
     BY_SLUG: "institute/courses/{slug}",
-    DEPARTMENTS: "institute/courses/departments",
+    DEPARTMENTS: "institute/departments",
     LABS: "institute/courses/{slug}/labs",
     LAB_BY_ID: "institute/courses/{slug}/labs/{id}",
   },

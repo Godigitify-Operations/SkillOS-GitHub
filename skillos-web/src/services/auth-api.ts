@@ -53,15 +53,15 @@ export function createAuthApi(http: Http) {
      * must ask.
      */
     myPermissions: (signal?: AbortSignal) =>
-      http.get<MyPermissionsResponse>(API_PATH.USERS.MY_PERMISSIONS, undefined, signal),
+      http.get<MyPermissionsResponse>(API_PATH.AUTH.MY_PERMISSIONS, undefined, signal),
 
     /** The signed-in user's own record. */
     myProfile: (signal?: AbortSignal) =>
-      http.get<UserResponse>(API_PATH.USERS.PROFILE, undefined, signal),
+      http.get<UserResponse>(API_PATH.AUTH.PROFILE, undefined, signal),
 
     /** Revokes the refresh token on the .NET API. */
     logout: () =>
-      http.post<boolean, void>(API_PATH.USERS.LOGOUT, undefined),
+      http.post<boolean, void>(API_PATH.AUTH.LOGOUT, undefined),
   };
 }
 
@@ -70,14 +70,14 @@ export type AuthApi = ReturnType<typeof createAuthApi>;
 export function createAnonymousAuthApi(http: Http) {
   return {
     login: (body: LoginRequest) =>
-      http.post<LoginResponse, LoginRequest>(API_PATH.USERS.LOGIN, body),
+      http.post<LoginResponse, LoginRequest>(API_PATH.AUTH.LOGIN, body),
 
     /**
-     * The API ROTATES the refresh token on every use (RefreshTokenCommandHandler) — the old token
+     * The API ROTATES the refresh token on every use (RefreshTokenHandler) — the old token
      * stops working the moment a new one is issued. Callers must persist the returned pair.
      */
     refresh: (body: RefreshTokenRequest) =>
-      http.post<LoginResponse, RefreshTokenRequest>(API_PATH.USERS.REFRESH_TOKEN, body),
+      http.post<LoginResponse, RefreshTokenRequest>(API_PATH.AUTH.REFRESH_TOKEN, body),
   };
 }
 

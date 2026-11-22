@@ -24,7 +24,7 @@ permission in the system. Making the admin endpoint anonymous is not a smaller c
 endpoint — it is a privilege escalation with a smaller diff.
 
 So `RegisterLearnerCommand` deliberately does **not** derive from `UserCommandBase`, and the ~15
-lines it shares with `CreateUserCommandHandler` (uniqueness checks, PBKDF2) are duplicated. A shared
+lines it shares with `CreateUserHandler` (uniqueness checks, PBKDF2) are duplicated. A shared
 base that has to stay safe for both an authenticated admin path and an anonymous public one is
 exactly how `RoleIds` finds its way back in.
 
@@ -143,7 +143,7 @@ never reach an activity-log diff.
 
 ### Only the newest code counts and invalidation is delivery-gated
 
-`VerifyCodeCommandHandler` loads the most recent unconsumed row for the address. Accepting any
+`VerifyCodeHandler` loads the most recent unconsumed row for the address. Accepting any
 outstanding code would multiply an attacker's chances by however many times the user pressed Resend.
 
 When a code is resent, the new row is saved before send so failed sends still count toward rate
@@ -153,7 +153,7 @@ earlier unspent codes for that destination and purpose are explicitly retired.
 
 ### The token is single-use and bound to its destination
 
-`RegisterLearnerCommandHandler.LoadProofAsync` re-checks id, channel, purpose, destination, verified,
+`RegisterLearnerHandler.LoadProofAsync` re-checks id, channel, purpose, destination, verified,
 unconsumed and unexpired — all in the query, so there is no gap between "found it" and "it counts".
 All six failures answer the same `VERIF_006`: telling them apart maps out the token space, and none
 of the distinctions change what the user has to do.
@@ -242,7 +242,7 @@ account exists that is not the seeded administrator.
    which reads as a forgotten password. Both sides are lowered, so mixed-case usernames an
    administrator created keep working.
 
-2. **`GET /api/users/profile` is now `[SkillOSAuthenticated]`**, not
+2. **`GET /api/auth/me` is now `[SkillOSAuthenticated]`**, not
    `[SkillOSAccess(ManageUsers, View)]`. Its own comment already described the
    `SkillOSAuthenticated` contract — the handler resolves the caller from `UserContext` and the
    query takes no id — and it only ever worked because the one seeded role held every permission.

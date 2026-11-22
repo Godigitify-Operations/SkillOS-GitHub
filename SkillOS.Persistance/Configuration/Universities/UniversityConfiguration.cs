@@ -14,20 +14,17 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
             t.HasCheckConstraint("ck_tbl_universities_slug_lowercase", "slug = lower(slug)");
         });
 
-        // Identity & Copy
         builder.Property(x => x.Name).IsRequired().HasMaxLength(250);
         builder.Property(x => x.Slug).IsRequired().HasMaxLength(250);
         builder.Property(x => x.ShortDescription).IsRequired().HasMaxLength(300);
         builder.Property(x => x.WebsiteUrl).HasMaxLength(1000);
         builder.Property(x => x.LogoUrl).HasMaxLength(1000);
 
-        // Location
         builder.Property(x => x.City).IsRequired().HasMaxLength(150);
         builder.Property(x => x.Region).HasMaxLength(150);
         builder.Property(x => x.Country).IsRequired().HasMaxLength(100);
         builder.Property(x => x.Address).HasMaxLength(500);
 
-        // Classification & Contact
         builder.Property(x => x.UniversityType)
             .HasDefaultValue(UniversityType.University)
             .HasSentinel((UniversityType)0);
@@ -37,13 +34,11 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
         builder.Property(x => x.ContactEmail).HasMaxLength(255);
         builder.Property(x => x.ContactPhone).HasMaxLength(50);
 
-        // Lifecycle
         builder.Property(x => x.Status)
             .HasDefaultValue(UniversityStatus.Draft)
             .HasSentinel((UniversityStatus)0);
         builder.Property(x => x.IsPublished).HasDefaultValue(false);
 
-        // Indexes
         builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => x.UniversityType);
         builder.HasIndex(x => x.OwnershipType);

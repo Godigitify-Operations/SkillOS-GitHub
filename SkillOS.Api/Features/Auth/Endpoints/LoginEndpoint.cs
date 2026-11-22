@@ -1,0 +1,45 @@
+using SkillOS.Api.Extensions;
+using System;
+using SkillOS.Api.Shared;
+using SkillOS.Api.Shared.Response;
+using FastEndpoints;
+using MediatR;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.RateLimiting;
+
+using SkillOS.Api.Utilities;
+using SkillOS.Api.Features.Auth.Commands.Login;
+using SkillOS.Api.Features.Auth.DTOs;
+
+namespace SkillOS.Api.Features.Auth.Endpoints;
+
+public class LoginEndpoint : Endpoint<LoginCommand, Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+{
+    private readonly IMediator _mediator;
+
+    public LoginEndpoint(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    public override void Configure()
+    {
+        Post("login");
+        Group<AuthGroup>();
+        Options(x =>
+        {
+            x.RequireRateLimiting(HttpPolicyExtensions.AuthLoginRateLimitPolicy);
+        });
+        Summary(s =>
+        {
+            s.Summary = "Sign in user";
+            s.Description = "Authenticates a user with email or username and password, returning JWT access and refresh tokens.";
+        });
+    }
+
+    public override async Task<Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(LoginCommand req, CancellationToken ct)
+    {
+        var result = await _mediator.Send(req, ct);
+        return ResponseHandler.ProcessErrorOrOk(result);
+    }
+}

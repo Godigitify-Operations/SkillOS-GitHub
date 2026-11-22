@@ -5,7 +5,7 @@ import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 
 /**
- * The signed-in user's own record — `GET /api/users/profile`, which resolves the user from the
+ * The signed-in user's own record — `GET /api/auth/me`, which resolves the user from the
  * token and takes no id.
  *
  * The shell (topbar avatar, sidebar profile card) reads the name from `useSession()`, which already

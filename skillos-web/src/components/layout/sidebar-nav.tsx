@@ -17,7 +17,7 @@ import { navIcon } from "./nav-icons";
  * The sidebar's rows — rendered once in the desktop column and again inside the mobile sheet, which
  * is why this is its own file rather than part of either.
  *
- * **Every row comes from `GET /api/users/me/permissions`.** There is no list of screens in this
+ * **Every row comes from `GET /api/auth/me/permissions`.** There is no list of screens in this
  * repository any more: the API returns the menus this user holds, each with its label, icon, route,
  * order and section, and this file draws them. Granting a menu adds a row for that user on their
  * next session, with no deploy; revoking one takes it away.

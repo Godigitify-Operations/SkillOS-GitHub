@@ -6,7 +6,7 @@ import type { LoginResponse } from "@/services/types/auth-types";
 /**
  * Single-flight refresh.
  *
- * The API ROTATES the refresh token on every use (RefreshTokenCommandHandler): the old token stops
+ * The API ROTATES the refresh token on every use (RefreshTokenHandler): the old token stops
  * working the moment a new one is issued. A dashboard page fires several queries at once, so
  * without this, a page load with an expired access token would fire N concurrent refreshes — the
  * first succeeds and the rest 401 with USER_011, logging the user out at random.

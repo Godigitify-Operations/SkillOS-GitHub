@@ -1,19 +1,16 @@
 using FastEndpoints;
-using SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
-using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
+using SkillOS.Api.Features.Registration.DTOs;
 
 namespace SkillOS.Api.Features.Registration.Endpoints;
 
 /// <summary>
-/// Deliberately no <c>[SkillOSAccess]</c> — registration happens before there is an account, so
-/// every endpoint in this feature is anonymous by design rather than by omission. That is exactly
-/// why they are here and not in Features/Users: <c>POST /api/users</c> is an administrator's tool,
-/// and the version of it that anyone on the internet may call has to be a different endpoint with
-/// different rules, not the same one with its guard taken off.
+/// Anonymous by design — there is no account yet. Separate from POST /api/users, which is an admin
+/// tool and must not lose its guard.
 /// </summary>
 public class SendVerificationCodeEndpoint : Endpoint<
     SendVerificationCodeCommand,
@@ -21,8 +18,8 @@ public class SendVerificationCodeEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("/api/auth/verification/send");
-        Options(x => x.WithTags("Registration"));
+        Post("verification/send");
+        Group<RegistrationGroup>();
         Summary(s =>
         {
             s.Summary = "Send a verification code";

@@ -1,19 +1,16 @@
 using FastEndpoints;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Features.Notifications.DTOs;
-using SkillOS.Api.Features.Notifications.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Notifications.DTOs;
+using SkillOS.Api.Features.Notifications.Queries.GetMyNotifications;
 
 namespace SkillOS.Api.Features.Notifications.Endpoints;
 
-// Identity-scoped, like GetMyPermissionsEndpoint: every signed-in user has an inbox, and no menu
-// permission gates reading your own. Safe because GetMyNotificationsQuery takes no user id — the
-// caller comes from UserContext, so there is no parameter to tamper with. See the note on
-// SkillOSAuthenticatedAttribute.
+// Any signed-in user, reading their own inbox: the query takes no user id.
 [SkillOSAuthenticated]
 public class GetMyNotificationsEndpoint : Endpoint<
     GetMyNotificationsQuery,
@@ -21,8 +18,8 @@ public class GetMyNotificationsEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Get("/api/notifications/me");
-        Options(x => x.WithTags("Notifications"));
+        Get("me");
+        Group<NotificationsGroup>();
         Summary(s =>
         {
             s.Summary = "List the signed-in user's notifications";

@@ -20,15 +20,7 @@ public class User : AuditableGuidBase
     public virtual ICollection<UserPermission> UserPermissions { get; set; } = new List<UserPermission>();
     public virtual ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 
-    /// <summary>
-    /// The learner profile, for accounts created through self-service registration. Null for every
-    /// other kind of account, including the seeded administrator — which is why the profile fields
-    /// are a separate row rather than more columns here.
-    ///
-    /// A navigation rather than a lookup by id so registration can attach it to a new user and let
-    /// one SaveChanges insert the account, its role assignment and its profile together. Three
-    /// separate saves is three ways to end up with an account that half exists.
-    /// </summary>
+    /// <summary>Null for non-learner accounts. A navigation so registration saves user, role and profile in one SaveChanges.</summary>
     public virtual Learner? Learner { get; set; }
 
     public override string? GetEntityName() => UserName;

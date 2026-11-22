@@ -1,12 +1,12 @@
 using System;
 using SkillOS.Api.Attributes;
 using SkillOS.Domain.Enum;
-using SkillOS.Api.Features.Users.Commands.DeleteUser;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Users.Commands.DeleteUser;
 
 namespace SkillOS.Api.Features.Users.Endpoints;
 
@@ -15,8 +15,8 @@ public class DeleteUserEndpoint : Endpoint<DeleteUserCommand, Results<NoContent,
 {
     public override void Configure()
     {
-        Delete("/api/users/{Id}");
-        Options(x => x.WithTags("Users"));
+        Delete("{id}");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Delete a user";

@@ -2,10 +2,10 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Features.InstituteCourses.Commands;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Enum;
+using SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLab;
 
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
@@ -23,8 +23,8 @@ public class UpdateCourseLabEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Put("/api/institute/courses/{CourseSlug}/labs/{LabId}");
-        Options(x => x.WithTags("InstituteCourses"));
+        Put("courses/{courseSlug}/labs/{labId}");
+        Group<InstituteCoursesGroup>();
         Summary(s =>
         {
             s.Summary = "Update a course lab";

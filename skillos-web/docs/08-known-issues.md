@@ -6,11 +6,11 @@ Found while reading the backend to build this frontend. Recorded so nobody has t
 
 Two additions to the .NET side, because the frontend was unbuildable without them:
 
-### `GET /api/users/me/permissions` (new)
+### `GET /api/auth/me/permissions` (new)
 
 There was **no way for a client to learn its own permissions.** The JWT carries no role or
 permission claims by design, and no endpoint exposed them — so a permission-driven sidebar or route
-guard was impossible. `/api/users/profile` returns role *names* only, not menus or permissions.
+guard was impossible. `/api/auth/me` returns role *names* only, not menus or permissions.
 
 The new endpoint returns the caller's effective menu+permission set. Its handler
 (`GetMyPermissionsHandler`) deliberately mirrors `AuthenticationPreprocessor.CheckPermissionsAsync`.
@@ -33,7 +33,7 @@ the new attribute can't weaken an endpoint that declares a permission.
 
 ## Worth fixing in the backend
 
-### ~~`/api/users/profile` requires `ManageUsers/View`~~ — fixed
+### ~~`/api/auth/me` requires `ManageUsers/View`~~ — fixed
 
 It is `[SkillOSAuthenticated]` now, and the sidebar's profile card reads it for the email.
 
@@ -107,10 +107,11 @@ perfectly ordinary 204 as far as it is concerned.
 
 ### Route precedence
 
-`GET /api/users/{Id}` vs `GET /api/users/profile` — ASP.NET prefers the literal segment, so
-`/profile` should win, but `{Id}` has no `:guid` route constraint, so this relies on precedence
-rather than being explicit. `/api/users/me/permissions` is unaffected (two segments). Adding
-`{Id:guid}` would make it airtight.
+`GET /api/courses/university` vs `GET /api/courses/{slug}` — ASP.NET prefers the literal segment,
+so a course whose slug is `university` can never be opened by slug. Nothing reserves that word in
+slug generation yet. (The old `GET /api/users/profile` alias had the same clash with
+`/api/users/{id}`; it was removed when every endpoint was cut down to one route, and departments
+moved from `/api/institute/courses/departments` to `/api/institute/departments` for the same reason.)
 
 ### `ApiResponse` constructor silently discards errors
 

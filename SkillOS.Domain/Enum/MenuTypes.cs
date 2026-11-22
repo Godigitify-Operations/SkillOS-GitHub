@@ -1,10 +1,8 @@
 namespace SkillOS.Domain.Enum;
 
 /// <summary>
-/// Permission-checkable screen. The integer value is the Menu primary key and is seeded by
-/// MenuConfiguration — never renumber an existing member, as RolePermission/UserPermission rows
-/// reference these values. Members are numbered {ModuleType}XX (e.g. Administration = 1 → 1XX).
-/// Each endpoint declares the menu it guards via [SkillOSAccess(MenuTypes.X, PermissionType.Y)].
+/// Values are Menu primary keys seeded by MenuConfiguration and referenced by permission rows —
+/// never renumber. Numbered {ModuleType}XX.
 /// </summary>
 public enum MenuTypes
 {

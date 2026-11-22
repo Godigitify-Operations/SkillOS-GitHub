@@ -1,13 +1,13 @@
 using System;
 using SkillOS.Api.Attributes;
 using SkillOS.Domain.Enum;
-using SkillOS.Api.Features.Users.DTOs;
-using SkillOS.Api.Features.Users.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Users.DTOs;
+using SkillOS.Api.Features.Users.Queries.GetUserById;
 
 namespace SkillOS.Api.Features.Users.Endpoints;
 
@@ -16,8 +16,8 @@ public class GetUserByIdEndpoint : Endpoint<GetUserByIdQuery, Results<Ok<ApiResp
 {
     public override void Configure()
     {
-        Get("/api/users/{Id}");
-        Options(x => x.WithTags("Users"));
+        Get("{id}");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Get a user by id";

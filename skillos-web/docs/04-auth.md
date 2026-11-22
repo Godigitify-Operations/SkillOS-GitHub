@@ -9,7 +9,7 @@ alias or redirect, and the route it posts to is named to match.
 ```
 1. User submits the form                    features/auth/components/signin-form.tsx
 2. POST /api/auth/signin                    app/api/auth/signin/route.ts  (Next.js)
-3. POST {API}/api/users/login               .NET
+3. POST {API}/api/auth/login               .NET
    ← { userId, token, refreshToken, tokenExpiresAt, refreshTokenExpiresAt }
 4. Serialize all of it into one cookie, httpOnly
 5. Respond { userId, accessToken: { token, expiresAt } }
@@ -42,7 +42,7 @@ second copy of that logic in an action.
 
 ### The field is `userName`, even though the label says "Email address"
 
-`LoginCommandHandler` matches on `x.UserName == request.UserName` and nothing else — there is no
+`LoginHandler` matches on `x.UserName == request.UserName` and nothing else — there is no
 email lookup. The seeded account's `UserName` *is* an address (`admin@techlearns.com`), and the
 design asks for "Email address", so the form labels it that way and posts it as `userName`. The label
 is a UI decision; the wire name is the API's. Don't rename the payload field.
@@ -216,7 +216,7 @@ user.
 
 ## Refresh, and why it needs care
 
-The API **rotates the refresh token on every use**: `RefreshTokenCommandHandler` issues a new one
+The API **rotates the refresh token on every use**: `RefreshTokenHandler` issues a new one
 and the old one stops working immediately.
 
 That makes concurrency a real problem. A dashboard page fires several queries at once. If the
@@ -274,7 +274,7 @@ user-level override, and an explicit `Denied` override always beats a role grant
 ## Permissions in the UI
 
 The JWT deliberately carries **no role or permission claims**, so the frontend can't decode
-anything useful. It has to ask: `GET /api/users/me/permissions`.
+anything useful. It has to ask: `GET /api/auth/me/permissions`.
 
 ```tsx
 const { can, canSeeMenu, user } = useSession();
@@ -290,7 +290,7 @@ if (can(MenuType.ManageUsers, PermissionType.Add)) {
 from the API. Hiding a button is a courtesy to the user, not a lock on the door. Never move a
 security decision into the frontend.
 
-> `GET /api/users/me/permissions` and the `[SkillOSAuthenticated]` attribute it uses were added to
+> `GET /api/auth/me/permissions` and the `[SkillOSAuthenticated]` attribute it uses were added to
 > the .NET API as part of this frontend work — before them there was no way for a client to learn
 > its own permissions. See [08-known-issues.md](./08-known-issues.md).
 
@@ -298,7 +298,7 @@ security decision into the frontend.
 
 | Attribute on the endpoint | Who can call it |
 |---|---|
-| *(none)* | Anyone. No token needed. `login`, `refresh-token`, `health`. |
+| *(none)* | Anyone. No token needed. `login`, `refresh`, `health`. |
 | `[SkillOSAuthenticated]` | Any signed-in user. No permission check. Identity-scoped endpoints only. |
 | `[SkillOSAccess(menu, permission)]` | Only users holding that permission on that menu. |
 

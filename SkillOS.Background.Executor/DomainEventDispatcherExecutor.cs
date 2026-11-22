@@ -9,9 +9,8 @@ using SkillOS.Domain.Events;
 namespace SkillOS.Background.Executor;
 
 /// <summary>
-/// Executor for the DomainEventDispatcher job. Runs when Schedular.RunNow(JobConstants.DomainEventDispatcherJob, data) is used.
-/// Deserializes envelopes from job data, restores actor context into the scoped UserContext so handlers
-/// can persist activity logs, then publishes each event via MediatR.
+/// Publishes queued domain events, restoring the actor's UserContext first so handlers can write
+/// activity logs.
 /// </summary>
 public class DomainEventDispatcherExecutor : IExecutor
 {
@@ -51,7 +50,6 @@ public class DomainEventDispatcherExecutor : IExecutor
         {
             try
             {
-                // Restore actor context so handlers in this scope can create activity logs
                 _userContext.UserId      = envelope.ActorUserId;
                 _userContext.Id          = envelope.ActorUserId;
                 _userContext.UserName    = envelope.ActorUserName;

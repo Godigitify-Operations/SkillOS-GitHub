@@ -1,23 +1,4 @@
-export interface InstitutionsCatalogResponse {
-  query?: string;
-  institutions: string[];
-}
-
-export interface CoursesCatalogResponse {
-  stage?: string;
-  courses: string[];
-  coursesByStage: Record<string, string[]>;
-}
-
-export interface RoleCategoryDto {
-  category: string;
-  roles: string[];
-}
-
-export interface TechRolesCatalogResponse {
-  roles: string[];
-  categories: RoleCategoryDto[];
-}
+import type { RoleCategoryDto } from "@/services/tech-roles-api";
 
 export interface OnboardingOptionsResponse {
   educationStages: string[];

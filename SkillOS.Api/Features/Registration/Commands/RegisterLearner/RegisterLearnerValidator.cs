@@ -1,6 +1,7 @@
 using FluentValidation;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
+using SkillOS.Api.Features.Registration.Shared;
 
 namespace SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 
@@ -42,9 +43,7 @@ public class RegisterLearnerValidator : LocalizedValidatorBase<RegisterLearnerCo
                 .WithErrorCode(ErrorCodes.Validation.InvalidPhone);
         });
 
-        // Mirrors the register form's client-side rules exactly. Both exist: the client's version
-        // is there so a mistake costs no round trip, and this one is there because the client is
-        // not the only thing that can call this endpoint.
+        // Mirrors the register form's client-side rules.
         NotEmpty(x => x.Password);
         MinimumLength(x => x.Password, 8);
         MaximumLength(x => x.Password, 128);

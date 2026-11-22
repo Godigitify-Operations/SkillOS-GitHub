@@ -19,8 +19,7 @@ public class VerifyCodeValidator : LocalizedValidatorBase<VerifyCodeCommand>
 
         NotEmpty(x => x.Code);
 
-        // Shape only. A malformed code is rejected here without touching the database, which also
-        // means a flood of junk cannot burn the attempt budget on a real code.
+        // Shape only, so junk can't burn the attempt budget on a real code.
         RuleFor(x => x.Code)
             .Matches(@"^\d{6}$")
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat);

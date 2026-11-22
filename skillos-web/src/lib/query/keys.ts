@@ -28,16 +28,17 @@ export const queryKeys = {
     permissions: () => ["me", "permissions"] as const,
     profile: () => ["me", "profile"] as const,
   },
-  catalog: {
-    all: () => ["catalog"] as const,
-    options: () => ["catalog", "options"] as const,
-    courses: (stage?: string) => ["catalog", "courses", stage ?? "all"] as const,
-    institutions: (q?: string) => ["catalog", "institutions", q ?? ""] as const,
-    techRoles: () => ["catalog", "techRoles"] as const,
-  },
   onboarding: {
     all: () => ["onboarding"] as const,
+    options: () => [...queryKeys.onboarding.all(), "options"] as const,
     profile: () => ["onboarding", "profile"] as const,
+  },
+  institutions: {
+    all: () => ["institutions"] as const,
+    search: (q?: string) => [...queryKeys.institutions.all(), "search", q ?? ""] as const,
+  },
+  techRoles: {
+    all: () => ["tech-roles"] as const,
   },
   courses: {
     all: () => ["courses"] as const,
@@ -48,6 +49,7 @@ export const queryKeys = {
       [...queryKeys.courses.universities(), params] as const,
     details: () => [...queryKeys.courses.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.courses.details(), slug] as const,
+    byStage: (stage?: string) => [...queryKeys.courses.all(), "by-stage", stage ?? "all"] as const,
   },
   instituteCourses: {
     all: () => ["institute-courses"] as const,

@@ -1,12 +1,12 @@
 using System;
 using SkillOS.Api.Attributes;
 using SkillOS.Domain.Enum;
-using SkillOS.Api.Features.Users.Commands.ResetUserPassword;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Users.Commands.ResetUserPassword;
 
 namespace SkillOS.Api.Features.Users.Endpoints;
 
@@ -15,8 +15,8 @@ public class ResetUserPasswordEndpoint : Endpoint<ResetUserPasswordCommand, Resu
 {
     public override void Configure()
     {
-        Post("/api/users/{Id}/reset-password");
-        Options(x => x.WithTags("Users"));
+        Post("{id}/reset-password");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Reset a user's password";

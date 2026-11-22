@@ -69,7 +69,7 @@ export function buildQueryString(params?: QueryParams): string {
  *
  * Call this from a feature's API function, never from a component:
  *
- *   getApi(API_PATH.USERS.LIST, toListQueryParams(params, { Filters: { RoleId: roleId } }))
+ *   http.get(API_PATH.INSTITUTE_COURSES.LIST, toListQueryParams(params, { Semester: semester }), signal)
  */
 export function toListQueryParams(params: ListQueryParams = {}, extra: QueryParams = {}): QueryParams {
   return {

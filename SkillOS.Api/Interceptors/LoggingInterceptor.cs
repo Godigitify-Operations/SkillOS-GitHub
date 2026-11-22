@@ -18,17 +18,14 @@ public class LoggingInterceptor : IInterceptor
         var methodName = invocation.Method.Name;
         var fullMethodName = $"{className}:{methodName}";
 
-        // Log method entry
         _logger.LogInformation("{FullMethodName}:Started", fullMethodName);
 
         var stopwatch = Stopwatch.StartNew();
         
         try
         {
-            // Execute the actual method
             invocation.Proceed();
             
-            // Handle async methods
             if (invocation.ReturnValue is Task task)
             {
                 task.ContinueWith(t =>
@@ -37,14 +34,12 @@ public class LoggingInterceptor : IInterceptor
                     
                     if (t.IsFaulted)
                     {
-                        // Log method exit with exception
                         _logger.LogError(t.Exception?.GetBaseException(), 
                             " {FullMethodName}:Ended with Exception - ExecutionTime: {ExecutionTime}ms", 
                             fullMethodName, stopwatch.ElapsedMilliseconds);
                     }
                     else
                     {
-                        // Log method exit with execution time
                         _logger.LogInformation("{FullMethodName}:Ended - ExecutionTime: {ExecutionTime}ms", 
                             fullMethodName, stopwatch.ElapsedMilliseconds);
                     }
@@ -54,7 +49,6 @@ public class LoggingInterceptor : IInterceptor
             {
                 stopwatch.Stop();
                 
-                // Log method exit with execution time
                 _logger.LogInformation("{FullMethodName}:Ended - ExecutionTime: {ExecutionTime}ms", 
                     fullMethodName, stopwatch.ElapsedMilliseconds);
             }
@@ -63,11 +57,10 @@ public class LoggingInterceptor : IInterceptor
         {
             stopwatch.Stop();
             
-            // Log method exit with exception
             _logger.LogError(ex, "{FullMethodName}:Ended with Exception - ExecutionTime: {ExecutionTime}ms", 
                 fullMethodName, stopwatch.ElapsedMilliseconds);
             
-            throw; // Re-throw the exception
+            throw;
         }
     }
 }

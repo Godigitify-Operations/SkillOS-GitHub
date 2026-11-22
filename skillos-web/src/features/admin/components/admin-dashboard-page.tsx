@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * The console's landing screen.
  *
  * One card per console menu this user holds, grouped by module exactly as the sidebar groups them —
- * both read `useSession().navigation`, which is built from `GET /api/users/me/permissions`. So a role
+ * both read `useSession().navigation`, which is built from `GET /api/auth/me/permissions`. So a role
  * grant adds a card here the same moment it adds a sidebar row, with no list to keep in step.
  *
  * A menu seeded ahead of its screen (see `implemented-routes.ts`) renders as a card without a link.

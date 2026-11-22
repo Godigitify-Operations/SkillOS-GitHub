@@ -1,12 +1,12 @@
 using System;
 using SkillOS.Api.Attributes;
 using SkillOS.Domain.Enum;
-using SkillOS.Api.Features.Users.Commands.CreateUser;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Users.Commands.CreateUser;
 
 namespace SkillOS.Api.Features.Users.Endpoints;
 
@@ -15,8 +15,8 @@ public class CreateUserEndpoint : Endpoint<CreateUserCommand, Results<Created<Ap
 {
     public override void Configure()
     {
-        Post("/api/users");
-        Options(x => x.WithTags("Users"));
+        Post("/");
+        Group<UsersGroup>();
         Summary(s =>
         {
             s.Summary = "Create a user";

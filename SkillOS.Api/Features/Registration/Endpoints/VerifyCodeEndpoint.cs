@@ -1,25 +1,22 @@
 using FastEndpoints;
-using SkillOS.Api.Features.Registration.Commands.VerifyCode;
-using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Features.Registration.Commands.VerifyCode;
+using SkillOS.Api.Features.Registration.DTOs;
 
 namespace SkillOS.Api.Features.Registration.Endpoints;
 
-// Anonymous — see SendVerificationCodeEndpoint for why every endpoint in this feature is.
-// The Conflict arm is USER_002: the code was right and an account already holds that address. It
-// needs ProcessErrorOrOkWithConflict below — the plain ProcessErrorOrOk has no Conflict case and
-// falls through to its default, answering 400 for something that is precisely a 409.
+// Anonymous by design. USER_002 needs ProcessErrorOrOkWithConflict; the plain variant would answer 400.
 public class VerifyCodeEndpoint : Endpoint<
     VerifyCodeCommand,
     Results<Ok<ApiResponse<VerifyCodeResponse>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     public override void Configure()
     {
-        Post("/api/auth/verification/verify");
-        Options(x => x.WithTags("Registration"));
+        Post("verification/verify");
+        Group<RegistrationGroup>();
         Summary(s =>
         {
             s.Summary = "Verify a code";

@@ -1,11 +1,11 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
-using SkillOS.Api.Features.Courses.DTOs;
-using SkillOS.Api.Features.Courses.Queries;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Common;
+using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.Courses.Queries.GetCourses;
 
 namespace SkillOS.Api.Features.Courses.Endpoints;
 
@@ -22,10 +22,10 @@ public class GetCoursesEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("/api/courses");
-        // Public read-only catalog of published courses (no PII); mirrors /api/catalog/courses.
+        Get("/");
+        Group<CoursesGroup>();
+        // Not /api/courses/by-stage, which lists degree names per education stage.
         AllowAnonymous();
-        Options(x => x.WithTags("Courses"));
         Summary(s =>
         {
             s.Summary = "Get published courses";

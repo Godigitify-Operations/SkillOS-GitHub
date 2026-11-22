@@ -1,8 +1,5 @@
 namespace SkillOS.Domain.Enum;
 
-/// <summary>
-/// Curriculum category tracks for courses. Persisted as integer values.
-/// </summary>
 public enum CourseCategory
 {
     ArtificialIntelligence = 1,

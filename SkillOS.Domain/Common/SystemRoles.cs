@@ -3,21 +3,9 @@ using System;
 namespace SkillOS.Domain.Common;
 
 /// <summary>
-/// Roles the application itself refers to by id.
-///
-/// Most roles are data an administrator creates and the code never names. These two are different:
-/// something in the code has to assign them. <c>UserRoleConfiguration</c> binds the seeded admin to
-/// <see cref="Administrator"/>, and the registration handler assigns <see cref="Learner"/> to every
-/// self-service signup — a caller cannot choose its own role, which is the whole reason public
-/// registration is not the admin create-user endpoint.
-///
-/// These live in Domain rather than in <c>SeedData</c> (which is internal to Persistance) so the
-/// seed and the code that assigns the role read the same constant. Two copies of a Guid is one
-/// typo away from a role grant that silently matches nothing.
-///
-/// They are fixed constants for the same reason every other seed key is: EF Core diffs
-/// <c>HasData</c> against them on every migration, so a generated value would emit a
-/// delete-and-reinsert of the role — and take its permission rows with it.
+/// Roles the code assigns by id: the seeded admin gets <see cref="Administrator"/>, every
+/// self-service signup gets <see cref="Learner"/>. Fixed Guids shared with the seed — EF diffs
+/// HasData against them, so a changed value deletes the role and its permission rows.
 /// </summary>
 public static class SystemRoles
 {

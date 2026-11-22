@@ -12,14 +12,10 @@ public static class ScrutorServiceCollectionExtensions
 {
     private static readonly ProxyGenerator _proxyGenerator = new();
 
-    /// <summary>
-    /// Registers all services from SkillOS.Services assembly using Scrutor with automatic interface matching
-    /// </summary>
     public static IServiceCollection AddServicesWithScrutor(this IServiceCollection services)
     {
-        // Register all services from SkillOS.Services assembly
         services.Scan(scan => scan
-            .FromAssemblyOf<ITestService>() // Scan from SkillOS.Services assembly
+            .FromAssemblyOf<ITestService>()
             .AddClasses(classes => classes
                 .Where(type => type.IsClass && !type.IsAbstract)
                 .Where(type => type.Namespace != null && type.Namespace.Contains("Implementations")))
@@ -30,12 +26,8 @@ public static class ScrutorServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers all repositories from SkillOS.Persistance assembly using Scrutor with automatic interface matching and logging proxy
-    /// </summary>
     public static IServiceCollection AddRepositoriesWithScrutorAndLoggingProxy(this IServiceCollection services)
     {
-        // Get all service types from SkillOS.Persistance assembly
         var repositoryTypes = Assembly.GetAssembly(typeof(IUserRepository))!
             .GetTypes()
             .Where(type => type.IsClass && !type.IsAbstract)
@@ -50,7 +42,6 @@ public static class ScrutorServiceCollectionExtensions
 
             foreach (var interfaceType in interfaces)
             {
-                // Register with logging proxy
                 services.AddScoped(interfaceType, serviceProvider =>
                 {
                     var implementation = ActivatorUtilities.CreateInstance(serviceProvider, repositoryType);
@@ -64,12 +55,8 @@ public static class ScrutorServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers all services from SkillOS.Services assembly using Scrutor with logging proxy
-    /// </summary>
     public static IServiceCollection AddServicesWithScrutorAndLoggingProxy(this IServiceCollection services)
     {
-        // Get all service types from SkillOS.Services assembly
         var serviceTypes = Assembly.GetAssembly(typeof(ITestService))!
             .GetTypes()
             .Where(type => type.IsClass && !type.IsAbstract)
@@ -84,7 +71,6 @@ public static class ScrutorServiceCollectionExtensions
 
             foreach (var interfaceType in interfaces)
             {
-                // Register with logging proxy
                 services.AddScoped(interfaceType, serviceProvider =>
                 {
                     var implementation = ActivatorUtilities.CreateInstance(serviceProvider, serviceType);
@@ -99,9 +85,6 @@ public static class ScrutorServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers services with Scrutor using custom naming conventions
-    /// </summary>
     public static IServiceCollection AddServicesWithScrutorConventions(this IServiceCollection services)
     {
         services.Scan(scan => scan
@@ -116,9 +99,6 @@ public static class ScrutorServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers user connect service with Scrutor
-    /// </summary>
     public static IServiceCollection AddUtilityServices(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
