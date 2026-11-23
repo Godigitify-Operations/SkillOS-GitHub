@@ -1,0 +1,88 @@
+# Apply app settings to the API, the web app, or both — WITHOUT building or deploying code.
+#
+# For when only configuration changed: edit pipelines/vars/<env>.yml (or rotate a Key Vault secret
+# whose reference needs rewriting), merge, then queue this. It runs the very same steps the deploy
+# stages run before shipping code (pipelines/steps/*-app-settings.yml), so there is still exactly
+# one definition of each app's settings — this pipeline is a second way to RUN it, not a second
+# writer with its own idea of what the settings are.
+#
+# What it cannot change: NEXT_PUBLIC_* values (publicApiBaseUrl, googleMapsApiKey). Next.js inlines
+# them into the browser bundle at build time, so they need a frontend deploy (azure-pipelines.yml).
+#
+# Writing settings restarts the app — expect a brief cold start on each site it touches. The API's
+# restart also reruns its startup EF migrations, which are a no-op when nothing is pending.
+#
+# Same ordering rule as azure-pipelines.yml: a new site origin in `corsAllowedOrigins` lives on the
+# API, so a change to `siteUrl` / hostnames needs `api` (or `both`), not `web` alone.
+
+name: settings-$(Date:yyyyMMdd)$(Rev:.r)
+
+parameters:
+  - name: target
+    displayName: Apply settings to
+    type: string
+    default: both
+    values:
+      - both
+      - api
+      - web
+
+  - name: environment
+    displayName: Environment
+    type: string
+    default: prod
+    values:
+      - prod
+
+# Manual only. A push to main already deploys (and so applies settings) through azure-pipelines.yml.
+trigger: none
+pr: none
+
+variables:
+  - template: vars/${{ parameters.environment }}.yml
+
+stages:
+  - ${{ if ne(parameters.target, 'web') }}:
+      - stage: api
+        displayName: API settings
+        jobs:
+          - job: apply
+            displayName: Apply API settings
+            pool:
+              vmImage: ubuntu-latest
+            steps:
+              # Templates are expanded at compile time; nothing here reads the repository.
+              - checkout: none
+              - template: steps/api-app-settings.yml
+
+              - script: |
+                  set -euo pipefail
+                  curl -fsS --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
+                    "https://$(apiAppName).azurewebsites.net/api/health"
+                displayName: Health check
+
+  - ${{ if ne(parameters.target, 'api') }}:
+      - stage: web
+        displayName: Web settings
+        # No dependency on the api stage: the two sites' settings are independent, and an API
+        # failure should not hide whether the web write worked.
+        dependsOn: []
+        jobs:
+          - job: apply
+            displayName: Apply web settings
+            pool:
+              vmImage: ubuntu-latest
+            steps:
+              # Templates are expanded at compile time; nothing here reads the repository.
+              - checkout: none
+              # Nothing is deployed after this write, so there is no rsync to protect from the
+              # recycle and no reason to wait.
+              - template: steps/web-app-settings.yml
+                parameters:
+                  settleSeconds: 0
+
+              - script: |
+                  set -euo pipefail
+                  curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
+                    -o /dev/null "https://$(webAppName).azurewebsites.net/"
+                displayName: Health check

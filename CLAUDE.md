@@ -228,6 +228,12 @@ replaces the whole collection and two writers meant every `az deployment` wiped 
 values. Secrets stay in Key Vault and are written as `@Microsoft.KeyVault(...)` references — the
 pipeline writes the pointer, never the value.
 
+The settings themselves are defined once, in `pipelines/steps/api-app-settings.yml` and
+`web-app-settings.yml`. The deploy stages run them before shipping code; `pipelines/app-settings.yml`
+runs them alone (queue-time `target`: both / api / web) for a config-only change with no build.
+Add a setting to the step file and both paths get it — never inline one into a stage. That pipeline
+cannot change `NEXT_PUBLIC_*` values (build inputs), and writing settings restarts the site.
+
 The frontend ships as a Next.js **standalone** build (`output: "standalone"`), assembled on the
 agent and deployed as a zip, so the plan never spends its CPU on an install-and-compile. Two
 consequences worth remembering: `public/` and `.next/static/` must be copied beside `server.js` by
