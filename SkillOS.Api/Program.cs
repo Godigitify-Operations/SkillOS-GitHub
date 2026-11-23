@@ -81,6 +81,10 @@ app.UseSwaggerUi();
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }));
 app.MapGet("/", () => Results.Ok(new { message = "SkillOS API is running!" }));
 
-await app.SeedReferenceDataAsync();
+/*
+ * Seed reference data using console command: dotnet run -- seed-reference-data not on app startup. This is to avoid seeding reference data in production environments.
+ * Uncomment the line below to seed reference data.
+ */
+//await app.SeedReferenceDataAsync();
 
 app.Run();
