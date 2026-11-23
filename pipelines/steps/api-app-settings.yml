@@ -15,9 +15,17 @@ steps:
         # Read from the deployed resource rather than pinning it in git: the connection
         # string carries an instrumentation key that a Key Vault rebuild would change,
         # and telemetry failing is silent.
-        AI_CONNECTION=$(az monitor app-insights component show \
-          --app "$APP_INSIGHTS_NAME" -g "$RESOURCE_GROUP" \
-          --query connectionString -o tsv)
+        # `az resource show`, not `az monitor app-insights component show`: the latter lives in
+        # the application-insights extension, which the agent pip-installs on first use — and
+        # that install failing (it did) fails the whole settings write for one read.
+        AI_CONNECTION=$(az resource show \
+          -g "$RESOURCE_GROUP" -n "$APP_INSIGHTS_NAME" \
+          --resource-type microsoft.insights/components \
+          --query properties.ConnectionString -o tsv)
+        if [ -z "$AI_CONNECTION" ]; then
+          echo "##[error]No connection string on App Insights component $APP_INSIGHTS_NAME"
+          exit 1
+        fi
 
         # Secrets are pointers, not values: App Service resolves each one at startup using
         # the site's managed identity, so none of these appear on the agent.
