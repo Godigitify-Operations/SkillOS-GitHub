@@ -101,47 +101,9 @@ stages:
               artifact: web
               path: $(Pipeline.Workspace)/web
 
-          - task: AzureCLI@2
-            displayName: Apply app settings
-            inputs:
-              azureSubscription: $(azureServiceConnection)
-              scriptType: bash
-              scriptLocation: inlineScript
-              inlineScript: |
-                set -euo pipefail
-
-                # No Key Vault references here, unlike the API. This site's only sensitive-looking
-                # value is the Google Maps browser key, and that is a BUILD input — see the Build
-                # step. Everything below is read at runtime by src/env.ts.
-                SETTINGS=(
-                  "API_BASE_URL=$API_BASE_URL"
-                  "SITE_URL=$SITE_URL"
-                  "SESSION_COOKIE_NAME=$SESSION_COOKIE_NAME"
-                  # Stop App Service rebuilding a package the agent already built.
-                  "SCM_DO_BUILD_DURING_DEPLOYMENT=false"
-                  "ENABLE_ORYX_BUILD=false"
-                )
-
-                az webapp config appsettings set -g "$RESOURCE_GROUP" -n "$WEB_APP_NAME" \
-                  --settings "${SETTINGS[@]}" -o none
-
-                # The write recycles the worker, and Kudu with it. Let it land before the deploy
-                # step starts its rsync into the live wwwroot: a deploy that begins inside that
-                # window loses the container mid-copy, and the site serves 503 from a half-written
-                # wwwroot with the deployment record stuck open. See CLAUDE.md § Deployment.
-                echo "Applied ${#SETTINGS[@]} settings; settling for ${SETTLE_SECONDS}s."
-                sleep "$SETTLE_SECONDS"
-            env:
-              # WEBSITE_RUN_FROM_PACKAGE is deliberately NOT set, and was tried — Kudu rsynced
-              # regardless, because the documented behaviour is Windows-only. Do not re-add it from
-              # the docs alone. ALLOW_INSECURE_API_TLS is absent because it disables TLS verification
-              # on every call this app makes to the API.
-              RESOURCE_GROUP: $(resourceGroup)
-              WEB_APP_NAME: $(webAppName)
-              API_BASE_URL: $(apiBaseUrl)
-              SITE_URL: $(siteUrl)
-              SESSION_COOKIE_NAME: $(sessionCookieName)
-              SETTLE_SECONDS: "60"
+          - template: ../steps/web-app-settings.yml
+            parameters:
+              settleSeconds: 60
 
           # `az webapp deploy` rather than AzureWebApp@1, which restated `linuxFxVersion` and the
           # startup command on every run — a second writer of site config, and so another worker

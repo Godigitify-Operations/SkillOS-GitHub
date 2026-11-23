@@ -149,7 +149,7 @@ that writes app settings, so a fresh environment is not usable until it has run 
 2. The first request can 500 briefly while the Key Vault role assignment propagates to the
    app's managed identity; restart the app if it persists.
 3. `corsAllowedOrigins` in `pipelines/vars/prod.yml` must list every origin the site answers on, and
-   does — `https://techlearns.com` and the `azurewebsites.net` hostname, both bound to the web app.
+   does — `https://skillos.techlearns.com` and the `azurewebsites.net` hostname, both bound to the web app.
    skillos-web's browser code calls the API directly, so a missing or mistyped value here breaks
    every authenticated screen on the site while leaving the API's own logs clean. It must contain
    `siteUrl` spelled exactly — scheme and host, no trailing slash — and binding a further hostname
@@ -170,7 +170,7 @@ that writes app settings, so a fresh environment is not usable until it has run 
      backend stage writes the three `Authentication__Google__*` settings unconditionally; an empty
      client id is what keeps `IsConfigured` false, and makes the unresolved secret reference inert.
    - `googleRedirectUri` registered **verbatim** in the Google Cloud console under the OAuth client's
-     Authorized redirect URIs. It points at the web app (`https://techlearns.com/api/auth/google`),
+     Authorized redirect URIs. It points at the web app (`https://skillos.techlearns.com/api/auth/google`),
      not at the API, and Google does no prefix matching — production and `http://localhost:3000` are
      two separate entries there.
 5. **The Google Maps key is not in Key Vault, on purpose.** `NEXT_PUBLIC_` values are inlined into
