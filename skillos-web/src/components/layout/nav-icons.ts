@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import {
   BarChart3,
   BellRing,
@@ -68,4 +69,13 @@ const NAV_ICONS: Record<string, LucideIcon> = {
  */
 export function navIcon(name: string | null | undefined): LucideIcon {
   return (name && NAV_ICONS[name]) || Circle;
+}
+
+/**
+ * `navIcon()` as a component. Render this rather than `const Icon = navIcon(...)` inside a
+ * component body — the React compiler treats a component picked during render as one created during
+ * render, and remounts (and lints) it accordingly.
+ */
+export function NavIcon({ name, className }: { name: string | null | undefined; className?: string }) {
+  return createElement(navIcon(name), { className });
 }

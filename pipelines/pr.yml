@@ -1,0 +1,80 @@
+# PR validation for SkillOS — builds the API and the web app, deploys nothing.
+#
+# Not triggered from this file. Azure Repos ignores the YAML `pr:` keyword; PRs into `main` run this
+# pipeline because a Build Validation branch policy on `main` names it, and that policy is also what
+# makes a red run block the merge. Together with "require a pull request" on `main`, it is the only
+# way code reaches main — and therefore the only way it reaches prod, since azure-pipelines.yml
+# deploys on every push to main.
+#
+# Deliberately self-contained: no variable group, no service connection, no vars/<env>.yml. A PR
+# build needs no secret and touches no Azure resource, so it cannot be the thing that leaks one or
+# writes to prod. The frontend build gets placeholder URLs for the env vars src/env.ts and
+# src/env.public.ts refuse to build without — nothing is fetched at build time, so they only need
+# to be present, not real.
+
+name: pr-$(System.PullRequest.PullRequestId)-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+variables:
+  buildConfiguration: Release
+  # Same versions as azure-pipelines.yml — a PR that builds on a different toolchain than the
+  # deploy proves nothing about the deploy.
+  dotnetVersion: 10.0.x
+  nodeVersion: 22.x
+
+jobs:
+  - job: backend
+    displayName: Build API
+    pool:
+      vmImage: ubuntu-latest
+
+    steps:
+      - task: UseDotNet@2
+        displayName: Use .NET SDK $(dotnetVersion)
+        inputs:
+          version: $(dotnetVersion)
+
+      - script: dotnet restore SkillOS.sln
+        displayName: Restore
+
+      - script: dotnet build SkillOS.sln -c $(buildConfiguration) --no-restore
+        displayName: Build
+
+  - job: frontend
+    displayName: Build web
+    pool:
+      vmImage: ubuntu-latest
+    variables:
+      webDir: $(Build.SourcesDirectory)/skillos-web
+
+    steps:
+      - task: NodeTool@0
+        displayName: Use Node $(nodeVersion)
+        inputs:
+          versionSpec: $(nodeVersion)
+
+      - script: npm install --global bun
+        displayName: Install bun
+
+      # --frozen-lockfile: a PR that changes package.json without bun.lock fails here, instead of
+      # passing and then failing the deploy on main.
+      - script: bun install --frozen-lockfile
+        displayName: Install dependencies
+        workingDirectory: $(webDir)
+
+      - script: bun run lint
+        displayName: Lint
+        workingDirectory: $(webDir)
+
+      # `next build` type-checks as well as compiles, so this is also the typecheck.
+      - script: bun run build
+        displayName: Build
+        workingDirectory: $(webDir)
+        env:
+          API_BASE_URL: https://api.pr-build.invalid
+          SITE_URL: https://site.pr-build.invalid
+          SESSION_COOKIE_NAME: skillos_session
+          NEXT_PUBLIC_API_BASE_URL: https://api.pr-build.invalid
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ''

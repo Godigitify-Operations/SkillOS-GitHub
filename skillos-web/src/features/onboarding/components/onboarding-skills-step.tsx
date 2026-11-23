@@ -153,9 +153,15 @@ export function OnboardingSkillsStep({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Prepopulate from existing profile when available
-  useEffect(() => {
-    if (!profile) return;
+  // Prepopulate from the existing profile whenever it (or the options it is checked against) changes.
+  // Done during render rather than in an effect, so the prefilled form is the first one painted
+  // instead of a second render after an empty one.
+  const [prefilledFrom, setPrefilledFrom] = useState<{ profile: typeof profile; opts: typeof opts }>({
+    profile: undefined,
+    opts: undefined,
+  });
+  if (profile && (prefilledFrom.profile !== profile || prefilledFrom.opts !== opts)) {
+    setPrefilledFrom({ profile, opts });
 
     if (profile.language) {
       if (opts?.learningLanguages && !opts.learningLanguages.includes(profile.language)) {
@@ -181,7 +187,7 @@ export function OnboardingSkillsStep({
         setSelectedRoles(splitRoles);
       }
     }
-  }, [profile, opts]);
+  }
 
   // Derived lists directly from API options
   const learningLanguages = opts?.learningLanguages || [];
