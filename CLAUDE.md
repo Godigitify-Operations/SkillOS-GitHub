@@ -247,7 +247,7 @@ plan where the second hop was the same worker rendering the page. Two things thi
 way nothing in the API's logs will tell you:
 
 - `corsAllowedOrigins` (`pipelines/vars/prod.yml`, written by the **backend** stage) must list every
-  hostname the site answers on — today `https://techlearns.com` and the `azurewebsites.net` one —
+  hostname the site answers on — today `https://skillos.techlearns.com` and the `azurewebsites.net` one —
   and must contain `siteUrl` spelled exactly. Wrong or missing, and the site loads, signs in, then
   fails every authenticated call with only a browser-console message — **and nobody can register
   either**, because the two `/api/auth/verification/*` calls are browser-direct as well. So **binding
