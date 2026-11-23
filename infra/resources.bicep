@@ -16,6 +16,26 @@ param appServicePlanSku string
 param postgresAdminLogin string
 param emailCustomDomain string = ''
 
+@description('An ACS resource already in this resource group to send through, e.g. acs-techlearns-lms-prod. Empty creates acs-<suffix> and email-<suffix> instead.')
+param existingCommunicationServiceName string = ''
+
+@description('The email service that owns the verified domain, e.g. email-techlearns-lms-prod. Used only with existingCommunicationServiceName.')
+param existingEmailServiceName string = ''
+
+@description('The verified domain on that email service, e.g. techlearns.in. It must already be linked to the ACS resource.')
+param existingEmailDomain string = ''
+
+var useExistingCommunication = !empty(existingCommunicationServiceName)
+
+@description('Postgres availability zone ("1", "2", "3") or empty for Azure\'s choice.')
+param postgresAvailabilityZone string = ''
+
+@description('Postgres region; may differ from `location`.')
+param postgresLocation string = location
+
+@description('Postgres server name, carrying its own region code.')
+param postgresServerName string = 'psql-${suffix}'
+
 @secure()
 param postgresAdminPassword string
 
@@ -54,17 +74,19 @@ module keyVault 'modules/keyvault.bicep' = {
 module postgres 'modules/postgres.bicep' = {
   name: 'postgres'
   params: {
-    serverName: 'psql-${suffix}'
-    location: location
+    serverName: postgresServerName
+    location: postgresLocation
     tags: tags
     adminLogin: postgresAdminLogin
     adminPassword: postgresAdminPassword
     keyVaultName: keyVault.outputs.name
+    availabilityZone: postgresAvailabilityZone
   }
 }
 
-// ACS resources are global; only their data location is pinned (India).
-module communication 'modules/communication.bicep' = {
+// ACS resources are global; only their data location is pinned (India). Either SkillOS's own
+// (created here) or an existing one in the resource group (referenced, never modified).
+module communication 'modules/communication.bicep' = if (!useExistingCommunication) {
   name: 'communication'
   params: {
     communicationServiceName: 'acs-${suffix}'
@@ -72,6 +94,16 @@ module communication 'modules/communication.bicep' = {
     tags: tags
     keyVaultName: keyVault.outputs.name
     customDomainName: emailCustomDomain
+  }
+}
+
+module communicationExisting 'modules/communication-existing.bicep' = if (useExistingCommunication) {
+  name: 'communication-existing'
+  params: {
+    communicationServiceName: existingCommunicationServiceName
+    emailServiceName: existingEmailServiceName
+    domainName: existingEmailDomain
+    keyVaultName: keyVault.outputs.name
   }
 }
 
@@ -143,7 +175,9 @@ output webUrl string = 'https://${frontend.outputs.defaultHostName}'
 // vault it points Key Vault references at, and the sender domain ACS resolved.
 output keyVaultName string = keyVault.outputs.name
 output appInsightsConnectionString string = monitoring.outputs.appInsightsConnectionString
-output mailFromSenderDomain string = communication.outputs.mailFromSenderDomain
+output mailFromSenderDomain string = useExistingCommunication
+  ? communicationExisting!.outputs.mailFromSenderDomain
+  : communication!.outputs.mailFromSenderDomain
 
 // Printed so the value the email template hard-codes can be checked against the
 // deployment rather than trusted — a wrong one is a broken image in every

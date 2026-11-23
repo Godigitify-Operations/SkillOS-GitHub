@@ -39,6 +39,27 @@ param postgresAdminLogin string = 'skillos_admin'
 @description('A customer-managed email domain already verified on the ACS email service, e.g. techlearns.com. It must exist and be verified (Domain, SPF, DKIM) before deploying — this template links it, it cannot create the DNS records. Empty sends from the Azure-managed azurecomm.net domain instead.')
 param emailCustomDomain string = ''
 
+@description('Send through an ACS resource that already exists in the target resource group (e.g. acs-techlearns-lms-prod) instead of creating acs-<suffix>. Set all three existing* values, or none. emailCustomDomain is ignored when this is set.')
+param existingCommunicationServiceName string = ''
+
+@description('The email service owning the verified domain, e.g. email-techlearns-lms-prod.')
+param existingEmailServiceName string = ''
+
+@description('The verified domain already linked to that ACS resource, e.g. techlearns.in.')
+param existingEmailDomain string = ''
+
+@description('Postgres availability zone ("1", "2", "3"), or empty to let Azure choose. Pin one when a deploy fails with SkuNotAvailable.')
+param postgresAvailabilityZone string = ''
+
+@description('Region for the Postgres server only, when it cannot live beside the apps (e.g. southindia while Central India refuses new Burstable servers). Empty puts it in `location`. The server name follows its own region code: psql-skillos-prod-sin.')
+@allowed([
+  ''
+  'centralindia'
+  'southindia'
+  'westindia'
+])
+param postgresLocation string = ''
+
 @secure()
 @minLength(16)
 @description('PostgreSQL admin password. Stored only in Key Vault.')
@@ -71,6 +92,9 @@ var suffix = '${workload}-${env}-${regionCodes[location]}'
 // The frontend is its own workload — `skillos-web`, the name of the repo
 // folder it deploys — so it lands on app-skillos-web-prod-cin and cannot be
 // mistaken for the API at a glance in the portal or in a pipeline variable.
+var dbLocation = empty(postgresLocation) ? location : postgresLocation
+var postgresServerName = 'psql-${workload}-${env}-${regionCodes[dbLocation]}'
+
 var webWorkload = '${workload}-web'
 var webSuffix = '${webWorkload}-${env}-${regionCodes[location]}'
 
@@ -110,6 +134,12 @@ module resources 'resources.bicep' = {
     hangfireDashboardToken: hangfireDashboardToken
     googleClientSecret: googleClientSecret
     emailCustomDomain: emailCustomDomain
+    existingCommunicationServiceName: existingCommunicationServiceName
+    existingEmailServiceName: existingEmailServiceName
+    existingEmailDomain: existingEmailDomain
+    postgresAvailabilityZone: postgresAvailabilityZone
+    postgresLocation: dbLocation
+    postgresServerName: postgresServerName
   }
 }
 

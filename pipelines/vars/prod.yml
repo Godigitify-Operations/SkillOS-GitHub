@@ -43,7 +43,7 @@ variables:
 
   # Shared with the TechLearns stack; SkillOS resources inside it keep their skillos names.
   - name: resourceGroup
-    value: rg-techlearns-prod-cin
+    value: rg-techlearns-lms-prod01
   - name: keyVaultName
     value: kv-skillos-prod-cin
   - name: appInsightsName
@@ -58,12 +58,11 @@ variables:
   - name: aspnetcoreEnvironment
     value: Production
 
-  # Must be a sender that exists on a domain verified in the ACS email service. `DoNotReply` on
-  # techlearns.com is verified (Domain, SPF, DKIM) and is what CLAUDE.md documents the app as
-  # sending from. The Azure-managed fallback is DoNotReply@<guid>.azurecomm.net, which delivers but
-  # lands in spam folders far more often.
+  # Must be a sender that exists on a domain verified in the ACS email service. SkillOS sends
+  # through acs-techlearns-lms-prod, whose techlearns.in domain is verified (Domain, SPF, DKIM,
+  # DKIM2) with a DoNotReply sender.
   - name: emailFromAddress
-    value: DoNotReply@techlearns.com
+    value: DoNotReply@techlearns.in
   - name: emailFromName
     value: SkillOS
 
