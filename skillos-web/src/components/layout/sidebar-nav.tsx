@@ -11,7 +11,7 @@ import type { NavRow } from "@/lib/auth/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ICON, NAV_ROW, NAV_ROW_ACTIVE, NAV_ROW_IDLE } from "./nav-row";
 import { hasPage } from "./implemented-routes";
-import { navIcon } from "./nav-icons";
+import { NavIcon } from "./nav-icons";
 
 /**
  * The sidebar's rows — rendered once in the desktop column and again inside the mobile sheet, which
@@ -64,7 +64,6 @@ function Row({
   nested?: boolean;
   collapsed?: boolean;
 }) {
-  const Icon = navIcon(row.icon);
   const active = hasPage(row.route) && isActive(row.route);
   const className = cn(
     NAV_ROW,
@@ -75,7 +74,7 @@ function Row({
 
   const content = (
     <>
-      <Icon className={NAV_ICON} />
+      <NavIcon name={row.icon} className={NAV_ICON} />
       {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
     </>
   );
@@ -123,7 +122,6 @@ function ExpandableRow({
   collapsed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const Icon = navIcon(row.icon);
   const panelId = `nav-group-${row.menuId}`;
 
   return (
@@ -136,7 +134,7 @@ function ExpandableRow({
         title={collapsed ? row.label : undefined}
         className={cn(NAV_ROW, NAV_ROW_IDLE, collapsed && "justify-center px-0 size-10")}
       >
-        <Icon className={NAV_ICON} />
+        <NavIcon name={row.icon} className={NAV_ICON} />
         {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
         {!collapsed && (
           <ChevronDown
