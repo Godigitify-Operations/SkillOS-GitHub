@@ -87,9 +87,9 @@ dotnet user-secrets set "Hangfire:DashboardToken" "<any opaque string>" --projec
 # Optional — Azure Communication Services. BOTH keys, or neither: AcsEmailSender.IsConfigured wants
 # a resource to send through AND a verified address to send from, and one without the other is a
 # channel that reports itself ready and then has every send rejected.
-#   ConnectionString  Key Vault secret `acs-connection-string` in rg-skillos-prod-cin, or:
+#   ConnectionString  Key Vault secret `acs-connection-string` in rg-techlearns-lms-prod01, or:
 #     az rest --method post --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/\
-#       rg-skillos-prod-cin/providers/Microsoft.Communication/communicationServices/\
+#       rg-techlearns-lms-prod01/providers/Microsoft.Communication/communicationServices/\
 #       acs-skillos-prod-cin/listKeys?api-version=2023-04-01" --query primaryConnectionString -o tsv
 #   FromAddress       must be a sender on a domain verified in that resource — DoNotReply@techlearns.com.
 dotnet user-secrets set "Email:ConnectionString" "<ACS connection string>" --project SkillOS.Api
@@ -100,7 +100,7 @@ dotnet user-secrets set "Email:FromName" "SkillOS" --project SkillOS.Api
 # so local signup works without a mail provider. Setting them turns that log fallback OFF — a local
 # signup then sends a real email through the production ACS resource.
 # Optional — Azure Blob Storage for handlers that need durable file storage.
-#   ConnectionString  Key Vault secret `storage-connection-string` in rg-skillos-prod-cin, or an
+#   ConnectionString  Key Vault secret `storage-connection-string` in rg-techlearns-lms-prod01, or an
 #     Azurite connection string for a local emulator: "UseDevelopmentStorage=true".
 dotnet user-secrets set "Storage:ConnectionString" "<storage account connection string>" --project SkillOS.Api
 dotnet build
@@ -170,15 +170,17 @@ handlers; the future Document Vault can build its request/confirm workflow on th
 
 ## Deployment
 
-> **Not provisioned for SkillOS yet.** The pipeline, `pipelines/vars/prod.yml` and `infra/` are
-> templated with names rewritten (`rg-skillos-prod-cin`, `app-skillos-prod-cin`, …).
-> None of those resources exist; review names, domains and Key Vault secrets before the first run.
+> **Not provisioned for SkillOS yet.** Prod deploys into the existing `rg-techlearns-lms-prod01`
+> (shared with the TechLearns stack — resource groups can't be renamed), with SkillOS resources
+> named `app-skillos-prod-cin`, `psql-skillos-prod-cin`, …. `az deployment sub what-if` against it
+> creates only SkillOS resources and leaves every TechLearns one untouched. Review domains and Key
+> Vault secrets before the first run.
 
 `azure-pipelines.yml` (Azure DevOps) builds and deploys the API, the `skillos-web` frontend, or
 both — a `deploy` parameter chosen at queue time, resolved with `${{ if }}` so a skipped app has no
 stage at all rather than a grey one. Stage bodies live in `pipelines/stages/`.
 
-Two Linux App Services in `rg-skillos-prod-cin`, both on the single B1 plan
+Two Linux App Services in `rg-techlearns-lms-prod01`, both on the single B1 plan
 `asp-skillos-prod-cin` — one thing to scale:
 
 | | App Service | Runtime |
@@ -191,7 +193,7 @@ shared the plan's `WPStopRequests` allowance of **15 worker restarts a day**, wh
 writes and deploys both consume, and past it a site reports `state: QuotaExceeded` while deploys
 fail with `Site Disabled (CODE: 403)` — an error that names no quota. On B1 every entry in the
 site's `usages` reads `limit: -1`, so a stuck or failing deploy is a real fault, never rationing.
-Check before assuming: `az webapp show -g rg-skillos-prod-cin -n <site> --query state`.
+Check before assuming: `az webapp show -g rg-techlearns-lms-prod01 -n <site> --query state`.
 
 **Never write app settings immediately before deploying the frontend.** Writing them recycles the
 worker, and Kudu with it. A deploy started seconds later races that recycle and loses: Kudu logs

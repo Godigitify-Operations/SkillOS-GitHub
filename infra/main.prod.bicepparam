@@ -11,11 +11,31 @@ using './main.bicep'
 param env = 'prod'
 param location = 'centralindia'
 
-// Verified on the ACS email service (Domain, SPF, DKIM, DKIM2) with a DoNotReply
-// sender, so the app sends as DoNotReply@techlearns.com. It was linked by hand
-// before it was written down here; naming it keeps a redeploy from unlinking it,
-// since linkedDomains replaces rather than adds.
-param emailCustomDomain = 'techlearns.com'
+// Prod deploys into the existing TechLearns LMS resource group (resource groups cannot be renamed).
+// SkillOS resources inside it keep their own names: app-skillos-prod-cin, psql-skillos-prod-cin, …
+param resourceGroupName = 'rg-techlearns-lms-prod01'
+
+// Its own plan. B1 rather than the template's F1 default:
+// Always On (Hangfire keeps running), and no 15-restarts-a-day quota for deploys to trip.
+param appServicePlanSku = 'B1'
+
+// TEMPORARY: Postgres lives in South India (psql-skillos-prod-sin) while the apps stay in Central
+// India. Central India refused new Standard_B1ms servers for this subscription in every zone
+// (SkuNotAvailable, 2026-11-22/23). Expect ~20-30 ms extra per database round trip. Move it back by
+// setting postgresLocation to '' (and postgresAvailabilityZone to '3') once a region-access request
+// is approved — that creates psql-skillos-prod-cin; the data has to be dumped and restored across.
+param postgresLocation = 'southindia'
+// South India has no availability zones for B1ms, so no zone can be pinned there.
+param postgresAvailabilityZone = ''
+
+// Email goes through the TechLearns LMS ACS resource already in this group: techlearns.in is
+// verified there (Domain, SPF, DKIM, DKIM2) with a DoNotReply sender, so the app sends as
+// DoNotReply@techlearns.in. Referenced only — no SkillOS ACS or email service is created, and the
+// existing one's linked domains are never touched. emailCustomDomain is unused while these are set.
+param existingCommunicationServiceName = 'acs-techlearns-lms-prod'
+param existingEmailServiceName = 'email-techlearns-lms-prod'
+param existingEmailDomain = 'techlearns.in'
+param emailCustomDomain = ''
 
 param postgresAdminPassword = readEnvironmentVariable('SKILLOS_POSTGRES_ADMIN_PASSWORD')
 param jwtSecretKey = readEnvironmentVariable('SKILLOS_JWT_SECRET_KEY')

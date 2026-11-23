@@ -27,6 +27,9 @@ param location string = 'centralindia'
 @description('Workload name used in every resource name.')
 param workload string = 'skillos'
 
+@description('An EXISTING resource group to deploy into, e.g. rg-techlearns-prod-cin. Empty creates rg-<workload>-<env>-<region> instead. When set, the group is only referenced — its tags and location are left alone, because it may hold other workloads.')
+param resourceGroupName string = ''
+
 @description('App Service plan SKU. One plan runs BOTH the API and the Next.js frontend, so this scales the pair. F1 is free (no Always On — cold starts, Hangfire only runs while the site is warm; 60 CPU-min/day and 15 worker restarts/day shared between the two sites). Move to B1 when real traffic arrives, or when deploys start tripping the quota.')
 param appServicePlanSku string = 'F1'
 
@@ -35,6 +38,27 @@ param postgresAdminLogin string = 'skillos_admin'
 
 @description('A customer-managed email domain already verified on the ACS email service, e.g. techlearns.com. It must exist and be verified (Domain, SPF, DKIM) before deploying — this template links it, it cannot create the DNS records. Empty sends from the Azure-managed azurecomm.net domain instead.')
 param emailCustomDomain string = ''
+
+@description('Send through an ACS resource that already exists in the target resource group (e.g. acs-techlearns-lms-prod) instead of creating acs-<suffix>. Set all three existing* values, or none. emailCustomDomain is ignored when this is set.')
+param existingCommunicationServiceName string = ''
+
+@description('The email service owning the verified domain, e.g. email-techlearns-lms-prod.')
+param existingEmailServiceName string = ''
+
+@description('The verified domain already linked to that ACS resource, e.g. techlearns.in.')
+param existingEmailDomain string = ''
+
+@description('Postgres availability zone ("1", "2", "3"), or empty to let Azure choose. Pin one when a deploy fails with SkuNotAvailable.')
+param postgresAvailabilityZone string = ''
+
+@description('Region for the Postgres server only, when it cannot live beside the apps (e.g. southindia while Central India refuses new Burstable servers). Empty puts it in `location`. The server name follows its own region code: psql-skillos-prod-sin.')
+@allowed([
+  ''
+  'centralindia'
+  'southindia'
+  'westindia'
+])
+param postgresLocation string = ''
 
 @secure()
 @minLength(16)
@@ -68,6 +92,9 @@ var suffix = '${workload}-${env}-${regionCodes[location]}'
 // The frontend is its own workload — `skillos-web`, the name of the repo
 // folder it deploys — so it lands on app-skillos-web-prod-cin and cannot be
 // mistaken for the API at a glance in the portal or in a pipeline variable.
+var dbLocation = empty(postgresLocation) ? location : postgresLocation
+var postgresServerName = 'psql-${workload}-${env}-${regionCodes[dbLocation]}'
+
 var webWorkload = '${workload}-web'
 var webSuffix = '${webWorkload}-${env}-${regionCodes[location]}'
 
@@ -81,14 +108,18 @@ var webTags = union(tags, {
   workload: webWorkload
 })
 
-resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: 'rg-${suffix}'
+var createResourceGroup = empty(resourceGroupName)
+var rgName = createResourceGroup ? 'rg-${suffix}' : resourceGroupName
+
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = if (createResourceGroup) {
+  name: rgName
   location: location
   tags: tags
 }
 
 module resources 'resources.bicep' = {
-  scope: rg
+  scope: resourceGroup(rgName)
+  dependsOn: [rg]
   name: 'resources-${env}'
   params: {
     location: location
@@ -103,12 +134,18 @@ module resources 'resources.bicep' = {
     hangfireDashboardToken: hangfireDashboardToken
     googleClientSecret: googleClientSecret
     emailCustomDomain: emailCustomDomain
+    existingCommunicationServiceName: existingCommunicationServiceName
+    existingEmailServiceName: existingEmailServiceName
+    existingEmailDomain: existingEmailDomain
+    postgresAvailabilityZone: postgresAvailabilityZone
+    postgresLocation: dbLocation
+    postgresServerName: postgresServerName
   }
 }
 
 output apiUrl string = resources.outputs.apiUrl
 output webUrl string = resources.outputs.webUrl
-output resourceGroupName string = rg.name
+output resourceGroupName string = rgName
 
 // Consumed by the deployment pipeline, which owns every app setting.
 output keyVaultName string = resources.outputs.keyVaultName

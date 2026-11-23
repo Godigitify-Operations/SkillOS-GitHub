@@ -9,6 +9,9 @@ param adminLogin string
 param databaseName string = 'skillos'
 param keyVaultName string
 
+@description('Availability zone ("1", "2", "3"), or empty to let Azure choose. Pin one when a deploy fails with SkuNotAvailable: the region can list B1ms while the zone Azure picks has no capacity for it.')
+param availabilityZone string = ''
+
 @secure()
 param adminPassword string
 
@@ -27,6 +30,7 @@ resource server 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   }
   properties: {
     version: '16'
+    availabilityZone: empty(availabilityZone) ? null : availabilityZone
     administratorLogin: adminLogin
     administratorLoginPassword: adminPassword
     storage: {
