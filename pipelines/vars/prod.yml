@@ -90,7 +90,7 @@ variables:
   # reads as configured and fails every exchange at Google with `invalid_client`. The pipeline
   # writes the reference either way and cannot check — its service connection cannot read the vault.
   - name: googleClientId
-    value: '244852031465-ikogn4jh1re2imvmigj4mn7i8dqsj2qn.apps.googleusercontent.com'
+    value: '365718251420-7muhof2hb4thrsp1c7ti9m08og7ee7ak.apps.googleusercontent.com'
 
   # `siteUrl` + the web app's route handler — not an endpoint on the API, because Google answers a
   # browser navigation and only that handler can spend the `state` cookie and write the session.
