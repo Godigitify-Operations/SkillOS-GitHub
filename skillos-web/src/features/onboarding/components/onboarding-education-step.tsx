@@ -83,9 +83,23 @@ export function OnboardingEducationStep() {
   // Submitting
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Compute available courses from API
+  const currentCourses = useMemo(() => {
+    const stage = selectedStage || existingProfile?.stage || "";
+    return dynamicCourses && dynamicCourses.length > 0
+      ? dynamicCourses
+      : (stage ? optionsData?.coursesByStage?.[stage] : undefined) || [];
+  }, [dynamicCourses, optionsData?.coursesByStage, selectedStage, existingProfile?.stage]);
+
+  // Filter out duplicate 'other' from course options
+  const displayedCourses = useMemo(() => {
+    return currentCourses.filter((c) => c.toLowerCase() !== "other");
+  }, [currentCourses]);
+
   // Prepopulate from existing profile if available (runs once on initial profile load)
   useEffect(() => {
     if (!existingProfile || hasInitializedRef.current) return;
+    if (isOptionsLoading) return;
 
     if (existingProfile.stage) {
       if (existingProfile.stage === "Other") {
@@ -106,10 +120,16 @@ export function OnboardingEducationStep() {
       setInstitution(existingProfile.institution);
     }
     if (existingProfile.course) {
-      setSelectedCourse(existingProfile.course);
+      if (displayedCourses.length > 0 && !displayedCourses.includes(existingProfile.course)) {
+        setIsCustomCourse(true);
+        setCustomCourse(existingProfile.course);
+        setSelectedCourse("");
+      } else {
+        setSelectedCourse(existingProfile.course);
+      }
     }
     hasInitializedRef.current = true;
-  }, [existingProfile, availableStages]);
+  }, [existingProfile, availableStages, displayedCourses, isOptionsLoading]);
 
   // Close university dropdown on outside click
   useEffect(() => {
@@ -121,17 +141,6 @@ export function OnboardingEducationStep() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  // Compute available courses from API
-  const currentCourses =
-    dynamicCourses && dynamicCourses.length > 0
-      ? dynamicCourses
-      : optionsData?.coursesByStage?.[selectedStage] || [];
-
-  // Filter out duplicate 'other' from course options
-  const displayedCourses = currentCourses.filter(
-    (c) => c.toLowerCase() !== "other"
-  );
 
   // Active selected course derivation
   const activeCourse = isCustomCourse
@@ -205,7 +214,7 @@ export function OnboardingEducationStep() {
     const courseFinal = isCustomCourseChosen ? customCourse.trim() : activeCourse;
 
     const isOtherChosen = isCustomInstitution || institution.trim().toLowerCase() === "other";
-    if (isOtherChosen && !customInstitution.trim() && institution.trim().toLowerCase() === "other") {
+    if (isOtherChosen && !customInstitution.trim()) {
       toast.error("Please enter your institution name.");
       return;
     }
@@ -243,11 +252,13 @@ export function OnboardingEducationStep() {
   const stageFinal = isCustomStage ? (customStage.trim() ? "Other" : "") : selectedStage;
   const isCustomCourseChosen = isCustomCourse || selectedCourse.toLowerCase() === "other";
   const courseFinal = isCustomCourseChosen ? customCourse.trim() : activeCourse;
+  const isOtherInstitutionChosen = isCustomInstitution || institution.trim().toLowerCase() === "other";
 
   const isContinueDisabled =
     isSubmitting ||
     !stageFinal ||
     !courseFinal ||
+    (isOtherInstitutionChosen && !customInstitution.trim()) ||
     isOptionsLoading ||
     isProfileLoading ||
     isOptionsError ||

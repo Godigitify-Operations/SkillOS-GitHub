@@ -16,7 +16,7 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261121140002_AddTargetRolesToLearner")]
+    [Migration("20261124104242_AddTargetRolesToLearner")]
     partial class AddTargetRolesToLearner
     {
         /// <inheritdoc />

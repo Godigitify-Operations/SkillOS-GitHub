@@ -1,4 +1,5 @@
 import { StatusCodes } from "http-status-codes";
+import { isApiError } from "@/services/errors";
 import {
   CompleteOnboardingPayload,
   type EducationStage,
@@ -104,8 +105,7 @@ export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload 
       skills: data.skills ?? [],
     } as unknown as CompleteOnboardingPayload;
   } catch (error: unknown) {
-    const status = (error as { status?: number })?.status;
-    if (status === StatusCodes.NOT_FOUND || status === StatusCodes.NO_CONTENT) {
+    if (isApiError(error) && (error.isNotFound || error.status === StatusCodes.NO_CONTENT)) {
       return null;
     }
     console.error("Failed to load onboarding profile:", error);
