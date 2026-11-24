@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { Star, Flame, Sparkles, Brain, ArrowUpRight } from "lucide-react";
+import { useCourses } from "../../hooks/use-courses";
 
 interface CuratedCardData {
   id: string;
@@ -114,6 +116,12 @@ const CURATED_COLUMNS: CuratedColumnData[] = [
  * Matches Figma Node #314:4583 (Most Popular: #D1D9FD, New Courses: #EFE4FD, Suggested AI Courses: #FEF6E6)
  */
 export function ProfessionalCuratedTriplets() {
+  const { data: realCoursesData } = useCourses();
+
+  const realSlugs = useMemo(() => {
+    return new Set(realCoursesData?.items?.map((c) => c.slug).filter(Boolean) || []);
+  }, [realCoursesData]);
+
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {CURATED_COLUMNS.map((column) => {
@@ -161,7 +169,7 @@ export function ProfessionalCuratedTriplets() {
                     </div>
 
                     <Link
-                      href={`/students/courses/${course.slug}`}
+                      href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
                       className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0056D2] hover:underline"
                     >
                       <span>View Details</span>

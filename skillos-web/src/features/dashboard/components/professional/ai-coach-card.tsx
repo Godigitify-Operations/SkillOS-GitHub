@@ -46,12 +46,10 @@ export function AICoachCard({ recommendation }: Props) {
         {/* Left text column */}
         <div className="z-10 max-w-[210px] space-y-2 sm:max-w-[240px]">
           <h3 className="text-base font-bold leading-snug text-[#0D1538] sm:text-[17px]">
-            Strengthen graph traversal
-            <br />
-            try 3 problems.
+            {recommendation.title}
           </h3>
           <p className="text-xs leading-relaxed text-[#5E6789]">
-            You&apos;re doing well in APIs. Focus on Graphs to improve your overall readiness.
+            {recommendation.description}
           </p>
         </div>
 
@@ -73,7 +71,7 @@ export function AICoachCard({ recommendation }: Props) {
           href={recommendation.ctaHref || "/students/code-studio/problem-solving"}
           className="flex h-[40px] w-full items-center justify-center rounded-md bg-[#3749E8] text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2e3ec4]"
         >
-          Try Now →
+          {recommendation.ctaLabel ? `${recommendation.ctaLabel} →` : "Try Now →"}
         </Link>
       </div>
     </div>

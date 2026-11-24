@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Star,
@@ -11,8 +11,8 @@ import {
   Database,
   Laptop,
   Award,
-  Layers,
 } from "lucide-react";
+import { useCourses } from "../../hooks/use-courses";
 
 export interface ProfessionalCategoryCourse {
   id: string;
@@ -270,17 +270,43 @@ export function ProfessionalCategoriesSection({
 }: ProfessionalCategoriesSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>("ai");
   const [showAll, setShowAll] = useState<boolean>(false);
+  const { data: realCoursesData } = useCourses();
+
+  const realSlugs = useMemo(() => {
+    return new Set(realCoursesData?.items?.map((c) => c.slug).filter(Boolean) || []);
+  }, [realCoursesData]);
+
+  const allCourses = useMemo(() => {
+    if (realCoursesData?.items && realCoursesData.items.length > 0) {
+      const realMapped: ProfessionalCategoryCourse[] = realCoursesData.items.map((c, idx) => ({
+        id: c.id.toString(),
+        slug: c.slug,
+        title: c.title,
+        partner: c.instructorName || "Techlearns Academy",
+        rating: Number(c.averageRating || 4.8),
+        reviewCount: `${c.totalRatings || 100}`,
+        type: c.badgeText || "Course",
+        category: "computer-science",
+        thumbnailGradient: DEFAULT_CATEGORY_COURSES[idx % DEFAULT_CATEGORY_COURSES.length]?.thumbnailGradient || "from-blue-600 to-indigo-800",
+        badge: c.badgeText ?? undefined,
+      }));
+      return [...realMapped, ...DEFAULT_CATEGORY_COURSES];
+    }
+    return DEFAULT_CATEGORY_COURSES;
+  }, [realCoursesData]);
 
   // Filter courses by category and optional search query
-  const filteredCourses = DEFAULT_CATEGORY_COURSES.filter((course) => {
-    const matchesCategory =
-      activeCategory === "all" || course.category === activeCategory;
-    const matchesSearch =
-      searchQuery.trim().length === 0 ||
-      course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.partner.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const filteredCourses = useMemo(() => {
+    return allCourses.filter((course) => {
+      const matchesCategory =
+        activeCategory === "all" || course.category === activeCategory;
+      const matchesSearch =
+        searchQuery.trim().length === 0 ||
+        course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        course.partner.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+  }, [allCourses, activeCategory, searchQuery]);
 
   const displayedCourses = showAll
     ? filteredCourses
@@ -383,18 +409,18 @@ export function ProfessionalCategoriesSection({
               {/* Action Buttons (#314:4733 & #314:4735) */}
               <div className="mt-4 space-y-2">
                 <Link
-                  href={`/students/courses/${course.slug}`}
+                  href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
                   className="block text-center text-xs font-semibold text-[#3546CA] underline decoration-[#3546CA]/50 hover:decoration-[#3546CA]"
                 >
                   View Details
                 </Link>
 
-                <button
-                  type="button"
+                <Link
+                  href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
                   className="flex h-10 w-full items-center justify-center rounded-[10px] bg-[#E4E9FE] text-xs font-semibold text-[#3546CA] transition-all hover:bg-[#3546CA] hover:text-white cursor-pointer shadow-xs"
                 >
                   Enroll Now
-                </button>
+                </Link>
               </div>
             </div>
           ))}

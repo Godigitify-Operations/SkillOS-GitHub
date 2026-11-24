@@ -38,12 +38,6 @@ export function ProblemSolvingScreen() {
   const [isAIOpen, setIsAIOpen] = useState(aiParam === "true");
 
   useEffect(() => {
-    if (aiParam === "true") {
-      setIsAIOpen(true);
-    }
-  }, [aiParam]);
-
-  useEffect(() => {
     if (projectNameParam || projectParam) {
       const name = projectNameParam || projectParam;
       toast.success(`Workspace: ${name}`, {

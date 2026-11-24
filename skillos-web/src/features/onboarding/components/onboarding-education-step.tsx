@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -53,9 +53,10 @@ export function OnboardingEducationStep() {
   // Dynamic courses query when stage changes
   const { data: dynamicCourses, isLoading: isCoursesLoading } = useCoursesForStage(selectedStage);
 
-  // Dynamic stages from backend options
-  const availableStages = (optionsData?.educationStages || []).filter(
-    (s) => s.toLowerCase() !== "other"
+  // Dynamic stages from backend options (memoized to prevent infinite effect triggers)
+  const availableStages = useMemo(
+    () => (optionsData?.educationStages || []).filter((s) => s.toLowerCase() !== "other"),
+    [optionsData?.educationStages]
   );
 
   // Institution search state & debouncing via shared hook (min 2 chars to avoid full scans)
@@ -68,9 +69,15 @@ export function OnboardingEducationStep() {
   // Submitting
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Prepopulate from existing profile if available
+  // Track whether we've prepopulated from existing profile to avoid overwriting user edits
+  const isInitializedRef = useRef(false);
+
+  // Prepopulate from existing profile if available (runs only once on initial data load)
   useEffect(() => {
-    if (!existingProfile) return;
+    if (!existingProfile || isInitializedRef.current) return;
+    if (!optionsData?.educationStages && availableStages.length === 0) return;
+
+    isInitializedRef.current = true;
 
     const timer = setTimeout(() => {
       if (existingProfile.stage) {
@@ -97,7 +104,7 @@ export function OnboardingEducationStep() {
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [existingProfile, availableStages]);
+  }, [existingProfile, availableStages, optionsData]);
 
   // Close university dropdown on outside click
   useEffect(() => {
@@ -167,6 +174,7 @@ export function OnboardingEducationStep() {
     setSelectedStage(stage);
     setIsCustomStage(false);
     setIsCustomCourse(false);
+    setCustomStage("");
     const stageCourses = optionsData?.coursesByStage?.[stage];
     if (stageCourses && stageCourses.length > 0) {
       const firstValidCourse = stageCourses.find((c) => c.toLowerCase() !== "other") || stageCourses[0];

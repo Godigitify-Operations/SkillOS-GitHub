@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { MOCK_PROFESSIONAL_DASHBOARD } from "../../data/mock-professional-dashboard";
 import { ProfessionalHeroBanner } from "./professional-hero-banner";
@@ -15,7 +15,7 @@ import { SavedCoursesCard } from "./saved-courses-card";
 import { CertificatesEarnedCard } from "./certificates-earned-card";
 import { ReferFriendCard } from "./refer-friend-card";
 import { FooterActivityTrio } from "./footer-activity-trio";
-import { saveOnboardingStep } from "@/services/app-onboarding-api";
+import { useSaveOnboardingStepMutation } from "@/features/onboarding/data/queries";
 import type { CareerGoal } from "../../types/professional-dashboard";
 
 interface ProfessionalDashboardViewProps {
@@ -73,31 +73,21 @@ export function ProfessionalDashboardView({
     return careerGoals[0]?.id || data.selectedCareerGoalId;
   }, [careerGoals, initialCareerGoal, data.selectedCareerGoalId]);
 
-  const [selectedGoalId, setSelectedGoalId] = useState(defaultGoalId);
+  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
+  const activeGoalId = selectedGoalId ?? defaultGoalId;
+  const saveStepMutation = useSaveOnboardingStepMutation();
 
-  useEffect(() => {
-    if (careerGoals.length > 0) {
-      const match = initialCareerGoal
-        ? careerGoals.find(
-            (g) =>
-              g.label.toLowerCase() === initialCareerGoal.toLowerCase() ||
-              g.id.toLowerCase() === initialCareerGoal.toLowerCase()
-          )
-        : null;
-      setSelectedGoalId(match ? match.id : careerGoals[0].id);
-    }
-  }, [initialCareerGoal, careerGoals]);
-
-  const handleGoalChange = async (goalId: string) => {
+  const handleGoalChange = (goalId: string) => {
     setSelectedGoalId(goalId);
     const chosen = careerGoals.find((g) => g.id === goalId);
     const roleLabel = chosen ? chosen.label : goalId;
-    try {
-      await saveOnboardingStep({ targetRole: roleLabel });
-      toast.success(`Career goal updated to ${roleLabel}`);
-    } catch {
-      // Optimistic update remains in place
-    }
+
+    saveStepMutation.mutate(
+      { targetRole: roleLabel },
+      {
+        onSuccess: () => toast.success(`Career goal updated to ${roleLabel}`),
+      }
+    );
   };
 
   return (
@@ -107,7 +97,7 @@ export function ProfessionalDashboardView({
         <ProfessionalHeroBanner
           learnerName={learnerName || data.learnerName}
           careerGoals={careerGoals}
-          selectedGoalId={selectedGoalId}
+          selectedGoalId={activeGoalId}
           onGoalChange={handleGoalChange}
           readinessScore={data.readinessScore}
         />

@@ -1,7 +1,8 @@
 import os
+from pathlib import Path
 from PIL import Image
 
-dashboard_dir = r"skillos-web\public\dashboard"
+dashboard_dir = Path("skillos-web/public/dashboard")
 
 png_files = [
     "hero-learner-avatar.png",
@@ -11,13 +12,13 @@ png_files = [
 ]
 
 for filename in png_files:
-    png_path = os.path.join(dashboard_dir, filename)
-    if not os.path.exists(png_path):
+    png_path = dashboard_dir / filename
+    if not png_path.exists():
         print(f"Skipping {filename}: not found")
         continue
 
-    webp_filename = os.path.splitext(filename)[0] + ".webp"
-    webp_path = os.path.join(dashboard_dir, webp_filename)
+    webp_filename = png_path.stem + ".webp"
+    webp_path = dashboard_dir / webp_filename
 
     with Image.open(png_path) as im:
         # Resize if dimension is excessively huge for web display (> 1200px)
@@ -28,8 +29,7 @@ for filename in png_files:
         # Save as high-quality WebP with alpha preservation
         im.save(webp_path, "WEBP", quality=90, method=6)
 
-    orig_size = os.path.getsize(png_path)
-    new_size = os.path.getsize(webp_path)
+    orig_size = png_path.stat().st_size
+    new_size = webp_path.stat().st_size
     reduction = (1 - (new_size / orig_size)) * 100
     print(f"Converted {filename} ({orig_size / 1024:.1f} KB) -> {webp_filename} ({new_size / 1024:.1f} KB) [{reduction:.1f}% reduction]")
-

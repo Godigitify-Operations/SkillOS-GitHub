@@ -41,9 +41,9 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
       setSelectedIndex(api.selectedScrollSnap());
     };
 
-    setSelectedIndex(api.selectedScrollSnap());
     api.on("select", onSelect);
     api.on("reInit", onSelect);
+    queueMicrotask(onSelect);
 
     return () => {
       api.off("select", onSelect);
@@ -64,7 +64,7 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
 
   if (isSvg && illustrationSrc) {
     return (
-      <div className="relative hidden h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980] p-8 lg:flex xl:p-12">
+      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980] p-8 xl:p-12">
         {/* Subtle decorative glowing ambient orbs */}
         <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-white/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-indigo-300/15 blur-3xl" />
@@ -90,7 +90,7 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
 
   return (
     <div
-      className="group relative hidden h-full w-full items-center justify-center overflow-hidden bg-[#00248F] lg:flex"
+      className="group relative flex h-full w-full items-center justify-center overflow-hidden bg-[#00248F]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -109,14 +109,14 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
         <CarouselContent className="ml-0 h-full">
           {AUTH_CAROUSEL_SLIDES.map((slide, index) => (
             <CarouselItem key={slide.src} className="relative h-full w-full pl-0">
-              <div className="relative flex h-full w-full items-center justify-center p-4 xl:p-8">
+              <div className="relative h-full w-full">
                 <Image
                   src={slide.src}
                   alt={slide.alt}
                   fill
                   priority={index === 0}
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="select-none object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.25)]"
+                  sizes="(min-width: 1280px) 60vw, (min-width: 1024px) 50vw, 100vw"
+                  className="select-none object-cover object-center"
                 />
               </div>
             </CarouselItem>
@@ -143,8 +143,8 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
         <ChevronRight className="size-5" />
       </button>
 
-      {/* Pagination indicators */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/10 shadow-lg">
+      {/* Pagination indicators - positioned at top-right inside the box to avoid any footer overlap */}
+      <div className="absolute top-5 right-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/10 shadow-lg">
         {AUTH_CAROUSEL_SLIDES.map((slide, index) => (
           <button
             key={slide.src}

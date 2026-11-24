@@ -37,7 +37,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
         variant: "orange",
       },
       ctaLabel: "Submit",
-      ctaHref: `${STUDENT_CODE_STUDIO_PATH}/assignments/api-auth`,
+      ctaHref: `${STUDENT_CODE_STUDIO_PATH}/problem-solving?topic=api-auth`,
     },
     {
       id: "task-3",

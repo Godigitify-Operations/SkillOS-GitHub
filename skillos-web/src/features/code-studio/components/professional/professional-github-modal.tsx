@@ -2,9 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, GitBranch, ArrowRight } from "lucide-react";
+import { GitBranch, ArrowRight } from "lucide-react";
 import { FaGithub } from "react-icons/fa6";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 interface ProfessionalGithubModalProps {
   isOpen: boolean;
@@ -19,8 +26,6 @@ export function ProfessionalGithubModal({
   const [repoUrl, setRepoUrl] = useState("https://github.com/facebook/react");
   const [branch, setBranch] = useState("main");
   const [isImporting, setIsImporting] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleImport = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,27 +51,20 @@ export function ProfessionalGithubModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200/80 p-6">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xl gap-0">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <FaGithub className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Import from GitHub</h2>
-              <p className="text-xs text-slate-500">Clone and launch any public or private repository</p>
-            </div>
+        <DialogHeader className="flex flex-row items-center gap-2.5 pb-4 border-b border-slate-100 pr-6 text-left">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-white shrink-0">
+            <FaGithub className="size-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+          <div>
+            <DialogTitle className="text-base font-bold text-slate-900">Import from GitHub</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 mt-0.5">
+              Clone and launch any public or private repository
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
         {/* Form */}
         <form onSubmit={handleImport} className="mt-5 space-y-4">
@@ -132,7 +130,7 @@ export function ProfessionalGithubModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

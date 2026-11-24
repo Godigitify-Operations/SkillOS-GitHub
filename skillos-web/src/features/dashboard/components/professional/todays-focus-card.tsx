@@ -3,15 +3,41 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Monitor, FileText, Code2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { FocusTask } from "../../types/professional-dashboard";
 
 interface Props {
   tasks: FocusTask[];
 }
 
+const TYPE_CONFIG = {
+  lesson: {
+    bg: "bg-[#EFE3FE]",
+    icon: Monitor,
+    iconColor: "text-[#8B5CF6]",
+  },
+  assignment: {
+    bg: "bg-[#FFF6E6]",
+    icon: FileText,
+    iconColor: "text-[#F59E0B]",
+  },
+  challenge: {
+    bg: "bg-[#E4F7EE]",
+    icon: Code2,
+    iconColor: "text-[#10B981]",
+  },
+};
+
+const BADGE_VARIANTS: Record<string, string> = {
+  orange: "bg-[#FFF0EF] text-[#FF4545]",
+  amber: "bg-[#FFF5DF] text-[#CB6E00]",
+  blue: "bg-[#EEF2FF] text-[#3749E8]",
+  emerald: "bg-[#E4F7EE] text-[#10B981]",
+};
+
 /**
  * Today's Focus Card
- * Uniform spacing, legible typography (14px titles, 12px subtitles), and flush button alignment
+ * Dynamically maps over tasks with uniform spacing, legible typography, and flush button alignment
  */
 export function TodaysFocusCard({ tasks }: Props) {
   return (
@@ -52,115 +78,85 @@ export function TodaysFocusCard({ tasks }: Props) {
         <div className="mt-3.5 mb-2 h-px w-full bg-[#DEE3FA]" />
       </div>
 
-      {/* 3 Evenly-Spaced Rows with comfortable top space and balanced gap */}
+      {/* Dynamic Tasks List */}
       <div className="flex flex-1 flex-col justify-between pt-2.5 pb-1 gap-2.5 sm:gap-3">
-        {/* Row 1: Graph Algorithms Lesson */}
-        <div className="flex items-center justify-between gap-3">
-          {/* Left: Icon + Text */}
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#EFE3FE]">
-              <Monitor className="size-4 text-[#8B5CF6]" />
-            </div>
+        {tasks && tasks.length > 0 ? (
+          tasks.slice(0, 3).map((task) => {
+            const config = TYPE_CONFIG[task.type] || TYPE_CONFIG.challenge;
+            const Icon = config.icon;
+            const isPrimary = task.progressPercent !== undefined;
 
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold text-[#0D1538]">
-                Finish Graph Algorithms Lesson
-              </h3>
-              <p className="truncate text-xs text-[#5E6789]">
-                Learn BFS, DFS and common patterns.
-              </p>
-            </div>
+            return (
+              <div key={task.id} className="flex items-center justify-between gap-3">
+                {/* Left: Icon + Text */}
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                      config.bg
+                    )}
+                  >
+                    <Icon className={cn("size-4", config.iconColor)} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-[#0D1538]">
+                      {task.title}
+                    </h3>
+                    <p className="truncate text-xs text-[#5E6789]">
+                      {task.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Center-Right Indicator: Progress Bar or Badge */}
+                {task.progressPercent !== undefined ? (
+                  <div className="hidden sm:flex items-center justify-end w-32 shrink-0 gap-2">
+                    <div className="h-2 w-20 overflow-hidden rounded-full bg-[#F0F2FF]">
+                      <div
+                        className="h-full rounded-full bg-[#50CD84]"
+                        style={{ width: `${task.progressPercent}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-[#0D1538]">
+                      {task.progressPercent}%
+                    </span>
+                  </div>
+                ) : task.badge ? (
+                  <div className="flex items-center justify-end w-32 shrink-0">
+                    <span
+                      className={cn(
+                        "rounded-full px-3 py-0.5 text-xs font-semibold",
+                        BADGE_VARIANTS[task.badge.variant] || BADGE_VARIANTS.orange
+                      )}
+                    >
+                      {task.badge.label}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="hidden sm:flex w-32 shrink-0" />
+                )}
+
+                {/* Right Button */}
+                <Link
+                  href={task.ctaHref}
+                  className={cn(
+                    "flex h-8 w-[105px] sm:w-[115px] shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all",
+                    isPrimary
+                      ? "bg-[#3749E8] text-white shadow-2xs hover:bg-[#2e3ec4]"
+                      : "border border-[#DEE3FA] bg-white text-[#3749E8] hover:bg-slate-50"
+                  )}
+                >
+                  {task.ctaLabel}
+                </Link>
+              </div>
+            );
+          })
+        ) : (
+          <div className="flex flex-1 items-center justify-center text-xs text-[#5E6789]">
+            No priority tasks today.
           </div>
-
-          {/* Center-Right Indicator: Progress Bar */}
-          <div className="hidden sm:flex items-center justify-end w-32 shrink-0 gap-2">
-            <div className="h-2 w-20 overflow-hidden rounded-full bg-[#F0F2FF]">
-              <div
-                className="h-full rounded-full bg-[#50CD84]"
-                style={{ width: "62%" }}
-              />
-            </div>
-            <span className="text-xs font-semibold text-[#0D1538]">
-              62%
-            </span>
-          </div>
-
-          {/* Right Button */}
-          <Link
-            href="/students/courses"
-            className="flex h-8 w-[105px] sm:w-[115px] shrink-0 items-center justify-center rounded-full bg-[#3749E8] text-xs font-semibold text-white shadow-2xs transition-all hover:bg-[#2e3ec4]"
-          >
-            Continue
-          </Link>
-        </div>
-
-        {/* Row 2: Submit API Assignment */}
-        <div className="flex items-center justify-between gap-3">
-          {/* Left: Icon + Text */}
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF6E6]">
-              <FileText className="size-4 text-[#F59E0B]" />
-            </div>
-
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold text-[#0D1538]">
-                Submit API Assignment
-              </h3>
-              <p className="truncate text-xs text-[#5E6789]">
-                Build a REST API with auth & testing.
-              </p>
-            </div>
-          </div>
-
-          {/* Center-Right Indicator: Due Tomorrow Badge */}
-          <div className="flex items-center justify-end w-32 shrink-0">
-            <span className="rounded-full bg-[#FFF0EF] px-3 py-0.5 text-xs font-semibold text-[#FF4545]">
-              Due Tomorrow
-            </span>
-          </div>
-
-          {/* Right Button */}
-          <Link
-            href="/students/code-studio"
-            className="flex h-8 w-[105px] sm:w-[115px] shrink-0 items-center justify-center rounded-full border border-[#DEE3FA] bg-white text-xs font-semibold text-[#3749E8] transition-all hover:bg-slate-50"
-          >
-            Submit
-          </Link>
-        </div>
-
-        {/* Row 3: Daily Coding Challenge */}
-        <div className="flex items-center justify-between gap-3">
-          {/* Left: Icon + Text */}
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#E4F7EE]">
-              <Code2 className="size-4 text-[#10B981]" />
-            </div>
-
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold text-[#0D1538]">
-                Daily Coding Challenge
-              </h3>
-              <p className="truncate text-xs text-[#5E6789]">
-                Solve today&apos;s problem and keep your streak.
-              </p>
-            </div>
-          </div>
-
-          {/* Center-Right Indicator: Day 14 Badge */}
-          <div className="flex items-center justify-end w-32 shrink-0">
-            <span className="rounded-full bg-[#FFF5DF] px-3.5 py-0.5 text-xs font-semibold text-[#CB6E00]">
-              Day 14
-            </span>
-          </div>
-
-          {/* Right Button */}
-          <Link
-            href="/students/code-studio/problem-solving"
-            className="flex h-8 w-[105px] sm:w-[115px] shrink-0 items-center justify-center rounded-full border border-[#DEE3FA] bg-white text-xs font-semibold text-[#3749E8] transition-all hover:bg-slate-50"
-          >
-            Solve Now
-          </Link>
-        </div>
+        )}
       </div>
     </div>
   );

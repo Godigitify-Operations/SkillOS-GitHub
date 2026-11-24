@@ -21,8 +21,17 @@ interface Props {
  *   - Illustration: refer-a-friend/rafiki (proportional, ~175px × 170px)
  */
 export function ReferFriendCard({ referral }: Props) {
-  const handleInvite = () => {
-    toast.success("Referral invitation link generated and copied!");
+  const handleInvite = async () => {
+    const inviteUrl =
+      typeof window !== "undefined" ? `${window.location.origin}/auth?ref=user` : "";
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+      } catch {
+        // Clipboard access failed or denied
+      }
+    }
+    toast.success("Referral invitation link copied to clipboard!");
   };
 
   return (
@@ -52,10 +61,10 @@ export function ReferFriendCard({ referral }: Props) {
       {/* Left Body Content (Heading, subtext, button) */}
       <div className="relative z-10 flex flex-col justify-end">
         <h3 className="text-[16px] sm:text-[18px] font-semibold text-[#0F172A] leading-snug">
-          Invite your network, grow together
+          {referral?.title || "Invite your network, grow together"}
         </h3>
         <p className="mt-1 text-[12px] sm:text-[13px] text-[#64748B] leading-snug">
-          Share Techlearns and unlock referral benefits.
+          {referral?.description || "Share Techlearns and unlock referral benefits."}
         </p>
 
         <div className="mt-3.5 sm:mt-4">
@@ -64,7 +73,7 @@ export function ReferFriendCard({ referral }: Props) {
             onClick={handleInvite}
             className="inline-flex h-[37px] w-[220px] sm:w-[230px] items-center justify-center rounded-[10px] bg-[#3446CA] border border-[#E2E8F0] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#2a38a3] cursor-pointer shadow-xs"
           >
-            Invite now  →
+            {referral?.ctaLabel ? `${referral.ctaLabel} →` : "Invite now →"}
           </button>
         </div>
       </div>

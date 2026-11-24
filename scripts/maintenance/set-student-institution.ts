@@ -2,14 +2,18 @@
  * Script to add or update Institution ID for a student/learner in PostgreSQL.
  * 
  * Usage:
- *   bun run scripts/maintenance/set-student-institution.ts --email armanth.ig0708@gmail.com
- *   bun run scripts/maintenance/set-student-institution.ts --email saahil.ind.dgp@gmail.com --institution "Punjab Technical University"
+ *   bun run scripts/maintenance/set-student-institution.ts --email student@example.com
+ *   bun run scripts/maintenance/set-student-institution.ts --email student@example.com --institution "Punjab Technical University"
  *   bun run scripts/maintenance/set-student-institution.ts --list
  */
 
 import { SQL } from "bun";
 
-const DB_URL = process.env.DATABASE_URL || "postgres://postgres:123456@localhost:5432/SkillOS";
+const DB_URL = process.env.DATABASE_URL;
+if (!DB_URL) {
+  console.error("❌ DATABASE_URL environment variable is required.");
+  process.exit(1);
+}
 const sql = new SQL(DB_URL);
 
 // Parse CLI args
@@ -20,8 +24,13 @@ const getArg = (flag: string): string | undefined => {
 };
 
 const isListOnly = args.includes("--list");
-const targetEmail = getArg("--email") || "armanth.ig0708@gmail.com";
+const targetEmail = getArg("--email");
 const targetInstName = getArg("--institution") || "Punjab Technical University";
+
+if (!isListOnly && !targetEmail) {
+  console.error("❌ An email address must be provided via --email <email>");
+  process.exit(1);
+}
 
 async function main() {
   try {

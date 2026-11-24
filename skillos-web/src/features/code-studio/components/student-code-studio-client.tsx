@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { CodeStudioPage } from "./code-studio-page";
 import { ProfessionalCodeStudioView } from "./professional/professional-code-studio-view";
-import { getOnboardingProfile } from "@/services/app-onboarding-api";
+import { useOnboardingProfile } from "@/features/onboarding/data/queries";
 
 /**
  * Dedicated Student Code Studio Shell:
@@ -13,11 +12,7 @@ import { getOnboardingProfile } from "@/services/app-onboarding-api";
  * 2. Working Professional Code Studio (Figma #452:895) for direct learners / working professionals (hasInstitution === false)
  */
 export function StudentCodeStudioClient() {
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["learner", "profile-summary"],
-    queryFn: () => getOnboardingProfile(),
-    staleTime: 60_000,
-  });
+  const { data: profile, isLoading } = useOnboardingProfile();
 
   if (isLoading) {
     return (

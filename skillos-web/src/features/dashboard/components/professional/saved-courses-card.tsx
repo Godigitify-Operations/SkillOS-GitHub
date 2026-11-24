@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { Bookmark, ChevronRight, ArrowRight } from "lucide-react";
 import type { BookmarkedCourse } from "../../types/professional-dashboard";
 import { STUDENT_COURSES_PATH } from "@/lib/routes";

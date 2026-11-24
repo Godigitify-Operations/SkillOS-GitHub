@@ -1,9 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
-import { getOnboardingProfile } from "@/services/app-onboarding-api";
+import { useOnboardingProfile } from "@/features/onboarding/data/queries";
 import { useMyProfile } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 
@@ -16,11 +15,7 @@ import { useSession } from "@/lib/auth/use-session";
 export function StudentDashboardClient() {
   const { data: userProfile } = useMyProfile();
   const { user: sessionUser } = useSession();
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["learner", "profile-summary"],
-    queryFn: () => getOnboardingProfile(),
-    staleTime: 60_000,
-  });
+  const { data: profile, isLoading } = useOnboardingProfile();
 
   if (isLoading) {
     return (

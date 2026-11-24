@@ -11,6 +11,39 @@ interface Props {
   streak: StreakInfo;
 }
 
+const TAB_CONTENT = {
+  studio: {
+    heading: "Continue Practicing",
+    subtext: "Build, solve and improve your problem-solving skills.",
+    bannerLabel: "Problem of the Day",
+    bannerTitle: (challenge: DailyChallenge) => challenge.title,
+    badgeText: (challenge: DailyChallenge) => challenge.difficulty,
+    badgeBg: "bg-[#FFF4DE] text-[#D47B00]",
+    ctaLabel: "Solve Now →",
+    ctaHref: (challenge: DailyChallenge) => challenge.solveHref,
+  },
+  assessments: {
+    heading: "Skill Assessments",
+    subtext: "Benchmark your proficiency against industry standards.",
+    bannerLabel: "Weekly Assessment",
+    bannerTitle: () => "Full Stack Readiness Assessment",
+    badgeText: () => "45 mins",
+    badgeBg: "bg-[#EEF2FF] text-[#3749E8]",
+    ctaLabel: "Start Test →",
+    ctaHref: () => "/students/code-studio/problem-solving?topic=assessment",
+  },
+  prep: {
+    heading: "Interview Prep",
+    subtext: "Mock technical interviews & system design challenges.",
+    bannerLabel: "Mock Interview",
+    bannerTitle: () => "System Design & Algorithms Mock",
+    badgeText: () => "AI Guided",
+    badgeBg: "bg-[#E4F7EE] text-[#10B981]",
+    ctaLabel: "Practice →",
+    ctaHref: () => "/students/code-studio/problem-solving?topic=interview-prep",
+  },
+} as const;
+
 /**
  * Practice & Streak Tracker Card
  * Pixel-accurate to Figma node #959:326:
@@ -26,6 +59,7 @@ interface Props {
  */
 export function PracticeStreakCard({ challenge, streak }: Props) {
   const [activeTab, setActiveTab] = useState<"studio" | "assessments" | "prep">("studio");
+  const currentTab = TAB_CONTENT[activeTab];
 
   // Exact weekly activity matching Figma node #959:346:
   // Mon–Fri: both top and bottom are green (#50CD84)
@@ -90,15 +124,15 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
 
             <div className="mt-3.5">
               <h3 className="text-[15px] font-semibold text-[#0D1538] leading-tight">
-                Continue Practicing
+                {currentTab.heading}
               </h3>
               <p className="mt-1 text-[10px] sm:text-xs text-[#5E6789]">
-                Build, solve and improve your problem-solving skills.
+                {currentTab.subtext}
               </p>
             </div>
           </div>
 
-          {/* Problem of the Day Banner matching Figma #959:329 (467px × 48px) */}
+          {/* Dynamic Banner matching activeTab (467px × 48px) */}
           <div className="mt-3.5 flex h-[48px] w-full max-w-[467px] items-center justify-between gap-3 rounded-[10px] border border-[#DEE3FA] bg-[#F9FAFF] px-3.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="relative size-[30px] shrink-0">
@@ -114,24 +148,29 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
 
               <div className="min-w-0">
                 <span className="block text-[11px] font-semibold text-[#0D1538] leading-tight">
-                  Problem of the Day
+                  {currentTab.bannerLabel}
                 </span>
                 <span className="truncate block text-[9px] sm:text-[10px] text-[#5E6789] leading-tight">
-                  {challenge.title}
+                  {currentTab.bannerTitle(challenge)}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <span className="flex h-[23px] items-center rounded-lg bg-[#FFF4DE] px-2.5 text-[10px] font-semibold text-[#D47B00]">
-                {challenge.difficulty}
+              <span
+                className={cn(
+                  "flex h-[23px] items-center rounded-lg px-2.5 text-[10px] font-semibold",
+                  currentTab.badgeBg
+                )}
+              >
+                {currentTab.badgeText(challenge)}
               </span>
 
               <Link
-                href={challenge.solveHref}
+                href={currentTab.ctaHref(challenge)}
                 className="text-[10px] sm:text-xs font-semibold text-[#3749E8] hover:underline whitespace-nowrap"
               >
-                Solve Now →
+                {currentTab.ctaLabel}
               </Link>
             </div>
           </div>

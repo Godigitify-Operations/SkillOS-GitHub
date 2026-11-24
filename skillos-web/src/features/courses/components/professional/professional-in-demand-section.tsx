@@ -1,8 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
+import { useCourses } from "../../hooks/use-courses";
 
 interface InDemandCourse {
   id: string;
@@ -64,6 +66,9 @@ const IN_DEMAND_COURSES: InDemandCourse[] = [
  * Fills: rgba(21, 158, 75, 0.17), Emerald accent #149D4B
  */
 export function ProfessionalInDemandSection() {
+  const { data: realCoursesData } = useCourses();
+  const realSlugs = useMemo(() => new Set(realCoursesData?.items?.map((c) => c.slug).filter(Boolean) || []), [realCoursesData]);
+
   return (
     <section className="-mx-4 sm:-mx-8 border-y border-[#149D4B]/20 bg-[#159E4B]/[0.17] py-10 sm:py-12 px-4 sm:px-8">
       {/* Title */}
@@ -118,7 +123,7 @@ export function ProfessionalInDemandSection() {
               {/* Actions */}
               <div className="mt-4 space-y-2">
                 <Link
-                  href={`/students/courses/${course.slug}`}
+                  href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
                   className="block text-center text-xs font-semibold text-[#149D4B] underline decoration-[#149D4B]/50 hover:decoration-[#149D4B]"
                 >
                   View Details

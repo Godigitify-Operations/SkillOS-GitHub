@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import { ChevronDown, Info, Sparkles } from "lucide-react";
 import type { CareerGoal, ReadinessScore } from "../../types/professional-dashboard";
@@ -29,6 +28,11 @@ interface Props {
  * - Center (x: ~500 to ~660): Single learner with thumbs up (hero-learner-man.webp) flush with bottom
  * - Right (x: ~700 to ~1000): Floating icons constellation (hero-floating-icons.svg)
  */
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+}
+
 export function ProfessionalHeroBanner({
   learnerName,
   careerGoals,
@@ -36,12 +40,7 @@ export function ProfessionalHeroBanner({
   onGoalChange,
   readinessScore,
 }: Props) {
-  const [greeting, setGreeting] = useState("afternoon");
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    setGreeting(hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening");
-  }, []);
+  const greeting = getGreeting();
 
   const currentGoal =
     careerGoals.find(
@@ -54,7 +53,7 @@ export function ProfessionalHeroBanner({
       <div className="relative z-20 flex h-full flex-col justify-between max-w-2xl">
         {/* Greeting */}
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-[1.25]">
+          <h1 suppressHydrationWarning className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-[1.25]">
             Good {greeting}, {learnerName}!
           </h1>
           <p className="text-sm font-normal text-white/90">

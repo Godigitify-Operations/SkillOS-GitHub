@@ -2,8 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Code2, Sparkles, FolderPlus, Globe, Lock } from "lucide-react";
+import { Code2, Sparkles, FolderPlus, Globe, Lock } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   PythonIcon,
   JavaScriptIcon,
@@ -50,8 +57,6 @@ export function ProfessionalNewProjectModal({
   const [isPrivate, setIsPrivate] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  if (!isOpen) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -91,27 +96,20 @@ export function ProfessionalNewProjectModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200/80 p-6 sm:p-7">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg p-6 sm:p-7 rounded-2xl bg-white border border-slate-200/80 shadow-2xl gap-0">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4F46E5]">
-              <FolderPlus className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">New Project</h2>
-              <p className="text-xs text-slate-500">Create a new development sandbox in Techlearns Studio</p>
-            </div>
+        <DialogHeader className="flex flex-row items-center gap-2.5 pb-4 border-b border-slate-100 pr-6 text-left">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4F46E5] shrink-0">
+            <FolderPlus className="size-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+          <div>
+            <DialogTitle className="text-lg font-bold text-slate-900">New Project</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 mt-0.5">
+              Create a new development sandbox in Techlearns Studio
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4.5">
@@ -243,8 +241,8 @@ export function ProfessionalNewProjectModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

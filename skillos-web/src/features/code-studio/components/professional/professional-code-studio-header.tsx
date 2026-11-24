@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import Link from "next/link";
 
 interface ProfessionalCodeStudioHeaderProps {
   onNewProject?: () => void;

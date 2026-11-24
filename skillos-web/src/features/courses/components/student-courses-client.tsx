@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { CoursesPage } from "@/features/courses/components/courses-page";
 import { ProfessionalCoursesView } from "@/features/courses/components/professional/professional-courses-view";
-import { getOnboardingProfile } from "@/services/app-onboarding-api";
+import { useOnboardingProfile } from "@/features/onboarding/data/queries";
 
 /**
  * Dedicated Student Courses Shell:
@@ -13,11 +12,7 @@ import { getOnboardingProfile } from "@/services/app-onboarding-api";
  * 2. Working Professional Courses (Figma #314:4411) for direct learners / working professionals (hasInstitution === false)
  */
 export function StudentCoursesClient() {
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["learner", "profile-summary"],
-    queryFn: () => getOnboardingProfile(),
-    staleTime: 60_000,
-  });
+  const { data: profile, isLoading } = useOnboardingProfile();
 
   if (isLoading) {
     return (

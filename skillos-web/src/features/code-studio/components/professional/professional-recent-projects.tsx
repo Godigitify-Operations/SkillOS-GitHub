@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreVertical, Code, Link2 } from "lucide-react";
+import { MoreVertical, Code } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -169,7 +169,7 @@ export function ProfessionalRecentProjects({
               <div className="flex shrink-0 items-center gap-3">
                 {/* Avatar Stack */}
                 <div className="flex items-center -space-x-2">
-                  {proj.collaborators.map((c, i) => (
+                  {proj.collaborators.map((c) => (
                     <div
                       key={c.name}
                       title={c.name}
