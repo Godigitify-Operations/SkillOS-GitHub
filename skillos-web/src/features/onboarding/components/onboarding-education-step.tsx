@@ -44,7 +44,6 @@ export function OnboardingEducationStep() {
     refetch: refetchProfile,
   } = useOnboardingProfile();
   const saveStepMutation = useSaveOnboardingStepMutation();
-  const hasInitializedRef = useRef(false);
 
   // State: Stage (unselected by default for new users)
   const [selectedStage, setSelectedStage] = useState<string>("");
@@ -96,10 +95,23 @@ export function OnboardingEducationStep() {
     return currentCourses.filter((c) => c.toLowerCase() !== "other");
   }, [currentCourses]);
 
-  // Prepopulate from existing profile if available (runs once on initial profile load)
-  useEffect(() => {
-    if (!existingProfile || hasInitializedRef.current) return;
-    if (isOptionsLoading) return;
+  // Prepopulate from the existing profile whenever it (or the options it is checked against) changes.
+  // Done during render rather than in an effect, avoiding cascading renders and react-hooks/set-state-in-effect error.
+  const [prefilledFrom, setPrefilledFrom] = useState<{
+    profile: typeof existingProfile;
+    options: typeof optionsData;
+  }>({
+    profile: undefined,
+    options: undefined,
+  });
+
+  if (
+    existingProfile &&
+    optionsData &&
+    !isOptionsLoading &&
+    (prefilledFrom.profile !== existingProfile || prefilledFrom.options !== optionsData)
+  ) {
+    setPrefilledFrom({ profile: existingProfile, options: optionsData });
 
     if (existingProfile.stage) {
       if (existingProfile.stage === "Other") {
@@ -128,8 +140,7 @@ export function OnboardingEducationStep() {
         setSelectedCourse(existingProfile.course);
       }
     }
-    hasInitializedRef.current = true;
-  }, [existingProfile, availableStages, displayedCourses, isOptionsLoading]);
+  }
 
   // Close university dropdown on outside click
   useEffect(() => {
