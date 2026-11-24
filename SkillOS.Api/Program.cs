@@ -85,6 +85,12 @@ app.MapGet("/", () => Results.Ok(new { message = "SkillOS API is running!" }));
  * Seed reference data using console command: dotnet run -- seed-reference-data not on app startup. This is to avoid seeding reference data in production environments.
  * Uncomment the line below to seed reference data.
  */
-//await app.SeedReferenceDataAsync();
+app.MigrateDatabase();
+
+if (args.Contains("seed-reference-data"))
+{
+    await app.SeedReferenceDataAsync();
+    return;   // exit instead of starting the web server
+}
 
 app.Run();
