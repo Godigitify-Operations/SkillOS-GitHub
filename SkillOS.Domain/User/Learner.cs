@@ -42,6 +42,11 @@ public class Learner : AuditableGuidBase
     public SkillOS.Domain.Catalog.TechRole? TargetRole { get; set; }
     public string? CustomRole { get; set; }
 
+    /// <summary>
+    /// Target tech roles selected during onboarding, stored as jsonb.
+    /// </summary>
+    public List<string> TargetRoles { get; set; } = new();
+
     public string? LearningLanguage { get; set; }
 
     /// <summary>jsonb.</summary>

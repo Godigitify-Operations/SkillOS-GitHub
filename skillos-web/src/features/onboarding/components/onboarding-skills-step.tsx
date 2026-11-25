@@ -160,11 +160,11 @@ export function OnboardingSkillsStep({
     profile: undefined,
     opts: undefined,
   });
-  if (profile && (prefilledFrom.profile !== profile || prefilledFrom.opts !== opts)) {
+  if (profile && opts && (prefilledFrom.profile !== profile || prefilledFrom.opts !== opts)) {
     setPrefilledFrom({ profile, opts });
 
     if (profile.language) {
-      if (opts?.learningLanguages && !opts.learningLanguages.includes(profile.language)) {
+      if (opts.learningLanguages && !opts.learningLanguages.includes(profile.language)) {
         setSelectedLanguage("Other");
         setCustomLanguage(profile.language);
       } else {
@@ -256,13 +256,11 @@ export function OnboardingSkillsStep({
       return;
     }
 
-    const combinedRole = uniqueRoles.join(", ");
     const primaryRole = uniqueRoles[0];
-    const backendTargetRole = combinedRole.length <= 200 ? combinedRole : primaryRole;
 
     const validation = skillsAndRoleSchema.safeParse({
       language: finalLanguage,
-      targetRole: backendTargetRole,
+      targetRole: primaryRole,
       targetRoles: uniqueRoles,
       skills: selectedSkills,
     });
@@ -277,7 +275,7 @@ export function OnboardingSkillsStep({
     try {
       await saveStepMutation.mutateAsync({
         language: finalLanguage,
-        targetRole: backendTargetRole,
+        targetRole: primaryRole,
         targetRoles: uniqueRoles,
         skills: selectedSkills,
       });
@@ -287,7 +285,7 @@ export function OnboardingSkillsStep({
       if (onContinue) {
         onContinue({
           preferredLanguage: finalLanguage,
-          targetRole: backendTargetRole,
+          targetRole: primaryRole,
           targetRoles: uniqueRoles,
           skills: selectedSkills,
         });
