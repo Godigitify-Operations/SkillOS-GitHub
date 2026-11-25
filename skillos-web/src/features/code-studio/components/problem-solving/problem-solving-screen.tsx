@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { ProblemDescriptionPanel } from "./problem-description-panel";
 import { CodeEditorPanel } from "./code-editor-panel";
 import { TestCasesPanel } from "./test-cases-panel";
@@ -10,7 +12,11 @@ import {
   MOCK_TEST_CASES,
   MOCK_EXECUTION_RESULT,
 } from "@/features/code-studio/data/mock-problem-solving";
-import type { TestCaseItem, ExecutionResult } from "@/features/code-studio/types/problem-solving";
+import type {
+  TestCaseItem,
+  ExecutionResult,
+  SupportedLanguage,
+} from "@/features/code-studio/types/problem-solving";
 
 /**
  * Problem Solving Code Screen matching Figma Frame #452:1752:
@@ -20,15 +26,31 @@ import type { TestCaseItem, ExecutionResult } from "@/features/code-studio/types
  * - AI Assistant Floating Tab & Drawer (#452:2158 / #452:2165)
  */
 export function ProblemSolvingScreen() {
+  const searchParams = useSearchParams();
+  const projectParam = searchParams.get("project");
+  const projectNameParam = searchParams.get("name") || searchParams.get("repo");
+  const langParam = searchParams.get("lang") as SupportedLanguage | null;
+  const aiParam = searchParams.get("ai");
+
   const [testCases, setTestCases] = useState<TestCaseItem[]>(MOCK_TEST_CASES);
   const [result, setResult] = useState<ExecutionResult | null>(MOCK_EXECUTION_RESULT);
   const [isRunning, setIsRunning] = useState(false);
-  const [isAIOpen, setIsAIOpen] = useState(false);
+  const [isAIOpen, setIsAIOpen] = useState(aiParam === "true");
+
+  useEffect(() => {
+    if (projectNameParam || projectParam) {
+      const name = projectNameParam || projectParam;
+      toast.success(`Workspace: ${name}`, {
+        description: `Active sandbox loaded with ${langParam ? langParam.toUpperCase() : "Python"} runtime.`,
+      });
+    }
+  }, [projectNameParam, projectParam, langParam]);
 
   const handleRunCode = () => {
     setIsRunning(true);
 
     setTimeout(() => {
+      const runtime = Math.floor(Math.random() * 20) + 45;
       // Simulate running against all 4 test cases
       setTestCases((prev) =>
         prev.map((tc) => ({
@@ -39,7 +61,7 @@ export function ProblemSolvingScreen() {
       );
       setResult({
         status: "Accepted",
-        runtimeMs: Math.floor(Math.random() * 20) + 45,
+        runtimeMs: runtime,
         runtimeBeatsPercent: 92,
         memoryMb: 16.4,
         memoryBeatsPercent: 88,
@@ -47,12 +69,38 @@ export function ProblemSolvingScreen() {
         passedTestCases: 4,
       });
       setIsRunning(false);
+      toast.success("All 4 test cases passed!", {
+        description: `Runtime: ${runtime}ms • Beats 92% of submissions`,
+      });
     }, 600);
   };
 
   const handleSubmitCode = (code: string) => {
     void code;
-    handleRunCode();
+    setIsRunning(true);
+
+    setTimeout(() => {
+      setTestCases((prev) =>
+        prev.map((tc) => ({
+          ...tc,
+          passed: true,
+          actualOutput: tc.expectedOutput,
+        })),
+      );
+      setResult({
+        status: "Accepted",
+        runtimeMs: 46,
+        runtimeBeatsPercent: 95,
+        memoryMb: 16.2,
+        memoryBeatsPercent: 90,
+        totalTestCases: 4,
+        passedTestCases: 4,
+      });
+      setIsRunning(false);
+      toast.success("Solution Accepted!", {
+        description: "Runtime: 46ms (Beats 95%) • Memory: 16.2MB (Beats 90%)",
+      });
+    }, 700);
   };
 
   return (
@@ -74,6 +122,8 @@ export function ProblemSolvingScreen() {
               isRunning={isRunning}
               onToggleAIAssistant={() => setIsAIOpen((prev) => !prev)}
               isAIAssistantOpen={isAIOpen}
+              initialLanguage={langParam || "python"}
+              projectName={projectNameParam || (projectParam ? `Project: ${projectParam}` : undefined)}
             />
           </div>
 

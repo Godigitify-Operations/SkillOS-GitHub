@@ -13,26 +13,26 @@
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-brand: var(--brand);
-  --color-brand-deep: var(--brand-deep);
-  --color-brand-light: var(--brand-light);
-  --color-brand-soft: var(--brand-soft);
-  --color-brand-accent: var(--brand-accent);
-  --color-brand-tint: var(--brand-tint);
-  --color-brand-indigo: var(--brand-indigo);
-  --color-brand-night: var(--brand-night);
-  --color-brand-hover: var(--brand-hover);
-  --color-brand-soft-20: var(--brand-soft-20);
-  --color-brand-soft-50: var(--brand-soft-50);
+  --color-brand: var(--brand, #364DD2);
+  --color-brand-deep: var(--brand-deep, #0F1F4B);
+  --color-brand-light: var(--brand-light, #5B72F0);
+  --color-brand-soft: var(--brand-soft, #E8EDFF);
+  --color-brand-accent: var(--brand-accent, #F97316);
+  --color-brand-tint: var(--brand-tint, #E8EDFF);
+  --color-brand-indigo: var(--brand-indigo, #364DD2);
+  --color-brand-night: var(--brand-night, #0F1F4B);
+  --color-brand-hover: var(--brand-hover, #2838A6);
+  --color-brand-soft-20: var(--brand-soft-20, #D6DFFF);
+  --color-brand-soft-50: var(--brand-soft-50, #A7B7FF);
 
-  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-secondary: var(--ink-secondary, #475569);
 
-  --color-status-success: var(--status-success);
-  --color-status-success-soft: var(--status-success-soft);
-  --color-status-warning: var(--status-warning);
-  --color-status-warning-soft: var(--status-warning-soft);
+  --color-status-success: var(--status-success, #16A34A);
+  --color-status-success-soft: var(--status-success-soft, #E6F7EF);
+  --color-status-warning: var(--status-warning, #FBBF24);
+  --color-status-warning-soft: var(--status-warning-soft, #FFF7E6);
 
-  --color-tint-lavender: var(--tint-lavender);
+  --color-tint-lavender: var(--tint-lavender, #F3E8FF);
 
   --color-ink: var(--ink);
   --color-canvas: var(--canvas);
@@ -78,58 +78,58 @@
   --color-console-alert: var(--console-alert);
   --color-console-alert-tint: var(--console-alert-tint);
 
-  /* Studio & IDE Dark Theme Tokens */
-  --color-studio-bg: var(--studio-bg);
-  --color-studio-card: var(--studio-card);
-  --color-studio-card-header: var(--studio-card-header);
-  --color-studio-panel: var(--studio-panel);
-  --color-studio-panel-border: var(--studio-panel-border);
-  --color-studio-control: var(--studio-control);
-  --color-studio-control-border: var(--studio-control-border);
-  --color-studio-control-hover: var(--studio-control-hover);
-  --color-studio-muted: var(--studio-muted);
-  --color-studio-subtle: var(--studio-subtle);
-  --color-studio-accent: var(--studio-accent);
-  --color-studio-accent-hover: var(--studio-accent-hover);
-  --color-studio-accent-purple: var(--studio-accent-purple);
-  --color-studio-editor-bg: var(--studio-editor-bg);
-  --color-studio-editor-gutter: var(--studio-editor-gutter);
-  --color-studio-editor-line: var(--studio-editor-line);
-  --color-studio-editor-selection: var(--studio-editor-selection);
+  /* Studio & IDE Dark Theme Tokens (with static fallbacks to guarantee high-contrast dark IDE workspace) */
+  --color-studio-bg: var(--studio-bg, #0C0B17);
+  --color-studio-card: var(--studio-card, #121025);
+  --color-studio-card-header: var(--studio-card-header, #16132D);
+  --color-studio-panel: var(--studio-panel, #131222);
+  --color-studio-panel-border: var(--studio-panel-border, #211E3F);
+  --color-studio-control: var(--studio-control, #1B1739);
+  --color-studio-control-border: var(--studio-control-border, #2B2554);
+  --color-studio-control-hover: var(--studio-control-hover, #25204D);
+  --color-studio-muted: var(--studio-muted, #94A3B8);
+  --color-studio-subtle: var(--studio-subtle, #CBD5E1);
+  --color-studio-accent: var(--studio-accent, #4F46E5);
+  --color-studio-accent-hover: var(--studio-accent-hover, #4338CA);
+  --color-studio-accent-purple: var(--studio-accent-purple, #A491FF);
+  --color-studio-editor-bg: var(--studio-editor-bg, #11101D);
+  --color-studio-editor-gutter: var(--studio-editor-gutter, #11101D);
+  --color-studio-editor-line: var(--studio-editor-line, #17152B);
+  --color-studio-editor-selection: var(--studio-editor-selection, #2E2A54);
 
   /* AI Assistant Drawer Theme Tokens */
-  --color-ai-bg: var(--ai-bg);
-  --color-ai-card: var(--ai-card);
-  --color-ai-pill: var(--ai-pill);
-  --color-ai-border: var(--ai-border);
-  --color-ai-pill-border: var(--ai-pill-border);
-  --color-ai-pill-hover: var(--ai-pill-hover);
-  --color-ai-pill-hover-border: var(--ai-pill-hover-border);
-  --color-ai-accent: var(--ai-accent);
-  --color-ai-accent-hover: var(--ai-accent-hover);
-  --color-ai-text-glow: var(--ai-text-glow);
-  --color-ai-text-muted: var(--ai-text-muted);
+  --color-ai-bg: var(--ai-bg, #121026);
+  --color-ai-card: var(--ai-card, #171330);
+  --color-ai-pill: var(--ai-pill, #1B1638);
+  --color-ai-border: var(--ai-border, #2A2254);
+  --color-ai-pill-border: var(--ai-pill-border, #342A68);
+  --color-ai-pill-hover: var(--ai-pill-hover, #231C47);
+  --color-ai-pill-hover-border: var(--ai-pill-hover-border, #403380);
+  --color-ai-accent: var(--ai-accent, #6B42F6);
+  --color-ai-accent-hover: var(--ai-accent-hover, #5B35E3);
+  --color-ai-text-glow: var(--ai-text-glow, #A492FF);
+  --color-ai-text-muted: var(--ai-text-muted, #B8A8FF);
 
   /* Student Portal & Navbar Tokens */
-  --color-portal-bg: var(--portal-bg);
-  --color-portal-canvas: var(--portal-canvas);
-  --color-portal-search-bg: var(--portal-search-bg);
-  --color-portal-search-border: var(--portal-search-border);
-  --color-portal-theme-blue: var(--portal-theme-blue);
-  --color-portal-theme-blue-hover: var(--portal-theme-blue-hover);
+  --color-portal-bg: var(--portal-bg, #F6F7F9);
+  --color-portal-canvas: var(--portal-canvas, #F6F9FE);
+  --color-portal-search-bg: var(--portal-search-bg, #EEF1F8);
+  --color-portal-search-border: var(--portal-search-border, #9A9A9A);
+  --color-portal-theme-blue: var(--portal-theme-blue, #2F49E2);
+  --color-portal-theme-blue-hover: var(--portal-theme-blue-hover, #253DCF);
 
   /* Course Feature Card Accent Tokens */
-  --color-course-blue-border: var(--course-blue-border);
-  --color-course-blue-grad-start: var(--course-blue-grad-start);
-  --color-course-blue-btn: var(--course-blue-btn);
-  --color-course-blue-btn-hover: var(--course-blue-btn-hover);
-  --color-course-green-border: var(--course-green-border);
-  --color-course-green-grad-start: var(--course-green-grad-start);
-  --color-course-green-grad-end: var(--course-green-grad-end);
-  --color-course-green-btn: var(--course-green-btn);
-  --color-course-green-btn-hover: var(--course-green-btn-hover);
-  --color-course-peach-border: var(--course-peach-border);
-  --color-course-peach-bg: var(--course-peach-bg);
+  --color-course-blue-border: var(--course-blue-border, #DCEAFC);
+  --color-course-blue-grad-start: var(--course-blue-grad-start, #E4F2FE);
+  --color-course-blue-btn: var(--course-blue-btn, #2563EB);
+  --color-course-blue-btn-hover: var(--course-blue-btn-hover, #1D4ED8);
+  --color-course-green-border: var(--course-green-border, #BCECCE);
+  --color-course-green-grad-start: var(--course-green-grad-start, #F3F9F5);
+  --color-course-green-grad-end: var(--course-green-grad-end, #D2F1D8);
+  --color-course-green-btn: var(--course-green-btn, #00875A);
+  --color-course-green-btn-hover: var(--course-green-btn-hover, #00704A);
+  --color-course-peach-border: var(--course-peach-border, #FFE7DC);
+  --color-course-peach-bg: var(--course-peach-bg, #FFF8F5);
 
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
   --animate-ring-pop: ring-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;

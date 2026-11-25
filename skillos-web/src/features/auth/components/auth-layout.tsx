@@ -9,35 +9,37 @@ interface AuthLayoutProps {
 
 /**
  * Clean, lightweight 2-column layout for authentication pages.
- * - Desktop: 50/50 split (Right: AuthHero, Left: Form Container on white with rounded right edge).
+ * - Desktop: 2-column split (Left: Form Container on white, Right: framed Box containing AuthHero carousel).
  * - Mobile/Tablet: Centered card.
  */
 export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps) {
   const isSvg = heroIllustration?.endsWith(".svg");
+  const heroBg = isSvg
+    ? "bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980]"
+    : "bg-[#00248F]";
 
   return (
     <main
-      className={cn(
-        "grid min-h-svh grid-cols-1 font-[family-name:var(--font-geist-sans)] lg:h-svh",
-        mode === "signup" ? "lg:grid-cols-[minmax(540px,50%)_1fr]" : "lg:grid-cols-2",
-        isSvg
-          ? "bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980]"
-          : "bg-gradient-to-br from-[#F7F9FE] to-[#F0F4FD]",
-      )}
+      className="grid min-h-svh w-full max-w-full overflow-hidden grid-cols-1 font-[family-name:var(--font-geist-sans)] lg:h-svh lg:grid-cols-[45%_55%] bg-white"
     >
-      {/* Hero Showcase Column: Always on the RIGHT (order 2 on desktop) */}
+      {/* Hero Showcase Column: Always on the RIGHT (order 2 on desktop) with framed white padding */}
       <div
-        className={cn(
-          "hidden h-full lg:flex lg:order-2",
-          isSvg && "bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980]",
-        )}
+        className="hidden h-full lg:flex lg:order-2 items-center justify-center p-3 sm:p-4 lg:p-5 xl:p-6 overflow-hidden bg-white"
       >
-        <AuthHero mode={mode} illustrationSrc={heroIllustration} />
+        {/* Box Container holding the Carousel Images */}
+        <div
+          className={cn(
+            "relative flex h-full w-full max-w-[820px] xl:max-w-[880px] flex-col items-center justify-center overflow-hidden rounded-[24px] lg:rounded-[32px]",
+            heroBg,
+          )}
+        >
+          <AuthHero mode={mode} illustrationSrc={heroIllustration} />
+        </div>
       </div>
 
-      {/* Form Container Column: Always on the LEFT (order 1 on desktop) with clean white background and rounded right edge */}
+      {/* Form Container Column: Always on the LEFT (order 1 on desktop) with clean white background */}
       <div
-        className="flex flex-col items-center overflow-y-auto px-6 py-4 sm:px-8 lg:px-12 bg-white lg:order-1 lg:rounded-r-[36px] shadow-[4px_0_24px_rgba(0,0,0,0.02)]"
+        className="flex flex-col items-center overflow-y-auto no-scrollbar px-6 py-4 sm:px-8 lg:px-12 bg-white lg:order-1 z-10"
       >
         {/* Content / Card slot with my-auto for safe vertical centering */}
         <div className="my-auto flex w-full justify-center py-1 sm:py-2">
