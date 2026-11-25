@@ -7,4 +7,5 @@ namespace SkillOS.Domain.Notification;
 public static class NotificationTemplateKeys
 {
     public const string AccountVerificationCode = "ACCOUNT_VERIFICATION_CODE";
+    public const string StudentInvitation = "STUDENT_INSTITUTION_INVITATION";
 }

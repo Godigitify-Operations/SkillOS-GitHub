@@ -222,4 +222,21 @@
   <data name="COURSE_006" xml:space="preserve">
     <value>इस पाठ में पहले से एक लैब है। मौजूदा लैब को संपादित करें।</value>
   </data>
+
+  <!-- Institute and Student Invitation Errors -->
+  <data name="INSTITUTE_001" xml:space="preserve">
+    <value>लक्षित विश्वविद्यालय निर्धारित नहीं किया जा सका।</value>
+  </data>
+  <data name="INVITE_001" xml:space="preserve">
+    <value>निमंत्रण लिंक अमान्य है या मौजूद नहीं है।</value>
+  </data>
+  <data name="INVITE_002" xml:space="preserve">
+    <value>यह निमंत्रण पहले ही स्वीकार किया जा चुका है। कृपया अपने खाते में साइन इन करें।</value>
+  </data>
+  <data name="INVITE_003" xml:space="preserve">
+    <value>संस्थान द्वारा यह निमंत्रण रद्द कर दिया गया है।</value>
+  </data>
+  <data name="INVITE_004" xml:space="preserve">
+    <value>यह निमंत्रण लिंक समाप्त हो गया है। कृपया अपने संस्थान प्रशासक से इसे पुनः भेजने का अनुरोध करें।</value>
+  </data>
 </root>

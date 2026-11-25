@@ -6,6 +6,7 @@ import { useOnboardingProfile } from "@/features/onboarding/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
+import { UniversityStudentDashboard } from "@/features/institute-students/components/university-student-dashboard";
 
 function StudentDashboardSkeleton() {
   return (
@@ -117,21 +118,26 @@ function StudentDashboardSkeleton() {
 }
 
 /**
- * Dedicated Student Dashboard Shell:
- * Mounts the complete Aditya Figma design (ProfessionalDashboardView)
- * with a high-fidelity loading skeleton while session & profile initialize.
+ * Dedicated Dashboard Shell:
+ * Dynamically switches between:
+ * 1. University Student Dashboard: for students enrolled/invited via university (learner.UniversityId != null)
+ * 2. Working Professional Dashboard: for direct sign-ups / self-paced learners (learner.UniversityId == null)
  */
 export function StudentDashboardClient() {
   const { user, isPending } = useSession();
   const { data: profile, isLoading: isProfileLoading } = useOnboardingProfile();
 
   const isLoading = isPending || isProfileLoading;
+  const isUniversityStudent = Boolean(profile?.universityId);
 
   return (
     <StudentPageLayout>
       {isLoading ? (
         <StudentDashboardSkeleton />
-      ) : (
+      ) : isUniversityStudent ? (
+        /* University Student Dashboard */
+        <UniversityStudentDashboard profile={profile} userName={user?.userName} />
+      ) : (        /* Working Professional Dashboard (Aditya Figma Design) */
         <ProfessionalDashboardView
           learnerName={user?.userName}
           initialCareerGoal={profile?.targetRole}

@@ -1780,6 +1780,21 @@ namespace SkillOS.Persistance.Migrations
                             Name = "Account verification code",
                             SmsBody = "{{ code }} is your SkillOS verification code. It expires in {{ expiryMinutes }} minutes. Do not share it with anyone.",
                             TemplateKey = "ACCOUNT_VERIFICATION_CODE"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Category = "Institution",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "The invitation email sent to students by institute admins with personalized activation link.",
+                            EmailBody = "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;\">\n  <tr>\n    <td align=\"center\">\n      <table role=\"presentation\" width=\"480\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:480px;max-width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;\">\n        <tr>\n          <td style=\"height:4px;line-height:4px;font-size:0;background-color:#0340e9;\">&nbsp;</td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:32px 32px 0 32px;\">\n            <img src=\"https://stskillosprodcin.blob.core.windows.net/brand/logo.png\" alt=\"SkillOS\" width=\"168\" height=\"71\"\n                 style=\"display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;\" />\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:24px 32px 0 32px;font-size:20px;font-weight:600;color:#002dab;\">You are invited to SkillOS!</td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:8px 32px 0 32px;font-size:14px;line-height:22px;color:#4b5563;\">\n            Hello {{ StudentName }},<br />\n            You have been invited by <strong>{{ UniversityName }}</strong> to activate your student account.\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:24px 32px 0 32px;\">\n            <a href=\"{{ ActivationLink }}\" style=\"display:inline-block;font-size:15px;font-weight:600;color:#ffffff;background-color:#0340e9;border-radius:8px;padding:12px 24px;text-decoration:none;\">Activate Your Account</a>\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:16px 32px 0 32px;font-size:13px;line-height:20px;color:#6b7280;\">\n            Or copy and paste this link into your browser:<br />\n            <span style=\"color:#0340e9;word-break:break-all;\">{{ ActivationLink }}</span>\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:24px 32px 32px 32px;border-top:1px solid #f1f1f1;\">\n            <div style=\"padding-top:20px;font-size:12px;line-height:18px;color:#9ca3af;\">\n              SkillOS — Build skills through real work<br />\n              This is an automated message, so there is nobody at this address to reply to.\n            </div>\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>",
+                            EmailSubject = "You have been invited to join {{ UniversityName }} on SkillOS",
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsSmsApproved = false,
+                            IsWhatsAppApproved = false,
+                            Name = "Student institution invitation",
+                            TemplateKey = "STUDENT_INSTITUTION_INVITATION"
                         });
                 });
 
@@ -1858,6 +1873,88 @@ namespace SkillOS.Persistance.Migrations
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "TemplateKey"), false);
 
                     b.ToTable("tbl_user_notification_preferences");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Universities.Cohort", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int?>("EndYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("end_year");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<int?>("ProgrammeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("programme_id");
+
+                    b.Property<int?>("StartYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("start_year");
+
+                    b.Property<Guid>("UniversityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("university_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("ProgrammeId")
+                        .HasDatabaseName("ix_tbl_cohorts_programme_id");
+
+                    b.HasIndex("UniversityId")
+                        .HasDatabaseName("ix_tbl_cohorts_university_id");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("UniversityId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("tbl_cohorts");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.FieldOfStudy", b =>
@@ -2399,6 +2496,130 @@ namespace SkillOS.Persistance.Migrations
                     b.ToTable("tbl_programme_intakes");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Universities.StudentInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<string>("BatchName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("batch_name");
+
+                    b.Property<Guid?>("CohortId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cohort_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FullName")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("InvitationTokenHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("invitation_token_hash");
+
+                    b.Property<string>("InvitationTokenSalt")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("invitation_token_salt");
+
+                    b.Property<Guid>("InvitedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invited_by_user_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<int?>("ProgrammeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("programme_id");
+
+                    b.Property<string>("RollNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("roll_number");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UniversityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("university_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CohortId")
+                        .HasDatabaseName("ix_tbl_student_invitations_cohort_id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("InvitationTokenHash");
+
+                    b.HasIndex("ProgrammeId")
+                        .HasDatabaseName("ix_tbl_student_invitations_programme_id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UniversityId")
+                        .HasDatabaseName("ix_tbl_student_invitations_university_id");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("UniversityId", "Email");
+
+                    b.ToTable("tbl_student_invitations");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Universities.University", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2609,6 +2830,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("assessment_status");
 
+                    b.Property<Guid?>("CohortId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cohort_id");
+
                     b.Property<Guid?>("CourseId")
                         .HasColumnType("uuid")
                         .HasColumnName("course_id");
@@ -2709,6 +2934,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("terms_version");
 
+                    b.Property<Guid?>("UniversityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("university_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -2723,6 +2952,9 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CohortId")
+                        .HasDatabaseName("ix_tbl_learners_cohort_id");
+
                     b.HasIndex("CourseId")
                         .HasDatabaseName("ix_tbl_learners_course_id");
 
@@ -2733,6 +2965,9 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("TargetRoleId")
                         .HasDatabaseName("ix_tbl_learners_target_role_id");
+
+                    b.HasIndex("UniversityId")
+                        .HasDatabaseName("ix_tbl_learners_university_id");
 
                     b.HasIndex("UpdatedBy");
 
@@ -4453,6 +4688,42 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Universities.Cohort", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_cohorts_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.Universities.Programme", "Programme")
+                        .WithMany()
+                        .HasForeignKey("ProgrammeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_cohorts_tbl_programmes_programme_id");
+
+                    b.HasOne("SkillOS.Domain.Universities.University", "University")
+                        .WithMany()
+                        .HasForeignKey("UniversityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_cohorts_tbl_universities_university_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_cohorts_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Programme");
+
+                    b.Navigation("University");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Universities.FieldOfStudy", b =>
                 {
                     b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
@@ -4572,6 +4843,50 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Universities.StudentInvitation", b =>
+                {
+                    b.HasOne("SkillOS.Domain.Universities.Cohort", "Cohort")
+                        .WithMany("Invitations")
+                        .HasForeignKey("CohortId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_student_invitations_tbl_cohorts_cohort_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_student_invitations_tbl_users_user_id");
+
+                    b.HasOne("SkillOS.Domain.Universities.Programme", "Programme")
+                        .WithMany()
+                        .HasForeignKey("ProgrammeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_student_invitations_tbl_programmes_programme_id");
+
+                    b.HasOne("SkillOS.Domain.Universities.University", "University")
+                        .WithMany()
+                        .HasForeignKey("UniversityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_student_invitations_tbl_universities_university_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_student_invitations_tbl_users_updated_by_user_id");
+
+                    b.Navigation("Cohort");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Programme");
+
+                    b.Navigation("University");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Universities.University", b =>
                 {
                     b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
@@ -4630,6 +4945,12 @@ namespace SkillOS.Persistance.Migrations
 
             modelBuilder.Entity("SkillOS.Domain.User.Learner", b =>
                 {
+                    b.HasOne("SkillOS.Domain.Universities.Cohort", "Cohort")
+                        .WithMany("Learners")
+                        .HasForeignKey("CohortId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_learners_tbl_cohorts_cohort_id");
+
                     b.HasOne("SkillOS.Domain.Catalog.Course", "Course")
                         .WithMany()
                         .HasForeignKey("CourseId")
@@ -4653,6 +4974,12 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_learners_tbl_tech_roles_target_role_id");
 
+                    b.HasOne("SkillOS.Domain.Universities.University", "University")
+                        .WithMany()
+                        .HasForeignKey("UniversityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_learners_tbl_universities_university_id");
+
                     b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
@@ -4664,6 +4991,8 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Cohort");
+
                     b.Navigation("Course");
 
                     b.Navigation("CreatedByUser");
@@ -4671,6 +5000,8 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("Institution");
 
                     b.Navigation("TargetRole");
+
+                    b.Navigation("University");
 
                     b.Navigation("UpdatedByUser");
 
@@ -4899,6 +5230,13 @@ namespace SkillOS.Persistance.Migrations
             modelBuilder.Entity("SkillOS.Domain.Courses.Instructor", b =>
                 {
                     b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Universities.Cohort", b =>
+                {
+                    b.Navigation("Invitations");
+
+                    b.Navigation("Learners");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.FieldOfStudy", b =>

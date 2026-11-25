@@ -36,6 +36,19 @@ public class LearnerConfiguration : IEntityTypeConfiguration<Learner>
             .HasForeignKey(x => x.InstitutionId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(x => x.University)
+            .WithMany()
+            .HasForeignKey(x => x.UniversityId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(x => x.Cohort)
+            .WithMany(c => c.Learners)
+            .HasForeignKey(x => x.CohortId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasIndex(x => x.UniversityId);
+        builder.HasIndex(x => x.CohortId);
+
         builder.HasOne(x => x.TargetRole)
             .WithMany()
             .HasForeignKey(x => x.TargetRoleId)

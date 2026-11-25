@@ -147,4 +147,14 @@ public static class ErrorCodes
         public const string LabNotFound = "COURSE_005";
         public const string LessonAlreadyHasLab = "COURSE_006";
     }
+
+    // Institute and Student Invitation errors
+    public static class Institute
+    {
+        public const string NotFound = "INSTITUTE_001";
+        public const string InviteNotFound = "INVITE_001";
+        public const string InviteAlreadyAccepted = "INVITE_002";
+        public const string InviteRevoked = "INVITE_003";
+        public const string InviteExpired = "INVITE_004";
+    }
 }

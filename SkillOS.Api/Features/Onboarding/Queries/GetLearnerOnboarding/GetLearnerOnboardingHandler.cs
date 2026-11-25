@@ -48,6 +48,7 @@ public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQ
             .AsNoTracking()
             .Include(l => l.Course)
             .Include(l => l.Institution)
+            .Include(l => l.University)
             .Include(l => l.TargetRole)
             .FirstOrDefaultAsync(l => l.UserId == userId, cancellationToken);
 
@@ -65,6 +66,9 @@ public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQ
             CustomStage = learner.CustomEducationStage,
             Course = learner.Course?.Name ?? learner.CustomCourse,
             Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
+            UniversityId = learner.UniversityId,
+            UniversityName = learner.University?.Name,
+            CohortId = learner.CohortId,
             TargetRole = learner.TargetRole?.Title ?? learner.CustomRole ?? learner.TargetRoles?.FirstOrDefault(),
             TargetRoles = learner.TargetRoles != null && learner.TargetRoles.Count > 0
                 ? learner.TargetRoles.ToList()

@@ -56,3 +56,4 @@ export const LANDING_PATH = "/";
 export const ADMIN_PATH = "/admin";
 export const INSTITUTE_ADMIN_PATH = "/institute-admin";
 export const INSTITUTE_COURSES_PATH = "/institute-admin/courses";
+export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";

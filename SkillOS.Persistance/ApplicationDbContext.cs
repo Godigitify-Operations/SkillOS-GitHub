@@ -324,4 +324,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<LabTestCase> LabTestCases { get; set; } = null!;
     public DbSet<CourseAssignment> CourseAssignments { get; set; } = null!;
     public DbSet<CourseResource> CourseResources { get; set; } = null!;
+    public DbSet<StudentInvitation> StudentInvitations { get; set; } = null!;
+    public DbSet<Cohort> Cohorts { get; set; } = null!;
 }

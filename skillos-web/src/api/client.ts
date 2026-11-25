@@ -1,6 +1,7 @@
 import { createAuthApi } from "@/services/auth-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
+import { createInstituteStudentsApi, createInvitationApi } from "@/services/institute-students-api";
 import { createInstitutionsApi } from "@/services/institutions-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
@@ -30,6 +31,7 @@ export const api = {
   auth: createAuthApi(directHttp),
   onboarding: createOnboardingApi(directHttp),
   instituteCourses: createInstituteCoursesApi(directHttp),
+  instituteStudents: createInstituteStudentsApi(directHttp),
 };
 
 /**
@@ -55,4 +57,5 @@ export const publicApi = {
   courses: createCoursesApi(publicDirectHttp),
   institutions: createInstitutionsApi(publicDirectHttp),
   techRoles: createTechRolesApi(publicDirectHttp),
+  invitation: createInvitationApi(publicDirectHttp),
 };

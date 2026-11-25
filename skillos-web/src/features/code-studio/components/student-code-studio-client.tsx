@@ -22,13 +22,13 @@ export function StudentCodeStudioClient() {
     );
   }
 
-  const hasInstitution = Boolean(
-    profile?.institution && profile.institution.trim().length > 0
+  const isUniversityStudent = Boolean(
+    profile?.universityId || (profile?.institution && profile.institution.trim().length > 0)
   );
 
   return (
     <StudentPageLayout>
-      {hasInstitution ? (
+      {isUniversityStudent ? (
         <CodeStudioPage />
       ) : (
         <ProfessionalCodeStudioView key="professional-code-studio-v2" />
