@@ -3,73 +3,139 @@
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
 import { useOnboardingProfile } from "@/features/onboarding/data/queries";
-import { useMyProfile } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonScreen } from "@/components/shared/skeleton-screen";
+
+function StudentDashboardSkeleton() {
+  return (
+    <SkeletonScreen label="Loading your student dashboard" className="flex flex-col gap-6 sm:gap-8 pb-12">
+      {/* 1. Hero Greeting Banner Skeleton */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-5 w-24 rounded-full" />
+              <Skeleton className="h-5 w-32 rounded-full" />
+            </div>
+            <Skeleton className="h-8 w-64 rounded-lg sm:h-9 sm:w-80" />
+            <Skeleton className="h-4 w-72 rounded-md sm:w-96" />
+          </div>
+          <div className="flex items-center gap-4">
+            <Skeleton className="size-20 rounded-full" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-28 rounded" />
+              <Skeleton className="h-6 w-16 rounded" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Main 2-Column Content Area */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        {/* Left Column (8 cols) */}
+        <div className="flex flex-col gap-6 lg:col-span-8">
+          {/* Today's Focus Card Skeleton */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-36 rounded-md" />
+              <Skeleton className="h-4 w-20 rounded" />
+            </div>
+            <div className="mt-4 flex flex-col gap-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="flex h-16 items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-3.5"
+                >
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-8 rounded-lg" />
+                    <div className="flex flex-col gap-1.5">
+                      <Skeleton className="h-4 w-44 rounded" />
+                      <Skeleton className="h-3 w-28 rounded" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-8 w-20 rounded-lg" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Skill Radar & Growth Card Skeleton */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+            <Skeleton className="h-6 w-48 rounded-md" />
+            <Skeleton className="mt-2 h-4 w-64 rounded" />
+            <div className="mt-6 flex h-64 items-center justify-center">
+              <Skeleton className="size-52 rounded-full" />
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column (4 cols) */}
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          {/* AI Coach Card Skeleton */}
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-6 shadow-xs">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-10 rounded-xl" />
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-4 w-28 rounded" />
+                <Skeleton className="h-3 w-36 rounded" />
+              </div>
+            </div>
+            <Skeleton className="mt-4 h-16 w-full rounded-xl" />
+          </div>
+
+          {/* Practice Streak Card Skeleton */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-5 w-32 rounded" />
+              <Skeleton className="h-6 w-12 rounded-full" />
+            </div>
+            <div className="mt-4 grid grid-cols-7 gap-2">
+              {Array.from({ length: 7 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-10 rounded-lg" />
+              ))}
+            </div>
+          </div>
+
+          {/* Leaderboard Card Skeleton */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+            <Skeleton className="h-5 w-28 rounded" />
+            <div className="mt-4 flex flex-col gap-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div key={idx} className="flex items-center gap-3">
+                  <Skeleton className="size-8 rounded-full" />
+                  <Skeleton className="h-4 flex-1 rounded" />
+                  <Skeleton className="h-4 w-12 rounded" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </SkeletonScreen>
+  );
+}
 
 /**
- * Intelligent Student Dashboard Shell:
- * Dynamically differentiates between:
- * 1. University Students (institutionId != null) -> "No Dashboard!" default placeholder
- * 2. Working Professionals / Direct Learners (institutionId == null) -> Career Readiness, Skill Graph, AI Coach & Practice Arena View
+ * Dedicated Student Dashboard Shell:
+ * Mounts the complete Aditya Figma design (ProfessionalDashboardView)
+ * with a high-fidelity loading skeleton while session & profile initialize.
  */
 export function StudentDashboardClient() {
-  const { data: userProfile } = useMyProfile();
-  const { user: sessionUser } = useSession();
-  const { data: profile, isLoading } = useOnboardingProfile();
+  const { user, isPending } = useSession();
+  const { data: profile, isLoading: isProfileLoading } = useOnboardingProfile();
 
-  if (isLoading) {
-    return (
-      <StudentPageLayout>
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-          <div className="size-6 animate-spin rounded-full border-2 border-slate-300 border-t-portal-theme-blue" />
-        </div>
-      </StudentPageLayout>
-    );
-  }
-
-  // An institutional learner has an assigned institution in tbl_learners
-  const hasInstitution = Boolean(profile?.institution && profile.institution.trim().length > 0);
-
-  // Derive learner display name from backend user profile or authenticated session
-  const fullName =
-    userProfile?.fullName?.trim() ||
-    (userProfile?.userName && !userProfile.userName.includes("@") ? userProfile.userName : null) ||
-    (sessionUser?.userName && !sessionUser.userName.includes("@") ? sessionUser.userName : null) ||
-    userProfile?.email?.split("@")[0] ||
-    sessionUser?.userName?.split("@")[0] ||
-    "";
-
-  const rawFirst = fullName.split(" ")[0];
-  const firstName =
-    rawFirst && rawFirst.length > 0
-      ? rawFirst === rawFirst.toUpperCase()
-        ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase()
-        : rawFirst
-      : "Learner";
-
-  // Extract ONLY career goals selected during onboarding
-  const selectedRoles: string[] = [];
-  if (profile?.targetRoles && Array.isArray(profile.targetRoles) && profile.targetRoles.length > 0) {
-    selectedRoles.push(...profile.targetRoles);
-  } else if (profile?.targetRole) {
-    const parts = profile.targetRole
-      .split(",")
-      .map((r) => r.trim())
-      .filter(Boolean);
-    selectedRoles.push(...parts);
-  }
+  const isLoading = isPending || isProfileLoading;
 
   return (
     <StudentPageLayout>
-      {hasInstitution ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-sm font-semibold text-slate-500 shadow-xs">
-          No Dashboard!
-        </div>
+      {isLoading ? (
+        <StudentDashboardSkeleton />
       ) : (
         <ProfessionalDashboardView
-          learnerName={firstName}
-          initialCareerGoal={profile?.targetRole || undefined}
-          selectedRoles={selectedRoles}
+          learnerName={user?.userName}
+          initialCareerGoal={profile?.targetRole}
+          selectedRoles={profile?.targetRoles}
         />
       )}
     </StudentPageLayout>

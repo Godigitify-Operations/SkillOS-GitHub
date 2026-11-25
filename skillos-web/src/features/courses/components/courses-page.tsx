@@ -133,7 +133,10 @@ export function CoursesPage() {
     error: universityError,
   } = useUniversityCourses(universityQueryParams, mode === "university");
 
-  const { data: recommendedPaged } = useCourses(RECOMMENDED_COURSES_PARAMS);
+  const {
+    data: recommendedPaged,
+    isLoading: isRecommendedLoading,
+  } = useCourses(RECOMMENDED_COURSES_PARAMS);
 
   const liveSkillCourses = useMemo(
     () => (pagedCourses?.items ?? []).map(mapSummaryToCourse),
@@ -198,6 +201,7 @@ export function CoursesPage() {
                 setSelectedProgrammeId(programmeId);
                 setSelectedSemester(1);
               }}
+              isLoading={isUniversityLoading}
             />
           </section>
         )}
@@ -289,14 +293,29 @@ export function CoursesPage() {
         </section>
 
         {/* 8. Recommended For You (#338:6330 & #338:6231) */}
-        {recommendedCourses.length > 0 && (
+        {isRecommendedLoading ? (
+          <section aria-label="Recommended Courses" className="flex w-full flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="h-6 w-48 animate-pulse rounded-md bg-slate-200" />
+              <div className="h-4 w-72 animate-pulse rounded-md bg-slate-200" />
+            </div>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-[464px] w-full max-w-[355px] animate-pulse rounded-[16px] border border-slate-200 bg-white/80"
+                />
+              ))}
+            </div>
+          </section>
+        ) : recommendedCourses.length > 0 ? (
           <section aria-label="Recommended Courses">
             <RecommendedCoursesSection
               onViewAll={() => setMode("skills")}
               courses={recommendedCourses}
             />
           </section>
-        )}
+        ) : null}
 
         {/* 9. Learning Progress Dashboard Card (#338:6342) */}
         <section aria-label="Learning Progress Overview">

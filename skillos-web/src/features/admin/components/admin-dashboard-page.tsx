@@ -30,35 +30,56 @@ export function AdminDashboardPage() {
         )}
       </header>
 
-      {navigation.console.map((group) => (
-        <section key={group.moduleId} className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-            {group.label}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {group.rows.map((row) => {
-              const Icon = navIcon(row.icon);
-              const card = (
-                <Card className="h-full transition-colors hover:bg-muted/50">
-                  <CardHeader>
-                    <Icon className="size-5 text-brand" aria-hidden="true" />
-                    <CardTitle>{row.label}</CardTitle>
-                    {!hasPage(row.route) && <CardDescription>Coming soon</CardDescription>}
-                  </CardHeader>
-                </Card>
-              );
+      {isPending ? (
+        <div className="flex flex-col gap-8">
+          {[1, 2].map((group) => (
+            <section key={group} className="flex flex-col gap-3">
+              <Skeleton className="h-4 w-32 rounded-md" />
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {[1, 2, 3].map((card) => (
+                  <div
+                    key={card}
+                    className="h-28 rounded-2xl border border-border bg-card/60 p-6 flex flex-col justify-between"
+                  >
+                    <Skeleton className="size-5 rounded-md" />
+                    <Skeleton className="h-5 w-3/4 rounded-md" />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        navigation.console.map((group) => (
+          <section key={group.moduleId} className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+              {group.label}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {group.rows.map((row) => {
+                const Icon = navIcon(row.icon);
+                const card = (
+                  <Card className="h-full transition-colors hover:bg-muted/50">
+                    <CardHeader>
+                      <Icon className="size-5 text-brand" aria-hidden="true" />
+                      <CardTitle>{row.label}</CardTitle>
+                      {!hasPage(row.route) && <CardDescription>Coming soon</CardDescription>}
+                    </CardHeader>
+                  </Card>
+                );
 
-              return hasPage(row.route) ? (
-                <Link key={row.menuId} href={row.route} className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-                  {card}
-                </Link>
-              ) : (
-                <div key={row.menuId}>{card}</div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+                return hasPage(row.route) ? (
+                  <Link key={row.menuId} href={row.route} className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                    {card}
+                  </Link>
+                ) : (
+                  <div key={row.menuId}>{card}</div>
+                );
+              })}
+            </div>
+          </section>
+        ))
+      )}
     </div>
   );
 }

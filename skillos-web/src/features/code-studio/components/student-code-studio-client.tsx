@@ -1,7 +1,7 @@
 "use client";
 
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
-import { CodeStudioPage } from "./code-studio-page";
+import { CodeStudioPage, CodeStudioSkeleton } from "./code-studio-page";
 import { ProfessionalCodeStudioView } from "./professional/professional-code-studio-view";
 import { useOnboardingProfile } from "@/features/onboarding/data/queries";
 
@@ -17,9 +17,7 @@ export function StudentCodeStudioClient() {
   if (isLoading) {
     return (
       <StudentPageLayout>
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-          <div className="size-6 animate-spin rounded-full border-2 border-slate-300 border-t-portal-theme-blue" />
-        </div>
+        <CodeStudioSkeleton />
       </StudentPageLayout>
     );
   }

@@ -428,26 +428,32 @@ export function OnboardingSkillsStep({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              {skillsList.map((skill) => {
-                const isSelected = selectedSkills.includes(skill);
-                return (
-                  <button
-                    key={skill}
-                    type="button"
-                    onClick={() => handleToggleSkill(skill)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                      isSelected
-                        ? "bg-[#2546D5] text-white shadow-xs border border-transparent"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                    )}
-                  >
-                    {renderSkillIcon(skill, isSelected)}
-                    <span>{skill}</span>
-                    {isSelected && <Check className="size-3 stroke-[3] text-white shrink-0 ml-0.5" />}
-                  </button>
-                );
-              })}
+              {isLoading && skillsList.length === 0 ? (
+                [1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <div key={i} className="h-8 w-24 rounded-full bg-slate-100 animate-pulse" />
+                ))
+              ) : (
+                skillsList.map((skill) => {
+                  const isSelected = selectedSkills.includes(skill);
+                  return (
+                    <button
+                      key={skill}
+                      type="button"
+                      onClick={() => handleToggleSkill(skill)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-[12.5px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                        isSelected
+                          ? "bg-[#2546D5] text-white shadow-xs border border-transparent"
+                          : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                      )}
+                    >
+                      {renderSkillIcon(skill, isSelected)}
+                      <span>{skill}</span>
+                      {isSelected && <Check className="size-3 stroke-[3] text-white shrink-0 ml-0.5" />}
+                    </button>
+                  );
+                })
+              )}
 
               {isAddingSkill ? (
                 <div className="flex items-center gap-1.5 animate-in fade-in-50 duration-150">
