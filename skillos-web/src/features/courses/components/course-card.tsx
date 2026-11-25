@@ -72,6 +72,7 @@ export function CourseCard({ course }: Props) {
           {courseSlug ? (
             <Link
               href={`${STUDENT_COURSES_PATH}/${encodeURIComponent(courseSlug)}`}
+              scroll={true}
               className="cursor-pointer"
             >
               <h3
@@ -165,6 +166,7 @@ export function CourseCard({ course }: Props) {
         {courseSlug ? (
           <Link
             href={`${STUDENT_COURSES_PATH}/${encodeURIComponent(courseSlug)}`}
+            scroll={true}
             className={
               course.isUniversityCourse || course.semester > 0
                 ? "flex h-[42px] w-full items-center justify-center rounded-[8px] border border-brand/30 bg-brand-soft/40 font-sans text-[14px] font-semibold text-brand transition-colors hover:bg-brand hover:text-white cursor-pointer"

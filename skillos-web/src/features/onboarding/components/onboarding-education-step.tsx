@@ -29,7 +29,7 @@ import {
 
 export function OnboardingEducationStep() {
   const router = useRouter();
-  const { data: optionsData } = useOnboardingOptions();
+  const { data: optionsData, isLoading: isOptionsLoading } = useOnboardingOptions();
   const { data: existingProfile } = useOnboardingProfile();
   const saveStepMutation = useSaveOnboardingStepMutation();
 
@@ -278,25 +278,31 @@ export function OnboardingEducationStep() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {availableStages.map((stage) => {
-                const isSelected = selectedStage === stage && !isCustomStage;
-                return (
-                  <button
-                    key={stage}
-                    type="button"
-                    onClick={() => handleSelectStage(stage)}
-                    className={cn(
-                      "inline-flex items-center rounded-full px-3.5 py-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                      isSelected
-                        ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                    )}
-                  >
-                    {isSelected && <Check className="size-3.5 stroke-[3]" />}
-                    <span>{stage}</span>
-                  </button>
-                );
-              })}
+              {isOptionsLoading && availableStages.length === 0 ? (
+                [1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="h-8.5 w-28 rounded-full bg-slate-100 animate-pulse" />
+                ))
+              ) : (
+                availableStages.map((stage) => {
+                  const isSelected = selectedStage === stage && !isCustomStage;
+                  return (
+                    <button
+                      key={stage}
+                      type="button"
+                      onClick={() => handleSelectStage(stage)}
+                      className={cn(
+                        "inline-flex items-center rounded-full px-3.5 py-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                        isSelected
+                          ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
+                          : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                      )}
+                    >
+                      {isSelected && <Check className="size-3.5 stroke-[3]" />}
+                      <span>{stage}</span>
+                    </button>
+                  );
+                })
+              )}
 
               <button
                 type="button"
@@ -354,25 +360,31 @@ export function OnboardingEducationStep() {
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin flex flex-wrap content-start gap-2 pr-1">
-                {displayedCourses.map((course) => {
-                  const isSelected = activeCourse === course && !isCustomCourse;
-                  return (
-                    <button
-                      key={course}
-                      type="button"
-                      onClick={() => handleSelectCourse(course)}
-                      className={cn(
-                        "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                        isSelected
-                          ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
-                          : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                      )}
-                    >
-                      {isSelected && <Check className="size-3 stroke-[3]" />}
-                      <span>{course}</span>
-                    </button>
-                  );
-                })}
+                {(isCoursesLoading || isOptionsLoading) && displayedCourses.length === 0 ? (
+                  [1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <div key={i} className="h-8 w-24 rounded-full bg-slate-100 animate-pulse" />
+                  ))
+                ) : (
+                  displayedCourses.map((course) => {
+                    const isSelected = activeCourse === course && !isCustomCourse;
+                    return (
+                      <button
+                        key={course}
+                        type="button"
+                        onClick={() => handleSelectCourse(course)}
+                        className={cn(
+                          "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
+                          isSelected
+                            ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
+                            : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        )}
+                      >
+                        {isSelected && <Check className="size-3.5 stroke-[3]" />}
+                        <span>{course}</span>
+                      </button>
+                    );
+                  })
+                )}
 
                 <button
                   type="button"

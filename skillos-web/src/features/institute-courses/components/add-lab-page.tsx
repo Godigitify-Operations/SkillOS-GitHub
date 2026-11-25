@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -160,7 +161,7 @@ export function AddLabPage({ slug, labId }: Props) {
 
   const isEditing = Boolean(labId);
 
-  const { data: courseDetail } = useCourseContentManagerDetail(slug);
+  const { data: courseDetail, isLoading: isDetailLoading } = useCourseContentManagerDetail(slug);
   const modules = courseDetail?.modules ?? [];
 
   const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || "");
@@ -529,64 +530,72 @@ export function AddLabPage({ slug, labId }: Props) {
                   <label className="text-xs font-semibold text-foreground">
                     Module <span className="text-rose-500">*</span>
                   </label>
-                  <Select
-                    value={activeModuleId || "default"}
-                    disabled={isEditing}
-                    onValueChange={(val) => {
-                      setSelectedModuleId(val || "");
-                      setSelectedLessonId("");
-                    }}
-                  >
-                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
-                      <SelectValue placeholder="Select Module">
-                        {activeModuleTitle}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {modules.map((m) => (
-                        <SelectItem key={m.moduleId} value={String(m.moduleId)}>
-                          {m.title}
-                        </SelectItem>
-                      ))}
-                      {modules.length === 0 && (
-                        <SelectItem value="default">Module 1: General Modules</SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
+                  {isDetailLoading ? (
+                    <Skeleton className="h-9 w-full rounded-xl" />
+                  ) : (
+                    <Select
+                      value={activeModuleId || "default"}
+                      disabled={isEditing}
+                      onValueChange={(val) => {
+                        setSelectedModuleId(val || "");
+                        setSelectedLessonId("");
+                      }}
+                    >
+                      <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                        <SelectValue placeholder="Select Module">
+                          {activeModuleTitle}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {modules.map((m) => (
+                          <SelectItem key={m.moduleId} value={String(m.moduleId)}>
+                            {m.title}
+                          </SelectItem>
+                        ))}
+                        {modules.length === 0 && (
+                          <SelectItem value="default">Module 1: General Modules</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-foreground">
                     Lesson <span className="text-rose-500">*</span>
                   </label>
-                  <Select
-                    value={selectedLessonId}
-                    disabled={isEditing}
-                    onValueChange={(val) => setSelectedLessonId(val || "")}
-                  >
-                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
-                      <SelectValue placeholder="Select Lesson">
-                        <span className={!selectedLessonId ? "text-muted-foreground font-normal" : "text-foreground font-medium"}>
-                          {activeLessonTitle}
-                        </span>
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="new">
-                        <span className="font-semibold text-brand">+ Create New Lesson for this Lab</span>
-                      </SelectItem>
-                      {moduleLessons.map((l) => {
-                        // A lesson holds one lab; one that already has a lab is edited from its own row.
-                        const taken = l.hasLab && String(l.lessonId) !== selectedLessonId;
-                        return (
-                          <SelectItem key={l.lessonId} value={String(l.lessonId)} disabled={taken}>
-                            {l.lessonNumber ? `${l.lessonNumber}: ` : ""}{l.title}
-                            {taken ? " (has a lab)" : ""}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
+                  {isDetailLoading ? (
+                    <Skeleton className="h-9 w-full rounded-xl" />
+                  ) : (
+                    <Select
+                      value={selectedLessonId}
+                      disabled={isEditing}
+                      onValueChange={(val) => setSelectedLessonId(val || "")}
+                    >
+                      <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                        <SelectValue placeholder="Select Lesson">
+                          <span className={!selectedLessonId ? "text-muted-foreground font-normal" : "text-foreground font-medium"}>
+                            {activeLessonTitle}
+                          </span>
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="new">
+                          <span className="font-semibold text-brand">+ Create New Lesson for this Lab</span>
+                        </SelectItem>
+                        {moduleLessons.map((l) => {
+                          // A lesson holds one lab; one that already has a lab is edited from its own row.
+                          const taken = l.hasLab && String(l.lessonId) !== selectedLessonId;
+                          return (
+                            <SelectItem key={l.lessonId} value={String(l.lessonId)} disabled={taken}>
+                              {l.lessonNumber ? `${l.lessonNumber}: ` : ""}{l.title}
+                              {taken ? " (has a lab)" : ""}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
 

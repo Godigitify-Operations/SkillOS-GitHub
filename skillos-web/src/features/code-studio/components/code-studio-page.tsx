@@ -9,7 +9,7 @@ import { RecentActivityCard } from "./recent-activity-card";
 import { PracticeImproveBanner } from "./practice-improve-banner";
 import { useCodeStudioDashboard } from "../data/queries";
 
-function CodeStudioSkeleton() {
+export function CodeStudioSkeleton() {
   return (
     <div className="flex w-full flex-col gap-6" aria-hidden="true">
       <Skeleton className="h-[140px] w-full rounded-[20px] sm:h-[170px] lg:h-[190px]" />

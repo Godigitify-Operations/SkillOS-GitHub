@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ProgrammeOptionDto } from "@/services/courses-api";
 
 interface Props {
@@ -18,12 +19,14 @@ interface Props {
   programmes?: ProgrammeOptionDto[];
   selectedProgrammeId?: number;
   onSelectProgramme?: (programmeId: number) => void;
+  isLoading?: boolean;
 }
 
 /**
  * University Degree & Department Info Banner matching Figma Node #338:5915:
  * Displays university crest, institution title, active department/programme,
  * and a department dropdown selector using the shared UI Select component.
+ * Includes skeleton state for when university metadata is fetching.
  */
 export function UniversityHeaderBanner({
   universityName = "University Catalogue",
@@ -32,7 +35,23 @@ export function UniversityHeaderBanner({
   programmes = [],
   selectedProgrammeId,
   onSelectProgramme,
+  isLoading = false,
 }: Props) {
+  if (isLoading) {
+    return (
+      <div className="flex w-full flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0px_1px_3px_rgba(0,0,0,0.02)] sm:flex-row sm:items-center sm:px-5 sm:py-3.5">
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-12 shrink-0 rounded-lg" />
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-4 w-44 rounded-md" />
+            <Skeleton className="h-3.5 w-60 rounded-md" />
+          </div>
+        </div>
+        <Skeleton className="h-[38px] w-full rounded-xl sm:w-[280px]" />
+      </div>
+    );
+  }
+
   const activeProgramme =
     programmes.find((p) => p.id === selectedProgrammeId) ?? programmes[0];
   const activeValue = activeProgramme ? String(activeProgramme.id) : "";

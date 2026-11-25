@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using SkillOS.Domain.Enum;
 using SkillOS.Api.Attributes;
 using System.Globalization;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace SkillOS.Api.PreProcessors;
 
@@ -26,15 +27,18 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
     private readonly AppConfiguration _configuration;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<AuthenticationPreprocessor> _logger;
+    private readonly IMemoryCache _cache;
 
     public AuthenticationPreprocessor(
         AppConfiguration configuration,
         IServiceProvider serviceProvider,
-        ILogger<AuthenticationPreprocessor> logger)
+        ILogger<AuthenticationPreprocessor> logger,
+        IMemoryCache cache)
     {
         _configuration   = configuration;
         _serviceProvider = serviceProvider;
         _logger          = logger;
+        _cache           = cache;
     }
 
     /// <summary>
@@ -79,6 +83,12 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
     private async Task<bool> CheckPermissionsAsync(HttpContext httpContext, User user, PermissionType permission,
         MenuTypes menu, CancellationToken ct)
     {
+        var cacheKey = $"auth:perm:{user.Id}:{(int)menu}:{(int)permission}";
+        if (_cache.TryGetValue(cacheKey, out bool isPermitted))
+        {
+            return isPermitted;
+        }
+
         using var scope = _serviceProvider.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var menuId = (int)menu;
@@ -108,15 +118,17 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
 
         if (userPermissionStatus == PermissionStatus.Denied)
         {
+            _cache.Set(cacheKey, false, TimeSpan.FromMinutes(2));
             return false;
         }
 
         if (userPermissionStatus == PermissionStatus.Granted)
         {
+            _cache.Set(cacheKey, true, TimeSpan.FromMinutes(2));
             return true;
         }
 
-        return await dbContext.RolePermissions
+        var hasRolePermission = await dbContext.RolePermissions
             .Where(rp => !rp.IsDeleted
                 && rp.MenuId == menuId
                 && rp.Permissions.Contains(permission)
@@ -125,6 +137,9 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
                     && ur.RoleId == rp.RoleId
                     && !ur.IsDeleted))
             .AnyAsync(ct);
+
+        _cache.Set(cacheKey, hasRolePermission, TimeSpan.FromMinutes(2));
+        return hasRolePermission;
     }
 
     /// <summary>Validates the bearer token and loads the active user; null means 401.</summary>
@@ -309,16 +324,24 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         userContext.UserName  = user.UserName;
         userContext.IpAddress = ResolveClientIpAddress(httpContext);
 
-        using var scope = _serviceProvider.CreateScope();
-        var dbContext   = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var cacheKey = $"auth:user-role:{user.Id}";
+        if (!_cache.TryGetValue(cacheKey, out string? cachedRole))
+        {
+            using var scope = _serviceProvider.CreateScope();
+            var dbContext   = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        userContext.UserRole = await dbContext.UserRoles
-            .IgnoreQueryFilters()
-            .Where(ur => ur.UserId == user.Id && !ur.IsDeleted && ur.IsActive)
-            .Join(dbContext.Roles.IgnoreQueryFilters(),
-                  ur => ur.RoleId, r => r.Id,
-                  (_, r) => r.Name)
-            .FirstOrDefaultAsync(ct);
+            cachedRole = await dbContext.UserRoles
+                .IgnoreQueryFilters()
+                .Where(ur => ur.UserId == user.Id && !ur.IsDeleted && ur.IsActive)
+                .Join(dbContext.Roles.IgnoreQueryFilters(),
+                      ur => ur.RoleId, r => r.Id,
+                      (_, r) => r.Name)
+                .FirstOrDefaultAsync(ct);
+
+            _cache.Set(cacheKey, cachedRole ?? string.Empty, TimeSpan.FromMinutes(2));
+        }
+
+        userContext.UserRole = string.IsNullOrEmpty(cachedRole) ? null : cachedRole;
 
         _logger.LogInformation("UserContext populated — UserId={UserId}", user.Id);
 

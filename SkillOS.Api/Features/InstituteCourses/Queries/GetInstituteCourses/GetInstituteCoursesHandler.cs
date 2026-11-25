@@ -71,10 +71,10 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             _ => query.OrderBy(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder)
         };
 
-        var items = await orderedQuery
+        var pagedRows = await orderedQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(pc => new InstituteCourseTableRowDto
+            .Select(pc => new
             {
                 Id = pc.Course!.Id,
                 Title = pc.Course.Title,
@@ -84,24 +84,76 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
                 FieldOfStudyId = pc.Programme.FieldOfStudyId,
                 Semester = pc.Semester,
                 Credits = pc.Credits,
-                TotalModules = pc.Course.Modules.Count(m => !m.IsDeleted && m.IsActive),
-                TotalLabs = pc.Course.Modules
-                    .Where(m => !m.IsDeleted && m.IsActive)
-                    .SelectMany(m => m.Lessons)
-                    .Count(l => !l.IsDeleted && l.IsActive && l.Lab != null && !l.Lab.IsDeleted),
-                TotalAssignments = pc.Course.Modules
-                    .Where(m => !m.IsDeleted && m.IsActive)
-                    .SelectMany(m => m.Lessons)
-                    .SelectMany(l => l.Assignments)
-                    .Count(a => !a.IsDeleted && a.IsActive),
-                TotalResources = pc.Course.Modules
-                    .Where(m => !m.IsDeleted && m.IsActive)
-                    .SelectMany(m => m.Lessons)
-                    .SelectMany(l => l.Resources)
-                    .Count(r => !r.IsDeleted && r.IsActive),
                 IsActive = pc.IsActive && pc.Course.IsActive
             })
             .ToListAsync(cancellationToken);
+
+        if (pagedRows.Count == 0)
+        {
+            return new PagedResult<InstituteCourseTableRowDto>
+            {
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize,
+                Items = []
+            };
+        }
+
+        var courseIds = pagedRows.Select(r => r.Id).Distinct().ToList();
+
+        var moduleCounts = await _dbContext.CourseCurriculumModules
+            .AsNoTracking()
+            .Where(m => courseIds.Contains(m.CourseId) && !m.IsDeleted && m.IsActive)
+            .GroupBy(m => m.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
+
+        var labCounts = await _dbContext.CourseLabs
+            .AsNoTracking()
+            .Where(lab => !lab.IsDeleted &&
+                          lab.Lesson != null && !lab.Lesson.IsDeleted && lab.Lesson.IsActive &&
+                          lab.Lesson.Module != null && !lab.Lesson.Module.IsDeleted && lab.Lesson.Module.IsActive &&
+                          courseIds.Contains(lab.Lesson.Module.CourseId))
+            .GroupBy(lab => lab.Lesson!.Module!.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
+
+        var assignmentCounts = await _dbContext.CourseAssignments
+            .AsNoTracking()
+            .Where(a => !a.IsDeleted && a.IsActive &&
+                        a.Lesson != null && !a.Lesson.IsDeleted && a.Lesson.IsActive &&
+                        a.Lesson.Module != null && !a.Lesson.Module.IsDeleted && a.Lesson.Module.IsActive &&
+                        courseIds.Contains(a.Lesson.Module.CourseId))
+            .GroupBy(a => a.Lesson!.Module!.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
+
+        var resourceCounts = await _dbContext.CourseResources
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted && r.IsActive &&
+                        r.Lesson != null && !r.Lesson.IsDeleted && r.Lesson.IsActive &&
+                        r.Lesson.Module != null && !r.Lesson.Module.IsDeleted && r.Lesson.Module.IsActive &&
+                        courseIds.Contains(r.Lesson.Module.CourseId))
+            .GroupBy(r => r.Lesson!.Module!.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
+
+        var items = pagedRows.Select(row => new InstituteCourseTableRowDto
+        {
+            Id = row.Id,
+            Title = row.Title,
+            Slug = row.Slug,
+            CourseCode = row.CourseCode,
+            DepartmentName = row.DepartmentName,
+            FieldOfStudyId = row.FieldOfStudyId,
+            Semester = row.Semester,
+            Credits = row.Credits,
+            TotalModules = moduleCounts.GetValueOrDefault(row.Id, 0),
+            TotalLabs = labCounts.GetValueOrDefault(row.Id, 0),
+            TotalAssignments = assignmentCounts.GetValueOrDefault(row.Id, 0),
+            TotalResources = resourceCounts.GetValueOrDefault(row.Id, 0),
+            IsActive = row.IsActive
+        }).ToList();
 
         return new PagedResult<InstituteCourseTableRowDto>
         {

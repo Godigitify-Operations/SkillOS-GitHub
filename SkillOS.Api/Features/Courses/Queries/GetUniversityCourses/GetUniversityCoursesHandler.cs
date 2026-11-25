@@ -2,6 +2,7 @@ using ErrorOr;
 using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Extensions;
@@ -18,17 +19,20 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeRepository _programmes;
     private readonly IBlobStorageService _blobStorage;
+    private readonly IMemoryCache _cache;
     private readonly string _publicContainer;
 
     public GetUniversityCoursesHandler(
         IProgrammeCourseRepository programmeCourses,
         IProgrammeRepository programmes,
         IBlobStorageService blobStorage,
+        IMemoryCache cache,
         AppConfiguration configuration)
     {
         _programmeCourses = programmeCourses;
         _programmes = programmes;
         _blobStorage = blobStorage;
+        _cache = cache;
         _publicContainer = configuration.Storage.PublicContainer;
     }
 
@@ -115,38 +119,52 @@ public class GetUniversityCoursesHandler : IRequestHandler<GetUniversityCoursesQ
             item.ThumbnailUrl = CourseMediaHelper.ResolveBlobUrl(_blobStorage, _publicContainer, item.ThumbnailUrl);
         }
 
-        var programmes = await _programmes.Get()
-            .Where(p =>
-                p.IsActive &&
-                p.Status == ProgrammeStatus.Active &&
-                p.UniversityId == targetProgramme.UniversityId)
-            .Select(p => new ProgrammeOptionDto
+        var programmesCacheKey = $"ref:uni-programmes:{targetProgramme.UniversityId}";
+        var programmes = await _cache.GetOrCreateAsync(
+            programmesCacheKey,
+            async entry =>
             {
-                Id = p.Id,
-                Name = p.Name,
-                Code = p.Code,
-                Slug = p.Slug,
-                CourseCount = p.ProgrammeCourses.Count(pc =>
-                    pc.IsActive &&
-                    pc.Course != null &&
-                    pc.Course.IsActive &&
-                    pc.Course.IsPublished)
-            })
-            .OrderByDescending(p => p.CourseCount)
-            .ThenBy(p => p.Name)
-            .ToListAsync(cancellationToken);
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return await _programmes.Get()
+                    .Where(p =>
+                        p.IsActive &&
+                        p.Status == ProgrammeStatus.Active &&
+                        p.UniversityId == targetProgramme.UniversityId)
+                    .Select(p => new ProgrammeOptionDto
+                    {
+                        Id = p.Id,
+                        Name = p.Name,
+                        Code = p.Code,
+                        Slug = p.Slug,
+                        CourseCount = p.ProgrammeCourses.Count(pc =>
+                            pc.IsActive &&
+                            pc.Course != null &&
+                            pc.Course.IsActive &&
+                            pc.Course.IsPublished)
+                    })
+                    .OrderByDescending(p => p.CourseCount)
+                    .ThenBy(p => p.Name)
+                    .ToListAsync(cancellationToken);
+            }) ?? [];
 
-        var availableSemesters = await _programmeCourses.Get()
-            .Where(pc =>
-                pc.IsActive &&
-                pc.ProgrammeId == targetProgramme.Id &&
-                pc.Course != null &&
-                pc.Course.IsActive &&
-                pc.Course.IsPublished)
-            .Select(pc => pc.Semester)
-            .Distinct()
-            .OrderBy(s => s)
-            .ToListAsync(cancellationToken);
+        var semestersCacheKey = $"ref:prog-semesters:{targetProgramme.Id}";
+        var availableSemesters = await _cache.GetOrCreateAsync(
+            semestersCacheKey,
+            async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return await _programmeCourses.Get()
+                    .Where(pc =>
+                        pc.IsActive &&
+                        pc.ProgrammeId == targetProgramme.Id &&
+                        pc.Course != null &&
+                        pc.Course.IsActive &&
+                        pc.Course.IsPublished)
+                    .Select(pc => pc.Semester)
+                    .Distinct()
+                    .OrderBy(s => s)
+                    .ToListAsync(cancellationToken);
+            }) ?? [];
 
         return new UniversityCoursesResponseDto
         {

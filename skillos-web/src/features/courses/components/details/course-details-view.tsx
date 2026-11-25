@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import type { CourseDetailsDto } from "@/services/courses-api";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
@@ -59,6 +59,10 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
   const [activeTab, setActiveTab] = useState<string>(
     visibleTabs[0]?.id ?? "curriculum",
   );
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [course.slug]);
 
   const scrollToSection = (id: string, targetId: string) => {
     setActiveTab(id);
