@@ -1,0 +1,312 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
+using ErrorOr;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SkillOS.Api.Features.InstituteStudents.DTOs;
+using SkillOS.Domain.Common;
+using SkillOS.Domain.Enum;
+using SkillOS.Domain.Notification;
+using SkillOS.Domain.Universities;
+using SkillOS.Persistance.Interfaces;
+using SkillOS.Persistance.Common;
+using SkillOS.Services.Configuration;
+using SkillOS.Services.Errors;
+using SkillOS.Services.Notifications.Interfaces;
+
+namespace SkillOS.Api.Features.InstituteStudents.Commands.InviteStudents;
+
+public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, ErrorOr<List<StudentInvitationDto>>>
+{
+    private readonly IUniversityRepository _universityRepository;
+    private readonly ICohortRepository _cohortRepository;
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly ILearnerRepository _learnerRepository;
+    private readonly UserContext _userContext;
+    private readonly AppConfiguration _configuration;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly ILogger<InviteStudentsHandler> _logger;
+
+    public InviteStudentsHandler(
+        IUniversityRepository universityRepository,
+        ICohortRepository cohortRepository,
+        IStudentInvitationRepository studentInvitationRepository,
+        IUserRepository userRepository,
+        ILearnerRepository learnerRepository,
+        UserContext userContext,
+        AppConfiguration configuration,
+        IServiceScopeFactory serviceScopeFactory,
+        ILogger<InviteStudentsHandler> logger)
+    {
+        _universityRepository = universityRepository;
+        _cohortRepository = cohortRepository;
+        _studentInvitationRepository = studentInvitationRepository;
+        _userRepository = userRepository;
+        _learnerRepository = learnerRepository;
+        _userContext = userContext;
+        _configuration = configuration;
+        _serviceScopeFactory = serviceScopeFactory;
+        _logger = logger;
+    }
+
+    public async Task<ErrorOr<List<StudentInvitationDto>>> Handle(
+        InviteStudentsCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (request.Students == null || request.Students.Count == 0)
+        {
+            return Error.Validation("STUDENTS_REQUIRED", "At least one student must be provided for invitation.");
+        }
+
+        if (request.Students.Count > 500)
+        {
+            return Error.Validation("BATCH_TOO_LARGE", "Cannot invite more than 500 students in a single batch.");
+        }
+
+        // 1. Resolve target University
+        var universityQuery = _universityRepository.Get().Where(u => !u.IsDeleted);
+        if (request.UniversityId.HasValue)
+        {
+            universityQuery = universityQuery.Where(u => u.Id == request.UniversityId.Value);
+        }
+
+        var university = await universityQuery.FirstOrDefaultAsync(cancellationToken)
+                         ?? await _universityRepository.Get().FirstOrDefaultAsync(cancellationToken);
+
+        if (university == null)
+        {
+            return Error.NotFound(ErrorCodes.Institute.NotFound, "Target university could not be determined.");
+        }
+
+        var baseUrl = !string.IsNullOrWhiteSpace(_configuration.SiteUrl)
+            ? _configuration.SiteUrl.TrimEnd('/')
+            : (_configuration.Cors.AllowedOrigins.FirstOrDefault()?.TrimEnd('/') ?? "http://localhost:3000");
+
+        var results = new List<StudentInvitationDto>();
+        var invitationsToAdd = new List<StudentInvitation>();
+        var emailDispatchJobs = new List<(string Email, string? FullName, string ActivationUrl)>();
+
+        Guid? cohortId = request.CohortId;
+        var batchName = request.BatchName?.Trim();
+
+        if (!cohortId.HasValue && !string.IsNullOrWhiteSpace(batchName))
+        {
+            var matchedCohort = await _cohortRepository.Get()
+                .FirstOrDefaultAsync(c => c.UniversityId == university.Id && c.Name == batchName && !c.IsDeleted, cancellationToken);
+            if (matchedCohort != null)
+            {
+                cohortId = matchedCohort.Id;
+            }
+        }
+        else if (cohortId.HasValue && string.IsNullOrWhiteSpace(batchName))
+        {
+            var matchedCohort = await _cohortRepository.Get()
+                .FirstOrDefaultAsync(c => c.Id == cohortId.Value && !c.IsDeleted, cancellationToken);
+            if (matchedCohort != null)
+            {
+                batchName = matchedCohort.Name;
+            }
+        }
+
+        var effectiveBatchName = string.IsNullOrWhiteSpace(batchName) ? "General Pool" : batchName;
+        var now = DateTime.UtcNow;
+        var expiresAt = now.AddDays(7);
+
+        var candidateEmails = request.Students
+            .Where(s => !string.IsNullOrWhiteSpace(s.Email))
+            .Select(s => s.Email.Trim().ToLowerInvariant())
+            .Distinct()
+            .ToList();
+
+        // Fetch existing invitations for these emails in this university to avoid duplicate records
+        var existingInvitations = await _studentInvitationRepository.Get()
+            .Where(si => si.UniversityId == university.Id && !si.IsDeleted && candidateEmails.Contains(si.Email.ToLower()))
+            .ToListAsync(cancellationToken);
+
+        // Fetch existing users & learners to detect students who are already enrolled
+        var existingUsers = await _userRepository.Get()
+            .Include(u => u.Learner)
+            .Where(u => !u.IsDeleted && u.Email != null && candidateEmails.Contains(u.Email.ToLower()))
+            .ToListAsync(cancellationToken);
+
+        var processedInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var student in request.Students)
+        {
+            if (string.IsNullOrWhiteSpace(student.Email))
+            {
+                continue;
+            }
+
+            var normalizedEmail = student.Email.Trim().ToLowerInvariant();
+            if (!processedInBatch.Add(normalizedEmail))
+            {
+                continue;
+            }
+
+            var existingUser = existingUsers.FirstOrDefault(u => string.Equals(u.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase));
+            var existingInvite = existingInvitations.FirstOrDefault(si => string.Equals(si.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase));
+
+            // Check if student is already an active enrolled learner in this university
+            var isAlreadyEnrolled = existingInvite?.Status == InvitationStatus.Accepted
+                || (existingUser?.Learner != null && existingUser.Learner.UniversityId == university.Id);
+
+            if (isAlreadyEnrolled)
+            {
+                // Update cohort if admin is moving an already enrolled student to a new cohort
+                if (existingUser?.Learner != null && cohortId.HasValue && existingUser.Learner.CohortId != cohortId)
+                {
+                    existingUser.Learner.CohortId = cohortId;
+                    await _learnerRepository.SaveChangesAsync(cancellationToken);
+                }
+
+                var studentDisplayName = student.FullName ?? existingInvite?.FullName ?? existingUser?.Learner?.FullName ?? normalizedEmail;
+                results.Add(new StudentInvitationDto
+                {
+                    Id = existingInvite?.Id ?? existingUser?.Id ?? Guid.Empty,
+                    Email = normalizedEmail,
+                    FullName = student.FullName ?? existingInvite?.FullName ?? existingUser?.Learner?.FullName,
+                    RollNumber = student.RollNumber ?? existingInvite?.RollNumber,
+                    BatchName = effectiveBatchName,
+                    Status = "Already Enrolled",
+                    Message = $"{studentDisplayName} is already an active enrolled student in {university.Name}.",
+                    ActivationUrl = string.Empty,
+                    ExpiresAt = existingInvite?.ExpiresAt ?? now
+                });
+                continue;
+            }
+
+            // Generate cryptographically secure random 32-byte token (hex encoded, 64 chars)
+            var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+            var lookupHash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(rawToken))).ToLowerInvariant();
+            var activationUrl = $"{baseUrl}/activate?token={rawToken}";
+
+            if (existingInvite != null && existingInvite.Status == InvitationStatus.Pending)
+            {
+                // Re-use and update existing pending invitation instead of creating a duplicate row
+                existingInvite.CohortId = cohortId;
+                existingInvite.BatchName = effectiveBatchName;
+                existingInvite.ProgrammeId = request.ProgrammeId ?? existingInvite.ProgrammeId;
+                if (!string.IsNullOrWhiteSpace(student.FullName)) existingInvite.FullName = student.FullName.Trim();
+                if (!string.IsNullOrWhiteSpace(student.RollNumber)) existingInvite.RollNumber = student.RollNumber.Trim();
+                existingInvite.InvitationTokenHash = lookupHash;
+                existingInvite.InvitationTokenSalt = string.Empty;
+                existingInvite.ExpiresAt = expiresAt;
+                existingInvite.InvitedByUserId = _userContext.UserId != Guid.Empty ? _userContext.UserId : existingInvite.InvitedByUserId;
+                existingInvite.UpdatedAt = now;
+
+                emailDispatchJobs.Add((normalizedEmail, existingInvite.FullName, activationUrl));
+
+                results.Add(new StudentInvitationDto
+                {
+                    Id = existingInvite.Id,
+                    Email = normalizedEmail,
+                    FullName = existingInvite.FullName,
+                    RollNumber = existingInvite.RollNumber,
+                    BatchName = effectiveBatchName,
+                    Status = "Pending",
+                    ActivationUrl = activationUrl,
+                    ExpiresAt = expiresAt
+                });
+            }
+            else
+            {
+                var invitation = new StudentInvitation
+                {
+                    Id = Guid.CreateVersion7(),
+                    UniversityId = university.Id,
+                    CohortId = cohortId,
+                    BatchName = effectiveBatchName,
+                    ProgrammeId = request.ProgrammeId,
+                    Email = normalizedEmail,
+                    FullName = student.FullName?.Trim(),
+                    RollNumber = student.RollNumber?.Trim(),
+                    InvitationTokenHash = lookupHash,
+                    InvitationTokenSalt = string.Empty,
+                    ExpiresAt = expiresAt,
+                    Status = InvitationStatus.Pending,
+                    InvitedByUserId = _userContext.UserId != Guid.Empty ? _userContext.UserId : Guid.Empty,
+                    CreatedAt = now
+                };
+
+                invitationsToAdd.Add(invitation);
+                emailDispatchJobs.Add((normalizedEmail, student.FullName, activationUrl));
+
+                results.Add(new StudentInvitationDto
+                {
+                    Id = invitation.Id,
+                    Email = normalizedEmail,
+                    FullName = invitation.FullName,
+                    RollNumber = invitation.RollNumber,
+                    BatchName = effectiveBatchName,
+                    Status = "Pending",
+                    ActivationUrl = activationUrl,
+                    ExpiresAt = expiresAt
+                });
+            }
+        }
+
+        if (invitationsToAdd.Count > 0)
+        {
+            await _studentInvitationRepository.BulkAddAsync(invitationsToAdd, cancellationToken);
+        }
+        await _studentInvitationRepository.SaveChangesAsync(cancellationToken);
+
+        // Dispatches emails asynchronously (in background scope, error-tolerant)
+        var scopeFactory = _serviceScopeFactory;
+        var universityName = university.Name;
+        var cohortBatchName = batchName ?? effectiveBatchName;
+
+        _ = Task.Run(async () =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            var templateService = scope.ServiceProvider.GetRequiredService<INotificationTemplateService>();
+            var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<InviteStudentsHandler>>();
+
+            foreach (var job in emailDispatchJobs)
+            {
+                try
+                {
+                    var values = new Dictionary<string, object>
+                    {
+                        ["StudentName"] = job.FullName ?? "Student",
+                        ["UniversityName"] = universityName,
+                        ["BatchName"] = cohortBatchName,
+                        ["ActivationLink"] = job.ActivationUrl
+                    };
+
+                    var rendered = await templateService.RenderForChannelsAsync(
+                        NotificationTemplateKeys.StudentInvitation,
+                        NotificationChannelFlags.Email,
+                        values,
+                        CancellationToken.None);
+
+                    if (rendered.TryGetValue(NotificationChannel.Email, out var emailTemplate) &&
+                        !string.IsNullOrWhiteSpace(emailTemplate.Content))
+                    {
+                        await emailSender.SendAsync(
+                            job.Email,
+                            job.FullName,
+                            emailTemplate.Subject ?? $"Invitation to join {universityName} on SkillOS",
+                            emailTemplate.Content,
+                            cancellationToken: CancellationToken.None);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Failed to send invitation email to {Email}", job.Email);
+                }
+            }
+        });
+
+        return results;
+    }
+}

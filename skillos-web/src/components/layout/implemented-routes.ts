@@ -4,6 +4,7 @@ import {
   COURSES_PATH,
   HOME_PATH,
   INSTITUTE_COURSES_PATH,
+  INSTITUTE_STUDENTS_PATH,
   STUDENT_CODE_STUDIO_PATH,
   STUDENT_PROBLEM_SOLVING_PATH,
   STUDENT_COURSES_PATH,
@@ -35,6 +36,7 @@ export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([
   COURSES_PATH,
   CODE_STUDIO_PATH,
   INSTITUTE_COURSES_PATH,
+  INSTITUTE_STUDENTS_PATH,
 ]);
 
 export function hasPage(route: string | null): route is string {

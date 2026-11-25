@@ -60,4 +60,12 @@ export const queryKeys = {
     details: () => [...queryKeys.instituteCourses.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.instituteCourses.details(), slug] as const,
   },
+  instituteStudents: {
+    all: () => ["institute-students"] as const,
+    batches: () => [...queryKeys.instituteStudents.all(), "batches"] as const,
+    list: (params?: Record<string, unknown>) => [...queryKeys.instituteStudents.all(), "list", params] as const,
+  },
+  invitation: {
+    validate: (token: string) => ["invitation", "validate", token] as const,
+  },
 } as const;

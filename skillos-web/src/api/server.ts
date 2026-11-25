@@ -6,6 +6,7 @@ import { createCoursesApi } from "@/services/courses-api";
 import { createGoogleApi } from "@/services/google-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
+import { createInvitationApi } from "@/services/institute-students-api";
 import { ApiError } from "@/services/errors";
 import type { LoginResponse } from "@/services/types/auth-types";
 import { anonymousHttp, sessionHttp, tokenHttp } from "./transports/upstream";
@@ -66,6 +67,7 @@ export const anonymousApi = {
   registration: createRegistrationApi(anonymousHttp()),
   google: createGoogleApi(anonymousHttp()),
   courses: createCoursesApi(anonymousHttp()),
+  invitation: createInvitationApi(anonymousHttp()),
 };
 
 // ---------------------------------------------------------------------------

@@ -68,6 +68,11 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Invitation activation route: reachable by anyone (signed-in or signed-out with invitation token)
+  if (pathname === "/activate" || pathname.startsWith("/activate/")) {
+    return NextResponse.next();
+  }
+
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (!signedIn && !isPublic) {

@@ -87,6 +87,9 @@ export type AssessmentStatusValues = z.infer<typeof assessmentStatusSchema>;
 export const completeOnboardingBaseSchema = educationBackgroundBaseSchema
   .merge(skillsAndRoleSchema)
   .extend({
+    universityId: z.string().uuid().nullable().optional(),
+    universityName: z.string().nullable().optional(),
+    cohortId: z.string().uuid().nullable().optional(),
     assessmentStatus: z.enum(["started", "skipped", "completed"]).default("completed"),
     completedAt: z.string().datetime().optional(),
   });

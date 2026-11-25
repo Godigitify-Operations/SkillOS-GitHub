@@ -222,4 +222,21 @@
   <data name="COURSE_006" xml:space="preserve">
     <value>This lesson already has a lab. Edit the existing lab instead.</value>
   </data>
+
+  <!-- Institute and Student Invitation Errors -->
+  <data name="INSTITUTE_001" xml:space="preserve">
+    <value>Target university could not be determined.</value>
+  </data>
+  <data name="INVITE_001" xml:space="preserve">
+    <value>The invitation link is invalid or does not exist.</value>
+  </data>
+  <data name="INVITE_002" xml:space="preserve">
+    <value>This invitation has already been accepted. Please sign in to your account.</value>
+  </data>
+  <data name="INVITE_003" xml:space="preserve">
+    <value>This invitation has been revoked by the institution.</value>
+  </data>
+  <data name="INVITE_004" xml:space="preserve">
+    <value>This invitation link has expired. Please ask your institution administrator to resend it.</value>
+  </data>
 </root>

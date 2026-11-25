@@ -1,0 +1,222 @@
+using System;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using ErrorOr;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using SkillOS.Api.Features.Auth.DTOs;
+using SkillOS.Api.Features.InstituteStudents.DTOs;
+using SkillOS.Api.Utilities;
+using SkillOS.Domain.Common;
+using SkillOS.Domain.Enum;
+using SkillOS.Domain.User;
+using SkillOS.Persistance.Interfaces;
+using SkillOS.Persistance.Common;
+using SkillOS.Services.Configuration;
+using SkillOS.Services.Errors;
+
+namespace SkillOS.Api.Features.Auth.Commands.ActivateStudentAccount;
+
+public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAccountCommand, ErrorOr<LoginResponse>>
+{
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly ILearnerRepository _learnerRepository;
+    private readonly AppConfiguration _configuration;
+
+    public ActivateStudentAccountHandler(
+        IStudentInvitationRepository studentInvitationRepository,
+        IUserRepository userRepository,
+        ILearnerRepository learnerRepository,
+        AppConfiguration configuration)
+    {
+        _studentInvitationRepository = studentInvitationRepository;
+        _userRepository = userRepository;
+        _learnerRepository = learnerRepository;
+        _configuration = configuration;
+    }
+
+    public async Task<ErrorOr<LoginResponse>> Handle(
+        ActivateStudentAccountCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Token))
+        {
+            return Error.Validation("TOKEN_REQUIRED", "Invitation token is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+        {
+            return Error.Validation("PASSWORD_TOO_SHORT", "Password must be at least 8 characters long.");
+        }
+
+        if (!Regex.IsMatch(request.Password, "[A-Z]"))
+        {
+            return Error.Validation("PASSWORD_UPPERCASE", "Password must contain at least one uppercase letter.");
+        }
+
+        if (!Regex.IsMatch(request.Password, "[0-9]"))
+        {
+            return Error.Validation("PASSWORD_NUMBER", "Password must contain at least one number.");
+        }
+
+        if (!Regex.IsMatch(request.Password, @"[!@#$%^&*(),.?"":{}|<>]"))
+        {
+            return Error.Validation("PASSWORD_SYMBOL", "Password must contain at least one special character / symbol.");
+        }
+
+        var lookupHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token.Trim()))).ToLowerInvariant();
+
+        var invitation = await _studentInvitationRepository.Get()
+            .FirstOrDefaultAsync(si => si.InvitationTokenHash == lookupHash && !si.IsDeleted, cancellationToken);
+
+        if (invitation == null)
+        {
+            return Error.NotFound(ErrorCodes.Institute.InviteNotFound, "The invitation link is invalid or does not exist.");
+        }
+
+        if (invitation.Status == InvitationStatus.Accepted)
+        {
+            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, "This invitation has already been accepted. Please sign in.");
+        }
+
+        if (invitation.Status == InvitationStatus.Revoked)
+        {
+            return Error.Forbidden(ErrorCodes.Institute.InviteRevoked, "This invitation has been revoked.");
+        }
+
+        if (invitation.ExpiresAt < DateTime.UtcNow)
+        {
+            return Error.Validation(ErrorCodes.Institute.InviteExpired, "This invitation link has expired.");
+        }
+
+        var now = DateTime.UtcNow;
+        var (passwordHash, passwordSalt) = PasswordHasher.HashPasswordWithSalt(request.Password);
+
+        var tokenExpiresAt = now.AddMinutes(_configuration.Jwt.TokenExpirationMinutes);
+        var refreshTokenExpiresAt = now.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
+        var rawRefreshToken = JwtTokenGenerator.GenerateRefreshToken();
+        var hashedRefreshToken = JwtTokenGenerator.HashRefreshToken(rawRefreshToken);
+
+        var firstName = !string.IsNullOrWhiteSpace(request.FirstName)
+            ? request.FirstName.Trim()
+            : (!string.IsNullOrWhiteSpace(invitation.FullName) ? invitation.FullName.Trim().Split(' ', 2)[0] : null);
+
+        var lastName = !string.IsNullOrWhiteSpace(request.LastName)
+            ? request.LastName.Trim()
+            : (!string.IsNullOrWhiteSpace(invitation.FullName) && invitation.FullName.Trim().Contains(' ') ? invitation.FullName.Trim().Split(' ', 2)[1] : null);
+
+        var resolvedFullName = $"{firstName} {lastName}".Trim();
+        if (string.IsNullOrWhiteSpace(resolvedFullName))
+        {
+            resolvedFullName = invitation.FullName ?? string.Empty;
+        }
+
+        await using var tx = await _userRepository.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var user = await _userRepository.Get()
+                .Include(u => u.UserRoles)
+                .FirstOrDefaultAsync(u => u.Email == invitation.Email, cancellationToken);
+
+            if (user == null)
+            {
+                user = new User
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserName = invitation.Email,
+                    Email = invitation.Email,
+                    PasswordHash = passwordHash,
+                    PasswordSalt = passwordSalt,
+                    LanguageCode = LanguageCodes.English,
+                    IsActive = true,
+                    RefreshToken = hashedRefreshToken,
+                    RefreshTokenExpiresAt = refreshTokenExpiresAt
+                };
+
+                user.UserRoles.Add(new UserRole
+                {
+                    UserId = user.Id,
+                    RoleId = SystemRoles.Learner
+                });
+
+                var learner = new Learner
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = user.Id,
+                    FirstName = firstName,
+                    LastName = lastName,
+                    FullName = resolvedFullName,
+                    UniversityId = invitation.UniversityId,
+                    CohortId = invitation.CohortId,
+                    CreatedAt = now
+                };
+
+                await _userRepository.AddAsync(user, cancellationToken);
+                await _learnerRepository.AddAsync(learner, cancellationToken);
+            }
+            else
+            {
+                user.PasswordHash = passwordHash;
+                user.PasswordSalt = passwordSalt;
+                user.IsActive = true;
+                user.RefreshToken = hashedRefreshToken;
+                user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
+
+                if (!user.UserRoles.Any(ur => ur.RoleId == SystemRoles.Learner))
+                {
+                    user.UserRoles.Add(new UserRole
+                    {
+                        UserId = user.Id,
+                        RoleId = SystemRoles.Learner
+                    });
+                }
+
+                var existingLearner = await _learnerRepository.Get().FirstOrDefaultAsync(l => l.UserId == user.Id, cancellationToken);
+                if (existingLearner != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(firstName)) existingLearner.FirstName = firstName;
+                    if (!string.IsNullOrWhiteSpace(lastName)) existingLearner.LastName = lastName;
+                    if (!string.IsNullOrWhiteSpace(resolvedFullName)) existingLearner.FullName = resolvedFullName;
+                    existingLearner.UniversityId = invitation.UniversityId;
+                    if (invitation.CohortId.HasValue)
+                    {
+                        existingLearner.CohortId = invitation.CohortId;
+                    }
+                    await _learnerRepository.UpdateAsync(existingLearner, cancellationToken);
+                }
+
+                await _userRepository.UpdateAsync(user, cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(resolvedFullName))
+            {
+                invitation.FullName = resolvedFullName;
+            }
+
+            invitation.Status = InvitationStatus.Accepted;
+            invitation.AcceptedAt = now;
+            invitation.UserId = user.Id;
+
+            await _studentInvitationRepository.UpdateAsync(invitation, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+
+            return new LoginResponse
+            {
+                UserId = user.Id,
+                Token = JwtTokenGenerator.GenerateToken(user),
+                RefreshToken = rawRefreshToken,
+                TokenExpiresAt = tokenExpiresAt,
+                RefreshTokenExpiresAt = refreshTokenExpiresAt
+            };
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+}

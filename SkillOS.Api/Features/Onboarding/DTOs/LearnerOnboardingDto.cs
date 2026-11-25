@@ -23,6 +23,9 @@ public class LearnerOnboardingResponse
     public string? CustomStage { get; set; }
     public string? Course { get; set; }
     public string? Institution { get; set; }
+    public Guid? UniversityId { get; set; }
+    public string? UniversityName { get; set; }
+    public Guid? CohortId { get; set; }
     public string? TargetRole { get; set; }
     public List<string> TargetRoles { get; set; } = new();
     public string? Language { get; set; }

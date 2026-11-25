@@ -111,4 +111,16 @@ export const API_PATH = {
     LABS: "institute/courses/{slug}/labs",
     LAB_BY_ID: "institute/courses/{slug}/labs/{id}",
   },
+
+  INSTITUTE_STUDENTS: {
+    LIST: "institute/students",
+    BATCHES: "institute/students/batches",
+    INVITE: "institute/students/invite",
+    INVITATION_TEMPLATE: "institute/students/invitation-template",
+  },
+
+  INVITATION: {
+    VALIDATE: "auth/invitation/validate",
+    ACTIVATE: "auth/invitation/activate",
+  },
 } as const;

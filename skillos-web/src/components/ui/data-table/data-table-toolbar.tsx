@@ -3,11 +3,13 @@
 import { Table } from "@tanstack/react-table"
 
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>
   searchPlaceholder?: string
   searchColumn?: string
+  searchClassName?: string
   globalFilter: string
   setGlobalFilter: (value: string) => void
   children?: React.ReactNode
@@ -19,6 +21,7 @@ export function DataTableToolbar<TData>({
   table,
   searchPlaceholder = "Search...",
   searchColumn,
+  searchClassName,
   globalFilter,
   setGlobalFilter,
   children,
@@ -46,7 +49,7 @@ export function DataTableToolbar<TData>({
               : globalFilter
           }
           onChange={handleSearchChange}
-          className="h-8 w-[150px] lg:w-[250px]"
+          className={cn("h-8 w-[200px] sm:w-[300px] lg:w-[380px]", searchClassName)}
         />
       )}
       {children}

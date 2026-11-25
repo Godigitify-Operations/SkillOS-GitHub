@@ -338,10 +338,12 @@ export interface DataTableProps<TData, TValue> {
   // Search & Filter
   searchPlaceholder?: string
   searchColumn?: string
+  searchClassName?: string
   toolbarActions?: React.ReactNode
 
   // Column filters configuration
   enableColumnFilters?: boolean
+  initialShowColumnFilters?: boolean
   columnFilterConfig?: Record<string, ColumnFilterConfig>
 
   // Display options
@@ -810,8 +812,10 @@ export function DataTable<TData, TValue>({
   data,
   searchPlaceholder = "Search...",
   searchColumn,
+  searchClassName,
   toolbarActions,
   enableColumnFilters = true,
+  initialShowColumnFilters = false,
   columnFilterConfig = EMPTY_FILTER_CONFIG,
   showPagination = true,
   showToolbar = true,
@@ -934,7 +938,7 @@ export function DataTable<TData, TValue>({
       sizing: {} as Record<string, number>,
       grouping: [] as GroupingState,
       pagination: { pageIndex: 0, pageSize },
-      showColumnFilters: false,
+      showColumnFilters: initialShowColumnFilters,
       columnOrder: [] as ColumnOrderState,
       cellWrapping: enableCellWrapping,
     },
@@ -1516,14 +1520,14 @@ export function DataTable<TData, TValue>({
       <div className={cn("flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden", className)}>
         {header && <div className="px-4 pt-4 pb-3">{header}</div>}
         {showToolbar && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 px-4 py-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-[250px] bg-muted animate-pulse rounded-md" />
+              <Skeleton className={cn("h-8 w-[250px]", searchClassName)} />
             </div>
             <div className="flex items-center gap-1">
-              <div className="h-8 w-8 bg-muted animate-pulse rounded-md" />
-              <div className="h-8 w-8 bg-muted animate-pulse rounded-md" />
-              <div className="h-8 w-8 bg-muted animate-pulse rounded-md" />
+              <Skeleton className="h-8 w-8 rounded-md" />
+              <Skeleton className="h-8 w-8 rounded-md" />
+              <Skeleton className="h-8 w-8 rounded-md" />
             </div>
           </div>
         )}
@@ -1598,6 +1602,7 @@ export function DataTable<TData, TValue>({
               table={table}
               searchPlaceholder={searchPlaceholder}
               searchColumn={searchColumn}
+              searchClassName={searchClassName}
               globalFilter={stateProp?.globalFilter ?? globalFilter}
               setGlobalFilter={setGlobalFilter}
               showSearch={showToolbarSearch}

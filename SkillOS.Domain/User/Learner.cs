@@ -38,6 +38,12 @@ public class Learner : AuditableGuidBase
     public SkillOS.Domain.Catalog.Institution? Institution { get; set; }
     public string? CustomInstitution { get; set; }
 
+    public Guid? UniversityId { get; set; }
+    public SkillOS.Domain.Universities.University? University { get; set; }
+
+    public Guid? CohortId { get; set; }
+    public SkillOS.Domain.Universities.Cohort? Cohort { get; set; }
+
     public Guid? TargetRoleId { get; set; }
     public SkillOS.Domain.Catalog.TechRole? TargetRole { get; set; }
     public string? CustomRole { get; set; }
