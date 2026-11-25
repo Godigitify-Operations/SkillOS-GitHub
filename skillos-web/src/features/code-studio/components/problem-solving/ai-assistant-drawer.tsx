@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { RotateCcw, X, Sparkles, ChevronDown } from "lucide-react";
+import { toast } from "sonner";
 import { AiPillIcon } from "./ai-assistant-icons";
 import type { ChatMessage } from "./ai-assistant-types";
 import { AiQuickActions } from "./ai-assistant-quick-actions";
@@ -100,6 +101,7 @@ export function AIAssistantDrawer({
   const handleReset = () => {
     setMessages([]);
     setInput("");
+    toast.info("AI conversation cleared");
   };
 
   // Close on Escape key press

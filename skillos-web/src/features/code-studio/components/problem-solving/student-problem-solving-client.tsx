@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Search, Bell } from "lucide-react";
-import { useEffect } from "react";
+import { Search, Bell, ChevronLeft } from "lucide-react";
+import { useEffect, Suspense } from "react";
 import { ProblemSolvingScreen } from "@/features/code-studio/components/problem-solving/problem-solving-screen";
 import { StudentProfilePill } from "@/components/layout/student-profile-pill";
-import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { STUDENT_DASHBOARD_PATH, STUDENT_CODE_STUDIO_PATH } from "@/lib/routes";
 
 /**
  * Problem Solving Client Shell:
@@ -35,7 +35,19 @@ export function StudentProblemSolvingClient() {
       {/* 1. Top Navbar with Back Navigation & Brand Logo */}
       <header className="sticky top-0 z-30 flex h-[68px] sm:h-[72px] lg:h-[80px] w-full shrink-0 items-center justify-between border-b border-black/[0.06] bg-portal-canvas px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          {/* Techlearns Brand Logo (Replaces "Problem Solving" text) */}
+          {/* Back button to Code Studio */}
+          <Link
+            href={STUDENT_CODE_STUDIO_PATH}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-100 transition-colors"
+            title="Back to Code Studio"
+          >
+            <ChevronLeft className="size-4 text-slate-600" />
+            <span className="hidden sm:inline">Code Studio</span>
+          </Link>
+
+          <div className="hidden h-5 w-px bg-slate-200 sm:block" />
+
+          {/* Techlearns Brand Logo */}
           <Link
             href={STUDENT_DASHBOARD_PATH}
             className="flex items-center transition-opacity hover:opacity-90"
@@ -86,7 +98,15 @@ export function StudentProblemSolvingClient() {
       {/* 2. Main Page Content Area - Pinned to Full Viewport */}
       <main className="flex flex-1 flex-col min-h-0 w-full overflow-hidden p-3 sm:p-4">
         <div className="flex h-full min-h-0 w-full flex-col">
-          <ProblemSolvingScreen />
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center">
+                <div className="size-8 animate-spin rounded-full border-2 border-slate-300 border-t-[#4F46E5]" />
+              </div>
+            }
+          >
+            <ProblemSolvingScreen />
+          </Suspense>
         </div>
       </main>
     </div>

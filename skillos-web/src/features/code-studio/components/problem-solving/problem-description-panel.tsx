@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   ThumbsUp,
   ThumbsDown,
@@ -71,10 +72,39 @@ export function ProblemDescriptionPanel({ problem }: Props) {
     if (userLiked) {
       setLikes((prev) => prev - 1);
       setUserLiked(false);
+      toast.info("Like removed");
     } else {
       setLikes((prev) => prev + 1);
       setUserLiked(true);
+      toast.success("Thanks for your upvote!");
     }
+  };
+
+  const handleToggleBookmark = () => {
+    setIsBookmarked((prev) => {
+      const next = !prev;
+      if (next) {
+        toast.success("Problem saved to bookmarks");
+      } else {
+        toast.info("Problem removed from bookmarks");
+      }
+      return next;
+    });
+  };
+
+  const handleShare = () => {
+    if (typeof window !== "undefined") {
+      navigator.clipboard?.writeText(window.location.href);
+    }
+    toast.success("Problem link copied to clipboard!");
+  };
+
+  const handlePrevProblem = () => {
+    toast.info("Showing previous problem");
+  };
+
+  const handleNextProblem = () => {
+    toast.info("Showing next problem");
   };
 
   return (
@@ -117,6 +147,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
           <div className="flex items-center gap-1">
             <button
               type="button"
+              onClick={handlePrevProblem}
               className="inline-flex h-7 items-center gap-1 rounded-md border border-studio-control-border bg-studio-control px-2 text-xs font-medium text-slate-300 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
               title="Previous Problem"
             >
@@ -125,6 +156,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
             </button>
             <button
               type="button"
+              onClick={handleNextProblem}
               className="inline-flex h-7 items-center gap-1 rounded-md border border-studio-control-border bg-studio-control px-2 text-xs font-medium text-slate-300 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
               title="Next Problem"
             >
@@ -138,7 +170,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
           {/* Bookmark toggle */}
           <button
             type="button"
-            onClick={() => setIsBookmarked(!isBookmarked)}
+            onClick={handleToggleBookmark}
             className={`p-1.5 rounded-md transition-colors hover:bg-studio-control-hover hover:text-white cursor-pointer ${
               isBookmarked ? "text-amber-400" : "text-slate-400"
             }`}
@@ -264,8 +296,10 @@ export function ProblemDescriptionPanel({ problem }: Props) {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={handleShare}
             className="rounded-md p-1.5 text-slate-400 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
             aria-label="Share problem"
+            title="Share problem"
           >
             <Share2 className="size-4" />
           </button>

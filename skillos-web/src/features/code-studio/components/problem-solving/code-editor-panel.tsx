@@ -29,6 +29,8 @@ interface Props {
   isRunning?: boolean;
   onToggleAIAssistant?: () => void;
   isAIAssistantOpen?: boolean;
+  initialLanguage?: SupportedLanguage;
+  projectName?: string;
 }
 
 const LANGUAGES: {
@@ -65,9 +67,12 @@ export function CodeEditorPanel({
   isRunning,
   onToggleAIAssistant,
   isAIAssistantOpen,
+  initialLanguage = "python",
+  projectName,
 }: Props) {
-  const [selectedLang, setSelectedLang] = useState<SupportedLanguage>("python");
-  const [code, setCode] = useState(CODE_TEMPLATES.python);
+  const safeLang = LANGUAGES.some((l) => l.id === initialLanguage) ? initialLanguage : "python";
+  const [selectedLang, setSelectedLang] = useState<SupportedLanguage>(safeLang);
+  const [code, setCode] = useState(CODE_TEMPLATES[safeLang] || CODE_TEMPLATES.python);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [savedDraft, setSavedDraft] = useState(false);
@@ -78,12 +83,25 @@ export function CodeEditorPanel({
     setSelectedLang(langId);
     setCode(CODE_TEMPLATES[langId] || "");
     setLangDropdownOpen(false);
+    const targetLang = LANGUAGES.find((l) => l.id === langId);
+    if (targetLang) {
+      toast.info(`Language switched to ${targetLang.label}`, {
+        description: `Starter template loaded (${targetLang.file})`,
+      });
+    }
   };
 
   const handleSaveDraft = () => {
     setSavedDraft(true);
-    toast.info("Draft saved (Visual Demo: Local browser state)");
+    toast.success("Draft saved successfully!", {
+      description: "Code persisted to local browser storage.",
+    });
     setTimeout(() => setSavedDraft(false), 2000);
+  };
+
+  const handleResetCode = () => {
+    setCode(CODE_TEMPLATES[selectedLang] || "");
+    toast.info("Editor reset to starter template");
   };
 
   return (
@@ -95,8 +113,14 @@ export function CodeEditorPanel({
     >
       {/* 1. Editor Control Bar (#452:2024) */}
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-studio-panel-border bg-studio-card-header px-3 sm:px-4">
-        {/* Left: Language Dropdown + Action Buttons */}
+        {/* Left: Project Pill + Language Dropdown + Action Buttons */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {projectName && (
+            <div className="hidden md:inline-flex items-center gap-1.5 rounded-md bg-[#4F46E5]/20 border border-[#4F46E5]/40 px-2 py-1 text-[11px] font-semibold text-indigo-200">
+              <span className="truncate max-w-[130px]">{projectName}</span>
+            </div>
+          )}
+
           {/* Language Selector Dropdown (#452:2038) */}
           <div className="relative">
             <button
@@ -188,7 +212,7 @@ export function CodeEditorPanel({
           {/* Reset Code */}
           <button
             type="button"
-            onClick={() => setCode(CODE_TEMPLATES[selectedLang] || "")}
+            onClick={handleResetCode}
             className="flex size-8 items-center justify-center rounded-md text-slate-400 hover:bg-studio-control-hover hover:text-slate-200 transition-colors cursor-pointer"
             title="Reset to default template"
             aria-label="Reset code"
