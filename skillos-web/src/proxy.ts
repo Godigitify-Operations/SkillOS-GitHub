@@ -24,7 +24,6 @@ const PUBLIC_PATHS = [
   "/auth",
   "/signin",
   "/register",
-  "/forget-password",
   "/forgot-password",
   "/create-password",
 ];

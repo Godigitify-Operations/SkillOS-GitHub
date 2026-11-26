@@ -1,26 +1,27 @@
 "use client"
 
+import * as React from "react"
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
+import { Check, Minus } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { CheckIcon } from "lucide-react"
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary",
+        "peer group flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-slate-300 bg-white transition-all outline-none cursor-pointer hover:border-slate-400 focus-visible:border-[#364DD2] focus-visible:ring-3 focus-visible:ring-[#364DD2]/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[checked]:border-[#364DD2] data-[checked]:bg-[#364DD2] data-[checked]:text-white data-checked:border-[#364DD2] data-checked:bg-[#364DD2] data-checked:text-white data-[indeterminate]:border-[#364DD2] data-[indeterminate]:bg-[#364DD2] data-[indeterminate]:text-white data-indeterminate:border-[#364DD2] data-indeterminate:bg-[#364DD2] data-indeterminate:text-white dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500 dark:data-[checked]:border-[#364DD2] dark:data-[checked]:bg-[#364DD2] dark:data-[indeterminate]:border-[#364DD2] dark:data-[indeterminate]:bg-[#364DD2]",
         className
       )}
       {...props}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+        className="flex items-center justify-center text-white transition-none"
       >
-        <CheckIcon
-        />
+        <Check className="size-3 stroke-[3] group-data-[indeterminate]:hidden" />
+        <Minus className="size-3 stroke-[3] hidden group-data-[indeterminate]:block" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

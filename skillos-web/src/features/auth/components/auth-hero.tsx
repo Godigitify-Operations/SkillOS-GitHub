@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -18,16 +17,16 @@ interface AuthHeroProps {
 
 const AUTH_CAROUSEL_SLIDES = [
   {
-    src: "/auth/Side1.jpeg",
+    src: "/auth/Side1.svg",
     alt: "SkillOS for Campus and Faculty - Run, Teach, Track, Scale",
   },
   {
-    src: "/auth/Side2.jpeg",
+    src: "/auth/Side2.svg",
     alt: "SkillOS for Students - Learn to Code, Practice, Get Job Ready",
   },
 ];
 
-export function AuthHero({ illustrationSrc }: AuthHeroProps) {
+export function AuthHero({ illustrationSrc, mode }: AuthHeroProps) {
   const isSvg = illustrationSrc?.endsWith(".svg");
   const [api, setApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -51,6 +50,16 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
     };
   }, [api]);
 
+  // Initial slide matching current mode (Signup -> Student slide, Signin -> Campus slide)
+  useEffect(() => {
+    if (!api) return;
+    if (mode === "signup") {
+      api.scrollTo(1, true);
+    } else {
+      api.scrollTo(0, true);
+    }
+  }, [api, mode]);
+
   // Autoplay rotation every 5 seconds (pauses on hover)
   useEffect(() => {
     if (!api || isPaused) return;
@@ -63,41 +72,91 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
   }, [api, isPaused]);
 
   if (isSvg && illustrationSrc) {
+    const isCreatePassword = mode === "create-password";
+    const title = isCreatePassword
+      ? "Create a Strong New Password"
+      : "Safe, Secure Password Reset";
+    const subtitle = isCreatePassword
+      ? "Set up a new secure password to protect your SkillOS account and progress."
+      : "Verify your registered email to regain access to your workspace.";
+
     return (
-      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#3148D5] via-[#283EB8] to-[#1A2980] p-8 xl:p-12">
-        {/* Subtle decorative glowing ambient orbs */}
-        <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-white/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-indigo-300/15 blur-3xl" />
+      <div className="relative flex h-full w-full flex-col items-center justify-between p-6 sm:p-8 xl:p-10 text-center select-none overflow-hidden bg-gradient-to-br from-[#1C2EB8] via-[#16279E] to-[#0A1660]">
+        {/* Layered decorative ambient color theme shades */}
+        <div className="pointer-events-none absolute -top-20 -right-20 size-80 rounded-full bg-indigo-400/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 size-80 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-96 rounded-full bg-blue-500/15 blur-3xl" />
 
-        {/* Central ambient luminous glow to give contrast to SVG elements */}
-        <div className="pointer-events-none absolute size-[440px] rounded-full bg-white/15 blur-2xl" />
+        {/* Subtle Tech Pattern: SVG Dot Grid Matrix */}
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <pattern id="recovery-grid-dots" width="28" height="28" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#recovery-grid-dots)" />
+        </svg>
 
-        {/* Properly centered, scaled and contained SVG illustration */}
-        <div className="relative z-10 flex w-full max-w-[480px] xl:max-w-[540px] items-center justify-center">
-          <Image
-            src={illustrationSrc}
-            alt="SkillOS Authentication Hero"
-            width={520}
-            height={460}
-            unoptimized
-            priority
-            className="h-auto max-h-[420px] xl:max-h-[480px] w-full object-contain object-center drop-shadow-[0_16px_36px_rgba(0,0,0,0.22)]"
-          />
+        {/* Subtle Binary Code patterns on edges matching main brand cards */}
+        <div className="pointer-events-none absolute left-4 xl:left-6 top-1/3 flex flex-col gap-1 text-[11px] font-mono font-semibold tracking-widest text-white/15 select-none hidden sm:flex">
+          <span>0 1 1 0</span>
+          <span>1 0 0 1</span>
+          <span>0 1 0 1</span>
+          <span>1 1 1 0</span>
         </div>
+        <div className="pointer-events-none absolute right-4 xl:right-6 top-1/4 flex flex-col gap-1 text-[11px] font-mono font-semibold tracking-widest text-white/15 select-none hidden sm:flex">
+          <span>1 0 1 0</span>
+          <span>0 1 0 1</span>
+          <span>1 1 0 0</span>
+          <span>0 0 1 1</span>
+        </div>
+
+        {/* Subtle floating code tag */}
+        <div className="pointer-events-none absolute right-10 bottom-16 text-lg font-mono font-bold text-white/10 select-none hidden xl:block">
+          &lt;/&gt;
+        </div>
+
+        {/* Top Header Typography (No pill badges) */}
+        <div className="relative z-10 flex flex-col items-center pt-2 sm:pt-4 max-w-[480px] xl:max-w-[520px]">
+          <h2 className="text-2xl sm:text-3xl xl:text-[34px] font-bold tracking-tight text-white leading-tight">
+            {title}
+          </h2>
+          <p className="mt-2 text-xs sm:text-sm text-white/80 leading-relaxed font-normal">
+            {subtitle}
+          </p>
+        </div>
+
+        {/* Center Illustration */}
+        <div className="relative z-10 flex w-full flex-1 items-center justify-center py-2">
+          {/* Main Illustration */}
+          <div className="relative flex w-full max-w-[420px] xl:max-w-[460px] items-center justify-center">
+            <Image
+              src={illustrationSrc}
+              alt="SkillOS Authentication Hero"
+              width={520}
+              height={460}
+              unoptimized
+              priority
+              className="h-auto max-h-[300px] sm:max-h-[340px] xl:max-h-[380px] w-full object-contain object-center drop-shadow-[0_16px_36px_rgba(0,0,0,0.28)]"
+            />
+          </div>
+        </div>
+
+        {/* Bottom subtle balancing space */}
+        <div className="h-2 sm:h-4 w-full shrink-0" />
       </div>
     );
   }
 
   return (
     <div
-      className="group relative flex h-full w-full items-center justify-center overflow-hidden bg-[#00248F]"
+      className="relative flex h-full w-full items-center justify-center"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      {/* Subtle ambient lighting for premium depth */}
-      <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-blue-400/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-indigo-500/10 blur-3xl" />
-
       {/* Embla Carousel viewport */}
       <Carousel
         opts={{
@@ -114,8 +173,8 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
                   src={slide.src}
                   alt={slide.alt}
                   fill
+                  unoptimized
                   priority={index === 0}
-                  sizes="(min-width: 1280px) 60vw, (min-width: 1024px) 50vw, 100vw"
                   className="select-none object-cover object-center"
                 />
               </div>
@@ -124,27 +183,8 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
         </CarouselContent>
       </Carousel>
 
-      {/* Left/Right manual slide controls on hover */}
-      <button
-        type="button"
-        onClick={() => api?.scrollPrev()}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 size-10 rounded-full bg-black/25 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/10 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-        aria-label="Previous slide"
-      >
-        <ChevronLeft className="size-5" />
-      </button>
-
-      <button
-        type="button"
-        onClick={() => api?.scrollNext()}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 size-10 rounded-full bg-black/25 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/10 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-        aria-label="Next slide"
-      >
-        <ChevronRight className="size-5" />
-      </button>
-
-      {/* Pagination indicators - positioned at top-right inside the box to avoid any footer overlap */}
-      <div className="absolute top-5 right-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/10 shadow-lg">
+      {/* Dot carousel indicators at the bottom */}
+      <div className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-sm">
         {AUTH_CAROUSEL_SLIDES.map((slide, index) => (
           <button
             key={slide.src}
@@ -153,8 +193,8 @@ export function AuthHero({ illustrationSrc }: AuthHeroProps) {
             className={cn(
               "transition-all duration-300 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer",
               selectedIndex === index
-                ? "w-7 h-2 bg-white shadow-sm"
-                : "size-2 bg-white/40 hover:bg-white/80"
+                ? "w-6 h-2 bg-white shadow-sm"
+                : "size-2 bg-white/50 hover:bg-white/80"
             )}
             aria-label={`Go to slide ${index + 1}`}
             aria-current={selectedIndex === index ? "true" : undefined}

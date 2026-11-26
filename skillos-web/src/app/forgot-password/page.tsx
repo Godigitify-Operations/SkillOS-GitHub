@@ -8,15 +8,15 @@ export const metadata: Metadata = {
   title: "Forgot password | SkillOS",
   description:
     "Reset your SkillOS account password. Enter your registered email to receive a verification code.",
-  alternates: { canonical: "/forget-password" },
+  alternates: { canonical: "/forgot-password" },
   robots: { index: false, follow: true },
 };
 
 export default function ForgotPasswordPage() {
   return (
-    <AuthLayout heroIllustration="/auth/reset-password-illustration.svg">
-      <Suspense fallback={<SignInSkeleton />}>
-        <ForgotPasswordCard initialStep="request" />
+    <AuthLayout heroIllustration="/auth/reset-password-illustration.svg" mode="forgot">
+      <Suspense fallback={<SignInSkeleton variant="card" />}>
+        <ForgotPasswordCard />
       </Suspense>
     </AuthLayout>
   );

@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { HiEye, HiEyeSlash } from "react-icons/hi2";
-import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { HiEye, HiEyeSlash, HiCheckCircle } from "react-icons/hi2";
 import { toast } from "sonner";
 
 import { FluidArrowLeft } from "@/components/ui/fluid-arrow";
@@ -12,11 +11,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { InputOTP } from "@/components/ui/input-otp";
-import { OTPSlots } from "@/components/form/otp-slots";
+import { OtpDialog } from "@/components/form/otp-dialog";
 import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
 import { cn } from "@/lib/utils";
-import { appResetPassword } from "@/services/app-registration-api";
+import {
+  appResetPassword,
+  appVerifyCode,
+  appSendVerificationCode,
+} from "@/services/app-registration-api";
+import { VerificationChannel, VerificationPurpose } from "@/services/types/enums";
 import { getErrorMessage } from "@/services/errors";
 import {
   createPasswordSchema,
@@ -37,7 +40,8 @@ export interface CreatePasswordFormProps {
  * Create Password Form matching Figma frame #1:1849 exactly:
  * - Title: "Create new password"
  * - Subtitle: "Please create a new password that you don’t use on any other site."
- * - Fields: "Create new password" & "Confirm new password" (plus 6-digit OTP separate boxes if unsupplied)
+ * - Fields: "Create new password" & "Confirm new password"
+ * - Verification code is taken strictly via pop up modal (OtpDialog)
  * - Button: "Change Password"
  * - Fully accessible with aria-invalid, aria-describedby, and role="alert"
  */
@@ -54,6 +58,10 @@ export function CreatePasswordForm({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const [verifiedToken, setVerifiedToken] = useState<string | undefined>(initialToken);
+  const [verifiedCode, setVerifiedCode] = useState<string>(initialCode);
+  const [isOtpDialogOpen, setIsOtpDialogOpen] = useState<boolean>(false);
+
   const form = useForm<CreatePasswordFormValues>({
     resolver: zodResolver(createPasswordSchema),
     mode: "onTouched",
@@ -69,24 +77,57 @@ export function CreatePasswordForm({
   const isBusy = parentBusy || isSubmitting;
   const newPasswordValue = useWatch({ control: form.control, name: "newPassword" }) || "";
   const confirmPasswordValue = useWatch({ control: form.control, name: "confirmPassword" }) || "";
-  const codeValue = useWatch({ control: form.control, name: "code" }) || "";
+  const emailValue = useWatch({ control: form.control, name: "email" }) || initialEmail;
+  const targetEmail = (emailValue || initialEmail).trim();
+
+  async function handleResendCode() {
+    if (!targetEmail) {
+      toast.error("Please provide an email address first.");
+      return;
+    }
+    try {
+      await appSendVerificationCode({
+        channel: VerificationChannel.Email,
+        destination: targetEmail,
+        purpose: VerificationPurpose.PasswordReset,
+      });
+      toast.success("New verification code sent to your email.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to resend code. Please try again."));
+    }
+  }
 
   async function handleSubmit(values: CreatePasswordFormValues) {
+    const effectiveEmail = (values.email || initialEmail || targetEmail).trim();
+    if (!effectiveEmail) {
+      form.setError("email", { message: "Email address is required." });
+      return;
+    }
+
+    const activeToken = verifiedToken || initialToken;
+    const activeCode = verifiedCode || values.code || initialCode;
+
+    // If verification token or code is missing, open the pop up modal
+    if (!activeToken && !activeCode) {
+      setIsOtpDialogOpen(true);
+      toast.info("Please enter the verification code sent to your email.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       if (onSubmit) {
-        await onSubmit(values);
+        await onSubmit({
+          ...values,
+          email: effectiveEmail,
+          code: activeCode || undefined,
+        });
       } else {
-        const targetEmail = values.email || initialEmail;
-        if (!targetEmail) {
-          throw new Error("Email address is required to reset password.");
-        }
-
         await appResetPassword({
-          email: targetEmail,
+          email: effectiveEmail,
           newPassword: values.newPassword,
-          verificationToken: initialToken,
-          code: values.code || initialCode || undefined,
+          verificationToken: activeToken,
+          code: activeCode || undefined,
         });
       }
 
@@ -132,7 +173,7 @@ export function CreatePasswordForm({
         </p>
       </div>
 
-      {/* Form Fields: Only New Password + Confirm Password (plus Email/Code if unsupplied) */}
+      {/* Form Fields: Only New Password + Confirm Password (plus Email if unsupplied) */}
       <form
         suppressHydrationWarning
         onSubmit={form.handleSubmit(handleSubmit)}
@@ -150,7 +191,7 @@ export function CreatePasswordForm({
               placeholder="name@example.com"
               disabled={isBusy}
               aria-invalid={!!errors.email}
-              className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
               {...form.register("email")}
             />
             {errors.email?.message && (
@@ -161,34 +202,39 @@ export function CreatePasswordForm({
           </div>
         )}
 
-        {!initialToken && !initialCode && (
-          <div className="space-y-1.5 text-left">
-            <Label htmlFor="create-code" className="text-xs font-medium text-[#0F172A]">
-              Verification code
-            </Label>
-            <div className="flex justify-center py-1">
-              <InputOTP
-                id="create-code"
-                maxLength={6}
-                value={codeValue}
-                pattern={REGEXP_ONLY_DIGITS}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                disabled={isBusy}
-                onChange={(val) => form.setValue("code", val, { shouldValidate: true })}
-                containerClassName="w-full justify-center"
-                aria-invalid={!!errors.code}
-              >
-                <OTPSlots error={errors.code} />
-              </InputOTP>
-            </div>
-            {errors.code?.message && (
-              <p role="alert" className="text-xs text-destructive text-center">
-                {errors.code.message}
-              </p>
-            )}
+        {/* Verification Status Pill (when code is verified via pop up) */}
+        {verifiedToken ? (
+          <div className="flex items-center justify-between rounded-lg bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800 border border-emerald-200/60">
+            <span className="flex items-center gap-1.5 font-medium">
+              <HiCheckCircle className="size-4 text-emerald-600" />
+              Verification code confirmed
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsOtpDialogOpen(true)}
+              className="text-emerald-700 hover:text-emerald-900 underline font-medium"
+            >
+              Re-verify
+            </button>
           </div>
+        ) : (
+          targetEmail && (
+            <div className="flex items-center justify-between rounded-lg bg-blue-50/80 px-3 py-2 text-xs text-[#364DD2] border border-blue-200/60">
+              <span>Verification code required</span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleResendCode();
+                  setIsOtpDialogOpen(true);
+                }}
+                className="font-semibold underline hover:text-[#2838A6] cursor-pointer"
+              >
+                Send Code
+              </button>
+            </div>
+          )
         )}
+
         {/* Create new password */}
         <div className="space-y-1 text-left">
           <Label htmlFor="create-newPassword" className="text-xs font-medium text-[#0F172A]">
@@ -203,7 +249,7 @@ export function CreatePasswordForm({
               disabled={isBusy}
               aria-invalid={!!errors.newPassword}
               aria-describedby={errors.newPassword ? "create-newPassword-error" : undefined}
-              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+              className="h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
               {...form.register("newPassword")}
             />
             <button
@@ -239,7 +285,7 @@ export function CreatePasswordForm({
               aria-invalid={!!errors.confirmPassword}
               aria-describedby={errors.confirmPassword ? "create-confirmPassword-error" : undefined}
               className={cn(
-                "h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]",
+                "h-11 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]",
                 confirmPasswordValue && newPasswordValue && confirmPasswordValue === newPasswordValue && "border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
                 confirmPasswordValue && newPasswordValue && confirmPasswordValue !== newPasswordValue && "border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20"
               )}
@@ -280,6 +326,35 @@ export function CreatePasswordForm({
           Change Password
         </Button>
       </form>
+
+      {/* Verification Code Pop-up Modal */}
+      <OtpDialog
+        open={isOtpDialogOpen}
+        onOpenChange={setIsOtpDialogOpen}
+        destination={targetEmail}
+        channel="email"
+        confirmLabel="Verify Code"
+        onVerify={async (code) => {
+          try {
+            const result = await appVerifyCode({
+              channel: VerificationChannel.Email,
+              destination: targetEmail,
+              code,
+              purpose: VerificationPurpose.PasswordReset,
+            });
+
+            setVerifiedToken(result.verificationToken);
+            setVerifiedCode(code);
+            form.setValue("code", code);
+            setIsOtpDialogOpen(false);
+            toast.success("Code verified successfully!");
+            return true;
+          } catch (err) {
+            return getErrorMessage(err, "Invalid verification code. Please check and try again.");
+          }
+        }}
+        onResend={handleResendCode}
+      />
     </div>
   );
 }
