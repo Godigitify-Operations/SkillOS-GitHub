@@ -88,8 +88,11 @@ export function AuthCard({
           label: "Sign in",
           onClick: () => {
             setMode("signin");
-            onModeChange?.("signin");
-            router.replace("/auth?mode=signin", { scroll: false });
+            if (onModeChange) {
+              onModeChange("signin");
+            } else {
+              router.replace("/auth?mode=signin", { scroll: false });
+            }
           },
         },
       });
@@ -101,14 +104,20 @@ export function AuthCard({
   // Toggle modes and sync URL
   const switchToSignUp = useCallback(() => {
     setMode("signup");
-    onModeChange?.("signup");
-    router.replace("/auth?mode=signup", { scroll: false });
+    if (onModeChange) {
+      onModeChange("signup");
+    } else {
+      router.replace("/auth?mode=signup", { scroll: false });
+    }
   }, [onModeChange, router]);
 
   const switchToSignIn = useCallback(() => {
     setMode("signin");
-    onModeChange?.("signin");
-    router.replace("/auth?mode=signin", { scroll: false });
+    if (onModeChange) {
+      onModeChange("signin");
+    } else {
+      router.replace("/auth?mode=signin", { scroll: false });
+    }
   }, [onModeChange, router]);
 
   // Google OAuth draft handler
@@ -249,8 +258,11 @@ export function AuthCard({
               label: "Sign in",
               onClick: () => {
                 setMode("signin");
-                onModeChange?.("signin");
-                router.replace("/auth?mode=signin", { scroll: false });
+                if (onModeChange) {
+                  onModeChange("signin");
+                } else {
+                  router.replace("/auth?mode=signin", { scroll: false });
+                }
               },
             },
           });
