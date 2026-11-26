@@ -77,7 +77,7 @@ public class SendVerificationCodeHandler
 
         try
         {
-            // Password reset for an unknown account: generic success, no code — no enumeration.
+            // Password reset for an unknown account: notify the user with a NotFound error rather than a silent no-code success.
             if (request.Purpose == Domain.Enum.VerificationPurpose.PasswordReset)
             {
                 var userExists = await _users.Get()
@@ -87,11 +87,9 @@ public class SendVerificationCodeHandler
                 if (!userExists)
                 {
                     _logger.LogInformation("Password reset code requested for non-existent account: {Destination}", destination);
-                    return new SendVerificationCodeResponse
-                    {
-                        ExpiresAt = DateTime.UtcNow.AddMinutes(_settings.CodeExpiryMinutes),
-                        ResendAvailableAt = DateTime.UtcNow.AddSeconds(_settings.ResendCooldownSeconds),
-                    };
+                    return Error.NotFound(
+                        ErrorCodes.User.AccountNotFound,
+                        _localizer[ErrorCodes.User.AccountNotFound, destination]);
                 }
             }
 

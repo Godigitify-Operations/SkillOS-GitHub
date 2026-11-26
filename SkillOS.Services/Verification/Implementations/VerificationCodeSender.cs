@@ -116,6 +116,9 @@ public class VerificationCodeSender : IVerificationCodeSender
         try
         {
             var messageId = await _email.SendAsync(destination, toName: null, subject, body, cancellationToken: cancellationToken);
+            _logger.LogInformation(
+                "Verification code email accepted by ACS for {Destination} (Operation/Message ID: {MessageId}).",
+                destination, messageId);
             return VerificationDispatchResult.Delivered(messageId);
         }
         catch (OperationCanceledException)

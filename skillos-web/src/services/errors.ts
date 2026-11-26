@@ -145,6 +145,7 @@ export const ErrorCode = {
   RefreshTokenExpired: "USER_012",
   PhoneAlreadyExists: "USER_013",
   PasswordRotationRequired: "USER_014",
+  AccountNotFound: "USER_015",
   InternalError: "SYS_002",
 
   /** The proof no longer holds — expired, spent, or for another address. Send them back to Verify. */

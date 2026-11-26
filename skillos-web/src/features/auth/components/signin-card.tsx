@@ -23,7 +23,6 @@ import {
   type GoogleRegistrationDraft,
 } from "@/services/google-api";
 
-import { DIAL_CODE } from "../constants";
 import { SocialSignIn } from "./social-sign-in";
 import { SignInForm } from "./sign-in-form";
 import { SignUpForm } from "./sign-up-form";
@@ -37,10 +36,6 @@ export interface AuthCardProps {
   redirectTo?: string;
   onSuccess?: () => void;
   onModeChange?: (mode: AuthMode) => void;
-}
-
-function digitsOnly(value: string): string {
-  return value.replace(/\D/g, "");
 }
 
 /**
@@ -87,12 +82,7 @@ export function AuthCard({
         action: {
           label: "Sign in",
           onClick: () => {
-            setMode("signin");
-            if (onModeChange) {
-              onModeChange("signin");
-            } else {
-              router.replace("/auth?mode=signin", { scroll: false });
-            }
+            switchMode("signin");
           },
         },
       });
@@ -101,29 +91,32 @@ export function AuthCard({
 
   const isBusy = isSubmitting || isNavigating;
 
-  // Toggle modes and sync URL
+  // Single mode switcher: delegates URL navigation to parent onModeChange if provided,
+  // preventing competing/duplicate router.replace navigations that race in production.
+  const switchMode = useCallback(
+    (nextMode: AuthMode) => {
+      setMode(nextMode);
+      if (onModeChange) {
+        onModeChange(nextMode);
+      } else {
+        router.replace(`/auth?mode=${nextMode}`, { scroll: false });
+      }
+    },
+    [onModeChange, router],
+  );
+
   const switchToSignUp = useCallback(() => {
-    setMode("signup");
-    if (onModeChange) {
-      onModeChange("signup");
-    } else {
-      router.replace("/auth?mode=signup", { scroll: false });
-    }
-  }, [onModeChange, router]);
+    switchMode("signup");
+  }, [switchMode]);
 
   const switchToSignIn = useCallback(() => {
-    setMode("signin");
-    if (onModeChange) {
-      onModeChange("signin");
-    } else {
-      router.replace("/auth?mode=signin", { scroll: false });
-    }
-  }, [onModeChange, router]);
+    switchMode("signin");
+  }, [switchMode]);
 
   // Google OAuth draft handler
   const applyGoogleDraft = useCallback(
     (draft: GoogleRegistrationDraft) => {
-      setMode("signup");
+      switchMode("signup");
       setGoogleDraft(draft);
       verification.setProof({
         token: draft.emailVerificationToken,
@@ -131,7 +124,7 @@ export function AuthCard({
         source: "google",
       });
     },
-    [verification],
+    [switchMode, verification],
   );
 
   // Check stored Google draft on mount
@@ -213,9 +206,6 @@ export function AuthCard({
 
     try {
       const fullName = values.fullName || `${values.firstName} ${values.lastName}`.trim();
-      const phonePayload = values.phone && values.phone.trim() !== ""
-        ? values.phone.trim()
-        : undefined;
 
       await appRegister({
         firstName: values.firstName.trim(),
@@ -257,12 +247,7 @@ export function AuthCard({
             action: {
               label: "Sign in",
               onClick: () => {
-                setMode("signin");
-                if (onModeChange) {
-                  onModeChange("signin");
-                } else {
-                  router.replace("/auth?mode=signin", { scroll: false });
-                }
+                switchMode("signin");
               },
             },
           });

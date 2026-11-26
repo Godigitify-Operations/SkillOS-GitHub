@@ -11,7 +11,7 @@ export interface ForgotPasswordCardProps {
   initialEmail?: string;
   onStepChange?: (step: "request" | "reset") => void;
   onBackToSignIn?: () => void;
-  onNavigateToCreatePassword?: (email: string) => void;
+  onNavigateToCreatePassword?: (email: string, token?: string, code?: string) => void;
   onChangeEmail?: () => void;
 }
 
@@ -44,11 +44,14 @@ export function ForgotPasswordCard({
     }
   };
 
-  const handleNavigateToCreatePassword = (email: string) => {
+  const handleNavigateToCreatePassword = (email: string, token?: string, code?: string) => {
     if (onNavigateToCreatePassword) {
-      onNavigateToCreatePassword(email);
+      onNavigateToCreatePassword(email, token, code);
     } else {
-      router.push(`/create-password?email=${encodeURIComponent(email)}`);
+      const params = new URLSearchParams({ email });
+      if (token) params.set("token", token);
+      if (code) params.set("code", code);
+      router.push(`/create-password?${params.toString()}`);
     }
   };
 
@@ -63,7 +66,7 @@ export function ForgotPasswordCard({
   return (
     <Card
       suppressHydrationWarning
-      className="w-full max-w-[430px] rounded-[28px] border border-neutral-100 bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.03)] sm:p-8"
+      className="w-full max-w-[430px] rounded-[24px] border border-neutral-200/80 bg-white p-5 sm:p-8 shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-200"
     >
       <CardContent className="space-y-4 p-0">
         <ForgotPasswordForm
@@ -71,14 +74,14 @@ export function ForgotPasswordCard({
           initialEmail={effectiveEmail}
           onStepChange={onStepChange}
           onBackToSignIn={handleBack}
-          onNavigateToCreatePassword={onNavigateToCreatePassword}
+          onNavigateToCreatePassword={handleNavigateToCreatePassword}
           onChangeEmail={handleChangeEmail}
           onSuccessReset={() => router.push(SIGN_IN_PATH)}
         />
 
         {/* Legal disclaimer */}
-        <p className="pt-0.5 text-center text-[11px] leading-relaxed text-[#84818A]">
-          By continuing you agree to the Techlearns{" "}
+        <p className="pt-0.5 text-center text-xs leading-relaxed text-[#84818A]">
+          By continuing you agree to the SkillOS{" "}
           <Link href="/privacy" className="underline hover:text-neutral-800">
             Privacy Policy
           </Link>{" "}

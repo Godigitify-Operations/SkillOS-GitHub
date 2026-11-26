@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthLayout } from "./auth-layout";
-import { AuthCard } from "./signin-card";
+import { AuthCard, type AuthMode } from "./signin-card";
 import { FORGOT_PASSWORD_PATH, CREATE_PASSWORD_PATH } from "@/lib/routes";
 
 /**
@@ -18,21 +18,33 @@ export function AuthContainer() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const rawMode = searchParams.get("mode")?.toLowerCase() || "signin";
+  const modeParam = searchParams.get("mode")?.toLowerCase();
+  const resolvedMode: AuthMode = modeParam === "signup" ? "signup" : "signin";
+
+  const [overrideMode, setOverrideMode] = useState<AuthMode | null>(null);
+  const [prevModeParam, setPrevModeParam] = useState(modeParam);
+
+  // Sync state during render when URL query changes externally (e.g. browser back/forward buttons)
+  if (modeParam !== prevModeParam) {
+    setPrevModeParam(modeParam);
+    setOverrideMode(null);
+  }
+
+  const activeMode = overrideMode ?? resolvedMode;
 
   // Redirect any legacy mode query parameters to dedicated routes
   useEffect(() => {
     if (
-      rawMode === "forgot-password" ||
-      rawMode === "forgot" ||
-      rawMode === "forgot-passwd"
+      modeParam === "forgot-password" ||
+      modeParam === "forgot" ||
+      modeParam === "forgot-passwd"
     ) {
       router.replace(FORGOT_PASSWORD_PATH);
     } else if (
-      rawMode === "create-password" ||
-      rawMode === "reset-password" ||
-      rawMode === "reset" ||
-      rawMode === "create-passwd"
+      modeParam === "create-password" ||
+      modeParam === "reset-password" ||
+      modeParam === "reset" ||
+      modeParam === "create-passwd"
     ) {
       const email = searchParams.get("email");
       const url = email
@@ -40,17 +52,23 @@ export function AuthContainer() {
         : CREATE_PASSWORD_PATH;
       router.replace(url);
     }
-  }, [rawMode, router, searchParams]);
+  }, [modeParam, router, searchParams]);
 
-  const isSignUp = rawMode === "signup";
+  // Unified mode change handler: updates both layout and card immediately,
+  // then performs a single router.replace without competing navigation races.
+  const handleModeChange = useCallback(
+    (nextMode: AuthMode) => {
+      setOverrideMode(nextMode);
+      router.replace(`/auth?mode=${nextMode}`, { scroll: false });
+    },
+    [router],
+  );
 
   return (
-    <AuthLayout mode={isSignUp ? "signup" : "signin"}>
+    <AuthLayout mode={activeMode}>
       <AuthCard
-        initialMode={isSignUp ? "signup" : "signin"}
-        onModeChange={(nextMode) => {
-          router.replace(`/auth?mode=${nextMode}`, { scroll: false });
-        }}
+        initialMode={activeMode}
+        onModeChange={handleModeChange}
       />
     </AuthLayout>
   );

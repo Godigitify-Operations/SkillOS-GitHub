@@ -109,7 +109,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const res = NextResponse.next();
-  if (!isPublic) {
+  if (!isPublic || pathname === "/auth") {
     setNoCacheHeaders(res);
   }
   return res;

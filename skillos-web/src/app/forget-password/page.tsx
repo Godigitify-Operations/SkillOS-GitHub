@@ -23,8 +23,8 @@ export const metadata: Metadata = {
 
 export default function ForgetPasswordPage() {
   return (
-    <AuthLayout heroIllustration="/auth/reset-password-illustration.svg">
-      <Suspense fallback={<SignInSkeleton />}>
+    <AuthLayout heroIllustration="/auth/reset-password-illustration.svg" mode="forgot">
+      <Suspense fallback={<SignInSkeleton variant="card" />}>
         <ForgotPasswordCard initialStep="request" />
       </Suspense>
     </AuthLayout>

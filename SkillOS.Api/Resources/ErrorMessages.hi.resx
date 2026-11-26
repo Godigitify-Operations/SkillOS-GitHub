@@ -43,6 +43,9 @@
   <data name="USER_014" xml:space="preserve">
     <value>आपके खाते तक पहुँचने से पहले पासवर्ड बदलना आवश्यक है।</value>
   </data>
+  <data name="USER_015" xml:space="preserve">
+    <value>ईमेल पता {0} के साथ कोई खाता नहीं मिला</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">

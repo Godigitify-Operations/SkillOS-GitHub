@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HiEye, HiEyeSlash, HiCheckCircle } from "react-icons/hi2";
+import { Mail, Send } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { toast } from "sonner";
 
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { InputOTP } from "@/components/ui/input-otp";
 import { OTPSlots } from "@/components/form/otp-slots";
+import { OtpDialog } from "@/components/form/otp-dialog";
 import { cn } from "@/lib/utils";
 import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
 import { appSendVerificationCode, appVerifyCode, appResetPassword } from "@/services/app-registration-api";
@@ -34,7 +36,7 @@ interface ForgotPasswordFormProps {
   onBackToSignIn?: () => void;
   onSuccessReset?: (email: string) => void;
   onStepChange?: (step: "request" | "reset") => void;
-  onNavigateToCreatePassword?: (email: string) => void;
+  onNavigateToCreatePassword?: (email: string, token?: string, code?: string) => void;
   onChangeEmail?: () => void;
 }
 
@@ -70,6 +72,7 @@ export function ForgotPasswordForm({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
 
   // Verification state for Step 2
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
@@ -144,14 +147,13 @@ export function ForgotPasswordForm({
         description: `We sent a 6-digit code to ${values.email}`,
       });
 
-      if (onNavigateToCreatePassword) {
-        onNavigateToCreatePassword(values.email);
-      } else {
-        setStep("reset");
-        onStepChange?.("reset");
-      }
+      // Open the pop up modal to take the verification code
+      setIsOtpDialogOpen(true);
     } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to send verification code. Please try again."));
+      const message = getErrorMessage(error, "Unable to send verification code. Please try again.");
+      requestForm.setError("email", { message });
+      requestForm.setFocus("email");
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -288,15 +290,18 @@ export function ForgotPasswordForm({
               <Label htmlFor="forgot-email" className="text-xs font-medium text-[#0F172A]">
                 Email address
               </Label>
-              <Input
-                id="forgot-email"
-                type="email"
-                placeholder="name@example.com"
-                autoComplete="email"
-                disabled={isBusy}
-                className="h-11 rounded-lg border-neutral-200 bg-white px-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
-                {...requestForm.register("email")}
-              />
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="name@example.com"
+                  autoComplete="email"
+                  disabled={isBusy}
+                  className="h-11 rounded-lg border-neutral-200 bg-white pl-10 pr-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+                  {...requestForm.register("email")}
+                />
+              </div>
               {requestForm.formState.errors.email?.message && (
                 <p className="text-xs text-destructive">
                   {requestForm.formState.errors.email.message}
@@ -307,10 +312,14 @@ export function ForgotPasswordForm({
             <Button
               type="submit"
               disabled={isBusy}
-              className="h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF]"
+              className="h-11 w-full rounded-lg bg-[#364DD2] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#5B72F0] active:bg-[#2838A6] disabled:bg-[#A7B7FF] flex items-center justify-center gap-2 cursor-pointer group"
             >
-              {isBusy && <Spinner className="mr-2 size-4" />}
-              Send Verification Code
+              {isBusy ? (
+                <Spinner className="size-4" />
+              ) : (
+                <Send className="size-4 transition-transform group-hover:translate-x-0.5" />
+              )}
+              <span>Send Verification Code</span>
             </Button>
           </form>
 
@@ -361,6 +370,9 @@ export function ForgotPasswordForm({
                 Enter the 6-digit code sent to{" "}
                 <strong className="font-medium text-neutral-800">{activeEmail}</strong> and choose
                 a new password.
+              </p>
+              <p className="text-[11px] text-[#94A3B8] text-center pt-0.5">
+                Can&apos;t find it? Check your spam or junk folder, or wait for the resend button below.
               </p>
             </div>
           </div>
@@ -440,7 +452,7 @@ export function ForgotPasswordForm({
                   placeholder="Enter new password"
                   autoComplete="new-password"
                   disabled={isBusy}
-                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
+                  className="h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]"
                   {...resetForm.register("newPassword")}
                 />
                 <button
@@ -473,7 +485,7 @@ export function ForgotPasswordForm({
                   autoComplete="new-password"
                   disabled={isBusy}
                   className={cn(
-                    "h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]",
+                    "h-10.5 rounded-lg border-neutral-200 bg-white pr-10 pl-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-neutral-400 focus-visible:border-[#364DD2] focus-visible:ring-1 focus-visible:ring-[#364DD2]",
                     confirmPasswordValue && newPasswordValue && confirmPasswordValue === newPasswordValue && "border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
                     confirmPasswordValue && newPasswordValue && confirmPasswordValue !== newPasswordValue && "border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20"
                   )}
@@ -521,6 +533,42 @@ export function ForgotPasswordForm({
           </form>
         </>
       )}
+
+      {/* Verification Code Pop-up Modal */}
+      <OtpDialog
+        open={isOtpDialogOpen}
+        onOpenChange={setIsOtpDialogOpen}
+        destination={activeEmail}
+        channel="email"
+        confirmLabel="Verify Code"
+        onVerify={async (code) => {
+          try {
+            const result = await appVerifyCode({
+              channel: VerificationChannel.Email,
+              destination: activeEmail,
+              code,
+              purpose: VerificationPurpose.PasswordReset,
+            });
+
+            setIsOtpDialogOpen(false);
+            setVerifiedToken(result.verificationToken);
+            setIsCodeVerified(true);
+            resetForm.setValue("code", code);
+            toast.success("Code verified successfully!");
+
+            if (onNavigateToCreatePassword) {
+              onNavigateToCreatePassword(activeEmail, result.verificationToken, code);
+            } else {
+              setStep("reset");
+              onStepChange?.("reset");
+            }
+            return true;
+          } catch (err) {
+            return getErrorMessage(err, "Invalid verification code. Please check and try again.");
+          }
+        }}
+        onResend={handleResendCode}
+      />
     </div>
   );
 }

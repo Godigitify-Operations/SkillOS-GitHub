@@ -624,6 +624,12 @@
     margin: 0;
   }
 
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #364DD2;
+    cursor: pointer;
+  }
+
   button:not(:disabled, [aria-disabled="true"]),
   [role="button"]:not(:disabled, [aria-disabled="true"]) {
     cursor: pointer;
@@ -673,4 +679,13 @@
   --auth-control: clamp(2.75rem, 5svh, 3.375rem);
   --auth-logo: clamp(10rem, 26svh, 18.75rem);
   --auth-title: clamp(1.875rem, 4.2svh, 2.5rem);
+}
+
+/* Prevent mobile Safari & Android Chrome from auto-zooming and cropping form visibility on focus */
+@media screen and (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
