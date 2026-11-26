@@ -77,7 +77,7 @@ variables:
   # Both hostnames bound to the web app are listed, since either can be the Origin a browser sends.
   # A spare origin costs nothing; a missing one breaks everything reached through it.
   - name: corsAllowedOrigins
-    value: https://skillos.techlearns.com,https://app-skillos-web-prod-cin.azurewebsites.net
+    value: https://skillos.techlearns.in,https://skillos.techlearns.com,https://app-skillos-web-prod-cin.azurewebsites.net
 
   # --- Continue with Google --------------------------------------------------------------------
   # ALL THREE OR NONE (GoogleAuthSettings.IsConfigured): this client id, googleRedirectUri below,
@@ -97,7 +97,7 @@ variables:
   # Registered VERBATIM in the Google Cloud console, which does no prefix matching: production and
   # http://localhost:3000 are separate entries, and renaming the route means re-registering.
   - name: googleRedirectUri
-    value: https://skillos.techlearns.com/api/auth/google
+    value: https://skillos.techlearns.in/api/auth/google
 
   # --- Frontend settings ---------------------------------------------------------------------
   # Where the Next.js SERVER reaches the API. Server-side only; never sent to the browser.
@@ -124,7 +124,7 @@ variables:
   # The custom domain, not the azurewebsites.net hostname: canonicals should name the address people
   # visit, and pointing them at the platform hostname invites crawlers to index the site twice.
   - name: siteUrl
-    value: https://skillos.techlearns.com
+    value: https://skillos.techlearns.in
 
   - name: sessionCookieName
     value: skillos_session
