@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const cookie = decode(req.cookies.get(STATE_COOKIE)?.value);
-  const origin = req.nextUrl.origin;
+  const origin = getClientOrigin(req);
 
   // Where a full-page failure lands: the screen the button was pressed on. Unknown mode means the
   // cookie is gone, and /signin is the safer guess — it is the one with a way forward on it.
@@ -232,12 +232,12 @@ function handOff() {
   try {
     var channel = new BroadcastChannel(${JSON.stringify(GOOGLE_RESULT_CHANNEL)});
     channel.postMessage({ source: "skillos-google", outcome: outcome });
-    channel.close();
     delivered = true;
   } catch (e) {}
   try {
     if (window.opener) {
-      window.opener.postMessage({ source: "skillos-google", outcome: outcome }, origin);
+      var targetOrigin = window.location.origin || origin;
+      window.opener.postMessage({ source: "skillos-google", outcome: outcome }, targetOrigin);
       delivered = true;
     }
   } catch (e) {}
@@ -332,4 +332,30 @@ function timingSafeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+/**
+ * Resolves the true public origin facing the browser.
+ * Inside containerized environments (like Azure Linux App Service containers),
+ * req.nextUrl.origin evaluates to the internal container hostname (e.g. https://b8802fc06662:8080).
+ * PostMessage sent with that internal origin fails against the browser's real origin.
+ */
+function getClientOrigin(req: NextRequest): string {
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  const rawProto = req.headers.get("x-forwarded-proto");
+  const forwardedProto = rawProto ? rawProto.split(",")[0].trim() : null;
+
+  if (forwardedHost) {
+    const primaryHost = forwardedHost.split(",")[0].trim();
+    return `${forwardedProto || "https"}://${primaryHost}`;
+  }
+
+  const host = req.headers.get("host");
+  if (host) {
+    const isLocal = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    const proto = forwardedProto || (isLocal ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+
+  return req.nextUrl.origin;
 }
