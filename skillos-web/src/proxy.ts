@@ -24,7 +24,6 @@ const PUBLIC_PATHS = [
   "/auth",
   "/signin",
   "/register",
-  "/forget-password",
   "/forgot-password",
   "/create-password",
 ];
@@ -71,6 +70,13 @@ export async function proxy(req: NextRequest) {
   // Invitation activation route: reachable by anyone (signed-in or signed-out with invitation token)
   if (pathname === "/activate" || pathname.startsWith("/activate/")) {
     return NextResponse.next();
+  }
+
+  // Redirect legacy /forget-password to canonical /forgot-password
+  if (pathname === "/forget-password" || pathname.startsWith("/forget-password/")) {
+    const url = req.nextUrl.clone();
+    url.pathname = pathname.replace(/^\/forget-password/, "/forgot-password");
+    return NextResponse.redirect(url, { status: 308 });
   }
 
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

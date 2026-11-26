@@ -30,13 +30,13 @@ export const STUDENT_COLLABORATE_PATH = "/students/collaborate";
 export const STUDENT_COLLABORATORS_PATH = "/students/code-studio/collaborators";
 
 /** Dedicated Password Recovery Routes */
-export const FORGOT_PASSWORD_PATH = "/forget-password";
+export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const CREATE_PASSWORD_PATH = "/create-password";
 
 /** Legacy route aliases preserved for backwards compatibility */
 export const LEGACY_SIGN_IN_PATH = "/signin";
 export const LEGACY_REGISTER_PATH = "/register";
-export const LEGACY_FORGOT_PASSWORD_PATH = "/forgot-password";
+export const LEGACY_FORGOT_PASSWORD_PATH = "/forget-password";
 
 /**
  * The marketing landing page. Both signed-out and signed-in visitors may see it — it is the first

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Forgot password | SkillOS",
   description:
     "Reset your SkillOS account password. Enter your registered email to receive a verification code.",
-  alternates: { canonical: "/forget-password" },
+  alternates: { canonical: "/forgot-password" },
   robots: { index: false, follow: true },
 };
 
