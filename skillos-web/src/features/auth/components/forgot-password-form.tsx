@@ -22,13 +22,9 @@ import {
 
 interface ForgotPasswordFormProps {
   initialEmail?: string;
-  initialStep?: "request" | "reset";
   isBusy?: boolean;
   onBackToSignIn?: () => void;
-  onSuccessReset?: (email: string) => void;
-  onStepChange?: (step: "request" | "reset") => void;
   onNavigateToCreatePassword?: (email: string, token?: string, code?: string) => void;
-  onChangeEmail?: () => void;
 }
 
 const RESEND_COOLDOWN_SECONDS = 60;

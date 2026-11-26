@@ -32,13 +32,20 @@ export function StudentProfilePill() {
     );
   }
 
+  const rawFallback =
+    profile?.email?.split("@")[0] ||
+    user?.userName?.split("@")[0] ||
+    "";
+  const firstFallbackPart = rawFallback.split(/[._-]/)[0];
+  const parsedFallback = firstFallbackPart
+    ? firstFallbackPart.charAt(0).toUpperCase() + firstFallbackPart.slice(1)
+    : "Student";
+
   const name =
     profile?.fullName?.trim() ||
     (profile?.userName && !profile.userName.includes("@") ? profile.userName : null) ||
     (user?.userName && !user.userName.includes("@") ? user.userName : null) ||
-    profile?.email?.split("@")[0] ||
-    user?.userName?.split("@")[0] ||
-    "Student";
+    parsedFallback;
 
   const email =
     profile?.email ||

@@ -20,7 +20,6 @@ public static class ErrorCodes
         public const string RefreshTokenExpired = "USER_012";
         public const string PhoneAlreadyExists = "USER_013";
         public const string PasswordRotationRequired = "USER_014";
-        public const string AccountNotFound = "USER_015";
     }
 
     // Registration / one-time code errors (VERIF_xxx)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthLayout } from "./auth-layout";
 import { AuthCard, type AuthMode } from "./signin-card";
@@ -11,7 +11,7 @@ import { FORGOT_PASSWORD_PATH, CREATE_PASSWORD_PATH } from "@/lib/routes";
  * - /auth?mode=signin -> Sign In card
  * - /auth?mode=signup -> Sign Up card
  *
- * Dedicated password recovery routes (/forget-password and /create-password)
+ * Dedicated password recovery routes (/forgot-password and /create-password)
  * are handled by their own respective page routes.
  */
 export function AuthContainer() {
@@ -19,18 +19,7 @@ export function AuthContainer() {
   const searchParams = useSearchParams();
 
   const modeParam = searchParams.get("mode")?.toLowerCase();
-  const resolvedMode: AuthMode = modeParam === "signup" ? "signup" : "signin";
-
-  const [overrideMode, setOverrideMode] = useState<AuthMode | null>(null);
-  const [prevModeParam, setPrevModeParam] = useState(modeParam);
-
-  // Sync state during render when URL query changes externally (e.g. browser back/forward buttons)
-  if (modeParam !== prevModeParam) {
-    setPrevModeParam(modeParam);
-    setOverrideMode(null);
-  }
-
-  const activeMode = overrideMode ?? resolvedMode;
+  const activeMode: AuthMode = modeParam === "signup" ? "signup" : "signin";
 
   // Redirect any legacy mode query parameters to dedicated routes
   useEffect(() => {
@@ -54,11 +43,8 @@ export function AuthContainer() {
     }
   }, [modeParam, router, searchParams]);
 
-  // Unified mode change handler: updates both layout and card immediately,
-  // then performs a single router.replace without competing navigation races.
   const handleModeChange = useCallback(
     (nextMode: AuthMode) => {
-      setOverrideMode(nextMode);
       router.replace(`/auth?mode=${nextMode}`, { scroll: false });
     },
     [router],

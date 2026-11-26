@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
-import { SIGN_IN_PATH } from "@/lib/routes";
+import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from "@/lib/routes";
 import { CreatePasswordForm } from "./create-password-form";
 
 export interface CreatePasswordCardProps {
@@ -29,6 +30,17 @@ export function CreatePasswordCard({
   const email = searchParams.get("email") ?? "";
   const token = searchParams.get("token") ?? undefined;
   const code = searchParams.get("code") ?? undefined;
+
+  // If a user lands on /create-password directly without a verification token or code,
+  // redirect them to /forgot-password to request their verification code first.
+  useEffect(() => {
+    if (!token && !code) {
+      const redirectUrl = email
+        ? `${FORGOT_PASSWORD_PATH}?email=${encodeURIComponent(email)}`
+        : FORGOT_PASSWORD_PATH;
+      router.replace(redirectUrl);
+    }
+  }, [token, code, email, router]);
 
   const handleBackToSignIn = () => {
     if (onBackToSignIn) {

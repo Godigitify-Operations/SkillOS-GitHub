@@ -43,9 +43,6 @@
   <data name="USER_014" xml:space="preserve">
     <value>Password rotation is required before accessing your account.</value>
   </data>
-  <data name="USER_015" xml:space="preserve">
-    <value>No account was found with the email address {0}</value>
-  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">

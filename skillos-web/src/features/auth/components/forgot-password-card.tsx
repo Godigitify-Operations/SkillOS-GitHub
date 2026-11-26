@@ -3,32 +3,26 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
-import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from "@/lib/routes";
+import { SIGN_IN_PATH } from "@/lib/routes";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
 export interface ForgotPasswordCardProps {
-  initialStep?: "request" | "reset";
   initialEmail?: string;
-  onStepChange?: (step: "request" | "reset") => void;
   onBackToSignIn?: () => void;
   onNavigateToCreatePassword?: (email: string, token?: string, code?: string) => void;
-  onChangeEmail?: () => void;
 }
 
 /**
- * Dedicated card component for the forgot password and create password flows.
+ * Dedicated card component for the forgot password flow.
  * Matches design aesthetics of AuthCard:
- * - max-w-[430px] rounded-[28px] border border-neutral-100 bg-white
- * - Navigates between /forget-password and /create-password
- * - Navigates back to /auth?mode=signin on back or completion
+ * - max-w-[430px] rounded-[24px] border border-neutral-200/80 bg-white
+ * - Navigates to /create-password upon OTP verification
+ * - Navigates back to /auth?mode=signin on back navigation
  */
 export function ForgotPasswordCard({
-  initialStep = "request",
   initialEmail,
-  onStepChange,
   onBackToSignIn,
   onNavigateToCreatePassword,
-  onChangeEmail,
 }: ForgotPasswordCardProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,14 +49,6 @@ export function ForgotPasswordCard({
     }
   };
 
-  const handleChangeEmail = () => {
-    if (onChangeEmail) {
-      onChangeEmail();
-    } else {
-      router.push(FORGOT_PASSWORD_PATH);
-    }
-  };
-
   return (
     <Card
       suppressHydrationWarning
@@ -70,13 +56,9 @@ export function ForgotPasswordCard({
     >
       <CardContent className="space-y-4 p-0">
         <ForgotPasswordForm
-          initialStep={initialStep}
           initialEmail={effectiveEmail}
-          onStepChange={onStepChange}
           onBackToSignIn={handleBack}
           onNavigateToCreatePassword={handleNavigateToCreatePassword}
-          onChangeEmail={handleChangeEmail}
-          onSuccessReset={() => router.push(SIGN_IN_PATH)}
         />
 
         {/* Legal disclaimer */}

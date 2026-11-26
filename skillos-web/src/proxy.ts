@@ -72,13 +72,6 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Redirect legacy /forget-password to canonical /forgot-password
-  if (pathname === "/forget-password" || pathname.startsWith("/forget-password/")) {
-    const url = req.nextUrl.clone();
-    url.pathname = pathname.replace(/^\/forget-password/, "/forgot-password");
-    return NextResponse.redirect(url, { status: 308 });
-  }
-
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (!signedIn && !isPublic) {
@@ -115,7 +108,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const res = NextResponse.next();
-  if (!isPublic || pathname === "/auth") {
+  if (!isPublic) {
     setNoCacheHeaders(res);
   }
   return res;

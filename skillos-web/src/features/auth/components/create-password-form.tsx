@@ -60,9 +60,7 @@ export function CreatePasswordForm({
 
   const [verifiedToken, setVerifiedToken] = useState<string | undefined>(initialToken);
   const [verifiedCode, setVerifiedCode] = useState<string>(initialCode);
-  const [isOtpDialogOpen, setIsOtpDialogOpen] = useState<boolean>(
-    !initialToken && !initialCode && Boolean(initialEmail)
-  );
+  const [isOtpDialogOpen, setIsOtpDialogOpen] = useState<boolean>(false);
 
   const form = useForm<CreatePasswordFormValues>({
     resolver: zodResolver(createPasswordSchema),
@@ -225,10 +223,13 @@ export function CreatePasswordForm({
               <span>Verification code required</span>
               <button
                 type="button"
-                onClick={() => setIsOtpDialogOpen(true)}
-                className="font-semibold underline hover:text-[#2838A6]"
+                onClick={async () => {
+                  await handleResendCode();
+                  setIsOtpDialogOpen(true);
+                }}
+                className="font-semibold underline hover:text-[#2838A6] cursor-pointer"
               >
-                Enter Code
+                Send Code
               </button>
             </div>
           )
