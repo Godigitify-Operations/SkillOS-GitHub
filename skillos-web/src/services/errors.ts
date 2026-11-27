@@ -161,6 +161,12 @@ export const ErrorCode = {
   /** Google itself has not verified the address, so it cannot stand in for the six-digit code. */
   GoogleEmailNotVerified: "EXT_004",
 
+  /** Authentication:GitHub is not configured. */
+  GitHubNotConfigured: "EXT_005",
+  GitHubInvalidState: "EXT_006",
+  GitHubExchangeFailed: "EXT_007",
+  GitHubEmailNotVerified: "EXT_008",
+
   /** Course errors */
   CourseNotFound: "COURSE_001",
   LabCodeAlreadyExists: "COURSE_002",

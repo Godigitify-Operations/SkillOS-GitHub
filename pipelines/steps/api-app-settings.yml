@@ -47,6 +47,11 @@ steps:
           "Authentication__Google__ClientId=$GOOGLE_CLIENT_ID"
           "Authentication__Google__ClientSecret=${KV}google-client-secret)"
           "Authentication__Google__RedirectUri=$GOOGLE_REDIRECT_URI"
+          # All three or none (GitHubAuthSettings.IsConfigured); an empty client id leaves
+          # the button answering EXT_005 and the rest of signup working.
+          "Authentication__GitHub__ClientId=$GITHUB_CLIENT_ID"
+          "Authentication__GitHub__ClientSecret=${KV}github-client-secret)"
+          "Authentication__GitHub__RedirectUri=$GITHUB_REDIRECT_URI"
         )
 
         # Cors:AllowedOrigins binds from indexed keys, so the origins are expanded into
@@ -88,3 +93,5 @@ steps:
       CORS_ALLOWED_ORIGINS: $(corsAllowedOrigins)
       GOOGLE_CLIENT_ID: $(googleClientId)
       GOOGLE_REDIRECT_URI: $(googleRedirectUri)
+      GITHUB_CLIENT_ID: $(githubClientId)
+      GITHUB_REDIRECT_URI: $(githubRedirectUri)

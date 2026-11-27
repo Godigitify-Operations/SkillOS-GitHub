@@ -60,6 +60,18 @@ public static class ErrorCodes
 
         /// <summary>Google doesn't vouch for the address (email_verified is false).</summary>
         public const string EmailNotVerified = "EXT_004";
+
+        /// <summary>Authentication:GitHub is not configured.</summary>
+        public const string GitHubNotConfigured = "EXT_005";
+
+        /// <summary>GitHub state not minted here, tampered with or expired.</summary>
+        public const string GitHubInvalidState = "EXT_006";
+
+        /// <summary>GitHub refused the code or token exchange failed.</summary>
+        public const string GitHubExchangeFailed = "EXT_007";
+
+        /// <summary>GitHub account has no verified email address.</summary>
+        public const string GitHubEmailNotVerified = "EXT_008";
     }
 
     // Role-related errors (2000-2999)

@@ -22,6 +22,10 @@ import {
   GoogleAuthMode,
   type GoogleRegistrationDraft,
 } from "@/services/google-api";
+import {
+  GITHUB_DRAFT_STORAGE_KEY,
+  type GitHubRegistrationDraft,
+} from "@/services/github-api";
 
 import { DIAL_CODE } from "../constants";
 import { SocialSignIn } from "./social-sign-in";
@@ -74,7 +78,7 @@ export function AuthCard({
   }
 
   const [initialEmail, setInitialEmail] = useState("");
-  const [googleDraft, setGoogleDraft] = useState<GoogleRegistrationDraft | null>(null);
+  const [socialDraft, setSocialDraft] = useState<GoogleRegistrationDraft | GitHubRegistrationDraft | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [isNavigating, startNavigating] = useTransition();
@@ -120,45 +124,55 @@ export function AuthCard({
     }
   }, [onModeChange, router]);
 
-  // Google OAuth draft handler
-  const applyGoogleDraft = useCallback(
-    (draft: GoogleRegistrationDraft) => {
+  // Social OAuth draft handler (Google & GitHub)
+  const applySocialDraft = useCallback(
+    (draft: GoogleRegistrationDraft | GitHubRegistrationDraft, source: "google" | "github") => {
       setMode("signup");
-      setGoogleDraft(draft);
+      setSocialDraft(draft);
       verification.setProof({
         token: draft.emailVerificationToken,
         destination: normalizeEmail(draft.email),
-        source: "google",
+        source,
       });
     },
     [verification],
   );
 
-  // Check stored Google draft on mount
+  // Check stored OAuth draft on mount
   const hasReadStoredDraft = useRef(false);
   useEffect(() => {
     if (hasReadStoredDraft.current) return;
     hasReadStoredDraft.current = true;
 
     let raw: string | null = null;
+    let source: "google" | "github" = "google";
     try {
-      raw = sessionStorage.getItem(GOOGLE_DRAFT_STORAGE_KEY);
+      const githubRaw = sessionStorage.getItem(GITHUB_DRAFT_STORAGE_KEY);
+      const googleRaw = sessionStorage.getItem(GOOGLE_DRAFT_STORAGE_KEY);
       sessionStorage.removeItem(GOOGLE_DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(GITHUB_DRAFT_STORAGE_KEY);
+      if (githubRaw) {
+        raw = githubRaw;
+        source = "github";
+      } else if (googleRaw) {
+        raw = googleRaw;
+        source = "google";
+      }
     } catch {
       return;
     }
     if (!raw) return;
 
     try {
-      const draft = JSON.parse(raw) as GoogleRegistrationDraft;
+      const draft = JSON.parse(raw) as GoogleRegistrationDraft | GitHubRegistrationDraft;
       if (draft?.email && draft.emailVerificationToken) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot read of external sessionStorage draft
-        applyGoogleDraft(draft);
+        applySocialDraft(draft, source);
       }
     } catch {
       // Malformed draft
     }
-  }, [applyGoogleDraft]);
+  }, [applySocialDraft]);
 
   const handleGoogleError = useCallback(
     (code: string, message: string) => {
@@ -313,7 +327,7 @@ export function AuthCard({
           mode={mode === "signin" ? GoogleAuthMode.SignIn : GoogleAuthMode.Register}
           layout={mode === "signin" ? "stacked" : "row"}
           next={redirectTo ?? searchParams.get("next") ?? undefined}
-          onDraft={applyGoogleDraft}
+          onDraft={applySocialDraft}
           onError={handleGoogleError}
           onSuccess={onSuccess}
           separatorPosition="below"
@@ -330,7 +344,7 @@ export function AuthCard({
         ) : (
           <SignUpForm
             initialEmail={initialEmail}
-            initialDraft={googleDraft}
+            initialDraft={socialDraft}
             verification={verification}
             isBusy={isBusy}
             onSubmit={handleSignUpSubmit}

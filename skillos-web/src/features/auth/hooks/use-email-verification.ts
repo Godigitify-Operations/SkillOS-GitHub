@@ -12,7 +12,7 @@ import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
 export interface EmailProof {
   token: string;
   destination: string;
-  source: "code" | "google";
+  source: "code" | "google" | "github";
 }
 
 const RESEND_FALLBACK_SECONDS = 60;

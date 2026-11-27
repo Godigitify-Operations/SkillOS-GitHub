@@ -60,9 +60,7 @@ export function StudentCoursesClient() {
     );
   }
 
-  const isUniversityStudent = Boolean(
-    profile?.universityId || (profile?.institution && profile.institution.trim().length > 0)
-  );
+  const isUniversityStudent = Boolean(profile?.universityId);
 
   return (
     <StudentPageLayout>
