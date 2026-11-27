@@ -1,31 +1,30 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using SkillOS.Persistance;
+using SkillOS.Domain.Enum;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 
 namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteDepartments;
 
 public class GetInstituteDepartmentsHandler : IRequestHandler<GetInstituteDepartmentsQuery, ErrorOr<List<DepartmentOptionDto>>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IProgrammeRepository _programmes;
 
-    public GetInstituteDepartmentsHandler(ApplicationDbContext dbContext)
+    public GetInstituteDepartmentsHandler(IProgrammeRepository programmes)
     {
-        _dbContext = dbContext;
+        _programmes = programmes;
     }
 
     public async Task<ErrorOr<List<DepartmentOptionDto>>> Handle(
         GetInstituteDepartmentsQuery request,
         CancellationToken cancellationToken)
     {
-        // Same population as the courses table, so every option matches at least one row.
-        return await _dbContext.FieldsOfStudy
+        return await _programmes.Get()
             .AsNoTracking()
-            .Where(f => f.Programmes.Any(p => p.ProgrammeCourses.Any(pc => pc.IsActive && pc.Course != null)))
-            .OrderBy(f => f.DisplayOrder)
-            .ThenBy(f => f.Name)
-            .Select(f => new DepartmentOptionDto { Id = f.Id, Name = f.Name })
+            .Where(p => !p.IsDeleted && p.Status == ProgrammeStatus.Active && p.ProgrammeCourses.Any(pc => pc.IsActive && !pc.IsDeleted && pc.Course != null))
+            .OrderBy(p => p.Name)
+            .Select(p => new DepartmentOptionDto { Id = p.Id, Name = p.Name })
             .ToListAsync(cancellationToken);
     }
 }

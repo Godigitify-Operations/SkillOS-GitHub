@@ -108,8 +108,14 @@ export const API_PATH = {
     LIST: "institute/courses",
     BY_SLUG: "institute/courses/{slug}",
     DEPARTMENTS: "institute/departments",
+    MODULES: "institute/courses/{slug}/modules",
+    MEDIA_UPLOAD: "institute/media/upload",
     LABS: "institute/courses/{slug}/labs",
     LAB_BY_ID: "institute/courses/{slug}/labs/{id}",
+    ASSIGNMENTS: "institute/courses/{slug}/assignments",
+    ASSIGNMENT_BY_ID: "institute/courses/{slug}/assignments/{id}",
+    RESOURCES: "institute/courses/{slug}/resources",
+    RESOURCE_BY_ID: "institute/courses/{slug}/resources/{id}",
   },
 
   INSTITUTE_STUDENTS: {

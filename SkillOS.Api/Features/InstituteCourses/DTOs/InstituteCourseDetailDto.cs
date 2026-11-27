@@ -39,21 +39,32 @@ public class ModuleContentDto
     public List<LessonLabItemDto> Labs { get; set; } = [];
     public List<AssignmentItemDto> Assignments { get; set; } = [];
     public List<ResourceItemDto> Resources { get; set; } = [];
+    public List<ModuleLectureOptionDto> Lectures { get; set; } = [];
     public List<ModuleLessonOptionDto> Lessons { get; set; } = [];
 }
 
-public class ModuleLessonOptionDto
+public class ModuleLectureOptionDto
 {
+    public Guid LectureId { get; set; }
     public Guid LessonId { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string LectureNumber { get; set; } = string.Empty;
     public string LessonNumber { get; set; } = string.Empty;
+    public string DurationFormatted { get; set; } = string.Empty;
+    public string? VideoBlob { get; set; }
+    public bool IsFreePreview { get; set; }
     public int OrderIndex { get; set; }
     public bool HasLab { get; set; }
 }
 
+public class ModuleLessonOptionDto : ModuleLectureOptionDto
+{
+}
+
 public class LessonLabItemDto
 {
-    public Guid LessonId { get; set; }
+    public Guid ModuleId { get; set; }
+    public Guid? LessonId { get; set; }
     public Guid? LabId { get; set; }
     public string LabNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
@@ -84,15 +95,31 @@ public class LessonLabItemDto
 public class AssignmentItemDto
 {
     public Guid Id { get; set; }
+    public Guid ModuleId { get; set; }
+    public Guid? LessonId { get; set; }
+    public string? LessonTitle { get; set; }
+    public string AssignmentCode { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
     public int TotalPoints { get; set; }
     public string? DueDate { get; set; }
+    public DateTime? DueDateIso { get; set; }
+    public ContentVisibility Visibility { get; set; } = ContentVisibility.VisibleToStudents;
+    public int OrderIndex { get; set; }
+    public int SubmittedCount { get; set; }
+    public int TotalStudentsCount { get; set; }
 }
 
 public class ResourceItemDto
 {
     public Guid Id { get; set; }
+    public Guid? LectureId { get; set; }
+    public string? LectureTitle { get; set; }
+    public Guid? ModuleId { get; set; }
+    public string? ModuleTitle { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Type { get; set; } = "File";
     public string Url { get; set; } = string.Empty;
+    public long? FileSizeBytes { get; set; }
+    public int OrderIndex { get; set; }
 }

@@ -15,11 +15,13 @@ import {
   Eye,
   FileText,
   Link2,
+  Loader2,
   Paperclip,
   Pencil,
   Plus,
   Trash2,
   Trophy,
+  UploadCloud,
   Video,
   X,
 } from "lucide-react";
@@ -68,6 +70,7 @@ import {
   useCourseContentManagerDetail,
   useCreateCourseLab,
   useUpdateCourseLab,
+  useUploadMedia,
 } from "../hooks/use-institute-courses";
 
 interface Props {
@@ -122,6 +125,7 @@ function pickEnum<T extends number>(raw: string | null, allowed: readonly { valu
 }
 
 function isHttpUrl(value: string): boolean {
+  if (value.startsWith("/") || value.startsWith("uploads/")) return true;
   try {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:";
@@ -157,7 +161,6 @@ export function AddLabPage({ slug, labId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") || undefined;
-  const initialLessonId = searchParams.get("lessonId") || undefined;
 
   const isEditing = Boolean(labId);
 
@@ -165,26 +168,16 @@ export function AddLabPage({ slug, labId }: Props) {
   const modules = courseDetail?.modules ?? [];
 
   const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || "");
-  const [selectedLessonId, setSelectedLessonId] = useState<string>(initialLessonId || "");
 
   const createLabMutation = useCreateCourseLab(slug);
   const updateLabMutation = useUpdateCourseLab(slug, labId ?? "");
+  const uploadMediaMutation = useUploadMedia();
   const isSaving = createLabMutation.isPending || updateLabMutation.isPending;
 
   const activeModuleId = selectedModuleId || (modules[0]?.moduleId ? String(modules[0].moduleId) : "");
   const currentModule = modules.find((m) => String(m.moduleId) === activeModuleId) || modules[0];
-  const moduleLessons = currentModule?.lessons ?? [];
 
   const activeModuleTitle = currentModule?.title || (modules.length === 0 ? "Loading modules..." : "Select Module");
-
-  const activeLesson = moduleLessons.find((l) => String(l.lessonId) === selectedLessonId);
-  const activeLessonTitle = !selectedLessonId
-    ? "Select Lesson"
-    : selectedLessonId === "new"
-    ? "+ Create New Lesson for this Lab"
-    : activeLesson
-    ? `${activeLesson.lessonNumber ? `${activeLesson.lessonNumber}: ` : ""}${activeLesson.title}`
-    : "Select Lesson";
 
   // Form State
   const [labCode, setLabCode] = useState("");
@@ -193,13 +186,13 @@ export function AddLabPage({ slug, labId }: Props) {
   const [shortDescription, setShortDescription] = useState("");
   const [labContent, setLabContent] = useState("");
 
-  // Attachments & References — links only. There is no upload endpoint yet, and a browser
-  // `blob:` URL would be saved as an attachment that nobody else can open.
+  // Attachments & References
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [isAttachmentDialogOpen, setIsAttachmentDialogOpen] = useState(false);
   const [newAttTitle, setNewAttTitle] = useState("");
   const [newAttType, setNewAttType] = useState<AttachmentType>(AttachmentType.ExternalUrl);
   const [newAttUrl, setNewAttUrl] = useState("");
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
   // Code Workspace
   const [runtimeLanguage, setRuntimeLanguage] = useState<LabRuntimeLanguage>(LabRuntimeLanguage.JavaScript);
@@ -241,7 +234,6 @@ export function AddLabPage({ slug, labId }: Props) {
 
         queueMicrotask(() => {
           setSelectedModuleId(String(mod.moduleId));
-          setSelectedLessonId(String(lab.lessonId));
           setLabCode(lab.labNumber);
           setTitle(lab.title);
           setShortDescription(lab.shortDescription ?? "");
@@ -273,29 +265,22 @@ export function AddLabPage({ slug, labId }: Props) {
         });
         break;
       }
-    } else if (initialLessonId) {
-      for (const mod of courseDetail.modules) {
-        const lesson = mod.lessons.find((l) => String(l.lessonId) === initialLessonId);
-        if (!lesson) continue;
-        hasInitializedRef.current = true;
-        queueMicrotask(() => {
-          setSelectedModuleId(String(mod.moduleId));
-          setSelectedLessonId(String(lesson.lessonId));
-        });
-        break;
-      }
     }
-  }, [courseDetail, isEditing, labId, initialLessonId]);
+  }, [courseDetail, isEditing, labId]);
 
   const handleAddAttachment = () => {
     const titleToUse = newAttTitle.trim();
     const url = newAttUrl.trim();
     if (!titleToUse) {
-      toast.error("Please enter a title for the reference.");
+      toast.error("Please enter a title or upload a file for the attachment.");
+      return;
+    }
+    if (!url) {
+      toast.error("Please upload a file or enter a valid URL.");
       return;
     }
     if (!isHttpUrl(url)) {
-      toast.error("Please enter a full link starting with https://");
+      toast.error("Please enter a valid link starting with https:// or upload a file.");
       return;
     }
     const newAtt: AttachmentItem = {
@@ -308,7 +293,7 @@ export function AddLabPage({ slug, labId }: Props) {
     setNewAttTitle("");
     setNewAttUrl("");
     setIsAttachmentDialogOpen(false);
-    toast.success(`Reference '${newAtt.title}' added.`);
+    toast.success(`Attachment '${newAtt.title}' added.`);
   };
 
   const handleAddStarterFile = () => {
@@ -352,8 +337,8 @@ export function AddLabPage({ slug, labId }: Props) {
       return;
     }
 
-    if (!isEditing && !selectedLessonId) {
-      toast.error("Please select a lesson or create a new lesson for this lab.");
+    if (!isEditing && !activeModuleId) {
+      toast.error("Please select a module for this lab.");
       return;
     }
 
@@ -365,7 +350,7 @@ export function AddLabPage({ slug, labId }: Props) {
       category,
       labContent: labContent.trim(),
       submissionType,
-      runtimeLanguage,
+      runtimeLanguage: category === LabCategory.Guided ? null : runtimeLanguage,
       totalPoints,
       passPoints,
       maxAttempts,
@@ -397,7 +382,6 @@ export function AddLabPage({ slug, labId }: Props) {
         const created = await createLabMutation.mutateAsync({
           ...payload,
           moduleId: activeModuleId || undefined,
-          lessonId: selectedLessonId === "new" ? undefined : selectedLessonId,
         });
         createdLabId = created.data?.labId;
       }
@@ -433,7 +417,7 @@ export function AddLabPage({ slug, labId }: Props) {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              {isEditing ? "Edit Lab (Module)" : "Add Lab (Module)"}
+              {isEditing ? "Edit Lab" : "Add Lab"}
             </h1>
             <p className="text-xs text-muted-foreground sm:text-sm">
               {isEditing
@@ -524,79 +508,38 @@ export function AddLabPage({ slug, labId }: Props) {
 
             {/* Fields */}
             <div className="mt-4 flex flex-col gap-4">
-              {/* Module & Lesson Selection (Lessons schema connection) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-foreground">
-                    Module <span className="text-rose-500">*</span>
-                  </label>
-                  {isDetailLoading ? (
-                    <Skeleton className="h-9 w-full rounded-xl" />
-                  ) : (
-                    <Select
-                      value={activeModuleId || "default"}
-                      disabled={isEditing}
-                      onValueChange={(val) => {
-                        setSelectedModuleId(val || "");
-                        setSelectedLessonId("");
-                      }}
-                    >
-                      <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
-                        <SelectValue placeholder="Select Module">
-                          {activeModuleTitle}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {modules.map((m) => (
-                          <SelectItem key={m.moduleId} value={String(m.moduleId)}>
-                            {m.title}
-                          </SelectItem>
-                        ))}
-                        {modules.length === 0 && (
-                          <SelectItem value="default">Module 1: General Modules</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-foreground">
-                    Lesson <span className="text-rose-500">*</span>
-                  </label>
-                  {isDetailLoading ? (
-                    <Skeleton className="h-9 w-full rounded-xl" />
-                  ) : (
-                    <Select
-                      value={selectedLessonId}
-                      disabled={isEditing}
-                      onValueChange={(val) => setSelectedLessonId(val || "")}
-                    >
-                      <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
-                        <SelectValue placeholder="Select Lesson">
-                          <span className={!selectedLessonId ? "text-muted-foreground font-normal" : "text-foreground font-medium"}>
-                            {activeLessonTitle}
-                          </span>
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="new">
-                          <span className="font-semibold text-brand">+ Create New Lesson for this Lab</span>
+              {/* Module Selection */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Target Curriculum Module <span className="text-rose-500">*</span>
+                </label>
+                {isDetailLoading ? (
+                  <Skeleton className="h-9 w-full rounded-xl" />
+                ) : (
+                  <Select
+                    value={activeModuleId || "default"}
+                    disabled={isEditing}
+                    onValueChange={(val) => {
+                      setSelectedModuleId(val || "");
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                      <SelectValue placeholder="Select Module">
+                        {activeModuleTitle}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {modules.map((m) => (
+                        <SelectItem key={m.moduleId} value={String(m.moduleId)}>
+                          {m.title}
                         </SelectItem>
-                        {moduleLessons.map((l) => {
-                          // A lesson holds one lab; one that already has a lab is edited from its own row.
-                          const taken = l.hasLab && String(l.lessonId) !== selectedLessonId;
-                          return (
-                            <SelectItem key={l.lessonId} value={String(l.lessonId)} disabled={taken}>
-                              {l.lessonNumber ? `${l.lessonNumber}: ` : ""}{l.title}
-                              {taken ? " (has a lab)" : ""}
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
+                      ))}
+                      {modules.length === 0 && (
+                        <SelectItem value="default">Module 1: General Modules</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               {/* Lab Code & Lab Title */}
@@ -1075,13 +1018,56 @@ export function AddLabPage({ slug, labId }: Props) {
       <Dialog open={isAttachmentDialogOpen} onOpenChange={setIsAttachmentDialogOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Add Reference Link</DialogTitle>
+            <DialogTitle className="text-base font-bold">Add Attachment or Media</DialogTitle>
             <DialogDescription className="text-xs">
-              Link a guide, documentation page or video for this lab. File uploads are not available yet.
+              Upload video, document, or provide a link for this lab.
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-3 py-1 text-xs">
+            {/* Direct Media Upload Box */}
+            <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-3.5 bg-muted/20">
+              <span className="font-semibold text-foreground flex items-center gap-1.5 text-xs">
+                <UploadCloud className="size-4 text-brand" />
+                Upload Media / Video / Document
+              </span>
+              <p className="text-[11px] text-muted-foreground">
+                Upload video (.mp4, .webm) or reference documents (.pdf, .zip).
+              </p>
+              <input
+                type="file"
+                disabled={isUploadingMedia}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    setIsUploadingMedia(true);
+                    const res = await uploadMediaMutation.mutateAsync(file);
+                    const data = res.data;
+                    if (data?.url) {
+                      setNewAttUrl(data.url);
+                      if (!newAttTitle) setNewAttTitle(data.fileName || file.name);
+                      if (file.type.startsWith("video/")) {
+                        setNewAttType(AttachmentType.Video);
+                      }
+                      toast.success(`Uploaded ${file.name}`);
+                    }
+                  } catch {
+                    toast.error("Failed to upload media");
+                  } finally {
+                    setIsUploadingMedia(false);
+                  }
+                }}
+                className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand file:text-white hover:file:bg-brand/90 cursor-pointer"
+              />
+              {isUploadingMedia && (
+                <div className="flex items-center gap-2 text-xs text-brand font-medium">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Uploading media to storage...
+                </div>
+              )}
+            </div>
+
             <div className="flex flex-col gap-1">
               <label className="font-semibold">Type</label>
               <Select
@@ -1092,12 +1078,12 @@ export function AddLabPage({ slug, labId }: Props) {
               >
                 <SelectTrigger className="h-9 w-full rounded-xl text-xs">
                   <SelectValue>
-                    {newAttType === AttachmentType.Video ? "YouTube / Video Reference" : "External Documentation Link"}
+                    {newAttType === AttachmentType.Video ? "Video Attachment" : "External Documentation Link"}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={String(AttachmentType.ExternalUrl)}>External Documentation Link</SelectItem>
-                  <SelectItem value={String(AttachmentType.Video)}>YouTube / Video Reference</SelectItem>
+                  <SelectItem value={String(AttachmentType.Video)}>Video Attachment</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1107,20 +1093,19 @@ export function AddLabPage({ slug, labId }: Props) {
                 value={newAttTitle}
                 maxLength={300}
                 onChange={(e) => setNewAttTitle(e.target.value)}
-                placeholder="e.g. MDN Docs - Flexbox"
+                placeholder="e.g. Lab Introduction Video or MDN Docs"
                 className="h-9 rounded-xl text-xs"
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="font-semibold">URL Link</label>
+              <label className="font-semibold">Media URL or Upload Path</label>
               <Input
-                type="url"
-                inputMode="url"
+                type="text"
                 value={newAttUrl}
                 maxLength={2000}
                 onChange={(e) => setNewAttUrl(e.target.value)}
-                placeholder="https://..."
-                className="h-9 rounded-xl text-xs"
+                placeholder="https://... or uploaded file path"
+                className="h-9 rounded-xl text-xs font-mono"
               />
             </div>
           </div>
@@ -1139,7 +1124,7 @@ export function AddLabPage({ slug, labId }: Props) {
               onClick={handleAddAttachment}
               className="rounded-xl bg-brand text-white hover:bg-brand/90 text-xs font-semibold"
             >
-              Add Link
+              Add Attachment
             </Button>
           </DialogFooter>
         </DialogContent>

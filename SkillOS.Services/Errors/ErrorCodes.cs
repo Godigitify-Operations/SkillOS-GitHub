@@ -146,6 +146,9 @@ public static class ErrorCodes
         public const string LessonNotFound = "COURSE_004";
         public const string LabNotFound = "COURSE_005";
         public const string LessonAlreadyHasLab = "COURSE_006";
+        public const string AssignmentNotFound = "COURSE_007";
+        public const string AssignmentCodeAlreadyExists = "COURSE_008";
+        public const string ResourceNotFound = "COURSE_009";
     }
 
     // Institute and Student Invitation errors

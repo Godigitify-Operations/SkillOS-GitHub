@@ -9,6 +9,7 @@ public class CourseAssignmentConfiguration : IEntityTypeConfiguration<CourseAssi
 {
     public void Configure(EntityTypeBuilder<CourseAssignment> builder)
     {
+        builder.Property(x => x.AssignmentCode).IsRequired().HasMaxLength(50);
         builder.Property(x => x.Title).IsRequired().HasMaxLength(300);
         builder.Property(x => x.Description).HasMaxLength(2000);
 
@@ -17,11 +18,12 @@ public class CourseAssignmentConfiguration : IEntityTypeConfiguration<CourseAssi
             .HasDefaultValue(ContentVisibility.VisibleToStudents)
             .HasSentinel((ContentVisibility)0);
 
-        builder.HasIndex(x => x.LessonId);
+        builder.HasIndex(x => x.ModuleId);
+        builder.HasIndex(x => x.AssignmentCode).IsUnique().HasFilter("is_deleted = false");
 
-        builder.HasOne(x => x.Lesson)
-            .WithMany(l => l.Assignments)
-            .HasForeignKey(x => x.LessonId)
+        builder.HasOne(x => x.Module)
+            .WithMany(m => m.Assignments)
+            .HasForeignKey(x => x.ModuleId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

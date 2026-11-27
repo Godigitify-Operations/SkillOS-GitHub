@@ -26,7 +26,7 @@ public class CourseMappingConfig : IRegister
                 src.DifficultyLevel == CourseDifficulty.Advanced ? "Advanced" :
                 "All Levels")
             .Map(dest => dest.TotalModules, src => src.Modules.Count(m => m.IsActive && !m.IsDeleted))
-            .Map(dest => dest.TotalLessons, src => src.Modules.Where(m => m.IsActive && !m.IsDeleted).SelectMany(m => m.Lessons).Count(l => l.IsActive && !l.IsDeleted))
+            .Map(dest => dest.TotalLessons, src => src.Modules.Where(m => m.IsActive && !m.IsDeleted).SelectMany(m => m.Lectures).Count(l => l.IsActive && !l.IsDeleted))
             .Map(dest => dest.ThumbnailUrl, src => src.ThumbnailBlob)
             .Map(dest => dest.Language, src =>
                 src.Language == CourseLanguage.English ? "ENGLISH" :
@@ -49,7 +49,7 @@ public class CourseMappingConfig : IRegister
             .Map(dest => dest.DurationWeeks, src => src.Course!.DurationWeeks)
             .Map(dest => dest.TotalHours, src => src.Course!.TotalHours)
             .Map(dest => dest.TotalModules, src => src.Course!.Modules.Count(m => m.IsActive && !m.IsDeleted))
-            .Map(dest => dest.TotalLessons, src => src.Course!.Modules.Where(m => m.IsActive && !m.IsDeleted).SelectMany(m => m.Lessons).Count(l => l.IsActive && !l.IsDeleted))
+            .Map(dest => dest.TotalLessons, src => src.Course!.Modules.Where(m => m.IsActive && !m.IsDeleted).SelectMany(m => m.Lectures).Count(l => l.IsActive && !l.IsDeleted))
             .Map(dest => dest.BasePrice, src => src.Course!.BasePrice)
             .Map(dest => dest.DiscountedPrice, src => src.Course!.DiscountedPrice)
             .Map(dest => dest.ThumbnailUrl, src => src.Course!.ThumbnailBlob)
@@ -85,13 +85,14 @@ public class CourseMappingConfig : IRegister
 
         config.NewConfig<CourseCareerOutcome, CareerOutcomeDto>();
 
-        config.NewConfig<CourseCurriculumLesson, LessonDto>()
-            .Map(dest => dest.LessonType, src => CourseMediaHelper.FormatLessonType(src.LessonType))
+        config.NewConfig<CourseCurriculumLecture, LessonDto>()
+            .Map(dest => dest.LessonNumber, src => src.LectureNumber)
+            .Map(dest => dest.LessonType, src => "Video")
             // Never expose paid lesson videos on the anonymous endpoint.
             .Map(dest => dest.VideoUrl, src => src.IsFreePreview ? src.VideoBlob : null);
 
         config.NewConfig<CourseCurriculumModule, ModuleDto>()
-            .Map(dest => dest.Lessons, src => src.Lessons
+            .Map(dest => dest.Lessons, src => src.Lectures
                 .Where(l => l.IsActive)
                 .OrderBy(l => l.OrderIndex));
 
@@ -129,7 +130,7 @@ public class CourseMappingConfig : IRegister
             .Map(dest => dest.TotalModules, src => src.Modules.Count(m => m.IsActive))
             .Map(dest => dest.TotalLessons, src => src.Modules
                 .Where(m => m.IsActive)
-                .SelectMany(m => m.Lessons)
+                .SelectMany(m => m.Lectures)
                 .Count(l => l.IsActive))
             .Map(dest => dest.Projects, src => src.Projects
                 .Where(p => p.IsActive)

@@ -222,6 +222,15 @@
   <data name="COURSE_006" xml:space="preserve">
     <value>इस पाठ में पहले से एक लैब है। मौजूदा लैब को संपादित करें।</value>
   </data>
+  <data name="COURSE_007" xml:space="preserve">
+    <value>यह असाइनमेंट इस कोर्स में नहीं मिला।</value>
+  </data>
+  <data name="COURSE_008" xml:space="preserve">
+    <value>असाइनमेंट कोड '{0}' पहले से उपयोग में है।</value>
+  </data>
+  <data name="COURSE_009" xml:space="preserve">
+    <value>वह पाठ्यक्रम संसाधन नहीं मिला।</value>
+  </data>
 
   <!-- Institute and Student Invitation Errors -->
   <data name="INSTITUTE_001" xml:space="preserve">

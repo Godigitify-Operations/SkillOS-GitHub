@@ -82,14 +82,5 @@ internal static class CourseMediaHelper
         CourseDifficulty.Advanced => "Advanced",
         _ => "All Levels"
     };
-
-    public static string FormatLessonType(LessonType type) => type switch
-    {
-        LessonType.Video => "Video",
-        LessonType.CodingLab => "Coding Lab",
-        LessonType.Article => "Article",
-        LessonType.Quiz => "Quiz",
-        _ => type.ToString()
-    };
 }
 

@@ -95,25 +95,70 @@ export interface LessonLabItemDto {
 
 export interface AssignmentItemDto {
   id: string;
+  lessonId: string;
+  lessonTitle?: string | null;
+  assignmentCode: string;
   title: string;
+  description: string | null;
   totalPoints: number;
   dueDate: string | null;
+  dueDateIso: string | null;
+  visibility: ContentVisibility;
+  orderIndex: number;
+  submittedCount: number;
+  totalStudentsCount: number;
 }
 
 export interface ResourceItemDto {
   id: string;
+  lectureId?: string | null;
+  lectureTitle?: string | null;
+  moduleId?: string | null;
+  moduleTitle?: string | null;
   title: string;
   type: string;
   url: string;
+  fileSizeBytes?: number | null;
+  orderIndex?: number;
 }
 
-export interface ModuleLessonOptionDto {
-  lessonId: string;
+export interface CreateCourseResourceRequest {
+  moduleId: string;
+  lectureId?: string | null;
   title: string;
-  lessonNumber: string;
+  resourceType: AttachmentType | string | number;
+  resourceUrl: string;
+  fileSizeBytes?: number | null;
+  orderIndex?: number;
+}
+
+export interface CourseResourceDetailDto {
+  id: string;
+  lectureId?: string | null;
+  lectureTitle?: string | null;
+  moduleId: string;
+  moduleTitle: string;
+  title: string;
+  resourceType: string;
+  resourceUrl: string;
+  fileSizeBytes?: number | null;
   orderIndex: number;
+}
+
+export interface ModuleLectureOptionDto {
+  lectureId: string;
+  lessonId?: string;
+  title: string;
+  lectureNumber: string;
+  lessonNumber?: string;
+  orderIndex: number;
+  durationFormatted?: string;
+  videoBlob?: string | null;
+  isFreePreview?: boolean;
   hasLab: boolean;
 }
+
+export type ModuleLessonOptionDto = ModuleLectureOptionDto;
 
 export interface ModuleContentDto {
   moduleId: string;
@@ -124,6 +169,7 @@ export interface ModuleContentDto {
   labs: LessonLabItemDto[];
   assignments: AssignmentItemDto[];
   resources: ResourceItemDto[];
+  lectures?: ModuleLectureOptionDto[];
   lessons: ModuleLessonOptionDto[];
 }
 
@@ -160,7 +206,7 @@ export interface CourseLabPayload {
   category: LabCategory;
   labContent: string;
   submissionType: LabSubmissionType;
-  runtimeLanguage: LabRuntimeLanguage;
+  runtimeLanguage: LabRuntimeLanguage | null;
   totalPoints: number;
   passPoints: number;
   maxAttempts: number | null;
@@ -183,14 +229,15 @@ export type UpdateCourseLabRequest = CourseLabPayload;
 
 export interface CourseLabDetailDto {
   labId: string;
-  lessonId: string;
+  moduleId?: string;
+  lessonId?: string;
   labCode: string;
   title: string;
   shortDescription: string | null;
   category: LabCategory;
   labContent: string;
   submissionType: LabSubmissionType;
-  runtimeLanguage: LabRuntimeLanguage;
+  runtimeLanguage: LabRuntimeLanguage | null;
   totalPoints: number;
   passPoints: number;
   maxAttempts: number | null;
@@ -203,6 +250,98 @@ export interface CourseLabDetailDto {
   starterFiles: LabStarterFileDto[];
   attachments: LabAttachmentDto[];
   testCases: LabTestCaseDto[];
+}
+
+export interface CourseAssignmentPayload {
+  courseSlug: string;
+  assignmentCode: string;
+  title: string;
+  description: string | null;
+  totalPoints: number;
+  dueDate: string | null;
+  visibility: ContentVisibility;
+  moduleId?: string;
+}
+
+export interface CreateCourseAssignmentRequest extends CourseAssignmentPayload {
+  moduleId?: string;
+  lessonId?: string;
+}
+
+export type UpdateCourseAssignmentRequest = CourseAssignmentPayload & {
+  lessonId?: string;
+};
+
+export interface CourseAssignmentDetailDto {
+  assignmentId: string;
+  moduleId: string | null;
+  moduleTitle: string | null;
+  lessonId?: string | null;
+  lessonTitle?: string | null;
+  assignmentCode: string;
+  title: string;
+  description: string | null;
+  totalPoints: number;
+  dueDate: string | null;
+  visibility: ContentVisibility;
+  orderIndex: number;
+}
+
+export interface UploadMediaResponse {
+  blobKey: string;
+  url: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+}
+
+export interface CreateLectureItemDto {
+  title: string;
+  lectureNumber?: string | null;
+  lessonNumber?: string | null;
+  type?: string | null;
+  durationMinutes?: number | null;
+  durationFormatted?: string | null;
+  summary?: string | null;
+  videoBlob?: string | null;
+  orderIndex: number;
+}
+
+export type CreateLessonItemDto = CreateLectureItemDto;
+
+export interface CreateCourseModuleRequest {
+  title: string;
+  summary?: string | null;
+  orderIndex?: number | null;
+  lectures?: CreateLectureItemDto[] | null;
+  lessons?: CreateLectureItemDto[] | null;
+}
+
+export interface CourseModuleLectureDetailDto {
+  id?: string;
+  lectureId?: string;
+  lessonId?: string;
+  title: string;
+  lectureNumber?: string | null;
+  lessonNumber?: string | null;
+  type?: string | null;
+  durationMinutes?: number | null;
+  durationFormatted?: string | null;
+  summary?: string | null;
+  videoBlob?: string | null;
+  orderIndex: number;
+}
+
+export type CourseModuleLessonDetailDto = CourseModuleLectureDetailDto;
+
+export interface CourseModuleDetailDto {
+  id?: string;
+  moduleId?: string;
+  title: string;
+  summary?: string | null;
+  orderIndex: number;
+  lectures?: CourseModuleLectureDetailDto[];
+  lessons?: CourseModuleLessonDetailDto[];
 }
 
 function bySlug(path: string, slug: string): string {
@@ -234,6 +373,15 @@ export function createInstituteCoursesApi(http: Http) {
         signal,
       ),
 
+    createModule: (slug: string, payload: CreateCourseModuleRequest) =>
+      http.post<CourseModuleDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.MODULES, slug), payload),
+
+    uploadMedia: (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      return http.postForm<UploadMediaResponse>(API_PATH.INSTITUTE_COURSES.MEDIA_UPLOAD, formData);
+    },
+
     createLab: (slug: string, payload: CreateCourseLabRequest) =>
       http.post<CourseLabDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.LABS, slug), payload),
 
@@ -243,6 +391,31 @@ export function createInstituteCoursesApi(http: Http) {
         bySlug(API_PATH.INSTITUTE_COURSES.LAB_BY_ID, slug) as PathWithId,
         labId,
         payload,
+      ),
+
+    createAssignment: (slug: string, payload: CreateCourseAssignmentRequest) =>
+      http.post<CourseAssignmentDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.ASSIGNMENTS, slug), payload),
+
+    updateAssignment: (slug: string, assignmentId: string, payload: UpdateCourseAssignmentRequest) =>
+      http.put(
+        bySlug(API_PATH.INSTITUTE_COURSES.ASSIGNMENT_BY_ID, slug) as PathWithId,
+        assignmentId,
+        payload,
+      ),
+
+    deleteAssignment: (slug: string, assignmentId: string) =>
+      http.del(
+        bySlug(API_PATH.INSTITUTE_COURSES.ASSIGNMENT_BY_ID, slug) as PathWithId,
+        assignmentId,
+      ),
+
+    createResource: (slug: string, payload: CreateCourseResourceRequest) =>
+      http.post<CourseResourceDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.RESOURCES, slug), payload),
+
+    deleteResource: (slug: string, resourceId: string) =>
+      http.del(
+        bySlug(API_PATH.INSTITUTE_COURSES.RESOURCE_BY_ID, slug) as PathWithId,
+        resourceId,
       ),
   };
 }

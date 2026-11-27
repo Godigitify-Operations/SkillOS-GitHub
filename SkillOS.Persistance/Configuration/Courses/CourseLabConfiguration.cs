@@ -30,9 +30,7 @@ public class CourseLabConfiguration : IEntityTypeConfiguration<CourseLab>
             .HasSentinel((LabSubmissionType)0);
 
         builder.Property(x => x.RuntimeLanguage)
-            .IsRequired()
-            .HasDefaultValue(LabRuntimeLanguage.JavaScript)
-            .HasSentinel((LabRuntimeLanguage)0);
+            .IsRequired(false);
 
         builder.Property(x => x.Visibility)
             .IsRequired()
@@ -45,14 +43,14 @@ public class CourseLabConfiguration : IEntityTypeConfiguration<CourseLab>
         builder.Ignore(x => x.IsScheduled);
         builder.Ignore(x => x.HasStarterCode);
 
-        // Both uniques ignore soft-deleted rows: a deleted lab must free its lesson and its code.
-        builder.HasIndex(x => x.LessonId).IsUnique().HasFilter("is_deleted = false");
+        // LabCode unique ignores soft-deleted rows.
+        builder.HasIndex(x => x.ModuleId);
         builder.HasIndex(x => x.LabCode).IsUnique().HasFilter("is_deleted = false");
-        builder.HasIndex(x => new { x.LessonId, x.OrderIndex });
+        builder.HasIndex(x => new { x.ModuleId, x.OrderIndex });
 
-        builder.HasOne(x => x.Lesson)
-            .WithOne(l => l.Lab)
-            .HasForeignKey<CourseLab>(x => x.LessonId)
+        builder.HasOne(x => x.Module)
+            .WithMany(m => m.Labs)
+            .HasForeignKey(x => x.ModuleId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

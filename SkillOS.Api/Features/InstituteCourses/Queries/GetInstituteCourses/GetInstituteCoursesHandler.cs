@@ -2,18 +2,31 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 
 namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourses;
 
 public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQuery, ErrorOr<PagedResult<InstituteCourseTableRowDto>>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IProgrammeCourseRepository _programmeCourses;
+    private readonly ICourseCurriculumModuleRepository _modules;
+    private readonly ICourseLabRepository _labs;
+    private readonly ICourseAssignmentRepository _assignments;
+    private readonly ICourseResourceRepository _resources;
 
-    public GetInstituteCoursesHandler(ApplicationDbContext dbContext)
+    public GetInstituteCoursesHandler(
+        IProgrammeCourseRepository programmeCourses,
+        ICourseCurriculumModuleRepository modules,
+        ICourseLabRepository labs,
+        ICourseAssignmentRepository assignments,
+        ICourseResourceRepository resources)
     {
-        _dbContext = dbContext;
+        _programmeCourses = programmeCourses;
+        _modules = modules;
+        _labs = labs;
+        _assignments = assignments;
+        _resources = resources;
     }
 
     public async Task<ErrorOr<PagedResult<InstituteCourseTableRowDto>>> Handle(
@@ -23,7 +36,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var query = _dbContext.ProgrammeCourses
+        var query = _programmeCourses.Get()
             .AsNoTracking()
             .Where(pc =>
                 !pc.IsDeleted &&
@@ -45,7 +58,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
 
         if (request.FieldOfStudyId.HasValue)
         {
-            query = query.Where(pc => pc.Programme!.FieldOfStudyId == request.FieldOfStudyId.Value);
+            query = query.Where(pc => pc.ProgrammeId == request.FieldOfStudyId.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -59,19 +72,10 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var isDescending = string.Equals(request.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
-        var orderedQuery = request.SortBy?.ToLowerInvariant() switch
-        {
-            "title" => isDescending ? query.OrderByDescending(pc => pc.Course!.Title) : query.OrderBy(pc => pc.Course!.Title),
-            "coursecode" or "code" => isDescending ? query.OrderByDescending(pc => pc.CourseCode) : query.OrderBy(pc => pc.CourseCode),
-            "credits" => isDescending ? query.OrderByDescending(pc => pc.Credits) : query.OrderBy(pc => pc.Credits),
-            "semester" => isDescending
-                ? query.OrderByDescending(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder)
-                : query.OrderBy(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder),
-            _ => query.OrderBy(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder)
-        };
-
-        var pagedRows = await orderedQuery
+        var pagedRows = await query
+            .OrderBy(pc => pc.Semester)
+            .ThenBy(pc => pc.DisplayOrder)
+            .ThenBy(pc => pc.CourseCode)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(pc => new
@@ -80,11 +84,11 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
                 Title = pc.Course.Title,
                 Slug = pc.Course.Slug,
                 CourseCode = pc.CourseCode,
-                DepartmentName = pc.Programme!.FieldOfStudy != null ? pc.Programme.FieldOfStudy.Name : pc.Programme.Name,
-                FieldOfStudyId = pc.Programme.FieldOfStudyId,
+                DepartmentName = pc.Programme!.Name,
+                FieldOfStudyId = pc.ProgrammeId,
                 Semester = pc.Semester,
-                Credits = pc.Credits,
-                IsActive = pc.IsActive && pc.Course.IsActive
+                Credits = pc.Credits.HasValue ? (int)pc.Credits.Value : 0,
+                IsActive = pc.IsActive && (pc.Course == null || pc.Course.IsActive),
             })
             .ToListAsync(cancellationToken);
 
@@ -101,40 +105,38 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
 
         var courseIds = pagedRows.Select(r => r.Id).Distinct().ToList();
 
-        var moduleCounts = await _dbContext.CourseCurriculumModules
+        var moduleCounts = await _modules.Get()
             .AsNoTracking()
             .Where(m => courseIds.Contains(m.CourseId) && !m.IsDeleted && m.IsActive)
             .GroupBy(m => m.CourseId)
             .Select(g => new { CourseId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
 
-        var labCounts = await _dbContext.CourseLabs
+        var labCounts = await _labs.Get()
             .AsNoTracking()
             .Where(lab => !lab.IsDeleted &&
-                          lab.Lesson != null && !lab.Lesson.IsDeleted && lab.Lesson.IsActive &&
-                          lab.Lesson.Module != null && !lab.Lesson.Module.IsDeleted && lab.Lesson.Module.IsActive &&
-                          courseIds.Contains(lab.Lesson.Module.CourseId))
-            .GroupBy(lab => lab.Lesson!.Module!.CourseId)
+                          lab.Module != null && !lab.Module.IsDeleted && lab.Module.IsActive &&
+                          courseIds.Contains(lab.Module.CourseId))
+            .GroupBy(lab => lab.Module!.CourseId)
             .Select(g => new { CourseId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
 
-        var assignmentCounts = await _dbContext.CourseAssignments
+        var assignmentCounts = await _assignments.Get()
             .AsNoTracking()
             .Where(a => !a.IsDeleted && a.IsActive &&
-                        a.Lesson != null && !a.Lesson.IsDeleted && a.Lesson.IsActive &&
-                        a.Lesson.Module != null && !a.Lesson.Module.IsDeleted && a.Lesson.Module.IsActive &&
-                        courseIds.Contains(a.Lesson.Module.CourseId))
-            .GroupBy(a => a.Lesson!.Module!.CourseId)
+                        a.Module != null && !a.Module.IsDeleted && a.Module.IsActive &&
+                        courseIds.Contains(a.Module.CourseId))
+            .GroupBy(a => a.Module!.CourseId)
             .Select(g => new { CourseId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
 
-        var resourceCounts = await _dbContext.CourseResources
+        var resourceCounts = await _resources.Get()
             .AsNoTracking()
             .Where(r => !r.IsDeleted && r.IsActive &&
-                        r.Lesson != null && !r.Lesson.IsDeleted && r.Lesson.IsActive &&
-                        r.Lesson.Module != null && !r.Lesson.Module.IsDeleted && r.Lesson.Module.IsActive &&
-                        courseIds.Contains(r.Lesson.Module.CourseId))
-            .GroupBy(r => r.Lesson!.Module!.CourseId)
+                        r.Lecture != null && !r.Lecture.IsDeleted && r.Lecture.IsActive &&
+                        r.Lecture.Module != null && !r.Lecture.Module.IsDeleted && r.Lecture.Module.IsActive &&
+                        courseIds.Contains(r.Lecture.Module.CourseId))
+            .GroupBy(r => r.Lecture!.Module!.CourseId)
             .Select(g => new { CourseId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CourseId, x => x.Count, cancellationToken);
 
@@ -152,7 +154,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             TotalLabs = labCounts.GetValueOrDefault(row.Id, 0),
             TotalAssignments = assignmentCounts.GetValueOrDefault(row.Id, 0),
             TotalResources = resourceCounts.GetValueOrDefault(row.Id, 0),
-            IsActive = row.IsActive
+            IsActive = row.IsActive,
         }).ToList();
 
         return new PagedResult<InstituteCourseTableRowDto>
@@ -164,4 +166,3 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         };
     }
 }
-
