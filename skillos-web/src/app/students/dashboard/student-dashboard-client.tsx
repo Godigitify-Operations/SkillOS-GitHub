@@ -3,6 +3,7 @@
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
 import { useOnboardingProfile } from "@/features/onboarding/data/queries";
+import { useMyProfile } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
@@ -126,9 +127,18 @@ function StudentDashboardSkeleton() {
 export function StudentDashboardClient() {
   const { user, isPending } = useSession();
   const { data: profile, isLoading: isProfileLoading } = useOnboardingProfile();
+  const { data: myProfile, isLoading: isMyProfileLoading } = useMyProfile();
 
-  const isLoading = isPending || isProfileLoading;
+  const isLoading = isPending || isProfileLoading || isMyProfileLoading;
   const isUniversityStudent = Boolean(profile?.universityId);
+
+  const learnerName =
+    myProfile?.fullName?.trim() ||
+    (user?.userName && !user.userName.includes("@") ? user.userName : null) ||
+    (myProfile?.userName && !myProfile.userName.includes("@") ? myProfile.userName : null) ||
+    myProfile?.email ||
+    user?.userName ||
+    "Learner";
 
   return (
     <StudentPageLayout>
@@ -136,10 +146,10 @@ export function StudentDashboardClient() {
         <StudentDashboardSkeleton />
       ) : isUniversityStudent ? (
         /* University Student Dashboard */
-        <UniversityStudentDashboard profile={profile} userName={user?.userName} />
+        <UniversityStudentDashboard profile={profile} userName={learnerName} />
       ) : (        /* Working Professional Dashboard (Aditya Figma Design) */
         <ProfessionalDashboardView
-          learnerName={user?.userName}
+          learnerName={learnerName}
           initialCareerGoal={profile?.targetRole}
           selectedRoles={profile?.targetRoles}
         />

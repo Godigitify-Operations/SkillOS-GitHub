@@ -9,6 +9,7 @@ import { Eye, EyeOff, Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { OtpDialog } from "@/components/form/otp-dialog";
 import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/password-strength";
@@ -70,6 +71,7 @@ export function SignUpForm({
   const phoneValue = useWatch({ control: form.control, name: "phone" }) || "";
   const passwordValue = useWatch({ control: form.control, name: "password" }) || "";
   const confirmPasswordValue = useWatch({ control: form.control, name: "confirmPassword" }) || "";
+  const agreeTermsValue = useWatch({ control: form.control, name: "agreeTerms" }) || false;
   const { errors } = form.formState;
 
   // Sync Google OAuth draft when provided
@@ -136,7 +138,7 @@ export function SignUpForm({
               placeholder="First name"
               autoComplete="given-name"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("firstName")}
             />
             {errors.firstName?.message && (
@@ -154,7 +156,7 @@ export function SignUpForm({
               placeholder="Last name"
               autoComplete="family-name"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("lastName")}
             />
             {errors.lastName?.message && (
@@ -176,7 +178,7 @@ export function SignUpForm({
               autoComplete="email"
               disabled={isBusy}
               className={cn(
-                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
+                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
                 verification.isEmailVerified ? "pr-24" : "pr-20"
               )}
               {...form.register("email", {
@@ -222,7 +224,7 @@ export function SignUpForm({
             placeholder="+1 (555) 000-0000"
             autoComplete="tel"
             disabled={isBusy}
-            className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+            className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
             {...form.register("phone")}
           />
           {phoneValue ? (
@@ -246,7 +248,7 @@ export function SignUpForm({
               placeholder="Create a strong password"
               autoComplete="new-password"
               disabled={isBusy}
-              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
+              className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"
               {...form.register("password")}
             />
             <button
@@ -280,7 +282,7 @@ export function SignUpForm({
               autoComplete="new-password"
               disabled={isBusy}
               className={cn(
-                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
+                "h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 pr-10 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none",
                 confirmPasswordValue && passwordValue && confirmPasswordValue === passwordValue && "border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/15 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/15",
                 confirmPasswordValue && passwordValue && confirmPasswordValue !== passwordValue && "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 focus-visible:border-rose-500 focus-visible:ring-rose-500/15"
               )}
@@ -307,13 +309,15 @@ export function SignUpForm({
         {/* Terms of Service Checkbox */}
         <div className="pt-1">
           <div className="flex items-start gap-2.5">
-            <input
-              type="checkbox"
+            <Checkbox
               id="agreeTerms"
-              className="mt-0.5 size-4 rounded border-slate-300 text-[#3148D0] focus:ring-[#3148D0] cursor-pointer"
-              {...form.register("agreeTerms")}
+              checked={Boolean(agreeTermsValue)}
+              onCheckedChange={(checked) => {
+                form.setValue("agreeTerms", Boolean(checked), { shouldValidate: true });
+              }}
+              className="mt-0.5"
             />
-            <label htmlFor="agreeTerms" className="text-xs text-[#64748B] cursor-pointer select-none">
+            <label htmlFor="agreeTerms" className="text-xs text-[#64748B] cursor-pointer select-none leading-relaxed">
               I agree to the{" "}
               <Link href="/terms" target="_blank" className="font-medium text-[#3148D0] hover:underline">
                 Terms and Conditions

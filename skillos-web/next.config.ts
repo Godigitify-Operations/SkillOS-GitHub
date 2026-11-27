@@ -48,6 +48,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/forget-password",
+        destination: "/forgot-password",
+        permanent: true,
+      },
+      {
         source: "/explore/universities",
         destination: "/universities",
         permanent: true,

@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { InputOTP } from "@/components/ui/input-otp";
 import { OTPSlots } from "@/components/form/otp-slots";
 import { FluidArrowLeft } from "@/utils/fluid_arrow";
-import { cn } from "@/lib/utils";
 
 const RESEND_SECONDS = 60;
 
@@ -84,7 +83,7 @@ export function OtpDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[28rem] rounded-2xl border border-neutral-200/80 bg-white p-7 shadow-xl sm:max-w-[30rem] sm:p-8">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-[28rem] rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xl sm:max-w-[30rem] sm:p-8">
         <div className="flex flex-col items-center text-center">
           {/* Blue Rounded Squircle Icon matching Figma 170:3160 */}
           <div className="flex size-14 items-center justify-center rounded-2xl bg-[#364DD2] text-white shadow-md shadow-[#364DD2]/20">

@@ -33,6 +33,25 @@ function getGreeting(): string {
   return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
 }
 
+function formatGreetingName(name?: string | null): string {
+  if (!name?.trim()) return "Learner";
+  const trimmed = name.trim();
+  // If an email address was passed, extract and capitalize the clean first name (e.g. saahil.ind.dgp@gmail.com -> Saahil)
+  if (trimmed.includes("@")) {
+    const localPart = trimmed.split("@")[0];
+    const firstWord = localPart.split(/[._-]/)[0];
+    if (firstWord) {
+      return firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+    }
+  }
+  // If a full name was passed (e.g. "Saahil Sharma"), extract the first name
+  const first = trimmed.split(/\s+/)[0];
+  if (first) {
+    return first.charAt(0).toUpperCase() + first.slice(1);
+  }
+  return trimmed;
+}
+
 export function ProfessionalHeroBanner({
   learnerName,
   careerGoals,
@@ -41,6 +60,7 @@ export function ProfessionalHeroBanner({
   readinessScore,
 }: Props) {
   const greeting = getGreeting();
+  const displayName = formatGreetingName(learnerName);
 
   const currentGoal =
     careerGoals.find(
@@ -54,7 +74,7 @@ export function ProfessionalHeroBanner({
         {/* Greeting */}
         <div className="space-y-1">
           <h1 suppressHydrationWarning className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-[1.25]">
-            Good {greeting}, {learnerName}!
+            Good {greeting}, {displayName}!
           </h1>
           <p className="text-sm font-normal text-white/90">
             Keep building, one skill at a time.

@@ -135,8 +135,8 @@ export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
  */
 export const createPasswordSchema = z
   .object({
-    email: z.string().trim().email("Please enter a valid email address").optional(),
-    code: z.string().trim().length(6, "Verification code must be 6 digits").optional(),
+    email: z.string().trim().email("Please enter a valid email address").or(z.literal("")).optional(),
+    code: z.string().trim().length(6, "Verification code must be 6 digits").or(z.literal("")).optional(),
     newPassword: z
       .string()
       .min(1, "Password is required")
