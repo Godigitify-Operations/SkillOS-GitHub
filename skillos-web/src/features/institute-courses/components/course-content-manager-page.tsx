@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Code2,
@@ -23,7 +24,6 @@ import {
   Layers,
   Pencil,
   Plus,
-  Settings,
   Sparkles,
   Trash2,
   Video,
@@ -53,10 +53,12 @@ import {
 import {
   useCourseContentManagerDetail,
   useDeleteCourseAssignment,
+  useDeleteCourseLab,
   useDeleteCourseResource,
 } from "../hooks/use-institute-courses";
 import { ContentVisibility } from "@/services/types/enums";
 import { toast } from "sonner";
+import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface Props {
   slug: string;
@@ -74,24 +76,47 @@ export function CourseContentManagerPage({ slug }: Props) {
   const { data: course, isLoading, isError, error } = useCourseContentManagerDetail(slug);
   const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
   const deleteResourceMutation = useDeleteCourseResource(slug);
+  const deleteLabMutation = useDeleteCourseLab(slug);
 
-  const handleDeleteAssignment = async (assignmentId: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete assignment "${title}"?`)) return;
-    try {
-      await deleteAssignmentMutation.mutateAsync(assignmentId);
-      toast.success("Assignment deleted successfully");
-    } catch {
-      toast.error("Failed to delete assignment");
-    }
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: "assignment" | "resource" | "lab";
+    id: string;
+    title: string;
+  } | null>(null);
+
+  const isDeletingItem =
+    deleteAssignmentMutation.isPending ||
+    deleteResourceMutation.isPending ||
+    deleteLabMutation.isPending;
+
+  const handleDeleteAssignment = (assignmentId: string, title: string) => {
+    setDeleteTarget({ type: "assignment", id: assignmentId, title });
   };
 
-  const handleDeleteResource = async (resourceId: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete resource "${title}"?`)) return;
+  const handleDeleteResource = (resourceId: string, title: string) => {
+    setDeleteTarget({ type: "resource", id: resourceId, title });
+  };
+
+  const handleDeleteLab = (labId: string, title: string) => {
+    setDeleteTarget({ type: "lab", id: labId, title });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await deleteResourceMutation.mutateAsync(resourceId);
-      toast.success("Resource deleted successfully");
-    } catch {
-      toast.error("Failed to delete resource");
+      if (deleteTarget.type === "assignment") {
+        await deleteAssignmentMutation.mutateAsync(deleteTarget.id);
+        toast.success("Assignment deleted successfully");
+      } else if (deleteTarget.type === "resource") {
+        await deleteResourceMutation.mutateAsync(deleteTarget.id);
+        toast.success("Resource deleted successfully");
+      } else if (deleteTarget.type === "lab") {
+        await deleteLabMutation.mutateAsync(deleteTarget.id);
+        toast.success("Lab deleted successfully");
+      }
+      setDeleteTarget(null);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err) || `Failed to delete ${deleteTarget.type}`);
     }
   };
 
@@ -254,7 +279,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           </Link>
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Course Content Manager
+          Manage Course
         </h1>
         <p className="text-sm text-muted-foreground">
           Build interactive coding labs, add resources, assignments and manage grading.
@@ -336,6 +361,13 @@ export function CourseContentManagerPage({ slug }: Props) {
                 <span>Add Module</span>
               </DropdownMenuItem>
               <DropdownMenuItem
+                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/new`)}
+                className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
+              >
+                <Video className="size-4 text-purple-600" />
+                <span>Add Lecture</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new`)}
                 className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
               >
@@ -406,14 +438,6 @@ export function CourseContentManagerPage({ slug }: Props) {
         >
           <Folder className="size-4" />
           Resources
-        </button>
-        <button
-          type="button"
-          onClick={() => comingSoon("Settings")}
-          className="relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5 hover:text-foreground"
-        >
-          <Settings className="size-4" />
-          Settings
         </button>
       </div>
 
@@ -547,47 +571,101 @@ export function CourseContentManagerPage({ slug }: Props) {
                       {isExpanded && (
                         <div className="border-t border-border/60 bg-muted/5">
                           {lectures.length === 0 ? (
-                            <div className="py-6 text-center text-xs text-muted-foreground">
-                              No lectures created in this module yet.
+                            <div className="py-6 flex flex-col items-center justify-center gap-2.5 text-center text-xs text-muted-foreground">
+                              <span>No lectures created in this module yet.</span>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  router.push(
+                                    `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/new?moduleId=${encodeURIComponent(module.moduleId || "")}`
+                                  );
+                                }}
+                                className="h-7 text-xs font-semibold rounded-lg gap-1 border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 cursor-pointer"
+                              >
+                                <Plus className="size-3" />
+                                Add First Lecture
+                              </Button>
                             </div>
                           ) : (
                             <div className="divide-y divide-border/40">
-                              {lectures.map((lec, lIdx) => (
-                                <div
-                                  key={lec.lectureId || lec.lessonId || lIdx}
-                                  className="flex items-center justify-between p-3.5 hover:bg-muted/30 transition-colors"
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <div className="flex size-7 items-center justify-center rounded-lg bg-brand/10 text-brand shrink-0">
-                                      <Video className="size-3.5" />
-                                    </div>
-                                    <div className="flex flex-col">
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-mono text-xs font-semibold text-muted-foreground">
-                                          {lec.lectureNumber || lec.lessonNumber || `${idx + 1}.${lIdx + 1}`}
-                                        </span>
-                                        <span className="text-sm font-medium text-foreground">
-                                          {lec.title}
-                                        </span>
-                                        {lec.isFreePreview && (
-                                          <Badge
-                                            variant="outline"
-                                            className="text-[10px] px-1.5 py-0 text-emerald-600 border-emerald-300 bg-emerald-50"
-                                          >
-                                            Free Preview
-                                          </Badge>
+                              {lectures.map((lec, lIdx) => {
+                                const lectureId = lec.lectureId || lec.lessonId || "";
+                                const lectureUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId)}`;
+
+                                return (
+                                  <Link
+                                    key={lectureId || lIdx}
+                                    href={lectureUrl}
+                                    className="group flex items-center justify-between p-3.5 hover:bg-brand-tint/20 transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="flex size-7 items-center justify-center rounded-lg bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
+                                        <Video className="size-3.5" />
+                                      </div>
+                                      <div className="flex flex-col min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="font-mono text-xs font-semibold text-muted-foreground group-hover:text-brand transition-colors">
+                                            {lec.lectureNumber || lec.lessonNumber || `${idx + 1}.${lIdx + 1}`}
+                                          </span>
+                                          <span className="text-sm font-medium text-foreground group-hover:text-brand transition-colors truncate">
+                                            {lec.title}
+                                          </span>
+                                          {lec.isFreePreview && (
+                                            <Badge
+                                              variant="outline"
+                                              className="text-[10px] px-1.5 py-0 text-emerald-600 border-emerald-300 bg-emerald-50"
+                                            >
+                                              Free Preview
+                                            </Badge>
+                                          )}
+                                        </div>
+                                        {lec.durationFormatted && (
+                                          <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                            <Clock className="size-3" />
+                                            {lec.durationFormatted}
+                                          </span>
                                         )}
                                       </div>
-                                      {lec.durationFormatted && (
-                                        <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                                          <Clock className="size-3" />
-                                          {lec.durationFormatted}
-                                        </span>
-                                      )}
                                     </div>
-                                  </div>
-                                </div>
-                              ))}
+
+                                    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground shrink-0">
+                                      <Link
+                                        href={`${lectureUrl}/edit`}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="p-1 rounded-md hover:bg-brand-tint/60 hover:text-brand transition-colors cursor-pointer"
+                                        title="Edit Lecture"
+                                      >
+                                        <Pencil className="size-3.5" />
+                                      </Link>
+                                      <div className="flex items-center gap-1 group-hover:text-brand transition-colors">
+                                        <span className="hidden sm:inline text-[11px]">View Details</span>
+                                        <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                                      </div>
+                                    </div>
+                                  </Link>
+                                );
+                              })}
+                              <div className="p-2.5 bg-muted/15 border-t border-border/40 flex items-center justify-between">
+                                <span className="text-[11px] text-muted-foreground font-medium pl-2">
+                                  {lectures.length} {lectures.length === 1 ? "lecture" : "lectures"} in this module
+                                </span>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    router.push(
+                                      `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/new?moduleId=${encodeURIComponent(module.moduleId || "")}`
+                                    );
+                                  }}
+                                  className="h-7 text-xs font-semibold rounded-lg gap-1 text-brand hover:bg-brand-tint hover:text-brand cursor-pointer"
+                                >
+                                  <Plus className="size-3" />
+                                  Add Lecture
+                                </Button>
+                              </div>
                             </div>
                           )}
                         </div>
@@ -848,17 +926,34 @@ export function CourseContentManagerPage({ slug }: Props) {
                                     const typeStr = lab.type || "Guided";
                                     const isGuided = typeStr.toLowerCase() === "guided";
                                     const isProject = typeStr.toLowerCase() === "project";
+                                    const targetLabId = lab.labId || lab.lessonId || "";
+                                    const labUrl = targetLabId
+                                      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(targetLabId)}`
+                                      : undefined;
 
                                     return (
                                       <tr
                                         key={lab.labId || lab.lessonId || lIdx}
-                                        className="hover:bg-muted/30 transition-colors"
+                                        onClick={() => {
+                                          if (labUrl) router.push(labUrl);
+                                        }}
+                                        className="hover:bg-brand-tint/15 transition-colors cursor-pointer group"
                                       >
-                                        <td className="py-3 pl-4 pr-2 font-mono text-muted-foreground font-medium">
+                                        <td className="py-3 pl-4 pr-2 font-mono text-muted-foreground font-medium group-hover:text-brand transition-colors">
                                           {lab.labNumber || `1.${lIdx + 1}`}
                                         </td>
                                         <td className="py-3 px-3 font-medium text-foreground">
-                                          {lab.title}
+                                          {labUrl ? (
+                                            <Link
+                                              href={labUrl}
+                                              className="group-hover:text-brand transition-colors font-semibold hover:underline"
+                                              onClick={(e) => e.stopPropagation()}
+                                            >
+                                              {lab.title}
+                                            </Link>
+                                          ) : (
+                                            lab.title
+                                          )}
                                         </td>
                                         <td className="py-3 px-3">
                                           {lab.labId ? (
@@ -891,21 +986,36 @@ export function CourseContentManagerPage({ slug }: Props) {
                                           <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
                                             {lab.labId ? (
                                               <>
+                                                {labUrl ? (
+                                                  <Link
+                                                    href={labUrl}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer transition-colors"
+                                                    title="View Lab Details"
+                                                  >
+                                                    <Eye className="size-3.5" />
+                                                  </Link>
+                                                ) : (
+                                                  <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      handleActionClick(`View ${lab.title}`);
+                                                    }}
+                                                    className="p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
+                                                    title="View Lab Details"
+                                                  >
+                                                    <Eye className="size-3.5" />
+                                                  </button>
+                                                )}
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleActionClick(`View ${lab.title}`)}
-                                                  className="p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
-                                                  title="View Lab Details"
-                                                >
-                                                  <Eye className="size-3.5" />
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
                                                     router.push(
                                                       `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit`
-                                                    )
-                                                  }
+                                                    );
+                                                  }}
                                                   className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer"
                                                   title="Edit Lab"
                                                 >
@@ -913,8 +1023,12 @@ export function CourseContentManagerPage({ slug }: Props) {
                                                 </button>
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleActionClick(`Delete ${lab.title}`)}
-                                                  className="p-1 rounded hover:bg-muted hover:text-destructive cursor-pointer"
+                                                  disabled={deleteLabMutation.isPending}
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleDeleteLab(lab.labId!, lab.title);
+                                                  }}
+                                                  className="p-1 rounded hover:bg-muted hover:text-destructive cursor-pointer transition-colors"
                                                   title="Delete Lab"
                                                 >
                                                   <Trash2 className="size-3.5" />
@@ -1027,16 +1141,27 @@ export function CourseContentManagerPage({ slug }: Props) {
                     <tbody className="divide-y divide-border/60">
                       {allAssignmentsList.map((assign, aIdx) => {
                         const isPublished = assign.visibility === ContentVisibility.VisibleToStudents;
+                        const assignmentUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
 
                         return (
-                          <tr key={assign.id || aIdx} className="hover:bg-muted/30 transition-colors">
+                          <tr
+                            key={assign.id || aIdx}
+                            onClick={() => router.push(assignmentUrl)}
+                            className="hover:bg-amber-500/5 transition-colors cursor-pointer group"
+                          >
                             <td className="py-3 pl-4 pr-2 font-medium text-foreground">
                               <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 group-hover:scale-105 transition-transform">
                                   <FileText className="size-4" />
                                 </div>
                                 <div className="flex flex-col">
-                                  <span className="font-semibold text-foreground text-xs">{assign.title}</span>
+                                  <Link
+                                    href={assignmentUrl}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="font-semibold text-foreground text-xs group-hover:text-brand transition-colors hover:underline"
+                                  >
+                                    {assign.title}
+                                  </Link>
                                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                     <span className="font-mono font-medium">{assign.assignmentCode || `A-${aIdx + 1}`}</span>
                                     {assign.lessonTitle && (
@@ -1072,13 +1197,22 @@ export function CourseContentManagerPage({ slug }: Props) {
                             </td>
                             <td className="py-3 pr-4 pl-3 text-right">
                               <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                <Link
+                                  href={assignmentUrl}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer transition-colors"
+                                  title="View Assignment Details"
+                                >
+                                  <Eye className="size-3.5" />
+                                </Link>
                                 <button
                                   type="button"
-                                  onClick={() =>
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     router.push(
                                       `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit`
-                                    )
-                                  }
+                                    );
+                                  }}
                                   className="p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
                                   title="Edit Assignment"
                                 >
@@ -1086,7 +1220,10 @@ export function CourseContentManagerPage({ slug }: Props) {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleDeleteAssignment(assign.id, assign.title)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteAssignment(assign.id, assign.title);
+                                  }}
                                   className="p-1 rounded hover:bg-destructive/10 hover:text-destructive cursor-pointer"
                                   title="Delete Assignment"
                                 >
@@ -1162,12 +1299,17 @@ export function CourseContentManagerPage({ slug }: Props) {
                         const typeLower = (res.type || "").toLowerCase();
                         const isVideo = typeLower.includes("video");
                         const isLink = typeLower.includes("link") || typeLower.includes("external");
+                        const resourceUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(res.id)}`;
 
                         return (
-                          <tr key={res.id || rIdx} className="hover:bg-muted/30 transition-colors">
+                          <tr
+                            key={res.id || rIdx}
+                            onClick={() => router.push(resourceUrl)}
+                            className="hover:bg-sky-500/5 transition-colors cursor-pointer group"
+                          >
                             <td className="py-3 pl-4 pr-2 font-medium text-foreground">
                               <div className="flex items-center gap-2.5">
-                                <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${isVideo
+                                <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg group-hover:scale-105 transition-transform ${isVideo
                                     ? "bg-purple-500/10 text-purple-600"
                                     : isLink
                                       ? "bg-emerald-500/10 text-emerald-600"
@@ -1182,7 +1324,13 @@ export function CourseContentManagerPage({ slug }: Props) {
                                   )}
                                 </div>
                                 <div className="flex flex-col">
-                                  <span className="font-semibold text-foreground text-xs">{res.title}</span>
+                                  <Link
+                                    href={resourceUrl}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="font-semibold text-foreground text-xs group-hover:text-brand transition-colors hover:underline"
+                                  >
+                                    {res.title}
+                                  </Link>
                                   {res.lectureTitle && (
                                     <span className="text-[11px] text-muted-foreground">
                                       Lecture: {res.lectureTitle}
@@ -1216,11 +1364,20 @@ export function CourseContentManagerPage({ slug }: Props) {
                             </td>
                             <td className="py-3 pr-4 pl-3 text-right">
                               <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                <Link
+                                  href={resourceUrl}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer transition-colors"
+                                  title="View Resource Details"
+                                >
+                                  <Eye className="size-3.5" />
+                                </Link>
                                 {res.url && (
                                   <a
                                     href={res.url}
                                     target="_blank"
                                     rel="noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
                                     className="p-1 rounded hover:bg-muted hover:text-brand transition-colors"
                                     title="Open / Download Resource"
                                   >
@@ -1229,7 +1386,10 @@ export function CourseContentManagerPage({ slug }: Props) {
                                 )}
                                 <button
                                   type="button"
-                                  onClick={() => handleDeleteResource(res.id, res.title)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteResource(res.id, res.title);
+                                  }}
                                   className="p-1 rounded hover:bg-muted hover:text-destructive transition-colors cursor-pointer"
                                   title="Delete Resource"
                                 >
@@ -1247,6 +1407,27 @@ export function CourseContentManagerPage({ slug }: Props) {
             )}
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingItem) {
+            setDeleteTarget(null);
+          }
+        }}
+        title={
+          deleteTarget?.type === "assignment"
+            ? "Delete Assignment"
+            : deleteTarget?.type === "resource"
+            ? "Delete Resource"
+            : "Delete Lab"
+        }
+        itemName={deleteTarget?.title}
+        onConfirm={handleConfirmDelete}
+        loading={isDeletingItem}
+        closeOnConfirm={false}
+      />
     </div>
   );
 }

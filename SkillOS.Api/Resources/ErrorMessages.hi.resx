@@ -231,6 +231,9 @@
   <data name="COURSE_009" xml:space="preserve">
     <value>वह पाठ्यक्रम संसाधन नहीं मिला।</value>
   </data>
+  <data name="COURSE_010" xml:space="preserve">
+    <value>इस विभाग में पाठ्यक्रम कोड '{0}' पहले से उपयोग में है।</value>
+  </data>
 
   <!-- Institute and Student Invitation Errors -->
   <data name="INSTITUTE_001" xml:space="preserve">

@@ -19,6 +19,7 @@ import {
   Paperclip,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
   Trophy,
   UploadCloud,
@@ -867,7 +868,7 @@ export function AddLabPage({ slug, labId }: Props) {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-3.5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-foreground">
                   Submission Type
@@ -919,6 +920,64 @@ export function AddLabPage({ slug, labId }: Props) {
                 />
                 <span className="text-[11px] text-muted-foreground">
                   Students need at least this many of the {totalPoints} points to pass.
+                </span>
+              </div>
+
+              {/* Allowed Attempts */}
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="max-attempts" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <RotateCcw className="size-3.5 text-muted-foreground" />
+                    Allowed Attempts
+                  </label>
+                  <span className="text-[11px] text-muted-foreground font-normal">
+                    Optional
+                  </span>
+                </div>
+                <Input
+                  id="max-attempts"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={maxAttempts ?? ""}
+                  placeholder="Unlimited (e.g. 3)"
+                  onChange={(e) => {
+                    const val = e.target.value.trim();
+                    setMaxAttempts(val === "" ? null : Math.max(1, parseInt(val, 10) || 1));
+                  }}
+                  className="h-9 rounded-xl text-xs font-medium"
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  Leave empty for unlimited student submissions.
+                </span>
+              </div>
+
+              {/* Time Allowance (Minutes) */}
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="time-limit" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <Clock className="size-3.5 text-muted-foreground" />
+                    Time Allowance (Minutes)
+                  </label>
+                  <span className="text-[11px] text-muted-foreground font-normal">
+                    Optional
+                  </span>
+                </div>
+                <Input
+                  id="time-limit"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={timeLimitMinutes ?? ""}
+                  placeholder="Untimed (e.g. 60)"
+                  onChange={(e) => {
+                    const val = e.target.value.trim();
+                    setTimeLimitMinutes(val === "" ? null : Math.max(1, parseInt(val, 10) || 1));
+                  }}
+                  className="h-9 rounded-xl text-xs font-medium"
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  Countdown limit once student opens the lab workspace.
                 </span>
               </div>
             </div>

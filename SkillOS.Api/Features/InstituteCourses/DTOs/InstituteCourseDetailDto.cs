@@ -8,8 +8,15 @@ public class InstituteCourseDetailDto
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;
+    public int DepartmentId { get; set; }
     public string DepartmentName { get; set; } = string.Empty;
     public int Semester { get; set; }
+    public decimal Credits { get; set; } = 4.0m;
+    public string? Subtitle { get; set; }
+    public int Category { get; set; }
+    public int DifficultyLevel { get; set; }
+    public int DurationWeeks { get; set; } = 16;
+    public int TotalHours { get; set; } = 60;
     public bool IsActive { get; set; }
 
     public int TotalModules { get; set; }

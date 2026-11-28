@@ -39,6 +39,11 @@ export interface DepartmentOptionDto {
   name: string;
 }
 
+export interface CourseMetadataDto {
+  categories: { id: number; name: string }[];
+  difficulties: { id: number; name: string }[];
+}
+
 export interface LabStarterFileDto {
   id?: string | null;
   fileName: string;
@@ -178,8 +183,15 @@ export interface InstituteCourseDetailDto {
   title: string;
   slug: string;
   courseCode: string;
+  departmentId?: number;
   departmentName: string;
   semester: number;
+  credits?: number;
+  subtitle?: string | null;
+  category?: number;
+  difficultyLevel?: number;
+  durationWeeks?: number;
+  totalHours?: number;
   isActive: boolean;
   totalModules: number;
   totalLabs: number;
@@ -309,12 +321,76 @@ export interface CreateLectureItemDto {
 
 export type CreateLessonItemDto = CreateLectureItemDto;
 
+export interface CreateInstituteCourseRequest {
+  title: string;
+  courseCode: string;
+  departmentId: number;
+  semester: number;
+  credits: number;
+  subtitle?: string;
+  category?: number;
+  difficultyLevel?: number;
+  durationWeeks?: number;
+  totalHours?: number;
+  initialModuleName?: string;
+}
+
+export interface UpdateInstituteCourseRequest {
+  title: string;
+  courseCode: string;
+  departmentId: number;
+  semester: number;
+  credits: number;
+  subtitle?: string;
+  category?: number;
+  difficultyLevel?: number;
+}
+
+export interface CreatedInstituteCourseDto {
+  courseId: string;
+  title: string;
+  slug: string;
+  courseCode: string;
+  departmentId: number;
+  departmentName: string;
+  semester: number;
+  credits: number;
+}
+
 export interface CreateCourseModuleRequest {
   title: string;
   summary?: string | null;
   orderIndex?: number | null;
   lectures?: CreateLectureItemDto[] | null;
   lessons?: CreateLectureItemDto[] | null;
+}
+
+export interface CreateCourseLectureRequest {
+  moduleId: string;
+  title: string;
+  lectureNumber?: string | null;
+  durationFormatted?: string | null;
+  videoBlob?: string | null;
+  isFreePreview?: boolean;
+  orderIndex?: number | null;
+}
+
+export interface CreatedLectureDto {
+  lectureId: string;
+  lectureNumber: string;
+  title: string;
+  durationFormatted: string;
+  videoBlob: string | null;
+  isFreePreview: boolean;
+  orderIndex: number;
+}
+
+export interface UpdateCourseLectureRequest {
+  title?: string;
+  lectureNumber?: string;
+  durationFormatted?: string;
+  videoBlob?: string | null;
+  isFreePreview?: boolean;
 }
 
 export interface CourseModuleLectureDetailDto {
@@ -366,6 +442,9 @@ export function createInstituteCoursesApi(http: Http) {
     getDepartments: (signal?: AbortSignal) =>
       http.get<DepartmentOptionDto[]>(API_PATH.INSTITUTE_COURSES.DEPARTMENTS, undefined, signal),
 
+    getMetadata: (signal?: AbortSignal) =>
+      http.get<CourseMetadataDto>(API_PATH.INSTITUTE_COURSES.META, undefined, signal),
+
     getBySlug: (slug: string, signal?: AbortSignal) =>
       http.get<InstituteCourseDetailDto>(
         bySlug(API_PATH.INSTITUTE_COURSES.BY_SLUG, slug),
@@ -393,6 +472,12 @@ export function createInstituteCoursesApi(http: Http) {
         payload,
       ),
 
+    deleteLab: (slug: string, labId: string) =>
+      http.del(
+        bySlug(API_PATH.INSTITUTE_COURSES.LAB_BY_ID, slug) as PathWithId,
+        labId,
+      ),
+
     createAssignment: (slug: string, payload: CreateCourseAssignmentRequest) =>
       http.post<CourseAssignmentDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.ASSIGNMENTS, slug), payload),
 
@@ -416,6 +501,26 @@ export function createInstituteCoursesApi(http: Http) {
       http.del(
         bySlug(API_PATH.INSTITUTE_COURSES.RESOURCE_BY_ID, slug) as PathWithId,
         resourceId,
+      ),
+
+    createLecture: (slug: string, payload: CreateCourseLectureRequest) =>
+      http.post<CreatedLectureDto>(bySlug(API_PATH.INSTITUTE_COURSES.LECTURES, slug), payload),
+
+    updateLecture: (slug: string, lectureId: string, payload: UpdateCourseLectureRequest) =>
+      http.put(
+        bySlug(API_PATH.INSTITUTE_COURSES.LECTURE_BY_ID, slug) as PathWithId,
+        lectureId,
+        payload,
+      ),
+
+    createCourse: (payload: CreateInstituteCourseRequest) =>
+      http.post<CreatedInstituteCourseDto>(API_PATH.INSTITUTE_COURSES.LIST, payload),
+
+    updateCourse: (slug: string, payload: UpdateInstituteCourseRequest) =>
+      http.put(
+        API_PATH.INSTITUTE_COURSES.BY_ID,
+        slug,
+        payload,
       ),
   };
 }

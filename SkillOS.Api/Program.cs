@@ -65,6 +65,7 @@ app.MigrateDatabase();
 app.UseRouting();
 // CORS after UseRouting, before authentication.
 app.UseCors(HttpPolicyExtensions.FrontendCorsPolicy);
+app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

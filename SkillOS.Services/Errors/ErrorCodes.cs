@@ -149,6 +149,7 @@ public static class ErrorCodes
         public const string AssignmentNotFound = "COURSE_007";
         public const string AssignmentCodeAlreadyExists = "COURSE_008";
         public const string ResourceNotFound = "COURSE_009";
+        public const string CourseCodeAlreadyExists = "COURSE_010";
     }
 
     // Institute and Student Invitation errors

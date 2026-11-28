@@ -1,0 +1,78 @@
+using ErrorOr;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Errors;
+
+namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLecture;
+
+public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCommand, ErrorOr<CreatedLectureDto>>
+{
+    private readonly ICourseCurriculumLectureRepository _lectures;
+    private readonly IStringLocalizer _localizer;
+
+    public UpdateCourseLectureHandler(
+        ICourseCurriculumLectureRepository lectures,
+        IStringLocalizer localizer)
+    {
+        _lectures = lectures;
+        _localizer = localizer;
+    }
+
+    public async Task<ErrorOr<CreatedLectureDto>> Handle(UpdateCourseLectureCommand request, CancellationToken cancellationToken)
+    {
+        var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
+
+        var lecture = await _lectures.Get()
+            .Include(l => l.Module)
+                .ThenInclude(m => m!.Course)
+            .FirstOrDefaultAsync(l => l.Id == request.LectureId && !l.IsDeleted, cancellationToken);
+
+        if (lecture is null || lecture.Module?.Course?.Slug.ToLower() != normalizedSlug)
+        {
+            return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+        }
+
+        if (request.VideoBlob != null)
+        {
+            lecture.VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob) ? null : request.VideoBlob.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Title))
+        {
+            lecture.Title = request.Title.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.LectureNumber))
+        {
+            lecture.LectureNumber = request.LectureNumber.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.DurationFormatted))
+        {
+            lecture.DurationFormatted = request.DurationFormatted.Trim();
+        }
+
+        if (request.IsFreePreview.HasValue)
+        {
+            lecture.IsFreePreview = request.IsFreePreview.Value;
+        }
+
+        lecture.UpdatedAt = DateTime.UtcNow;
+
+        await _lectures.UpdateAsync(lecture, cancellationToken);
+
+        return new CreatedLectureDto
+        {
+            LectureId = lecture.Id,
+            LectureNumber = lecture.LectureNumber,
+            Title = lecture.Title,
+            DurationFormatted = lecture.DurationFormatted,
+            VideoBlob = lecture.VideoBlob,
+            IsFreePreview = lecture.IsFreePreview,
+            OrderIndex = lecture.OrderIndex
+        };
+    }
+}

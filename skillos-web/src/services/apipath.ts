@@ -107,7 +107,9 @@ export const API_PATH = {
   INSTITUTE_COURSES: {
     LIST: "institute/courses",
     BY_SLUG: "institute/courses/{slug}",
+    BY_ID: "institute/courses/{id}",
     DEPARTMENTS: "institute/departments",
+    META: "institute/courses/meta",
     MODULES: "institute/courses/{slug}/modules",
     MEDIA_UPLOAD: "institute/media/upload",
     LABS: "institute/courses/{slug}/labs",
@@ -116,6 +118,8 @@ export const API_PATH = {
     ASSIGNMENT_BY_ID: "institute/courses/{slug}/assignments/{id}",
     RESOURCES: "institute/courses/{slug}/resources",
     RESOURCE_BY_ID: "institute/courses/{slug}/resources/{id}",
+    LECTURES: "institute/courses/{slug}/lectures",
+    LECTURE_BY_ID: "institute/courses/{slug}/lectures/{id}",
   },
 
   INSTITUTE_STUDENTS: {

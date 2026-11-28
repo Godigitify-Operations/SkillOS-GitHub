@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -62,7 +63,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [totalPoints, setTotalPoints] = useState<number>(100);
-  const [dueDate, setDueDate] = useState<string>("");
+  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [visibility, setVisibility] = useState<ContentVisibility>(ContentVisibility.VisibleToStudents);
 
   const hasInitializedRef = useRef(false);
@@ -92,11 +93,11 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
             setDescription(found.description || "");
             setTotalPoints(found.totalPoints || 100);
             if (found.dueDateIso) {
-              setDueDate(new Date(found.dueDateIso).toISOString().slice(0, 10));
+              setDueDate(new Date(found.dueDateIso));
             } else if (found.dueDate) {
               const parsed = new Date(found.dueDate);
               if (!isNaN(parsed.getTime())) {
-                setDueDate(parsed.toISOString().slice(0, 10));
+                setDueDate(parsed);
               }
             }
             setVisibility(found.visibility ?? ContentVisibility.VisibleToStudents);
@@ -120,7 +121,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
         // Default due date: 14 days from now
         const defaultDue = new Date();
         defaultDue.setDate(defaultDue.getDate() + 14);
-        setDueDate(defaultDue.toISOString().slice(0, 10));
+        setDueDate(defaultDue);
       }
     });
   }, [courseDetail, isEditing, assignmentId, initialModuleId, modules, slug]);
@@ -138,7 +139,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       title: parsed.data.title,
       description: description.trim() || null,
       totalPoints: Number(totalPoints) || 100,
-      dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+      dueDate: dueDate ? dueDate.toISOString() : null,
       visibility: overrideVisibility ?? visibility,
       moduleId: selectedModuleId || undefined,
     };
@@ -169,7 +170,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
-          <span>Back to Course Content Manager</span>
+          <span>Back to Manage Course</span>
         </Link>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
@@ -351,14 +352,13 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 <label className="text-xs font-semibold text-foreground">
                   Submission Due Date
                 </label>
-                <div className="relative">
-                  <Input
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="h-9 rounded-xl text-xs font-medium cursor-pointer"
-                  />
-                </div>
+                <DatePicker
+                  date={dueDate}
+                  onDateChange={setDueDate}
+                  placeholder="Select due date"
+                  className="h-9 rounded-xl text-xs font-medium"
+                  clearable
+                />
               </div>
             </div>
           </Card>

@@ -231,6 +231,9 @@
   <data name="COURSE_009" xml:space="preserve">
     <value>That course resource was not found.</value>
   </data>
+  <data name="COURSE_010" xml:space="preserve">
+    <value>Course code '{0}' is already in use in this department.</value>
+  </data>
 
   <!-- Institute and Student Invitation Errors -->
   <data name="INSTITUTE_001" xml:space="preserve">

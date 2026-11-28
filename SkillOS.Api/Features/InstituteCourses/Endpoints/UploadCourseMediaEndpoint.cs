@@ -80,7 +80,9 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
                 await stream.CopyToAsync(fileStream, ct);
             }
 
-            publicUrl = $"/uploads/courses/media/{localFileName}";
+            var request = HttpContext.Request;
+            var baseUrl = $"{request.Scheme}://{request.Host}";
+            publicUrl = $"{baseUrl}/uploads/courses/media/{localFileName}";
         }
 
         var response = new UploadCourseMediaResponseDto
