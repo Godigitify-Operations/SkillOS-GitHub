@@ -257,16 +257,18 @@ way nothing in the API's logs will tell you:
   from `apiBaseUrl` on purpose: one must resolve from a student's phone, the other only from the App
   Service.
 
-**"Continue with Google" is all three or none.** `googleClientId` + `googleRedirectUri` (backend
-stage) and the `google-client-secret` Key Vault secret (created only when
-`SKILLOS_GOOGLE_CLIENT_SECRET` is set on an infra deployment) — `GoogleAuthSettings.IsConfigured`
-wants the set. The backend stage writes all three unconditionally; empty is a supported state,
-because an empty client id is what makes `IsConfigured` false — the button answers `EXT_001` and the
-email + six-digit-code signup is unaffected. The one bad arrangement is a client id with no vault
-secret behind it — App Service passes the unresolved `@Microsoft.KeyVault(...)` string through as a
-literal value, so the client reports itself ready and fails at Google. `googleRedirectUri` names the *web
-app's* route handler (`/api/auth/google`), not an endpoint on the API, and is registered verbatim in
-the Google console, so renaming that route or adding a hostname means a console change too.
+**"Continue with Google" and "Continue with GitHub" are all three or none.**
+`googleClientId`/`githubClientId` + `googleRedirectUri`/`githubRedirectUri` (backend stage) and the
+`google-client-secret`/`github-client-secret` Key Vault secrets (created only when
+`SKILLOS_GOOGLE_CLIENT_SECRET`/`SKILLOS_GITHUB_CLIENT_SECRET` is set on an infra deployment) —
+`GoogleAuthSettings.IsConfigured` and `GitHubAuthSettings.IsConfigured` want the set. The backend
+stage writes all three unconditionally; empty is a supported state, because an empty client id is
+what makes `IsConfigured` false — the button answers `EXT_001`/`EXT_005` and the email + six-digit-code
+signup is unaffected. The one bad arrangement is a client id with no vault secret behind it — App
+Service passes the unresolved `@Microsoft.KeyVault(...)` string through as a literal value, so the
+client reports itself ready and fails at the token exchange. The redirect URIs name the *web app's*
+route handlers (`/api/auth/google`, `/api/auth/github`), not endpoints on the API, and are registered
+verbatim in the provider consoles, so renaming those routes or adding a hostname means a console change too.
 The refresh token still never leaves the server — it stays in the httpOnly cookie, and only the
 ≤60-minute access token crosses to the browser, held in memory. See
 [skillos-web/docs/04-auth.md](skillos-web/docs/04-auth.md) before changing any of it.

@@ -16,13 +16,14 @@ import { PasswordStrength, PasswordMatchIndicator } from "@/components/form/pass
 import { PhoneValidation } from "@/components/form/phone-validation";
 import { cn } from "@/lib/utils";
 import type { GoogleRegistrationDraft } from "@/services/google-api";
+import type { GitHubRegistrationDraft } from "@/services/github-api";
 
 import { signUpSchema, type SignUpFormValues } from "../schemas/auth";
 import type { useEmailVerification } from "../hooks/use-email-verification";
 
 interface SignUpFormProps {
   initialEmail?: string;
-  initialDraft?: GoogleRegistrationDraft | null;
+  initialDraft?: GoogleRegistrationDraft | GitHubRegistrationDraft | null;
   verification: ReturnType<typeof useEmailVerification>;
   isBusy: boolean;
   onSubmit: (values: SignUpFormValues, form: UseFormReturn<SignUpFormValues>) => Promise<void>;

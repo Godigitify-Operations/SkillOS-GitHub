@@ -17,6 +17,10 @@ param hangfireDashboardToken string
 @description('Authentication:Google:ClientSecret — the GOCSPX-… value from the OAuth client. OPTIONAL: empty creates no secret at all, which is the right state until a client exists, because an empty secret would still resolve and so would make GoogleAuthSettings.IsConfigured true with a credential Google rejects. Set it together with googleClientId in pipelines/vars/prod.yml.')
 param googleClientSecret string = ''
 
+@secure()
+@description('Authentication:GitHub:ClientSecret — the client secret from the GitHub OAuth App. OPTIONAL: empty creates no secret at all. Set it together with githubClientId in pipelines/vars/prod.yml.')
+param githubClientSecret string = ''
+
 // The Google Maps browser key is NOT here. It is inlined into the JS bundle by `next build`, so it
 // has to be a real string on the build agent — a vault reference has no App Service to resolve it
 // there — and it is public the moment the bundle ships. It lives in the pipeline's variable group.
@@ -61,6 +65,14 @@ resource googleSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empt
   name: 'google-client-secret'
   properties: {
     value: googleClientSecret
+  }
+}
+
+resource githubSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(githubClientSecret)) {
+  parent: vault
+  name: 'github-client-secret'
+  properties: {
+    value: githubClientSecret
   }
 }
 

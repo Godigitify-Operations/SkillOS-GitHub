@@ -6,6 +6,6 @@ namespace SkillOS.Api.Features.Auth.Shared;
 /// </summary>
 public enum GoogleAuthMode
 {
-    SignIn = 1,
-    Register = 2,
+    SignIn = ExternalAuthMode.SignIn,
+    Register = ExternalAuthMode.Register,
 }

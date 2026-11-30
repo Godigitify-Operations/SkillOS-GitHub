@@ -40,6 +40,7 @@ builder.Services.AddApplicationDatabase(appConfig);
 builder.Services.AddRepositoriesWithScrutorAndLoggingProxy();
 builder.Services.AddUtilityServices();
 builder.Services.AddGoogleTokenClient();
+builder.Services.AddGitHubTokenClient();
 builder.Services.AddServicesWithScrutorAndLoggingProxy();
 
 builder.Services.AddMemoryCache();

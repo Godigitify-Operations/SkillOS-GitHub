@@ -49,6 +49,10 @@ param hangfireDashboardToken string
 @secure()
 param googleClientSecret string = ''
 
+@description('Authentication:GitHub:ClientSecret. Optional — empty creates no Key Vault secret, leaving "Continue with GitHub" unconfigured rather than half-configured.')
+@secure()
+param githubClientSecret string = ''
+
 module monitoring 'modules/monitoring.bicep' = {
   name: 'monitoring'
   params: {
@@ -68,6 +72,7 @@ module keyVault 'modules/keyvault.bicep' = {
     jwtSecretKey: jwtSecretKey
     hangfireDashboardToken: hangfireDashboardToken
     googleClientSecret: googleClientSecret
+    githubClientSecret: githubClientSecret
   }
 }
 
