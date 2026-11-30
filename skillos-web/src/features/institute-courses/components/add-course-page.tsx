@@ -69,6 +69,7 @@ export function AddCoursePage() {
       return metadata.difficulties;
     }
     return [
+      { id: 0, name: "All Levels" },
       { id: 1, name: "Beginner" },
       { id: 2, name: "Intermediate" },
       { id: 3, name: "Advanced" },

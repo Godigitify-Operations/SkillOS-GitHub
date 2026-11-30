@@ -354,6 +354,8 @@ export interface UpdateInstituteCourseRequest {
   subtitle?: string;
   category?: number;
   difficultyLevel?: number;
+  durationWeeks?: number;
+  totalHours?: number;
 }
 
 export interface CreatedInstituteCourseDto {

@@ -45,6 +45,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { publicEnv } from "@/env.public";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { toEmbedUrl } from "@/lib/video-embed";
 import { getErrorMessage } from "@/services/errors";
 import {
   useCourseContentManagerDetail,
@@ -65,23 +66,6 @@ function resolveMediaUrl(url: string | null | undefined): string {
   }
   const base = publicEnv.apiBaseUrl;
   return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
-}
-
-function getYouTubeEmbedUrl(url: string): string | null {
-  try {
-    if (!url.includes("youtube.com") && !url.includes("youtu.be")) return null;
-    const parsed = new URL(url);
-    if (url.includes("youtu.be")) {
-      const id = parsed.pathname.replace("/", "");
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    const v = parsed.searchParams.get("v");
-    if (v) return `https://www.youtube.com/embed/${v}`;
-    if (parsed.pathname.startsWith("/embed/")) return url;
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 const lectureSchema = z.object({
@@ -132,7 +116,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
 
   // Video resolution and preview helpers
   const resolvedVideoUrl = useMemo(() => resolveMediaUrl(videoBlob), [videoBlob]);
-  const youtubeUrl = useMemo(() => (videoBlob ? getYouTubeEmbedUrl(videoBlob) : null), [videoBlob]);
+  const youtubeUrl = useMemo(() => (videoBlob ? toEmbedUrl(videoBlob) : null), [videoBlob]);
   const isDirectVideo = useMemo(
     () =>
       Boolean(resolvedVideoUrl) &&
@@ -240,7 +224,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
           title: title.trim(),
           lectureNumber: lectureNumber.trim() || undefined,
           durationFormatted: `${durationMinutes} mins`,
-          videoBlob: videoBlob.trim() || null,
+          videoBlob: videoBlob.trim(),
           isFreePreview,
         });
 

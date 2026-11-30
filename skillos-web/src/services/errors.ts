@@ -182,6 +182,7 @@ export const ErrorCode = {
   CourseFileTooLarge: "COURSE_012",
   CourseInvalidFileType: "COURSE_013",
   CourseCodeAlreadyExists: "COURSE_014",
+  DepartmentNotFound: "COURSE_015",
 } as const;
 
 /** True for the DOMException a fetch raises when its AbortSignal fires. */

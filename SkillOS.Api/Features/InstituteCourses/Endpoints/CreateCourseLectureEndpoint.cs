@@ -37,7 +37,6 @@ public class CreateCourseLectureEndpoint : Endpoint<
         CreateCourseLectureCommand req,
         CancellationToken ct)
     {
-        req.CourseSlug = Route<string>("courseSlug") ?? Route<string>("slug") ?? req.CourseSlug;
         var result = await _mediator.Send(req, ct);
         var location = result.IsError
             ? $"/api/institute/courses/{req.CourseSlug}"

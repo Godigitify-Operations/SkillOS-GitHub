@@ -260,6 +260,39 @@
   <data name="COURSE_014" xml:space="preserve">
     <value>इस विभाग में पाठ्यक्रम कोड '{0}' पहले से उपयोग में है।</value>
   </data>
+  <data name="COURSE_015" xml:space="preserve">
+    <value>आईडी {0} वाला विभाग नहीं मिला।</value>
+  </data>
+  <data name="CourseCategory_ArtificialIntelligence" xml:space="preserve">
+    <value>आर्टिफिशियल इंटेलिजेंस</value>
+  </data>
+  <data name="CourseCategory_DataScience" xml:space="preserve">
+    <value>डेटा साइंस</value>
+  </data>
+  <data name="CourseCategory_FullStackDevelopment" xml:space="preserve">
+    <value>फुल स्टैक डेवलपमेंट</value>
+  </data>
+  <data name="CourseCategory_CloudAndDevOps" xml:space="preserve">
+    <value>क्लाउड और डेवऑप्स</value>
+  </data>
+  <data name="CourseCategory_CyberSecurity" xml:space="preserve">
+    <value>साइबर सुरक्षा</value>
+  </data>
+  <data name="CourseCategory_SystemDesign" xml:space="preserve">
+    <value>सिस्टम डिज़ाइन और आर्किटेक्चर</value>
+  </data>
+  <data name="CourseDifficulty_AllLevels" xml:space="preserve">
+    <value>सभी स्तर</value>
+  </data>
+  <data name="CourseDifficulty_Beginner" xml:space="preserve">
+    <value>शुरुआती</value>
+  </data>
+  <data name="CourseDifficulty_Intermediate" xml:space="preserve">
+    <value>मध्यवर्ती</value>
+  </data>
+  <data name="CourseDifficulty_Advanced" xml:space="preserve">
+    <value>उन्नत</value>
+  </data>
   <data name="STORAGE_001" xml:space="preserve">
     <value>स्टोरेज सेवा कॉन्फ़िगर नहीं है।</value>
   </data>

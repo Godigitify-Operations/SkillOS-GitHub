@@ -8,6 +8,7 @@ using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Shared.Sanitizer;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseAssignment;
 
@@ -59,7 +60,7 @@ public class CreateCourseAssignmentHandler : IRequestHandler<CreateCourseAssignm
             ModuleId = module.Id,
             AssignmentCode = assignmentCode,
             Title = request.Title.Trim(),
-            Description = request.Description?.Trim(),
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : HtmlContentSanitizer.Sanitize(request.Description),
             TotalPoints = request.TotalPoints,
             DueDate = request.DueDate,
             Visibility = request.Visibility,

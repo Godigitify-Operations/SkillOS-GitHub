@@ -25,12 +25,16 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
-        var lecture = await _lectures.Get()
-            .Include(l => l.Module)
-                .ThenInclude(m => m!.Course)
-            .FirstOrDefaultAsync(l => l.Id == request.LectureId && !l.IsDeleted, cancellationToken);
+        var courseExists = await _lectures.Get()
+            .AnyAsync(l => l.Id == request.LectureId && l.Module!.Course!.Slug.ToLower() == normalizedSlug && !l.IsDeleted, cancellationToken);
 
-        if (lecture is null || lecture.Module?.Course?.Slug.ToLower() != normalizedSlug)
+        if (!courseExists)
+        {
+            return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+        }
+
+        var lecture = await _lectures.FindFirstAsync(l => l.Id == request.LectureId && !l.IsDeleted, cancellationToken);
+        if (lecture is null)
         {
             return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
         }

@@ -51,6 +51,31 @@ function formatBytes(bytes?: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function toSafeResourceUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    if (trimmed.startsWith("/")) return trimmed;
+    const parsed = new URL(trimmed);
+    return ["https:", "http:"].includes(parsed.protocol) ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+function toSafeEmbedUrl(rawUrl?: string | null): string | null {
+  const safe = toSafeResourceUrl(rawUrl);
+  if (!safe) return null;
+  try {
+    if (safe.startsWith("/")) return safe;
+    const parsed = new URL(safe);
+    return parsed.protocol === "https:" ? safe : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ResourceDetailPage({ slug, resourceId }: Props) {
   const router = useRouter();
   const { data: course, isLoading, isError } = useCourseContentManagerDetail(slug);
@@ -105,9 +130,12 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
     };
   }, [course, resourceId]);
 
+  const safeResourceUrl = useMemo(() => toSafeResourceUrl(currentResource?.url), [currentResource?.url]);
+  const safeEmbedUrl = useMemo(() => toSafeEmbedUrl(currentResource?.url), [currentResource?.url]);
+
   const handleCopyUrl = () => {
-    if (!currentResource?.url) return;
-    navigator.clipboard.writeText(currentResource.url);
+    if (!safeResourceUrl) return;
+    navigator.clipboard.writeText(safeResourceUrl);
     setCopiedUrl(true);
     toast.success("Resource link copied to clipboard");
     setTimeout(() => setCopiedUrl(false), 2000);
@@ -383,11 +411,11 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
                 </h2>
               </div>
 
-              {currentResource.url && (
+              {safeResourceUrl && (
                 <a
-                  href={currentResource.url}
+                  href={safeResourceUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
                 >
                   Open in New Tab
@@ -397,35 +425,37 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
             </div>
 
             {/* Preview Body */}
-            {isVideo && currentResource.url ? (
+            {isVideo && safeResourceUrl ? (
               <div className="overflow-hidden rounded-xl bg-black border border-border">
                 <video
-                  src={currentResource.url}
+                  src={safeResourceUrl}
                   controls
                   className="w-full max-h-[460px] aspect-video object-contain"
                 >
                   Your browser does not support the video tag.
                 </video>
               </div>
-            ) : isPdf && currentResource.url ? (
+            ) : isPdf && safeEmbedUrl ? (
               <div className="flex flex-col gap-4">
                 <iframe
-                  src={currentResource.url}
+                  src={safeEmbedUrl}
                   className="w-full h-[540px] rounded-xl border border-border bg-white"
                   title={currentResource.title}
                 />
                 <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border text-xs">
                   <span className="text-muted-foreground">Having trouble viewing the PDF preview?</span>
-                  <a
-                    href={currentResource.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Button size="sm" variant="outline" className="h-7 text-xs font-semibold rounded-lg gap-1">
-                      <Download className="size-3" />
-                      Download PDF
-                    </Button>
-                  </a>
+                  {safeResourceUrl && (
+                    <a
+                      href={safeResourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button size="sm" variant="outline" className="h-7 text-xs font-semibold rounded-lg gap-1">
+                        <Download className="size-3" />
+                        Download PDF
+                      </Button>
+                    </a>
+                  )}
                 </div>
               </div>
             ) : isLink ? (
@@ -440,16 +470,18 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
                   This resource links out to external documentation, slide decks, or reference material.
                 </p>
                 <div className="flex items-center gap-3 flex-wrap justify-center">
-                  <a
-                    href={currentResource.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Button size="sm" className="h-9 px-4 rounded-xl text-xs font-semibold gap-1.5 bg-brand text-white shadow-2xs hover:bg-brand/90">
-                      <ExternalLink className="size-3.5" />
-                      Visit External Link
-                    </Button>
-                  </a>
+                  {safeResourceUrl && (
+                    <a
+                      href={safeResourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button size="sm" className="h-9 px-4 rounded-xl text-xs font-semibold gap-1.5 bg-brand text-white shadow-2xs hover:bg-brand/90">
+                        <ExternalLink className="size-3.5" />
+                        Visit External Link
+                      </Button>
+                    </a>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -473,12 +505,12 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
                   Downloadable file for students enrolled in {course.title}.
                   {currentResource.fileSizeBytes ? ` (${formatBytes(currentResource.fileSizeBytes)})` : ""}
                 </p>
-                {currentResource.url && (
+                {safeResourceUrl && (
                   <div className="flex items-center gap-3 flex-wrap justify-center">
                     <a
-                      href={currentResource.url}
+                      href={safeResourceUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                     >
                       <Button size="sm" className="h-9 px-4 rounded-xl text-xs font-semibold gap-1.5 bg-brand text-white shadow-2xs hover:bg-brand/90">
                         <Download className="size-3.5" />

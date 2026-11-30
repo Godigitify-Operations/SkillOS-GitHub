@@ -8,9 +8,16 @@ public class CreateCourseLectureValidator : LocalizedValidatorBase<CreateCourseL
 {
     public CreateCourseLectureValidator()
     {
+        NotEmpty(x => x.CourseSlug);
+        MaximumLength(x => x.CourseSlug, 200);
+
+        NotEmpty(x => x.ModuleId);
+
         NotEmpty(x => x.Title);
         MaximumLength(x => x.Title, 300);
 
-        NotEmpty(x => x.ModuleId);
+        MaximumLength(x => x.LectureNumber, 50);
+        MaximumLength(x => x.DurationFormatted, 50);
+        MaximumLength(x => x.VideoBlob, 500);
     }
 }

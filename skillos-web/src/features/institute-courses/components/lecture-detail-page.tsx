@@ -50,6 +50,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { publicEnv } from "@/env.public";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { toEmbedUrl } from "@/lib/video-embed";
 import {
   useCourseContentManagerDetail,
   useUpdateCourseLecture,
@@ -73,23 +74,6 @@ function resolveMediaUrl(url: string | null | undefined): string {
   }
   const base = publicEnv.apiBaseUrl;
   return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
-}
-
-function getYouTubeEmbedUrl(url: string): string | null {
-  try {
-    if (!url.includes("youtube.com") && !url.includes("youtu.be")) return null;
-    const parsed = new URL(url);
-    if (url.includes("youtu.be")) {
-      const id = parsed.pathname.replace("/", "");
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    const v = parsed.searchParams.get("v");
-    if (v) return `https://www.youtube.com/embed/${v}`;
-    if (parsed.pathname.startsWith("/embed/")) return url;
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 export function LectureDetailPage({ slug, lectureId }: Props) {
@@ -146,7 +130,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
   const rawVideoBlob = currentLecture?.videoBlob;
   const resolvedVideoUrl = useMemo(() => resolveMediaUrl(rawVideoBlob), [rawVideoBlob]);
-  const youtubeUrl = useMemo(() => (rawVideoBlob ? getYouTubeEmbedUrl(rawVideoBlob) : null), [rawVideoBlob]);
+  const youtubeUrl = useMemo(() => (rawVideoBlob ? toEmbedUrl(rawVideoBlob) : null), [rawVideoBlob]);
   const isDirectVideo =
     Boolean(resolvedVideoUrl) &&
     !youtubeUrl &&

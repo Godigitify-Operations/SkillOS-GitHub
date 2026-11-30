@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Shared.Sanitizer;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseAssignment;
 
@@ -69,7 +70,7 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
 
         assignment.AssignmentCode = assignmentCode;
         assignment.Title = request.Title.Trim();
-        assignment.Description = request.Description?.Trim();
+        assignment.Description = string.IsNullOrWhiteSpace(request.Description) ? null : HtmlContentSanitizer.Sanitize(request.Description);
         assignment.TotalPoints = request.TotalPoints;
         assignment.DueDate = request.DueDate;
         assignment.Visibility = request.Visibility;

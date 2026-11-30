@@ -16,4 +16,6 @@ public class UpdateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public string? Subtitle { get; set; }
     public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;
+    public int DurationWeeks { get; set; } = 16;
+    public int TotalHours { get; set; } = 60;
 }

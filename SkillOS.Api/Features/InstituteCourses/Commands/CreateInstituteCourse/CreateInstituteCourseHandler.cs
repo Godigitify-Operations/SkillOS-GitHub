@@ -13,6 +13,8 @@ namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateInstituteCourse;
 
 public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCourseCommand, ErrorOr<CreatedInstituteCourseDto>>
 {
+    private static readonly Guid DefaultDepartmentFacultyInstructorId = Guid.Parse("9e1a6c20-4b7d-4e3a-9f12-200000000001");
+
     private readonly ICourseDetailRepository _courses;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeRepository _programmes;
@@ -47,8 +49,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         if (programme is null)
         {
             return Error.NotFound(
-                ErrorCodes.Course.NotFound,
-                _localizer[ErrorCodes.Course.NotFound, $"Department {request.DepartmentId}"]);
+                ErrorCodes.Course.DepartmentNotFound,
+                _localizer[ErrorCodes.Course.DepartmentNotFound, request.DepartmentId]);
         }
 
         var normalizedCode = request.CourseCode.Trim().ToUpperInvariant();
@@ -65,32 +67,39 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
                 _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
         }
 
-        var instructor = await _instructors.Get()
-            .FirstOrDefaultAsync(i => !i.IsDeleted, cancellationToken);
+        var instructor = await _instructors.FindFirstAsync(
+            i => i.Id == DefaultDepartmentFacultyInstructorId && !i.IsDeleted,
+            cancellationToken);
 
         if (instructor is null)
         {
             instructor = new Instructor
             {
-                Id = Guid.NewGuid(),
-                Name = $"{programme.Name} Faculty",
-                Title = "Department Faculty",
-                Bio = "Faculty and instructional curriculum committee.",
+                Id = DefaultDepartmentFacultyInstructorId,
+                Name = "Department Faculty",
+                Title = "Faculty of Engineering & Technology",
+                Bio = "Curriculum designed by the Department Faculty and instructional curriculum committee.",
                 IsVerified = true,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
             await _instructors.AddAsync(instructor, cancellationToken);
-            await _instructors.SaveChangesAsync(cancellationToken);
         }
 
         var baseSlug = GenerateSlug($"{normalizedCode}-{request.Title}");
+        if (baseSlug.Length > 180)
+        {
+            baseSlug = baseSlug[..180].TrimEnd('-');
+        }
+
         var slug = baseSlug;
         var counter = 1;
         while (await _courses.ExistsAsync(c => c.Slug == slug && !c.IsDeleted, cancellationToken))
         {
             slug = $"{baseSlug}-{counter++}";
         }
+
+        await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
         var course = new CourseDetail
         {
@@ -100,18 +109,17 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             Language = request.Language,
             Category = request.Category,
             DifficultyLevel = request.DifficultyLevel,
-            DurationWeeks = request.DurationWeeks,
-            TotalHours = request.TotalHours,
+            DurationWeeks = request.DurationWeeks > 0 ? request.DurationWeeks : 16,
+            TotalHours = request.TotalHours > 0 ? request.TotalHours : 60,
             InstructorId = instructor.Id,
             BasePrice = 0,
             DiscountedPrice = 0,
             IsActive = true,
-            IsPublished = true,
+            IsPublished = false,
             CreatedAt = DateTime.UtcNow,
         };
 
         await _courses.AddAsync(course, cancellationToken);
-        await _courses.SaveChangesAsync(cancellationToken);
 
         var maxDisplayOrder = await _programmeCourses.Get()
             .Where(pc => pc.ProgrammeId == request.DepartmentId && pc.Semester == request.Semester && !pc.IsDeleted)
@@ -131,7 +139,6 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         };
 
         await _programmeCourses.AddAsync(programmeCourse, cancellationToken);
-        await _programmeCourses.SaveChangesAsync(cancellationToken);
 
         var moduleTitle = !string.IsNullOrWhiteSpace(request.InitialModuleName)
             ? request.InitialModuleName.Trim()
@@ -147,7 +154,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         };
 
         await _modules.AddAsync(initialModule, cancellationToken);
-        await _modules.SaveChangesAsync(cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
 
         return new CreatedInstituteCourseDto
         {

@@ -166,6 +166,7 @@ public static class ErrorCodes
         public const string FileTooLarge = "COURSE_012";
         public const string InvalidFileType = "COURSE_013";
         public const string CourseCodeAlreadyExists = "COURSE_014";
+        public const string DepartmentNotFound = "COURSE_015";
     }
 
     // Institute and Student Invitation errors

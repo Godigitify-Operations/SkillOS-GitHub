@@ -36,5 +36,13 @@ public class UpdateInstituteCourseValidator : LocalizedValidatorBase<UpdateInsti
         RuleFor(x => x.DifficultyLevel)
             .IsInEnum()
             .WithErrorCode(ErrorCodes.Validation.InvalidRequest);
+
+        RuleFor(x => x.DurationWeeks)
+            .InclusiveBetween(1, 52)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleFor(x => x.TotalHours)
+            .InclusiveBetween(1, 500)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
     }
 }

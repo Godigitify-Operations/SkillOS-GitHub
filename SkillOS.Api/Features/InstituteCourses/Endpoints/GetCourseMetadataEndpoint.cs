@@ -23,7 +23,7 @@ public class GetCourseMetadataEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("courses/meta");
+        Get("course-metadata");
         Group<InstituteCoursesGroup>();
         Summary(s =>
         {

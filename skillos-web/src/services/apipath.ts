@@ -115,7 +115,7 @@ export const API_PATH = {
     BY_SLUG: "institute/courses/{slug}",
     BY_ID: "institute/courses/{id}",
     DEPARTMENTS: "institute/departments",
-    META: "institute/courses/meta",
+    META: "institute/course-metadata",
     MODULES: "institute/courses/{slug}/modules",
     MEDIA_UPLOAD: "institute/media/upload",
     LABS: "institute/courses/{slug}/labs",

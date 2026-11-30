@@ -24,18 +24,17 @@ public class DeleteCourseLabHandler : IRequestHandler<DeleteCourseLabCommand, Er
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
-        var lab = await _labs.Get()
-            .Include(l => l.Module)
-                .ThenInclude(m => m!.Course)
-            .FirstOrDefaultAsync(l => l.Id == request.LabId && !l.IsDeleted, cancellationToken);
+        var courseExists = await _labs.Get()
+            .AnyAsync(l => l.Id == request.LabId && l.Module!.Course!.Slug.ToLower() == normalizedSlug && !l.IsDeleted, cancellationToken);
 
-        if (lab is null || lab.Module?.Course?.Slug.ToLower() != normalizedSlug)
+        if (!courseExists)
             return Error.NotFound(ErrorCodes.Course.LabNotFound, _localizer[ErrorCodes.Course.LabNotFound]);
 
-        lab.Delete();
-        lab.UpdatedAt = DateTime.UtcNow;
+        var lab = await _labs.FindFirstAsync(l => l.Id == request.LabId && !l.IsDeleted, cancellationToken);
+        if (lab is null)
+            return Error.NotFound(ErrorCodes.Course.LabNotFound, _localizer[ErrorCodes.Course.LabNotFound]);
 
-        await _labs.UpdateAsync(lab, cancellationToken);
+        await _labs.SoftDeleteAsync(lab, cancellationToken);
 
         return Result.Success;
     }

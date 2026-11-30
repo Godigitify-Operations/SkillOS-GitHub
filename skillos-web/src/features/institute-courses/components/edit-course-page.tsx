@@ -29,6 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { getErrorMessage } from "@/services/errors";
 import {
   useCourseContentManagerDetail,
   useCourseMetadata,
@@ -75,6 +76,7 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
       return metadata.difficulties;
     }
     return [
+      { id: 0, name: "All Levels" },
       { id: 1, name: "Beginner" },
       { id: 2, name: "Intermediate" },
       { id: 3, name: "Advanced" },
@@ -104,10 +106,10 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
       setSemester(String(course.semester || 1));
       setCredits(String(course.credits || 4));
       setSubtitle(course.subtitle || "");
-      setCategory(String(course.category || 1));
-      setDifficulty(String(course.difficultyLevel || 2));
-      setDurationWeeks(String(course.durationWeeks || 16));
-      setTotalHours(String(course.totalHours || 60));
+      setCategory(String(course.category ?? 1));
+      setDifficulty(String(course.difficultyLevel ?? 2));
+      setDurationWeeks(String(course.durationWeeks ?? 16));
+      setTotalHours(String(course.totalHours ?? 60));
 
       if (course.departmentId) {
         setDepartmentId(String(course.departmentId));
@@ -167,16 +169,17 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
         departmentId: Number(departmentId),
         semester: Number(semester),
         credits: Number(credits),
-        subtitle: subtitle.trim() || undefined,
+        subtitle: subtitle.trim(),
         category: Number(category),
         difficultyLevel: Number(difficulty),
+        durationWeeks: Number(durationWeeks) || 16,
+        totalHours: Number(totalHours) || 60,
       });
 
       toast.success("Course updated successfully!");
       router.push(INSTITUTE_COURSES_PATH);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to update course";
-      toast.error(msg);
+      toast.error(getErrorMessage(err, "Failed to update course"));
     }
   };
 

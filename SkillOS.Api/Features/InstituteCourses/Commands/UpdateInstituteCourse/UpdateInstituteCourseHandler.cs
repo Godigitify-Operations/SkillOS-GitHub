@@ -32,9 +32,11 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         UpdateInstituteCourseCommand request,
         CancellationToken cancellationToken)
     {
-        var course = await _courses.Get()
-            .Include(c => c.ProgrammeCourses)
-            .FirstOrDefaultAsync(c => c.Slug == request.CourseSlug && !c.IsDeleted, cancellationToken);
+        var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
+
+        var course = await _courses.FindFirstAsync(
+            c => c.Slug.ToLower() == normalizedSlug && !c.IsDeleted,
+            cancellationToken);
 
         if (course is null)
         {
@@ -50,38 +52,41 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         if (programme is null)
         {
             return Error.NotFound(
-                ErrorCodes.Course.NotFound,
-                _localizer[ErrorCodes.Course.NotFound, $"Department {request.DepartmentId}"]);
+                ErrorCodes.Course.DepartmentNotFound,
+                _localizer[ErrorCodes.Course.DepartmentNotFound, request.DepartmentId]);
         }
 
         var normalizedCode = request.CourseCode.Trim().ToUpperInvariant();
 
-        var pc = course.ProgrammeCourses.FirstOrDefault(x => !x.IsDeleted)
-            ?? await _programmeCourses.FindFirstAsync(x => x.CourseId == course.Id && !x.IsDeleted, cancellationToken);
+        var pc = await _programmeCourses.FindFirstAsync(
+            x => x.CourseId == course.Id && !x.IsDeleted,
+            cancellationToken);
+
+        var codeExists = await _programmeCourses.ExistsAsync(
+            p => p.ProgrammeId == request.DepartmentId &&
+                 p.CourseCode.ToUpper() == normalizedCode &&
+                 (pc == null || p.Id != pc.Id) &&
+                 !p.IsDeleted,
+            cancellationToken);
+
+        if (codeExists)
+        {
+            return Error.Conflict(
+                ErrorCodes.Course.CourseCodeAlreadyExists,
+                _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
+        }
+
+        await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
         if (pc != null)
         {
-            var codeExists = await _programmeCourses.ExistsAsync(
-                p => p.ProgrammeId == request.DepartmentId &&
-                     p.CourseCode.ToUpper() == normalizedCode &&
-                     p.Id != pc.Id &&
-                     !p.IsDeleted,
-                cancellationToken);
-
-            if (codeExists)
-            {
-                return Error.Conflict(
-                    ErrorCodes.Course.CourseCodeAlreadyExists,
-                    _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
-            }
-
             pc.CourseCode = normalizedCode;
             pc.ProgrammeId = request.DepartmentId;
             pc.Semester = request.Semester;
             pc.Credits = request.Credits;
             pc.UpdatedAt = DateTime.UtcNow;
 
-            await _programmeCourses.SaveChangesAsync(cancellationToken);
+            await _programmeCourses.UpdateAsync(pc, cancellationToken);
         }
         else
         {
@@ -96,7 +101,6 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
                 IsActive = true
             };
             await _programmeCourses.AddAsync(newPc, cancellationToken);
-            await _programmeCourses.SaveChangesAsync(cancellationToken);
         }
 
         course.Title = request.Title.Trim();
@@ -106,9 +110,18 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         }
         course.Category = request.Category;
         course.DifficultyLevel = request.DifficultyLevel;
+        if (request.DurationWeeks > 0)
+        {
+            course.DurationWeeks = request.DurationWeeks;
+        }
+        if (request.TotalHours > 0)
+        {
+            course.TotalHours = request.TotalHours;
+        }
         course.UpdatedAt = DateTime.UtcNow;
 
-        await _courses.SaveChangesAsync(cancellationToken);
+        await _courses.UpdateAsync(course, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
 
         return new CreatedInstituteCourseDto
         {
