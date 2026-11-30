@@ -161,6 +161,10 @@ public static class ErrorCodes
         public const string AssignmentNotFound = "COURSE_007";
         public const string AssignmentCodeAlreadyExists = "COURSE_008";
         public const string ResourceNotFound = "COURSE_009";
+        public const string FileRequired = "COURSE_010";
+        public const string FileEmpty = "COURSE_011";
+        public const string FileTooLarge = "COURSE_012";
+        public const string InvalidFileType = "COURSE_013";
     }
 
     // Institute and Student Invitation errors
@@ -171,5 +175,11 @@ public static class ErrorCodes
         public const string InviteAlreadyAccepted = "INVITE_002";
         public const string InviteRevoked = "INVITE_003";
         public const string InviteExpired = "INVITE_004";
+    }
+
+    // Storage errors (STORAGE_xxx)
+    public static class Storage
+    {
+        public const string NotConfigured = "STORAGE_001";
     }
 }

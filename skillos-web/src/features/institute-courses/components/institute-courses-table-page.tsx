@@ -8,7 +8,6 @@ import {
   Filter,
   GraduationCap,
   Layers,
-  Pencil,
   RotateCcw,
   Search,
 } from "lucide-react";
@@ -207,18 +206,6 @@ export function InstituteCoursesTablePage() {
               >
                 <Eye className="size-4" />
               </Link>
-              <button
-                type="button"
-                aria-label="Edit course"
-                title="Edit course (Coming soon)"
-                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground/60 transition-colors hover:border-border hover:bg-muted cursor-not-allowed"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-              >
-                <Pencil className="size-4" />
-              </button>
             </div>
           );
         },

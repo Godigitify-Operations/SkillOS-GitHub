@@ -57,6 +57,7 @@ import {
 } from "../hooks/use-institute-courses";
 import { ContentVisibility } from "@/services/types/enums";
 import { toast } from "sonner";
+import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface Props {
   slug: string;
@@ -75,23 +76,37 @@ export function CourseContentManagerPage({ slug }: Props) {
   const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
   const deleteResourceMutation = useDeleteCourseResource(slug);
 
-  const handleDeleteAssignment = async (assignmentId: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete assignment "${title}"?`)) return;
-    try {
-      await deleteAssignmentMutation.mutateAsync(assignmentId);
-      toast.success("Assignment deleted successfully");
-    } catch {
-      toast.error("Failed to delete assignment");
-    }
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: "assignment" | "resource";
+    id: string;
+    title: string;
+  } | null>(null);
+
+  const isDeletingItem =
+    deleteAssignmentMutation.isPending ||
+    deleteResourceMutation.isPending;
+
+  const handleDeleteAssignment = (assignmentId: string, title: string) => {
+    setDeleteTarget({ type: "assignment", id: assignmentId, title });
   };
 
-  const handleDeleteResource = async (resourceId: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete resource "${title}"?`)) return;
+  const handleDeleteResource = (resourceId: string, title: string) => {
+    setDeleteTarget({ type: "resource", id: resourceId, title });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await deleteResourceMutation.mutateAsync(resourceId);
-      toast.success("Resource deleted successfully");
-    } catch {
-      toast.error("Failed to delete resource");
+      if (deleteTarget.type === "assignment") {
+        await deleteAssignmentMutation.mutateAsync(deleteTarget.id);
+        toast.success("Assignment deleted successfully");
+      } else if (deleteTarget.type === "resource") {
+        await deleteResourceMutation.mutateAsync(deleteTarget.id);
+        toast.success("Resource deleted successfully");
+      }
+      setDeleteTarget(null);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, `Failed to delete ${deleteTarget.type}`));
     }
   };
 
@@ -1247,6 +1262,20 @@ export function CourseContentManagerPage({ slug }: Props) {
             )}
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingItem) {
+            setDeleteTarget(null);
+          }
+        }}
+        title={`Delete ${deleteTarget?.type === "assignment" ? "Assignment" : "Resource"}`}
+        itemName={deleteTarget?.title}
+        loading={isDeletingItem}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -29,12 +29,24 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
-        var assignment = await _assignments.Get()
-            .Include(a => a.Module)
-                .ThenInclude(m => m!.Course)
-            .FirstOrDefaultAsync(a => a.Id == request.AssignmentId && !a.IsDeleted, cancellationToken);
+        var courseInfo = await _assignments.Get()
+            .AsNoTracking()
+            .Where(a => a.Id == request.AssignmentId &&
+                        !a.IsDeleted &&
+                        a.Module != null &&
+                        a.Module.Course != null &&
+                        a.Module.Course.Slug.ToLower() == normalizedSlug)
+            .Select(a => new { a.Module!.CourseId })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (assignment is null || assignment.Module?.Course?.Slug.ToLower() != normalizedSlug)
+        if (courseInfo is null)
+            return Error.NotFound(ErrorCodes.Course.AssignmentNotFound, _localizer[ErrorCodes.Course.AssignmentNotFound]);
+
+        var assignment = await _assignments.FindFirstAsync(
+            a => a.Id == request.AssignmentId && !a.IsDeleted,
+            cancellationToken);
+
+        if (assignment is null)
             return Error.NotFound(ErrorCodes.Course.AssignmentNotFound, _localizer[ErrorCodes.Course.AssignmentNotFound]);
 
         var assignmentCode = request.AssignmentCode.Trim();
@@ -47,7 +59,7 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
         if (request.ModuleId.HasValue && request.ModuleId.Value != assignment.ModuleId)
         {
             var newModule = await _modules.FindFirstAsync(
-                m => m.Id == request.ModuleId.Value && m.CourseId == assignment.Module!.CourseId && !m.IsDeleted,
+                m => m.Id == request.ModuleId.Value && m.CourseId == courseInfo.CourseId && !m.IsDeleted,
                 cancellationToken);
             if (newModule is null)
                 return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);

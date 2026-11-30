@@ -12,21 +12,15 @@ namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseResource;
 public class CreateCourseResourceHandler : IRequestHandler<CreateCourseResourceCommand, ErrorOr<CourseResourceDetailDto>>
 {
     private readonly ICourseDetailRepository _courses;
-    private readonly ICourseCurriculumModuleRepository _modules;
-    private readonly ICourseCurriculumLectureRepository _lectures;
     private readonly ICourseResourceRepository _resources;
     private readonly IStringLocalizer _localizer;
 
     public CreateCourseResourceHandler(
         ICourseDetailRepository courses,
-        ICourseCurriculumModuleRepository modules,
-        ICourseCurriculumLectureRepository lectures,
         ICourseResourceRepository resources,
         IStringLocalizer localizer)
     {
         _courses = courses;
-        _modules = modules;
-        _lectures = lectures;
         _resources = resources;
         _localizer = localizer;
     }
@@ -47,43 +41,15 @@ public class CreateCourseResourceHandler : IRequestHandler<CreateCourseResourceC
         if (module is null)
             return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
 
-        Guid targetLectureId;
-        string lectureTitle = string.Empty;
+        if (!request.LectureId.HasValue || request.LectureId.Value == Guid.Empty)
+            return Error.Validation(ErrorCodes.Validation.Required, _localizer[ErrorCodes.Validation.Required]);
 
-        if (request.LectureId.HasValue && request.LectureId.Value != Guid.Empty)
-        {
-            var lecture = module.Lectures.FirstOrDefault(l => l.Id == request.LectureId.Value);
-            if (lecture is null)
-                return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+        var lecture = module.Lectures.FirstOrDefault(l => l.Id == request.LectureId.Value);
+        if (lecture is null)
+            return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
 
-            targetLectureId = lecture.Id;
-            lectureTitle = lecture.Title;
-        }
-        else
-        {
-            var firstLecture = module.Lectures.OrderBy(l => l.OrderIndex).FirstOrDefault();
-            if (firstLecture is not null)
-            {
-                targetLectureId = firstLecture.Id;
-                lectureTitle = firstLecture.Title;
-            }
-            else
-            {
-                var newLecture = new CourseCurriculumLecture
-                {
-                    ModuleId = module.Id,
-                    Title = $"{module.Title} Overview",
-                    LectureNumber = $"{module.OrderIndex}.1",
-                    DurationFormatted = "15 mins",
-                    OrderIndex = 1,
-                    IsActive = true
-                };
-                await _lectures.AddAsync(newLecture, cancellationToken);
-                await _lectures.SaveChangesAsync(cancellationToken);
-                targetLectureId = newLecture.Id;
-                lectureTitle = newLecture.Title;
-            }
-        }
+        var targetLectureId = lecture.Id;
+        var lectureTitle = lecture.Title;
 
         var nextOrderIndex = request.OrderIndex;
         if (nextOrderIndex <= 0)
@@ -107,7 +73,6 @@ public class CreateCourseResourceHandler : IRequestHandler<CreateCourseResourceC
         };
 
         await _resources.AddAsync(resource, cancellationToken);
-        await _resources.SaveChangesAsync(cancellationToken);
 
         return new CourseResourceDetailDto
         {

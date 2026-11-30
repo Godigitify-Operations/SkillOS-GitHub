@@ -32,6 +32,10 @@ import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { AttachmentType } from "@/services/types/enums";
 import { getErrorMessage } from "@/services/errors";
 import {
+  ALLOWED_RESOURCE_FILE_EXTENSIONS,
+  MAX_COURSE_MEDIA_SIZE_BYTES,
+} from "@/services/institute-courses-api";
+import {
   useCourseContentManagerDetail,
   useCreateCourseResource,
   useUploadMedia,
@@ -39,9 +43,16 @@ import {
 
 const resourceSchema = z.object({
   moduleId: z.string().min(1, "Please select a target module"),
+  lectureId: z.string().min(1, "Please select a target lecture"),
   title: z.string().trim().min(2, "Title must be at least 2 characters").max(300, "Max 300 characters"),
   resourceUrl: z.string().trim().min(1, "Resource URL or uploaded file is required"),
 });
+
+const externalUrlSchema = z
+  .string()
+  .trim()
+  .url("Please enter a valid URL")
+  .refine((u) => /^https?:\/\//i.test(u), "Must be an http(s) URL");
 
 interface Props {
   slug: string;
@@ -97,6 +108,16 @@ export function AddResourcePage({ slug }: Props) {
   }, [selectedLecture, selectedLectureId]);
 
   const handleFileUpload = async (file: File) => {
+    if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
+      toast.error("File size exceeds the 100 MB limit.");
+      return;
+    }
+    const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    if (!ALLOWED_RESOURCE_FILE_EXTENSIONS.includes(ext)) {
+      toast.error(`File format "${ext}" is not permitted.`);
+      return;
+    }
+
     try {
       setIsUploading(true);
       const res = await uploadMediaMutation.mutateAsync(file);
@@ -104,7 +125,7 @@ export function AddResourcePage({ slug }: Props) {
       if (data?.url) {
         setResourceUrl(data.url);
         setUploadedFileName(data.fileName || file.name);
-        setFileSizeBytes(file.size);
+        setFileSizeBytes(data.fileSizeBytes ?? file.size);
         if (!title.trim()) {
           const defaultName = file.name.replace(/\.[^/.]+$/, "");
           setTitle(defaultName);
@@ -129,6 +150,7 @@ export function AddResourcePage({ slug }: Props) {
 
     const result = resourceSchema.safeParse({
       moduleId: selectedModuleId,
+      lectureId: selectedLectureId && selectedLectureId !== "none" ? selectedLectureId : "",
       title,
       resourceUrl,
     });
@@ -136,6 +158,14 @@ export function AddResourcePage({ slug }: Props) {
     if (!result.success) {
       toast.error(result.error.issues[0]?.message ?? "Please verify the form fields");
       return;
+    }
+
+    if (resourceType === "ExternalUrl") {
+      const urlResult = externalUrlSchema.safeParse(resourceUrl.trim());
+      if (!urlResult.success) {
+        toast.error(urlResult.error.issues[0]?.message ?? "Please enter a valid http(s) URL");
+        return;
+      }
     }
 
     try {
@@ -231,7 +261,7 @@ export function AddResourcePage({ slug }: Props) {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-foreground">
-                    Target Lecture <span className="text-xs text-muted-foreground font-normal">(Optional)</span>
+                    Target Lecture <span className="text-destructive">*</span>
                   </label>
                   <Select
                     value={selectedLectureId}
@@ -239,12 +269,11 @@ export function AddResourcePage({ slug }: Props) {
                     disabled={!selectedModuleId || lectures.length === 0}
                   >
                     <SelectTrigger className="w-full rounded-xl">
-                      <SelectValue placeholder={lectures.length === 0 ? "No lectures in module" : "Entire Module / Select Lecture"}>
+                      <SelectValue placeholder={lectures.length === 0 ? "No lectures in module" : "Select a Lecture"}>
                         {selectedLectureLabel}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Entire Module</SelectItem>
                       {lectures.map((l, lIdx) => (
                         <SelectItem key={l.lectureId || l.lessonId || lIdx} value={l.lectureId || l.lessonId || String(lIdx)}>
                           {l.lectureNumber || `${lIdx + 1}`}: {l.title}

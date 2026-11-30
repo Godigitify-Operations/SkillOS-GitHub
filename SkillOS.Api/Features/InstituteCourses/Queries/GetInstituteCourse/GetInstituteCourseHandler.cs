@@ -73,27 +73,18 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             .Where(m => !m.IsDeleted && m.IsActive)
             .ToList();
 
-        var hasDuplicateOrders = activeModules.GroupBy(m => m.OrderIndex).Any(g => g.Count() > 1);
+        var sortedModules = activeModules
+            .OrderBy(m => m.OrderIndex)
+            .ThenBy(m => m.CreatedAt)
+            .ToList();
 
-        var sortedModules = hasDuplicateOrders
-            ? activeModules
-                .OrderBy(m => activeModules.Any(other => other.CreatedAt < m.CreatedAt && other.OrderIndex >= m.OrderIndex) ? 1 : 0)
-                .ThenBy(m => m.OrderIndex)
-                .ThenBy(m => m.CreatedAt)
-                .ToList()
-            : activeModules
-                .OrderBy(m => m.OrderIndex)
-                .ThenBy(m => m.CreatedAt)
-                .ToList();
-
-        var seqOrder = 1;
         foreach (var mod in sortedModules)
         {
             var moduleDto = new ModuleContentDto
             {
                 ModuleId = mod.Id,
                 Title = mod.Title,
-                OrderIndex = hasDuplicateOrders ? seqOrder++ : mod.OrderIndex,
+                OrderIndex = mod.OrderIndex,
             };
 
             var moduleTotalPoints = 0;

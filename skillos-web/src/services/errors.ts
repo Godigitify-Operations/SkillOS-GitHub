@@ -174,6 +174,13 @@ export const ErrorCode = {
   CourseLessonNotFound: "COURSE_004",
   LabNotFound: "COURSE_005",
   LessonAlreadyHasLab: "COURSE_006",
+  AssignmentNotFound: "COURSE_007",
+  AssignmentCodeAlreadyExists: "COURSE_008",
+  ResourceNotFound: "COURSE_009",
+  CourseFileRequired: "COURSE_010",
+  CourseFileEmpty: "COURSE_011",
+  CourseFileTooLarge: "COURSE_012",
+  CourseInvalidFileType: "COURSE_013",
 } as const;
 
 /** True for the DOMException a fetch raises when its AbortSignal fires. */

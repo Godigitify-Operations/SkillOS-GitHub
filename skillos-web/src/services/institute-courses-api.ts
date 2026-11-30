@@ -10,6 +10,15 @@ import type {
 } from "@/services/types/enums";
 import { API_PATH } from "./apipath";
 
+export const MAX_COURSE_MEDIA_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
+export const ALLOWED_RESOURCE_FILE_EXTENSIONS = [
+  ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".zip",
+  ".mp4", ".webm", ".mov", ".mkv", ".png", ".jpg", ".jpeg"
+];
+export const ALLOWED_LECTURE_VIDEO_EXTENSIONS = [
+  ".mp4", ".webm", ".mov", ".mkv"
+];
+
 export interface InstituteCourseTableRowDto {
   id: string;
   title: string;
@@ -95,7 +104,8 @@ export interface LessonLabItemDto {
 
 export interface AssignmentItemDto {
   id: string;
-  lessonId: string;
+  moduleId: string;
+  lessonId?: string | null;
   lessonTitle?: string | null;
   assignmentCode: string;
   title: string;
@@ -126,7 +136,7 @@ export interface CreateCourseResourceRequest {
   moduleId: string;
   lectureId?: string | null;
   title: string;
-  resourceType: AttachmentType | string | number;
+  resourceType: AttachmentType;
   resourceUrl: string;
   fileSizeBytes?: number | null;
   orderIndex?: number;
@@ -292,7 +302,7 @@ export interface UploadMediaResponse {
   url: string;
   fileName: string;
   contentType: string;
-  size: number;
+  fileSizeBytes: number;
 }
 
 export interface CreateLectureItemDto {

@@ -245,6 +245,21 @@
   <data name="COURSE_009" xml:space="preserve">
     <value>वह पाठ्यक्रम संसाधन नहीं मिला।</value>
   </data>
+  <data name="COURSE_010" xml:space="preserve">
+    <value>कोई फ़ाइल अपलोड नहीं की गई।</value>
+  </data>
+  <data name="COURSE_011" xml:space="preserve">
+    <value>अपलोड की गई फ़ाइल खाली नहीं हो सकती।</value>
+  </data>
+  <data name="COURSE_012" xml:space="preserve">
+    <value>फ़ाइल का आकार 100 एमबी की अधिकतम सीमा से अधिक है।</value>
+  </data>
+  <data name="COURSE_013" xml:space="preserve">
+    <value>यह फ़ाइल प्रकार अनुमत नहीं है।</value>
+  </data>
+  <data name="STORAGE_001" xml:space="preserve">
+    <value>स्टोरेज सेवा कॉन्फ़िगर नहीं है।</value>
+  </data>
 
   <!-- Institute and Student Invitation Errors -->
   <data name="INSTITUTE_001" xml:space="preserve">
