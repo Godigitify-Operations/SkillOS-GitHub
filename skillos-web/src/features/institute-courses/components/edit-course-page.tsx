@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,6 +30,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
+import type {
+  CourseMetadataDto,
+  DepartmentOptionDto,
+  InstituteCourseDetailDto,
+} from "@/services/institute-courses-api";
 import {
   useCourseContentManagerDetail,
   useCourseMetadata,
@@ -50,11 +55,60 @@ interface EditCoursePageProps {
 }
 
 export function EditCoursePage({ slug }: EditCoursePageProps) {
-  const router = useRouter();
-
   const { data: course, isLoading: isCourseLoading, isError: isCourseError } = useCourseContentManagerDetail(slug);
   const { data: departments = [], isLoading: isDepartmentsLoading } = useInstituteDepartments();
   const { data: metadata } = useCourseMetadata();
+
+  if (isCourseLoading || isDepartmentsLoading) {
+    return (
+      <div className="flex flex-col gap-6 p-6">
+        <Skeleton className="h-8 w-48 rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isCourseError || !course) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-center">
+        <h3 className="text-base font-semibold text-foreground">Course not found</h3>
+        <p className="mt-1 text-xs text-muted-foreground">The requested course could not be loaded for editing.</p>
+        <Link href={INSTITUTE_COURSES_PATH} className="mt-4">
+          <Button variant="outline" size="sm">Back to Courses</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <EditCourseForm
+      key={course.courseId || course.slug}
+      slug={slug}
+      course={course}
+      departments={departments}
+      isDepartmentsLoading={isDepartmentsLoading}
+      metadata={metadata}
+    />
+  );
+}
+
+interface EditCourseFormProps {
+  slug: string;
+  course: InstituteCourseDetailDto;
+  departments: DepartmentOptionDto[];
+  isDepartmentsLoading: boolean;
+  metadata?: CourseMetadataDto;
+}
+
+function EditCourseForm({
+  slug,
+  course,
+  departments,
+  isDepartmentsLoading,
+  metadata,
+}: EditCourseFormProps) {
+  const router = useRouter();
   const updateMutation = useUpdateInstituteCourse(slug);
 
   const categories = useMemo(() => {
@@ -83,52 +137,28 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
     ];
   }, [metadata]);
 
-  // Form states
-  const [title, setTitle] = useState("");
-  const [courseCode, setCourseCode] = useState("");
-  const [departmentId, setDepartmentId] = useState<string>("1");
-  const [semester, setSemester] = useState<string>("1");
-  const [credits, setCredits] = useState<string>("4");
-  const [subtitle, setSubtitle] = useState("");
-  const [category, setCategory] = useState<string>("1");
-  const [difficulty, setDifficulty] = useState<string>("2");
-  const [durationWeeks, setDurationWeeks] = useState<string>("16");
-  const [totalHours, setTotalHours] = useState<string>("60");
+  // Form states directly initialized from course
+  const [title, setTitle] = useState(course.title || "");
+  const [courseCode, setCourseCode] = useState(course.courseCode || "");
+  const [departmentId, setDepartmentId] = useState<string>(() => {
+    if (course.departmentId) return String(course.departmentId);
+    if (course.departmentName && departments.length > 0) {
+      const found = departments.find(
+        (d) => d.name.toLowerCase() === course.departmentName?.toLowerCase(),
+      );
+      if (found) return String(found.id);
+    }
+    return departments[0] ? String(departments[0].id) : "1";
+  });
+  const [semester, setSemester] = useState<string>(String(course.semester || 1));
+  const [credits, setCredits] = useState<string>(String(course.credits || 4));
+  const [subtitle, setSubtitle] = useState(course.subtitle || "");
+  const [category, setCategory] = useState<string>(String(course.category ?? 1));
+  const [difficulty, setDifficulty] = useState<string>(String(course.difficultyLevel ?? 2));
+  const [durationWeeks, setDurationWeeks] = useState<string>(String(course.durationWeeks ?? 16));
+  const [totalHours, setTotalHours] = useState<string>(String(course.totalHours ?? 60));
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [initialized, setInitialized] = useState(false);
-
-  // Pre-populate fields from loaded course
-  useEffect(() => {
-    if (course && !initialized) {
-      setTitle(course.title || "");
-      setCourseCode(course.courseCode || "");
-      setSemester(String(course.semester || 1));
-      setCredits(String(course.credits || 4));
-      setSubtitle(course.subtitle || "");
-      setCategory(String(course.category ?? 1));
-      setDifficulty(String(course.difficultyLevel ?? 2));
-      setDurationWeeks(String(course.durationWeeks ?? 16));
-      setTotalHours(String(course.totalHours ?? 60));
-
-      if (course.departmentId) {
-        setDepartmentId(String(course.departmentId));
-      } else if (course.departmentName && departments.length > 0) {
-        const found = departments.find(
-          (d) => d.name.toLowerCase() === course.departmentName?.toLowerCase(),
-        );
-        if (found) {
-          setDepartmentId(String(found.id));
-        } else {
-          setDepartmentId(String(departments[0].id));
-        }
-      } else if (departments.length > 0) {
-        setDepartmentId(String(departments[0].id));
-      }
-
-      setInitialized(true);
-    }
-  }, [course, departments, initialized]);
 
   const selectedDepartmentLabel = useMemo(() => {
     if (!departmentId) return "Select Department";
@@ -182,28 +212,6 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
       toast.error(getErrorMessage(err, "Failed to update course"));
     }
   };
-
-  if (isCourseLoading) {
-    return (
-      <div className="flex flex-col gap-6 p-6">
-        <Skeleton className="h-8 w-48 rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-      </div>
-    );
-  }
-
-  if (isCourseError || !course) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-center">
-        <h3 className="text-base font-semibold text-foreground">Course not found</h3>
-        <p className="mt-1 text-xs text-muted-foreground">The requested course could not be loaded for editing.</p>
-        <Link href={INSTITUTE_COURSES_PATH} className="mt-4">
-          <Button variant="outline" size="sm">Back to Courses</Button>
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-6 pb-12">

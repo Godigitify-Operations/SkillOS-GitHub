@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -43,10 +43,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { publicEnv } from "@/env.public";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { toEmbedUrl } from "@/lib/video-embed";
 import { getErrorMessage } from "@/services/errors";
+import type {
+  InstituteCourseDetailDto,
+  ModuleLectureOptionDto,
+} from "@/services/institute-courses-api";
 import {
   useCourseContentManagerDetail,
   useCreateCourseLecture,
@@ -80,24 +85,115 @@ interface Props {
 
 export function AddLecturePage({ slug, lectureId }: Props) {
   const isEditing = Boolean(lectureId);
-  const router = useRouter();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") ?? "";
 
-  const { data: courseDetail } = useCourseContentManagerDetail(slug);
+  const { data: courseDetail, isLoading, isError } = useCourseContentManagerDetail(slug);
+
+  let initialLectureData: {
+    lecture: ModuleLectureOptionDto;
+    moduleId: string;
+  } | null = null;
+
+  if (courseDetail && isEditing && lectureId) {
+    for (const mod of courseDetail.modules) {
+      const lectures = mod.lectures ?? mod.lessons ?? [];
+      const found = lectures.find((l) => (l.lectureId || l.lessonId) === lectureId);
+      if (found) {
+        initialLectureData = {
+          lecture: found,
+          moduleId: mod.moduleId,
+        };
+        break;
+      }
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-6 p-6 lg:p-8 max-w-6xl mx-auto pb-16">
+        <Skeleton className="h-8 w-48 rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isError || !courseDetail || (isEditing && !initialLectureData)) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-center">
+        <h3 className="text-base font-semibold text-foreground">
+          {isEditing ? "Lecture not found" : "Course not found"}
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {isEditing
+            ? "The requested lecture could not be loaded."
+            : "The course could not be loaded."}
+        </p>
+        <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`} className="mt-4">
+          <Button variant="outline" size="sm">Back to Course</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <LectureForm
+      key={lectureId ?? "new-lecture"}
+      slug={slug}
+      lectureId={lectureId}
+      courseDetail={courseDetail}
+      initialModuleId={initialModuleId}
+      initialLectureData={initialLectureData}
+    />
+  );
+}
+
+interface LectureFormProps {
+  slug: string;
+  lectureId?: string;
+  courseDetail: InstituteCourseDetailDto;
+  initialModuleId: string;
+  initialLectureData?: {
+    lecture: ModuleLectureOptionDto;
+    moduleId: string;
+  } | null;
+}
+
+function LectureForm({
+  slug,
+  lectureId,
+  courseDetail,
+  initialModuleId,
+  initialLectureData,
+}: LectureFormProps) {
+  const isEditing = Boolean(lectureId && initialLectureData);
+  const router = useRouter();
+
   const createLectureMutation = useCreateCourseLecture(slug);
   const updateLectureMutation = useUpdateCourseLecture(slug, lectureId ?? "");
   const uploadMediaMutation = useUploadMedia();
 
   // Form states
-  const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId);
-  const [title, setTitle] = useState<string>("");
-  const [lectureNumber, setLectureNumber] = useState<string>("");
-  const [durationMinutes, setDurationMinutes] = useState<number>(30);
-  const [videoBlob, setVideoBlob] = useState<string>("");
-  const [videoFileName, setVideoFileName] = useState<string>("");
+  const [selectedModuleId, setSelectedModuleId] = useState<string>(
+    initialLectureData?.moduleId || initialModuleId
+  );
+  const [title, setTitle] = useState<string>(initialLectureData?.lecture.title || "");
+  const [lectureNumber, setLectureNumber] = useState<string>(
+    initialLectureData?.lecture.lectureNumber || initialLectureData?.lecture.lessonNumber || ""
+  );
+  const [durationMinutes, setDurationMinutes] = useState<number>(() => {
+    if (initialLectureData?.lecture.durationFormatted) {
+      const match = initialLectureData.lecture.durationFormatted.match(/\d+/);
+      if (match) return parseInt(match[0], 10);
+    }
+    return 30;
+  });
+  const [videoBlob, setVideoBlob] = useState<string>(initialLectureData?.lecture.videoBlob || "");
   const [isUploading, setIsUploading] = useState<boolean>(false);
-  const [isFreePreview, setIsFreePreview] = useState<boolean>(false);
+  const [isFreePreview, setIsFreePreview] = useState<boolean>(
+    Boolean(initialLectureData?.lecture.isFreePreview)
+  );
 
   // Replace video modal states
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
@@ -105,7 +201,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
   const [replaceUrlInput, setReplaceUrlInput] = useState("");
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
 
-  const modules = useMemo(() => courseDetail?.modules ?? [], [courseDetail]);
+  const modules = useMemo(() => courseDetail.modules ?? [], [courseDetail]);
 
   const selectedModule = useMemo(() => {
     if (selectedModuleId) {
@@ -139,30 +235,6 @@ export function AddLecturePage({ slug, lectureId }: Props) {
     return `${modIdx}.${lectures.length + 1}`;
   }, [selectedModule, modules]);
 
-  // Prepopulate form if in edit mode
-  const hasInitializedRef = useRef(false);
-  useEffect(() => {
-    if (!courseDetail || !isEditing || !lectureId || hasInitializedRef.current) return;
-    hasInitializedRef.current = true;
-
-    for (const mod of courseDetail.modules) {
-      const lectures = mod.lectures ?? mod.lessons ?? [];
-      const found = lectures.find((l) => (l.lectureId || l.lessonId) === lectureId);
-      if (found) {
-        setSelectedModuleId(mod.moduleId);
-        setTitle(found.title || "");
-        setLectureNumber(found.lectureNumber || found.lessonNumber || "");
-        if (found.durationFormatted) {
-          const match = found.durationFormatted.match(/\d+/);
-          if (match) setDurationMinutes(parseInt(match[0], 10));
-        }
-        setVideoBlob(found.videoBlob || "");
-        setIsFreePreview(!!found.isFreePreview);
-        break;
-      }
-    }
-  }, [courseDetail, isEditing, lectureId]);
-
   const handleFileUpload = async (file: File) => {
     try {
       setIsUploading(true);
@@ -170,7 +242,6 @@ export function AddLecturePage({ slug, lectureId }: Props) {
       const data = res.data;
       if (data?.url) {
         setVideoBlob(data.url);
-        setVideoFileName(data.fileName || file.name);
         toast.success(`Uploaded ${file.name}`);
       }
     } catch (err: unknown) {
@@ -192,7 +263,6 @@ export function AddLecturePage({ slug, lectureId }: Props) {
       return;
     }
     setVideoBlob(replaceUrlInput.trim());
-    setVideoFileName("");
     setIsReplaceModalOpen(false);
     toast.success("Video URL updated");
   };
@@ -456,7 +526,6 @@ export function AddLecturePage({ slug, lectureId }: Props) {
                     size="sm"
                     onClick={() => {
                       setVideoBlob("");
-                      setVideoFileName("");
                     }}
                     className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 font-medium"
                   >
@@ -519,7 +588,6 @@ export function AddLecturePage({ slug, lectureId }: Props) {
                     value={videoBlob}
                     onChange={(e) => {
                       setVideoBlob(e.target.value);
-                      setVideoFileName("");
                     }}
                     placeholder="https://www.youtube.com/watch?v=... or https://cdn.example.com/lecture.mp4"
                     className="h-10 rounded-xl text-xs font-mono"
