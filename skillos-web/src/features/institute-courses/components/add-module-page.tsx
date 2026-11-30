@@ -35,7 +35,11 @@ import {
   useCreateCourseModule,
   useUploadMedia,
 } from "../hooks/use-institute-courses";
-import type { CreateLectureItemDto } from "@/services/institute-courses-api";
+import {
+  ALLOWED_LECTURE_VIDEO_EXTENSIONS,
+  CreateLectureItemDto,
+  MAX_COURSE_MEDIA_SIZE_BYTES,
+} from "@/services/institute-courses-api";
 import { getErrorMessage } from "@/services/errors";
 
 interface Props {
@@ -47,7 +51,6 @@ interface LectureDraft {
   title: string;
   lectureNumber: string;
   durationMinutes: number;
-  summary: string;
   videoBlob?: string;
   videoFileName?: string;
   isUploading?: boolean;
@@ -89,7 +92,6 @@ export function AddModulePage({ slug }: Props) {
       title: "",
       lectureNumber: "",
       durationMinutes: 30,
-      summary: "",
     },
   ]);
 
@@ -101,7 +103,6 @@ export function AddModulePage({ slug }: Props) {
       title: "",
       lectureNumber: `${currentModNum}.${nextIdx}`,
       durationMinutes: 30,
-      summary: "",
     };
     setLectures((prev) => [...prev, newLecture]);
   };
@@ -121,6 +122,16 @@ export function AddModulePage({ slug }: Props) {
   };
 
   const handleUploadLectureMedia = async (lectureId: string, file: File) => {
+    if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
+      toast.error("Video file size exceeds the 100 MB limit.");
+      return;
+    }
+    const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    if (!ALLOWED_LECTURE_VIDEO_EXTENSIONS.includes(ext)) {
+      toast.error(`Video format "${ext}" is not permitted. Please upload MP4, WebM, or MOV.`);
+      return;
+    }
+
     try {
       handleLectureChange(lectureId, { isUploading: true });
       const res = await uploadMediaMutation.mutateAsync(file);
@@ -170,7 +181,6 @@ export function AddModulePage({ slug }: Props) {
       title: l.title.trim(),
       lectureNumber: l.lectureNumber.trim() || `${effectiveOrderIndex}.${idx + 1}`,
       durationMinutes: l.durationMinutes > 0 ? l.durationMinutes : null,
-      summary: l.summary.trim() || null,
       videoBlob: l.videoBlob || null,
       orderIndex: idx + 1,
     }));
@@ -181,7 +191,6 @@ export function AddModulePage({ slug }: Props) {
         summary: summary.trim() || null,
         orderIndex: isOrderCustomized && customOrderIndex && customOrderIndex > 0 ? customOrderIndex : undefined,
         lectures: payloadLectures,
-        lessons: payloadLectures,
       });
 
       toast.success("Module and lectures created successfully!");
@@ -450,22 +459,6 @@ export function AddModulePage({ slug }: Props) {
                       }
                       placeholder="30"
                       className="h-8 rounded-lg text-xs font-medium"
-                    />
-                  </div>
-
-                  {/* Summary / Notes */}
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-semibold text-foreground">
-                      Lecture Summary
-                    </label>
-                    <Textarea
-                      rows={2}
-                      value={lecture.summary}
-                      onChange={(e) =>
-                        handleLectureChange(lecture.id, { summary: e.target.value })
-                      }
-                      placeholder="Key takeaways or summary for this lecture..."
-                      className="rounded-lg text-xs resize-none"
                     />
                   </div>
 

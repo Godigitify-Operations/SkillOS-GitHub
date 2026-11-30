@@ -24,6 +24,8 @@ public sealed class AppConfiguration
 
     public GoogleAuthSettings Google { get; init; } = new();
 
+    public GitHubAuthSettings GitHub { get; init; } = new();
+
     public VerificationOptions Verification { get; init; } = new();
 
     public EmailOptions Email { get; init; } = new();
@@ -54,6 +56,7 @@ public sealed class AppConfiguration
             ConnectionStrings = Bind<ConnectionStringOptions>(configuration, "ConnectionStrings"),
             Jwt = Bind<JwtOptions>(configuration, "JwtSettings"),
             Google = Bind<GoogleAuthSettings>(configuration, "Authentication:Google"),
+            GitHub = Bind<GitHubAuthSettings>(configuration, "Authentication:GitHub"),
             Verification = Bind<VerificationOptions>(configuration, "Verification"),
             Email = BindEmailOptions(configuration),
             Storage = Bind<StorageOptions>(configuration, "Storage"),

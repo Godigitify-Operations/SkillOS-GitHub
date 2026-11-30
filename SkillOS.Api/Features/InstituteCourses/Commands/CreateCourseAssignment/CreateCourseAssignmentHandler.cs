@@ -70,7 +70,6 @@ public class CreateCourseAssignmentHandler : IRequestHandler<CreateCourseAssignm
         };
 
         await _assignments.AddAsync(assignment, cancellationToken);
-        await _assignments.SaveChangesAsync(cancellationToken);
 
         return assignment.Adapt<CourseAssignmentDetailDto>();
     }

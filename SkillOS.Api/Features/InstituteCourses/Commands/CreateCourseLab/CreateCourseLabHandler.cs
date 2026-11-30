@@ -126,7 +126,6 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         }
 
         await _labs.AddAsync(lab, cancellationToken);
-        await _labs.SaveChangesAsync(cancellationToken);
 
         return lab.Adapt<CourseLabDetailDto>();
     }

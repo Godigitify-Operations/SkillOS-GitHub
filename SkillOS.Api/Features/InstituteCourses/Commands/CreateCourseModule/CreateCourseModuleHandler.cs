@@ -39,9 +39,26 @@ public class CreateCourseModuleHandler : IRequestHandler<CreateCourseModuleComma
         var now = DateTime.UtcNow;
         var activeModules = course.Modules.Where(m => !m.IsDeleted).ToList();
         var maxExistingOrder = activeModules.Count > 0 ? activeModules.Max(m => m.OrderIndex) : 0;
-        var nextOrder = (request.OrderIndex.HasValue && request.OrderIndex.Value > 0)
-            ? request.OrderIndex.Value
-            : maxExistingOrder + 1;
+        
+        int nextOrder;
+        if (request.OrderIndex.HasValue && request.OrderIndex.Value > 0)
+        {
+            nextOrder = request.OrderIndex.Value;
+            var collidingModules = activeModules.Where(m => m.OrderIndex >= nextOrder).OrderBy(m => m.OrderIndex).ToList();
+            if (collidingModules.Count > 0)
+            {
+                foreach (var sibling in collidingModules)
+                {
+                    sibling.OrderIndex += 1;
+                    sibling.UpdatedAt = now;
+                }
+                await _modules.BulkUpdateAsync(collidingModules, cancellationToken);
+            }
+        }
+        else
+        {
+            nextOrder = maxExistingOrder + 1;
+        }
 
         var module = new CourseCurriculumModule
         {
@@ -85,8 +102,7 @@ public class CreateCourseModuleHandler : IRequestHandler<CreateCourseModuleComma
 
         course.TotalModules = activeModules.Count + 1;
         course.UpdatedAt = now;
-
-        await _courses.SaveChangesAsync(cancellationToken);
+        await _courses.UpdateAsync(course, cancellationToken);
 
         return new CourseModuleDetailDto
         {

@@ -34,6 +34,10 @@ import {
   GoogleAuthMode,
   type GoogleRegistrationDraft,
 } from "@/services/google-api";
+import {
+  GITHUB_DRAFT_STORAGE_KEY,
+  type GitHubRegistrationDraft,
+} from "@/services/github-api";
 import { VerificationChannel } from "@/services/types/enums";
 import { CONTROL } from "../constants";
 import { SocialSignIn } from "./social-sign-in";
@@ -126,7 +130,7 @@ interface EmailProof {
    * and this only chooses one line of copy. It rides on the proof rather than its own `useState` so
    * every path that drops a proof drops its provenance too.
    */
-  source: "code" | "google";
+  source: "code" | "google" | "github";
 }
 
 export function RegisterForm() {
@@ -187,7 +191,7 @@ export function RegisterForm() {
    * dependency, and a new function each render would resubscribe its message listener each render.
    */
   const applyDraft = useCallback(
-    (draft: GoogleRegistrationDraft) => {
+    (draft: GoogleRegistrationDraft | GitHubRegistrationDraft, source: "google" | "github") => {
       if (draft.fullName) form.setValue("fullName", draft.fullName, { shouldValidate: true });
       form.setValue("email", draft.email, { shouldValidate: true });
       form.clearErrors("email");
@@ -195,11 +199,11 @@ export function RegisterForm() {
       setProof({
         token: draft.emailVerificationToken,
         destination: normalizeEmail(draft.email),
-        source: "google",
+        source,
       });
       setFormError(null);
 
-      // The first thing Google could not supply. Landing focus here says what is left to do without
+      // The first thing Google/GitHub could not supply. Landing focus here says what is left to do without
       // a line of copy that then has to be kept true.
       form.setFocus("phone");
     },
@@ -227,18 +231,28 @@ export function RegisterForm() {
     hasReadStoredDraft.current = true;
 
     let raw: string | null = null;
+    let source: "google" | "github" = "google";
     try {
-      raw = sessionStorage.getItem(GOOGLE_DRAFT_STORAGE_KEY);
+      const githubRaw = sessionStorage.getItem(GITHUB_DRAFT_STORAGE_KEY);
+      const googleRaw = sessionStorage.getItem(GOOGLE_DRAFT_STORAGE_KEY);
       sessionStorage.removeItem(GOOGLE_DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(GITHUB_DRAFT_STORAGE_KEY);
+      if (githubRaw) {
+        raw = githubRaw;
+        source = "github";
+      } else if (googleRaw) {
+        raw = googleRaw;
+        source = "google";
+      }
     } catch {
       return; // Private mode, or storage disabled. The form still works from scratch.
     }
     if (!raw) return;
 
     try {
-      const draft = JSON.parse(raw) as GoogleRegistrationDraft;
+      const draft = JSON.parse(raw) as GoogleRegistrationDraft | GitHubRegistrationDraft;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot read of an external store; see above
-      if (draft?.email && draft.emailVerificationToken) applyDraft(draft);
+      if (draft?.email && draft.emailVerificationToken) applyDraft(draft, source);
     } catch {
       // Malformed. Nothing to fill in, and nothing worth telling the user about.
     }
@@ -248,7 +262,7 @@ export function RegisterForm() {
    * `USER_002` belongs on the email field with a way out of it, not in a banner over six fields —
    * the same treatment `verifyEmailCode` gives the same wall when the six-digit flow hits it.
    */
-  const handleGoogleError = useCallback(
+  const handleSocialError = useCallback(
     (code: string, message: string) => {
       if (code === ErrorCode.EmailAlreadyExists) {
         form.setError("email", { message });
@@ -257,6 +271,12 @@ export function RegisterForm() {
           description: "Sign in with your existing account or use a different email.",
           action: { label: "Sign in", onClick: () => router.push("/signin") },
         });
+        return;
+      }
+
+      if (code === ErrorCode.GoogleEmailNotVerified || code === ErrorCode.GitHubEmailNotVerified) {
+        form.setError("email", { message });
+        form.setFocus("email");
         return;
       }
 
@@ -506,9 +526,9 @@ export function RegisterForm() {
 
             {/* Says where the tick came from, because the user never typed a code for this one and a
                 green "Verified" they don't remember earning reads as a bug. */}
-            {proof?.source === "google" && (
+            {proof?.source && proof.source !== "code" && (
               <p className="text-xs text-muted-foreground">
-                Verified with your Google account. Change it and you&rsquo;ll need to verify by email.
+                Verified with your {proof.source === "google" ? "Google" : "GitHub"} account. Change it and you&rsquo;ll need to verify by email.
               </p>
             )}
           </div>
@@ -606,7 +626,7 @@ export function RegisterForm() {
         </div>
       </form>
 
-      <SocialSignIn mode={GoogleAuthMode.Register} onDraft={applyDraft} onError={handleGoogleError} />
+      <SocialSignIn mode={GoogleAuthMode.Register} onDraft={applyDraft} onError={handleSocialError} />
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

@@ -60,6 +60,18 @@ public static class ErrorCodes
 
         /// <summary>Google doesn't vouch for the address (email_verified is false).</summary>
         public const string EmailNotVerified = "EXT_004";
+
+        /// <summary>Authentication:GitHub is not configured.</summary>
+        public const string GitHubNotConfigured = "EXT_005";
+
+        /// <summary>GitHub state not minted here, tampered with or expired.</summary>
+        public const string GitHubInvalidState = "EXT_006";
+
+        /// <summary>GitHub refused the code or token exchange failed.</summary>
+        public const string GitHubExchangeFailed = "EXT_007";
+
+        /// <summary>GitHub account has no verified email address.</summary>
+        public const string GitHubEmailNotVerified = "EXT_008";
     }
 
     // Role-related errors (2000-2999)
@@ -149,7 +161,11 @@ public static class ErrorCodes
         public const string AssignmentNotFound = "COURSE_007";
         public const string AssignmentCodeAlreadyExists = "COURSE_008";
         public const string ResourceNotFound = "COURSE_009";
-        public const string CourseCodeAlreadyExists = "COURSE_010";
+        public const string FileRequired = "COURSE_010";
+        public const string FileEmpty = "COURSE_011";
+        public const string FileTooLarge = "COURSE_012";
+        public const string InvalidFileType = "COURSE_013";
+        public const string CourseCodeAlreadyExists = "COURSE_014";
     }
 
     // Institute and Student Invitation errors
@@ -160,5 +176,11 @@ public static class ErrorCodes
         public const string InviteAlreadyAccepted = "INVITE_002";
         public const string InviteRevoked = "INVITE_003";
         public const string InviteExpired = "INVITE_004";
+    }
+
+    // Storage errors (STORAGE_xxx)
+    public static class Storage
+    {
+        public const string NotConfigured = "STORAGE_001";
     }
 }

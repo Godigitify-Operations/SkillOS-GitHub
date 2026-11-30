@@ -9,7 +9,7 @@ import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { HOME_PATH } from "@/lib/routes";
-import { appStartGoogleAuth } from "@/services/app-auth-api";
+import { appStartGoogleAuth, appStartGitHubAuth } from "@/services/app-auth-api";
 import { ErrorCode, getErrorMessage } from "@/services/errors";
 import {
   GOOGLE_DRAFT_STORAGE_KEY,
@@ -17,22 +17,33 @@ import {
   type GoogleAuthMode,
   type GoogleRegistrationDraft,
 } from "@/services/google-api";
-import { comingSoon } from "../constants";
+import {
+  GITHUB_DRAFT_STORAGE_KEY,
+  GITHUB_RESULT_CHANNEL,
+  type GitHubAuthMode,
+  type GitHubRegistrationDraft,
+} from "@/services/github-api";
 
 const ERROR_COPY: Record<string, string> = {
   [ErrorCode.GoogleNotConfigured]: "Google sign-in is not configured yet.",
+  [ErrorCode.GitHubNotConfigured]: "GitHub sign-in is not configured yet.",
+  [ErrorCode.GoogleInvalidState]: "Google sign-in could not be verified. Please start again.",
+  [ErrorCode.GitHubInvalidState]: "GitHub sign-in could not be verified. Please start again.",
   [ErrorCode.GoogleExchangeFailed]: "Google sign-in didn't complete. Please try again.",
+  [ErrorCode.GitHubExchangeFailed]: "GitHub sign-in didn't complete. Please try again.",
+  [ErrorCode.GoogleEmailNotVerified]: "Google has not verified your email address.",
+  [ErrorCode.GitHubEmailNotVerified]: "GitHub has not verified your email address.",
   [ErrorCode.EmailAlreadyExists]: "An account already uses that email address. Sign in instead.",
   [ErrorCode.AccountInactive]: "That account is no longer active. Please contact support.",
 };
 
 interface SocialSignInProps {
   /** Which screen the button is on. Sealed into the signed state, so it cannot be changed later. */
-  mode: GoogleAuthMode;
+  mode: GoogleAuthMode | GitHubAuthMode;
   /** Same-origin path to land on after a successful sign-in. Ignored on the register screen. */
   next?: string;
-  /** Called when Google verified an address that has no account yet. */
-  onDraft?: (draft: GoogleRegistrationDraft) => void;
+  /** Called when a provider verified an address that has no account yet. */
+  onDraft?: (draft: GoogleRegistrationDraft | GitHubRegistrationDraft, source: "google" | "github") => void;
   /** Given a failure code and the copy for it. */
   onError?: (code: string, message: string) => void;
   /** Called after a successful sign-in. */
@@ -46,6 +57,8 @@ interface SocialSignInProps {
 
 const POPUP_FEATURES = "popup=yes,width=520,height=640";
 
+type ActiveProvider = "google" | "github" | null;
+
 export function SocialSignIn({
   mode,
   next,
@@ -58,12 +71,12 @@ export function SocialSignIn({
 }: SocialSignInProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, setIsPending] = useState(false);
+  const [activeProvider, setActiveProvider] = useState<ActiveProvider>(null);
   const settledRef = useRef(false);
 
   const report = useCallback(
     (code: string) => {
-      const message = ERROR_COPY[code] ?? "We couldn't complete your Google sign-in. Please try again.";
+      const message = ERROR_COPY[code] ?? "We couldn't complete sign-in. Please try again.";
       if (onError) onError(code, message);
       else toast.error(message);
     },
@@ -81,37 +94,47 @@ export function SocialSignIn({
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, [authError, report]);
 
-  // Robust outcome handling via BroadcastChannel AND postMessage window fallback
+  // Outcome handling via BroadcastChannel AND postMessage window fallback for both Google & GitHub
   useEffect(() => {
     function handle(raw: unknown) {
       if (settledRef.current) return;
 
       if (typeof raw !== "object" || raw === null) return;
       const message = raw as { source?: string; outcome?: Record<string, unknown> };
-      if (message.source !== "skillos-google" || !message.outcome) return;
+      if (
+        (message.source !== "skillos-google" && message.source !== "skillos-github") ||
+        !message.outcome
+      ) {
+        return;
+      }
 
       settledRef.current = true;
-      setIsPending(false);
+      setActiveProvider(null);
 
       const outcome = message.outcome;
 
-      // User closed Google consent or cancelled
+      // User closed consent or cancelled
       if (outcome.cancelled) return;
 
-      // Google returned an error
+      // Provider returned an error
       if (typeof outcome.error === "string") {
         report(outcome.error);
         return;
       }
 
-      // Google returned a registration draft for new user
+      // Provider returned a registration draft for new user
       if (outcome.draft) {
-        const draft = outcome.draft as GoogleRegistrationDraft;
+        const draft = outcome.draft as GoogleRegistrationDraft | GitHubRegistrationDraft;
+        const source = message.source === "skillos-github" ? "github" : "google";
         if (onDraft) {
-          onDraft(draft);
+          onDraft(draft, source);
         } else {
           try {
-            sessionStorage.setItem(GOOGLE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+            if (source === "github") {
+              sessionStorage.setItem(GITHUB_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+            } else {
+              sessionStorage.setItem(GOOGLE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+            }
           } catch {
             // Storage disabled or full
           }
@@ -120,7 +143,7 @@ export function SocialSignIn({
         return;
       }
 
-      // Google sign in success
+      // Sign-in success
       if (outcome.signedIn) {
         onSuccess?.();
         const entry =
@@ -141,32 +164,37 @@ export function SocialSignIn({
 
     window.addEventListener("message", onMessage);
 
-    const channel =
+    const googleChannel =
       typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(GOOGLE_RESULT_CHANNEL);
-    if (channel) channel.onmessage = (event) => handle(event.data);
+    if (googleChannel) googleChannel.onmessage = (event) => handle(event.data);
+
+    const githubChannel =
+      typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(GITHUB_RESULT_CHANNEL);
+    if (githubChannel) githubChannel.onmessage = (event) => handle(event.data);
 
     return () => {
       window.removeEventListener("message", onMessage);
-      channel?.close();
+      googleChannel?.close();
+      githubChannel?.close();
     };
   }, [next, onDraft, onSuccess, report, router]);
 
   useEffect(() => {
-    if (!isPending) return;
+    if (!activeProvider) return;
 
     const timer = window.setTimeout(() => {
-      if (!settledRef.current) setIsPending(false);
+      if (!settledRef.current) setActiveProvider(null);
     }, 180_000);
 
     return () => window.clearTimeout(timer);
-  }, [isPending]);
+  }, [activeProvider]);
 
-  async function start() {
-    if (isPending) return;
+  async function startGoogle() {
+    if (activeProvider !== null) return;
 
     const popup = window.open("about:blank", "skillos-google", POPUP_FEATURES);
     settledRef.current = false;
-    setIsPending(true);
+    setActiveProvider("google");
 
     try {
       const authorizationUrl = await appStartGoogleAuth(mode, next, popup !== null);
@@ -179,10 +207,36 @@ export function SocialSignIn({
     } catch (error) {
       popup?.close();
       settledRef.current = true;
-      setIsPending(false);
+      setActiveProvider(null);
 
       const message = getErrorMessage(error, "We couldn't start Google sign-in. Please try again.");
       if (onError) onError(ErrorCode.GoogleNotConfigured, message);
+      else toast.error(message);
+    }
+  }
+
+  async function startGitHub() {
+    if (activeProvider !== null) return;
+
+    const popup = window.open("about:blank", "skillos-github", POPUP_FEATURES);
+    settledRef.current = false;
+    setActiveProvider("github");
+
+    try {
+      const authorizationUrl = await appStartGitHubAuth(mode, next, popup !== null);
+
+      if (popup) {
+        popup.location.href = authorizationUrl;
+      } else {
+        window.location.assign(authorizationUrl);
+      }
+    } catch (error) {
+      popup?.close();
+      settledRef.current = true;
+      setActiveProvider(null);
+
+      const message = getErrorMessage(error, "We couldn't start GitHub sign-in. Please try again.");
+      if (onError) onError(ErrorCode.GitHubNotConfigured, message);
       else toast.error(message);
     }
   }
@@ -194,6 +248,8 @@ export function SocialSignIn({
     </div>
   );
 
+  const isPending = activeProvider !== null;
+
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {separatorPosition === "above" && separatorNode}
@@ -203,11 +259,15 @@ export function SocialSignIn({
         <Button
           type="button"
           variant="outline"
-          onClick={() => void start()}
+          onClick={() => void startGoogle()}
           disabled={isPending}
           className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#0F172A] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          {isPending ? <Spinner className="size-4" /> : <FcGoogle className="size-4.5 shrink-0" />}
+          {activeProvider === "google" ? (
+            <Spinner className="size-4" />
+          ) : (
+            <FcGoogle className="size-4.5 shrink-0" />
+          )}
           <span>Google</span>
         </Button>
 
@@ -215,10 +275,15 @@ export function SocialSignIn({
         <Button
           type="button"
           variant="outline"
-          onClick={() => comingSoon("GitHub sign-in")}
+          onClick={() => void startGitHub()}
+          disabled={isPending}
           className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#0F172A] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <FaGithub className="size-4.5 shrink-0 text-[#0F172A]" />
+          {activeProvider === "github" ? (
+            <Spinner className="size-4" />
+          ) : (
+            <FaGithub className="size-4.5 shrink-0 text-[#0F172A]" />
+          )}
           <span>GitHub</span>
         </Button>
       </div>

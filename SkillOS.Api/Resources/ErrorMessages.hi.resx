@@ -203,6 +203,20 @@
     <value>उस Google खाते का ईमेल पता सत्यापित नहीं है। कृपया कोई दूसरा खाता चुनें, या अपने ईमेल पते से साइन अप करें।</value>
   </data>
 
+  <!-- Federated sign-in (GitHub) Errors -->
+  <data name="EXT_005" xml:space="preserve">
+    <value>GitHub से साइन इन अभी उपलब्ध नहीं है</value>
+  </data>
+  <data name="EXT_006" xml:space="preserve">
+    <value>GitHub साइन इन सत्यापित नहीं हो सका। कृपया फिर से शुरू करें।</value>
+  </data>
+  <data name="EXT_007" xml:space="preserve">
+    <value>आपका GitHub साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</value>
+  </data>
+  <data name="EXT_008" xml:space="preserve">
+    <value>उस GitHub खाते का ईमेल पता सत्यापित नहीं है। कृपया कोई दूसरा खाता चुनें, या अपने ईमेल पते से साइन अप करें।</value>
+  </data>
+
   <!-- Course Errors -->
   <data name="COURSE_001" xml:space="preserve">
     <value>कोर्स '{0}' नहीं मिला</value>
@@ -232,7 +246,22 @@
     <value>वह पाठ्यक्रम संसाधन नहीं मिला।</value>
   </data>
   <data name="COURSE_010" xml:space="preserve">
+    <value>कोई फ़ाइल अपलोड नहीं की गई।</value>
+  </data>
+  <data name="COURSE_011" xml:space="preserve">
+    <value>अपलोड की गई फ़ाइल खाली नहीं हो सकती।</value>
+  </data>
+  <data name="COURSE_012" xml:space="preserve">
+    <value>फ़ाइल का आकार 100 एमबी की अधिकतम सीमा से अधिक है।</value>
+  </data>
+  <data name="COURSE_013" xml:space="preserve">
+    <value>यह फ़ाइल प्रकार अनुमत नहीं है।</value>
+  </data>
+  <data name="COURSE_014" xml:space="preserve">
     <value>इस विभाग में पाठ्यक्रम कोड '{0}' पहले से उपयोग में है।</value>
+  </data>
+  <data name="STORAGE_001" xml:space="preserve">
+    <value>स्टोरेज सेवा कॉन्फ़िगर नहीं है।</value>
   </data>
 
   <!-- Institute and Student Invitation Errors -->

@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { getErrorMessage } from "@/services/errors";
 import { ContentVisibility } from "@/services/types/enums";
 import {
   useCourseContentManagerDetail,
@@ -37,6 +38,7 @@ import {
 } from "../hooks/use-institute-courses";
 
 const assignmentSchema = z.object({
+  moduleId: z.string().min(1, "Please select a target module"),
   assignmentCode: z.string().trim().min(1, "Assignment code is required").max(50, "Max 50 characters"),
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(300, "Max 300 characters"),
 });
@@ -127,7 +129,11 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
   }, [courseDetail, isEditing, assignmentId, initialModuleId, modules, slug]);
 
   const handleSave = async (overrideVisibility?: ContentVisibility) => {
-    const parsed = assignmentSchema.safeParse({ assignmentCode, title });
+    const parsed = assignmentSchema.safeParse({
+      moduleId: selectedModuleId,
+      assignmentCode,
+      title,
+    });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Please complete required fields");
       return;
@@ -141,7 +147,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       totalPoints: Number(totalPoints) || 100,
       dueDate: dueDate ? dueDate.toISOString() : null,
       visibility: overrideVisibility ?? visibility,
-      moduleId: selectedModuleId || undefined,
+      moduleId: parsed.data.moduleId,
     };
 
     try {
@@ -154,8 +160,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       }
       router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to save assignment";
-      toast.error(message);
+      toast.error(getErrorMessage(err, "Failed to save assignment"));
     }
   };
 
@@ -194,19 +199,21 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {!isEditing && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => handleSave(ContentVisibility.Draft)}
+                className="h-9 rounded-xl text-xs font-semibold border-border shadow-2xs hover:bg-muted cursor-pointer"
+              >
+                Save as Draft
+              </Button>
+            )}
             <Button
               type="button"
-              variant="outline"
               disabled={isSaving}
-              onClick={() => handleSave(ContentVisibility.Draft)}
-              className="h-9 rounded-xl text-xs font-semibold border-border shadow-2xs hover:bg-muted cursor-pointer"
-            >
-              Save as Draft
-            </Button>
-            <Button
-              type="button"
-              disabled={isSaving}
-              onClick={() => handleSave(ContentVisibility.VisibleToStudents)}
+              onClick={() => handleSave(isEditing ? visibility : ContentVisibility.VisibleToStudents)}
               className="h-9 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-2xs hover:bg-brand/90 cursor-pointer"
             >
               <Check className="size-3.5 mr-1.5" />

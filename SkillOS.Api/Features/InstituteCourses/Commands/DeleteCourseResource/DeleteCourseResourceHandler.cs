@@ -24,13 +24,23 @@ public class DeleteCourseResourceHandler : IRequestHandler<DeleteCourseResourceC
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
+        var belongsToCourse = await _resources.Get()
+            .AsNoTracking()
+            .AnyAsync(r => r.Id == request.ResourceId &&
+                           !r.IsDeleted &&
+                           r.Lecture != null &&
+                           r.Lecture.Module != null &&
+                           r.Lecture.Module.Course != null &&
+                           r.Lecture.Module.Course.Slug.ToLower() == normalizedSlug,
+                      cancellationToken);
+
+        if (!belongsToCourse)
+            return Error.NotFound(ErrorCodes.Course.ResourceNotFound, _localizer[ErrorCodes.Course.ResourceNotFound]);
+
         var resource = await _resources.Get()
-            .Include(r => r.Lecture)
-                .ThenInclude(l => l!.Module)
-                    .ThenInclude(m => m!.Course)
             .FirstOrDefaultAsync(r => r.Id == request.ResourceId && !r.IsDeleted, cancellationToken);
 
-        if (resource is null || resource.Lecture?.Module?.Course?.Slug.ToLower() != normalizedSlug)
+        if (resource is null)
             return Error.NotFound(ErrorCodes.Course.ResourceNotFound, _localizer[ErrorCodes.Course.ResourceNotFound]);
 
         resource.Delete();

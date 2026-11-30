@@ -1,26 +1,49 @@
 using FastEndpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Attributes;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Enum;
+using SkillOS.Services.Errors;
 using SkillOS.Services.Storage.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
 [SkillOSAccess(MenuTypes.InstituteCourses, PermissionType.Add)]
+[RequestSizeLimit(104_857_600)] // 100 MB
 public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
     Results<Ok<ApiResponse<UploadCourseMediaResponseDto>>, BadRequest<ApiErrorResponse>>>
 {
     private readonly IBlobStorageService _blobStorage;
-    private readonly IWebHostEnvironment _env;
+    private readonly IStringLocalizer _localizer;
 
-    public UploadCourseMediaEndpoint(IBlobStorageService blobStorage, IWebHostEnvironment env)
+    public const long MaxFileSizeBytes = 100 * 1024 * 1024; // 100 MB
+    private static readonly Dictionary<string, string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".pdf"] = "application/pdf",
+        [".doc"] = "application/msword",
+        [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        [".ppt"] = "application/vnd.ms-powerpoint",
+        [".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        [".txt"] = "text/plain",
+        [".zip"] = "application/zip",
+        [".mp4"] = "video/mp4",
+        [".webm"] = "video/webm",
+        [".mov"] = "video/quicktime",
+        [".mkv"] = "video/x-matroska",
+        [".png"] = "image/png",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg"
+    };
+
+    public UploadCourseMediaEndpoint(IBlobStorageService blobStorage, IStringLocalizer localizer)
     {
         _blobStorage = blobStorage;
-        _env = env;
+        _localizer = localizer;
     }
 
     public override void Configure()
@@ -31,67 +54,77 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
         Summary(s =>
         {
             s.Summary = "Upload media file (video, document, image) for course content";
-            s.Description = "Accepts multipart/form-data with a file and returns blob key and URL.";
+            s.Description = "Accepts multipart/form-data with a file up to 100 MB and returns blob key and URL.";
         });
     }
 
     public override async Task<Results<Ok<ApiResponse<UploadCourseMediaResponseDto>>, BadRequest<ApiErrorResponse>>> ExecuteAsync(
         CancellationToken ct)
     {
+        if (!_blobStorage.IsConfigured)
+        {
+            var msg = _localizer[ErrorCodes.Storage.NotConfigured].Value;
+            return TypedResults.BadRequest(new ApiErrorResponse(
+                System.Net.HttpStatusCode.BadRequest,
+                msg,
+                [new SkillOSError(ErrorCodes.Storage.NotConfigured, msg)]));
+        }
+
         if (Files.Count == 0)
         {
-            return TypedResults.BadRequest(new ApiErrorResponse(System.Net.HttpStatusCode.BadRequest, "No file was uploaded."));
+            var msg = _localizer[ErrorCodes.Course.FileRequired].Value;
+            return TypedResults.BadRequest(new ApiErrorResponse(
+                System.Net.HttpStatusCode.BadRequest,
+                msg,
+                [new SkillOSError(ErrorCodes.Course.FileRequired, "file", msg)]));
         }
 
         var file = Files[0];
         if (file.Length == 0)
         {
-            return TypedResults.BadRequest(new ApiErrorResponse(System.Net.HttpStatusCode.BadRequest, "Uploaded file cannot be empty."));
+            var msg = _localizer[ErrorCodes.Course.FileEmpty].Value;
+            return TypedResults.BadRequest(new ApiErrorResponse(
+                System.Net.HttpStatusCode.BadRequest,
+                msg,
+                [new SkillOSError(ErrorCodes.Course.FileEmpty, "file", msg)]));
+        }
+
+        if (file.Length > MaxFileSizeBytes)
+        {
+            var msg = _localizer[ErrorCodes.Course.FileTooLarge].Value;
+            return TypedResults.BadRequest(new ApiErrorResponse(
+                System.Net.HttpStatusCode.BadRequest,
+                msg,
+                [new SkillOSError(ErrorCodes.Course.FileTooLarge, "file", msg)]));
         }
 
         var fileExt = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!AllowedContentTypes.TryGetValue(fileExt, out var safeContentType))
+        {
+            var msg = _localizer[ErrorCodes.Course.InvalidFileType].Value;
+            return TypedResults.BadRequest(new ApiErrorResponse(
+                System.Net.HttpStatusCode.BadRequest,
+                msg,
+                [new SkillOSError(ErrorCodes.Course.InvalidFileType, "file", msg)]));
+        }
+
         var uniqueId = Guid.NewGuid().ToString("N");
         var sanitizedOriginalName = Path.GetFileNameWithoutExtension(file.FileName)
             .Replace(" ", "_")
             .Replace("-", "_");
         
         var blobKey = $"courses/media/{uniqueId}_{sanitizedOriginalName}{fileExt}";
-        string publicUrl;
 
         await using var stream = file.OpenReadStream();
-
-        if (_blobStorage.IsConfigured)
-        {
-            var uri = await _blobStorage.UploadAsync("courses", blobKey, stream, file.ContentType, ct);
-            publicUrl = uri.ToString();
-        }
-        else
-        {
-            // Local development fallback
-            var webRoot = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
-            var targetDir = Path.Combine(webRoot, "uploads", "courses", "media");
-            Directory.CreateDirectory(targetDir);
-
-            var localFileName = $"{uniqueId}_{sanitizedOriginalName}{fileExt}";
-            var localFilePath = Path.Combine(targetDir, localFileName);
-
-            await using (var fileStream = new FileStream(localFilePath, FileMode.Create))
-            {
-                await stream.CopyToAsync(fileStream, ct);
-            }
-
-            var request = HttpContext.Request;
-            var baseUrl = $"{request.Scheme}://{request.Host}";
-            publicUrl = $"{baseUrl}/uploads/courses/media/{localFileName}";
-        }
+        var uri = await _blobStorage.UploadAsync("courses", blobKey, stream, safeContentType, ct);
 
         var response = new UploadCourseMediaResponseDto
         {
             BlobKey = blobKey,
-            Url = publicUrl,
+            Url = uri.ToString(),
             FileName = file.FileName,
             FileSizeBytes = file.Length,
-            ContentType = file.ContentType
+            ContentType = safeContentType
         };
 
         return TypedResults.Ok(new ApiResponse<UploadCourseMediaResponseDto>(

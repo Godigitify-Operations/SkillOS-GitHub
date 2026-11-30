@@ -116,7 +116,7 @@ export function CourseContentManagerPage({ slug }: Props) {
       }
       setDeleteTarget(null);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err) || `Failed to delete ${deleteTarget.type}`);
+      toast.error(getErrorMessage(err, `Failed to delete ${deleteTarget.type}`));
     }
   };
 
@@ -1424,9 +1424,8 @@ export function CourseContentManagerPage({ slug }: Props) {
             : "Delete Lab"
         }
         itemName={deleteTarget?.title}
-        onConfirm={handleConfirmDelete}
         loading={isDeletingItem}
-        closeOnConfirm={false}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

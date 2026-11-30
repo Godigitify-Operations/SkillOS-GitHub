@@ -24,12 +24,22 @@ public class DeleteCourseAssignmentHandler : IRequestHandler<DeleteCourseAssignm
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
+        var belongsToCourse = await _assignments.Get()
+            .AsNoTracking()
+            .AnyAsync(a => a.Id == request.AssignmentId &&
+                           !a.IsDeleted &&
+                           a.Module != null &&
+                           a.Module.Course != null &&
+                           a.Module.Course.Slug.ToLower() == normalizedSlug,
+                      cancellationToken);
+
+        if (!belongsToCourse)
+            return Error.NotFound(ErrorCodes.Course.AssignmentNotFound, _localizer[ErrorCodes.Course.AssignmentNotFound]);
+
         var assignment = await _assignments.Get()
-            .Include(a => a.Module)
-                .ThenInclude(m => m!.Course)
             .FirstOrDefaultAsync(a => a.Id == request.AssignmentId && !a.IsDeleted, cancellationToken);
 
-        if (assignment is null || assignment.Module?.Course?.Slug.ToLower() != normalizedSlug)
+        if (assignment is null)
             return Error.NotFound(ErrorCodes.Course.AssignmentNotFound, _localizer[ErrorCodes.Course.AssignmentNotFound]);
 
         assignment.Delete();

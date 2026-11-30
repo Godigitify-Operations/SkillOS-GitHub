@@ -203,6 +203,20 @@
     <value>Google has not verified the email address on that account. Please use a different account, or sign up with your email address.</value>
   </data>
 
+  <!-- Federated sign-in (GitHub) Errors -->
+  <data name="EXT_005" xml:space="preserve">
+    <value>Signing in with GitHub is not available right now</value>
+  </data>
+  <data name="EXT_006" xml:space="preserve">
+    <value>That GitHub sign-in could not be verified. Please start again.</value>
+  </data>
+  <data name="EXT_007" xml:space="preserve">
+    <value>We could not complete your GitHub sign-in. Please try again.</value>
+  </data>
+  <data name="EXT_008" xml:space="preserve">
+    <value>GitHub has not verified the email address on that account. Please use a different account, or sign up with your email address.</value>
+  </data>
+
   <!-- Course Errors -->
   <data name="COURSE_001" xml:space="preserve">
     <value>Course '{0}' was not found</value>
@@ -232,7 +246,22 @@
     <value>That course resource was not found.</value>
   </data>
   <data name="COURSE_010" xml:space="preserve">
+    <value>No file was uploaded.</value>
+  </data>
+  <data name="COURSE_011" xml:space="preserve">
+    <value>Uploaded file cannot be empty.</value>
+  </data>
+  <data name="COURSE_012" xml:space="preserve">
+    <value>File size exceeds the maximum allowed limit of 100 MB.</value>
+  </data>
+  <data name="COURSE_013" xml:space="preserve">
+    <value>File type is not permitted.</value>
+  </data>
+  <data name="COURSE_014" xml:space="preserve">
     <value>Course code '{0}' is already in use in this department.</value>
+  </data>
+  <data name="STORAGE_001" xml:space="preserve">
+    <value>Storage service is not configured.</value>
   </data>
 
   <!-- Institute and Student Invitation Errors -->

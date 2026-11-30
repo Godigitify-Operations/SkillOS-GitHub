@@ -49,6 +49,11 @@ export const API_PATH = {
     CALLBACK: "auth/google/callback",
   },
 
+  GITHUB: {
+    URL: "auth/github/url",
+    CALLBACK: "auth/github/callback",
+  },
+
   /** This app's own Next.js routes. They set the session cookie and return no API envelope. */
   APP: {
     SIGNIN: "auth/signin",
@@ -69,6 +74,7 @@ export const API_PATH = {
      * RedirectUri`, so this string is not free to rename.
      */
     GOOGLE: "auth/google",
+    GITHUB: "auth/github",
 
     /**
      * The same path as `REGISTRATION.REGISTER`, one base URL down — `routesHttp` resolves it against
