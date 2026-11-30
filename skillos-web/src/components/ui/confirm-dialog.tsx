@@ -246,9 +246,11 @@ interface DeleteConfirmDialogProps {
   title?: string
   itemName?: string
   description?: string
+  confirmText?: string
   onConfirm: () => void
   onCancel?: () => void
   loading?: boolean
+  closeOnConfirm?: boolean
 }
 
 export function DeleteConfirmDialog({
@@ -257,9 +259,11 @@ export function DeleteConfirmDialog({
   title = "Delete Item",
   itemName,
   description,
+  confirmText = "Delete",
   onConfirm,
   onCancel,
-  loading = false
+  loading = false,
+  closeOnConfirm = true
 }: DeleteConfirmDialogProps) {
   const defaultDescription = itemName
     ? `Are you sure you want to delete "${itemName}"? This action cannot be undone.`
@@ -272,10 +276,11 @@ export function DeleteConfirmDialog({
       variant="danger"
       title={title}
       description={defaultDescription}
-      confirmText="Delete"
+      confirmText={confirmText}
       onConfirm={onConfirm}
       onCancel={onCancel}
       loading={loading}
+      closeOnConfirm={closeOnConfirm}
     />
   )
 }

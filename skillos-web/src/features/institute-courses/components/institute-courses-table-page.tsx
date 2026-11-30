@@ -8,6 +8,8 @@ import {
   Filter,
   GraduationCap,
   Layers,
+  Pencil,
+  Plus,
   RotateCcw,
   Search,
 } from "lucide-react";
@@ -206,6 +208,14 @@ export function InstituteCoursesTablePage() {
               >
                 <Eye className="size-4" />
               </Link>
+              <Link
+                href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(course.slug)}/edit`}
+                aria-label="Edit course"
+                title="Edit course details"
+                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand"
+              >
+                <Pencil className="size-4" />
+              </Link>
             </div>
           );
         },
@@ -217,7 +227,7 @@ export function InstituteCoursesTablePage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -231,6 +241,13 @@ export function InstituteCoursesTablePage() {
             Manage your college course curriculum, interactive coding labs, and student submissions.
           </p>
         </div>
+
+        <Link href={`${INSTITUTE_COURSES_PATH}/new`}>
+          <Button className="h-9.5 gap-2 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-2xs hover:bg-brand/90">
+            <Plus className="size-4" />
+            Add Course
+          </Button>
+        </Link>
       </div>
 
       {/* Filter and Search Bar */}
@@ -345,7 +362,6 @@ export function InstituteCoursesTablePage() {
           </div>
         ) : (
           <DataTable
-            // The table's own page size is initial state only; remount it when the server page size changes.
             key={pageSize}
             columns={columns}
             data={data?.items ?? []}

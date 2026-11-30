@@ -6,11 +6,15 @@ import { queryKeys } from "@/lib/query/keys";
 import type {
   CreateCourseAssignmentRequest,
   CreateCourseLabRequest,
+  CreateCourseLectureRequest,
   CreateCourseModuleRequest,
   CreateCourseResourceRequest,
+  CreateInstituteCourseRequest,
   InstituteCoursesQueryParams,
   UpdateCourseAssignmentRequest,
   UpdateCourseLabRequest,
+  UpdateCourseLectureRequest,
+  UpdateInstituteCourseRequest,
 } from "@/services/institute-courses-api";
 
 export function useInstituteCoursesTable(params: InstituteCoursesQueryParams) {
@@ -27,6 +31,15 @@ export function useInstituteDepartments() {
     queryKey: queryKeys.instituteCourses.departments(),
     queryFn: ({ signal }) => api.instituteCourses.getDepartments(signal),
     select: (response) => response.data ?? [],
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCourseMetadata() {
+  return useQuery({
+    queryKey: queryKeys.instituteCourses.meta(),
+    queryFn: ({ signal }) => api.instituteCourses.getMetadata(signal),
+    select: (response) => response.data,
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -62,6 +75,15 @@ export function useUpdateCourseLab(slug: string, labId: string) {
 
   return useMutation({
     mutationFn: (payload: UpdateCourseLabRequest) => api.instituteCourses.updateLab(slug, labId, payload),
+    onSuccess: () => invalidateAfterLabWrite(queryClient, slug),
+  });
+}
+
+export function useDeleteCourseLab(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (labId: string) => api.instituteCourses.deleteLab(slug, labId),
     onSuccess: () => invalidateAfterLabWrite(queryClient, slug),
   });
 }
@@ -143,5 +165,60 @@ export function useDeleteCourseResource(slug: string) {
   return useMutation({
     mutationFn: (resourceId: string) => api.instituteCourses.deleteResource(slug, resourceId),
     onSuccess: () => invalidateAfterResourceWrite(queryClient, slug),
+  });
+}
+
+export function useCreateCourseLecture(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateCourseLectureRequest) => api.instituteCourses.createLecture(slug, payload),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useUpdateCourseLecture(slug: string, lectureId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateCourseLectureRequest) => api.instituteCourses.updateLecture(slug, lectureId, payload),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useCreateInstituteCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateInstituteCourseRequest) => api.instituteCourses.createCourse(payload),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useUpdateInstituteCourse(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateInstituteCourseRequest) => api.instituteCourses.updateCourse(slug, payload),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
   });
 }

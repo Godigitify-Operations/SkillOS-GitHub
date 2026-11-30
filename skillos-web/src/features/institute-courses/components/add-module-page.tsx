@@ -211,7 +211,7 @@ export function AddModulePage({ slug }: Props) {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
-          <span>Back to Course Content Manager</span>
+          <span>Back to Manage Course</span>
         </Link>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">

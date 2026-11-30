@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.Localization;
+using SkillOS.Api.Shared.Sanitizer;
 using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -42,7 +43,7 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
         lab.Title = request.Title.Trim();
         lab.ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim();
         lab.Category = request.Category;
-        lab.LabContent = request.LabContent ?? string.Empty;
+        lab.LabContent = HtmlContentSanitizer.Sanitize(request.LabContent);
         lab.SubmissionType = request.SubmissionType;
         lab.RuntimeLanguage = request.RuntimeLanguage;
         lab.TotalPoints = request.TotalPoints;

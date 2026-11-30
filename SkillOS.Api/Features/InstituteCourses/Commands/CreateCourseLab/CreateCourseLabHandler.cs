@@ -8,6 +8,7 @@ using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Shared.Sanitizer;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
 
@@ -60,7 +61,7 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
             Title = request.Title.Trim(),
             ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim(),
             Category = request.Category,
-            LabContent = request.LabContent ?? string.Empty,
+            LabContent = HtmlContentSanitizer.Sanitize(request.LabContent),
             SubmissionType = request.SubmissionType,
             RuntimeLanguage = request.RuntimeLanguage,
             TotalPoints = request.TotalPoints,

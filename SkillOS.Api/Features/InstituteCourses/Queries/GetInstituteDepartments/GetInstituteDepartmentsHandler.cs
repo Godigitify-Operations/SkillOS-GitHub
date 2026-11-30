@@ -22,7 +22,7 @@ public class GetInstituteDepartmentsHandler : IRequestHandler<GetInstituteDepart
     {
         return await _programmes.Get()
             .AsNoTracking()
-            .Where(p => !p.IsDeleted && p.Status == ProgrammeStatus.Active && p.ProgrammeCourses.Any(pc => pc.IsActive && !pc.IsDeleted && pc.Course != null))
+            .Where(p => !p.IsDeleted && p.Status == ProgrammeStatus.Active)
             .OrderBy(p => p.Name)
             .Select(p => new DepartmentOptionDto { Id = p.Id, Name = p.Name })
             .ToListAsync(cancellationToken);
