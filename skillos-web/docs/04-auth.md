@@ -60,15 +60,20 @@ Rendered per the design, but wired to a `comingSoon()` toast in `features/auth/c
 |---|---|
 | Forgot password? | The only reset is `users/{id}/reset-password`, which an **admin** calls for someone else. |
 
-Delete that `comingSoon` call the moment its endpoint lands. **Continue with Google** and **Create
-your free account** both work now — `/register` is a real route in `PUBLIC_PATHS`, and Google is
+Delete that `comingSoon` call the moment its endpoint lands. **Continue with Google**, **Continue with GitHub**
+and **Create your free account** work now — `/register` is a real route in `PUBLIC_PATHS`, and social providers are
 below.
 
-## Continue with Google
+## Continue with Google & GitHub (Social OAuth)
 
-A popup, an authorization code, and a server-side exchange. Both legs live in one route handler,
-[app/api/auth/google/route.ts](../src/app/api/auth/google/route.ts), because they share one secret —
-the `state` cookie that POST writes and GET spends.
+A popup, an authorization code, and a server-side exchange. Handled via the unified route helper
+`createOAuthRoute` in [lib/auth/oauth-route.ts](../src/lib/auth/oauth-route.ts) used by
+[app/api/auth/google/route.ts](../src/app/api/auth/google/route.ts) and
+[app/api/auth/github/route.ts](../src/app/api/auth/github/route.ts). Both legs share one secret —
+the `state` cookie that POST writes and GET spends (`skillos_oauth` for Google, `skillos_oauth_github` for GitHub).
+
+Both providers follow the identical "all three or none" configuration rule (ClientId, ClientSecret, RedirectUri)
+and both callback URLs (`/api/auth/google`, `/api/auth/github`) are registered verbatim in the respective developer consoles.
 
 ```
 1. Click                     features/auth/components/social-sign-in.tsx

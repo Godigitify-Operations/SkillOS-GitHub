@@ -101,9 +101,10 @@ variables:
 
   # --- Continue with GitHub --------------------------------------------------------------------
   # ALL THREE OR NONE (GitHubAuthSettings.IsConfigured): this client id, githubRedirectUri below,
-  # and the `github-client-secret` Key Vault secret the backend stage references.
+  # and the `github-client-secret` Key Vault secret the backend stage references. Kept empty until
+  # an infra deployment provisions the secret.
   - name: githubClientId
-    value: 'Ov23liyYBXLoxDHCIsDY'
+    value: ''
 
   # `siteUrl` + the web app's route handler
   - name: githubRedirectUri

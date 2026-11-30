@@ -8,7 +8,7 @@ namespace SkillOS.Services.ExternalAuth.Implementations;
 public class GitHubIdentityClient : IGitHubIdentityClient
 {
     private const string AuthorizationEndpoint = "https://github.com/login/oauth/authorize";
-    private const string Scope = "read:user user:email";
+    private const string Scope = "user:email";
 
     private readonly IGitHubTokenApi _tokenApi;
     private readonly IGitHubUserApi _userApi;
@@ -120,62 +120,66 @@ public class GitHubIdentityClient : IGitHubIdentityClient
 
                 var profile = userResponse.Content;
 
-                // Retrieve user emails to find the primary verified email
-                string email = string.Empty;
-                bool isEmailVerified = false;
-
+                IApiResponse<List<GitHubUserEmail>> emailsResponse;
                 try
                 {
-                    using var emailsResponse = await _userApi.GetEmailsAsync(accessToken, cancellationToken);
-                    if (emailsResponse.IsSuccessfulWithContent && emailsResponse.Content is { Count: > 0 } emails)
-                    {
-                        // Prefer a deliverable verified email (primary or secondary) over a GitHub privacy mask (*noreply.github.com)
-                        static bool IsNotNoReply(GitHubUserEmail e) =>
-                            !string.IsNullOrWhiteSpace(e.Email) && !e.Email.EndsWith("noreply.github.com", StringComparison.OrdinalIgnoreCase);
-
-                        var realPrimary = emails.FirstOrDefault(e => e.Primary && e.Verified && IsNotNoReply(e));
-                        var realAny = emails.FirstOrDefault(e => e.Verified && IsNotNoReply(e));
-                        var fallback = emails.FirstOrDefault(e => e.Primary && e.Verified) ?? emails.FirstOrDefault(e => e.Verified);
-                        var selected = realPrimary ?? realAny ?? fallback;
-
-                        if (selected is not null && !string.IsNullOrWhiteSpace(selected.Email))
-                        {
-                            email = selected.Email.Trim();
-                            isEmailVerified = true;
-                        }
-                    }
+                    emailsResponse = await _userApi.GetEmailsAsync(accessToken, cancellationToken);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or ApiRequestException)
                 {
-                    _logger.LogWarning(ex, "Could not fetch user emails from GitHub.");
+                    cancellationToken.ThrowIfCancellationRequested();
+                    _logger.LogError(ex, "The GitHub user emails endpoint could not be reached.");
+                    return null;
                 }
 
-                // If no verified email was found from the emails endpoint, fall back to profile.Email if present (unverified)
-                if (string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(profile.Email))
+                using (emailsResponse)
                 {
-                    email = profile.Email.Trim();
-                    isEmailVerified = false;
-                }
+                    if (!emailsResponse.IsSuccessfulWithContent)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        _logger.LogWarning("Failed to fetch GitHub user emails: {Status}", (int?)emailsResponse.StatusCode);
+                        return null;
+                    }
 
-                if (string.IsNullOrWhiteSpace(email) || !isEmailVerified)
-                {
-                    _logger.LogWarning("The GitHub account has no accessible verified email address.");
+                    var emails = emailsResponse.Content ?? [];
+
+                    // Only deliverable verified emails count — a GitHub privacy mask (*noreply.github.com) cannot receive mail
+                    static bool IsNotNoReply(GitHubUserEmail e) =>
+                        !string.IsNullOrWhiteSpace(e.Email) && !e.Email.EndsWith("noreply.github.com", StringComparison.OrdinalIgnoreCase);
+
+                    var selected = emails.FirstOrDefault(e => e.Primary && e.Verified && IsNotNoReply(e))
+                                ?? emails.FirstOrDefault(e => e.Verified && IsNotNoReply(e));
+
+                    string email = selected?.Email?.Trim() ?? string.Empty;
+                    bool isEmailVerified = selected is not null && !string.IsNullOrWhiteSpace(selected.Email);
+
+                    // If no verified email was found from the emails endpoint, fall back to profile.Email if present (unverified)
+                    if (string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(profile.Email))
+                    {
+                        email = profile.Email.Trim();
+                        isEmailVerified = false;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(email) || !isEmailVerified)
+                    {
+                        _logger.LogWarning("The GitHub account has no accessible verified email address.");
+                        return new GitHubIdentity
+                        {
+                            Email = email,
+                            EmailVerified = false,
+                            FullName = profile.Name ?? profile.Login,
+                            Username = profile.Login,
+                        };
+                    }
+
                     return new GitHubIdentity
                     {
                         Email = email,
-                        EmailVerified = false,
-                        FullName = profile.Name ?? profile.Login,
+                        EmailVerified = true,
+                        FullName = string.IsNullOrWhiteSpace(profile.Name) ? profile.Login : profile.Name.Trim(),
                         Username = profile.Login,
                     };
                 }
-
-                return new GitHubIdentity
-                {
-                    Email = email,
-                    EmailVerified = true,
-                    FullName = string.IsNullOrWhiteSpace(profile.Name) ? profile.Login : profile.Name.Trim(),
-                    Username = profile.Login,
-                };
             }
         }
     }

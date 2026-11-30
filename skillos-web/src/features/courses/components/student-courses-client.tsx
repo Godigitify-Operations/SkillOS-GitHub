@@ -46,8 +46,8 @@ export function StudentCoursesSkeleton() {
 /**
  * Dedicated Student Courses Shell:
  * Dynamically renders:
- * 1. University Courses (Figma #338:5720) for students associated with an institution (hasInstitution === true)
- * 2. Working Professional Courses (Figma #314:4411) for direct learners / working professionals (hasInstitution === false)
+ * 1. University Courses (Figma #338:5720) for students with a universityId (isUniversityStudent === true)
+ * 2. Working Professional Courses (Figma #314:4411) for direct learners / working professionals (isUniversityStudent === false)
  */
 export function StudentCoursesClient() {
   const { data: profile, isLoading } = useOnboardingProfile();

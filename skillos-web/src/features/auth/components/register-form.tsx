@@ -277,6 +277,7 @@ export function RegisterForm() {
       if (code === ErrorCode.GoogleEmailNotVerified || code === ErrorCode.GitHubEmailNotVerified) {
         form.setError("email", { message });
         form.setFocus("email");
+        return;
       }
 
       setFormError(message);

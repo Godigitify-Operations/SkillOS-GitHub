@@ -89,6 +89,8 @@ public static class AuthenticationExtensions
             .AddRefitGeneratedClient<IGitHubUserApi>()
             .ConfigureHttpClient(client => client.BaseAddress = new Uri(IGitHubUserApi.BaseAddress));
 
+        services.AddScoped<SkillOS.Api.Features.Auth.Shared.IExternalAuthCompletionService, SkillOS.Api.Features.Auth.Shared.ExternalAuthCompletionService>();
+
         return services;
     }
 
