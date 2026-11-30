@@ -3,6 +3,7 @@ import { clearAccessToken, primeAccessToken } from "@/lib/auth/access-token";
 import { API_PATH } from "./apipath";
 import { ApiError } from "./errors";
 import type { GoogleAuthMode } from "./google-api";
+import type { GitHubAuthMode } from "./github-api";
 import type { AccessTokenResponse, LoginRequest } from "./types/auth-types";
 
 /**
@@ -87,6 +88,28 @@ export async function appStartGoogleAuth(
   const url = response.data?.authorizationUrl;
   if (!url) {
     throw new ApiError({ status: 502, message: "We couldn't start Google sign-in. Please try again." });
+  }
+  return url;
+}
+
+/**
+ * Begins a GitHub flow: asks the route handler for the authorization URL to send the browser to.
+ *
+ * Throws `ApiError` carrying the API's code: `EXT_005` means GitHub sign-in isn't configured here.
+ */
+export async function appStartGitHubAuth(
+  mode: GitHubAuthMode,
+  next?: string,
+  popup = false,
+): Promise<string> {
+  const response = await routesHttp.post<
+    { authorizationUrl: string },
+    { mode: GitHubAuthMode; next?: string; popup: boolean }
+  >(API_PATH.APP.GITHUB, { mode, next, popup });
+
+  const url = response.data?.authorizationUrl;
+  if (!url) {
+    throw new ApiError({ status: 502, message: "We couldn't start GitHub sign-in. Please try again." });
   }
   return url;
 }

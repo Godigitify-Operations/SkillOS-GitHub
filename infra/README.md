@@ -126,9 +126,10 @@ Secrets are supplied through environment variables (the `.bicepparam` reads them
 $env:SKILLOS_POSTGRES_ADMIN_PASSWORD = "<16+ chars>"
 $env:SKILLOS_JWT_SECRET_KEY          = "<32+ chars — changing it logs everyone out>"
 $env:SKILLOS_HANGFIRE_DASHBOARD_TOKEN = "<opaque string>"
-# Optional, and the only one with a default. Empty creates no `google-client-secret` at all, which
-# leaves "Continue with Google" unconfigured (EXT_001) rather than half-configured — see below.
+# Optional secrets with defaults. Empty creates no Key Vault secret, which leaves
+# the respective social sign-in unconfigured (EXT_001 / EXT_005) rather than half-configured — see below.
 $env:SKILLOS_GOOGLE_CLIENT_SECRET    = "GOCSPX-…"
+$env:SKILLOS_GITHUB_CLIENT_SECRET    = "<github-oauth-client-secret>"
 
 az deployment sub create `
   --name skillos-prod `
@@ -173,7 +174,11 @@ that writes app settings, so a fresh environment is not usable until it has run 
      Authorized redirect URIs. It points at the web app (`https://skillos.techlearns.com/api/auth/google`),
      not at the API, and Google does no prefix matching — production and `http://localhost:3000` are
      two separate entries there.
-5. **The Google Maps key is not in Key Vault, on purpose.** `NEXT_PUBLIC_` values are inlined into
+5. **"Continue with GitHub" follows the identical "all three or none" rule**, answering `EXT_005` until configured:
+   - `SKILLOS_GITHUB_CLIENT_SECRET` set on a deployment, so `github-client-secret` exists in Key Vault.
+   - `githubClientId` in `pipelines/vars/prod.yml` (kept empty until the vault secret exists).
+   - `githubRedirectUri` registered **verbatim** in GitHub Developer Settings under Authorization callback URL (`https://skillos.techlearns.in/api/auth/github`).
+6. **The Google Maps key is not in Key Vault, on purpose.** `NEXT_PUBLIC_` values are inlined into
    the JS bundle by `next build`, so the value has to be a real string on the build agent — a
    `@Microsoft.KeyVault(...)` reference has no App Service to resolve it there, and an app setting
    of that name resolves at runtime and is never read. It comes from the `vg-skillos-prod`

@@ -99,6 +99,17 @@ variables:
   - name: googleRedirectUri
     value: https://skillos.techlearns.in/api/auth/google
 
+  # --- Continue with GitHub --------------------------------------------------------------------
+  # ALL THREE OR NONE (GitHubAuthSettings.IsConfigured): this client id, githubRedirectUri below,
+  # and the `github-client-secret` Key Vault secret the backend stage references. Kept empty until
+  # an infra deployment provisions the secret.
+  - name: githubClientId
+    value: ''
+
+  # `siteUrl` + the web app's route handler
+  - name: githubRedirectUri
+    value: https://skillos.techlearns.in/api/auth/github
+
   # --- Frontend settings ---------------------------------------------------------------------
   # Where the Next.js SERVER reaches the API. Server-side only; never sent to the browser.
   - name: apiBaseUrl

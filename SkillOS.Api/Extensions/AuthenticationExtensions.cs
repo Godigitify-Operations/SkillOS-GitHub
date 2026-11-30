@@ -79,6 +79,21 @@ public static class AuthenticationExtensions
         return services;
     }
 
+    public static IServiceCollection AddGitHubTokenClient(this IServiceCollection services)
+    {
+        services
+            .AddRefitGeneratedClient<IGitHubTokenApi>()
+            .ConfigureHttpClient(client => client.BaseAddress = new Uri(IGitHubTokenApi.BaseAddress));
+
+        services
+            .AddRefitGeneratedClient<IGitHubUserApi>()
+            .ConfigureHttpClient(client => client.BaseAddress = new Uri(IGitHubUserApi.BaseAddress));
+
+        services.AddScoped<SkillOS.Api.Features.Auth.Shared.IExternalAuthCompletionService, SkillOS.Api.Features.Auth.Shared.ExternalAuthCompletionService>();
+
+        return services;
+    }
+
     public static void LogJwtConfiguration(this WebApplication app, AppConfiguration appConfig)
     {
         app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup").LogInformation(

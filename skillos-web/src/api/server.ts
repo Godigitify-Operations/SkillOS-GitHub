@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 import { createAnonymousAuthApi, createAuthApi } from "@/services/auth-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createGoogleApi } from "@/services/google-api";
+import { createGitHubApi } from "@/services/github-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { createInvitationApi } from "@/services/institute-students-api";
@@ -66,6 +67,7 @@ export const anonymousApi = {
   auth: createAnonymousAuthApi(anonymousHttp()),
   registration: createRegistrationApi(anonymousHttp()),
   google: createGoogleApi(anonymousHttp()),
+  github: createGitHubApi(anonymousHttp()),
   courses: createCoursesApi(anonymousHttp()),
   invitation: createInvitationApi(anonymousHttp()),
 };
