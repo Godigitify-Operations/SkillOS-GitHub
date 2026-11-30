@@ -45,7 +45,7 @@ public class GetCourseDetailsHandler : IRequestHandler<GetCourseDetailsQuery, Er
             .Include(c => c.Projects.Where(p => p.IsActive))
             .Include(c => c.Reviews.Where(r => r.IsActive))
             .Include(c => c.Modules.Where(m => m.IsActive))
-                .ThenInclude(m => m.Lessons.Where(l => l.IsActive))
+                .ThenInclude(m => m.Lectures.Where(l => l.IsActive))
             .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
                 .ThenInclude(pc => pc.Programme)
                     .ThenInclude(p => p!.University)

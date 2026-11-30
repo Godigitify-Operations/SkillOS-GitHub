@@ -236,6 +236,30 @@
   <data name="COURSE_006" xml:space="preserve">
     <value>This lesson already has a lab. Edit the existing lab instead.</value>
   </data>
+  <data name="COURSE_007" xml:space="preserve">
+    <value>That assignment was not found in this course.</value>
+  </data>
+  <data name="COURSE_008" xml:space="preserve">
+    <value>Assignment code '{0}' is already in use.</value>
+  </data>
+  <data name="COURSE_009" xml:space="preserve">
+    <value>That course resource was not found.</value>
+  </data>
+  <data name="COURSE_010" xml:space="preserve">
+    <value>No file was uploaded.</value>
+  </data>
+  <data name="COURSE_011" xml:space="preserve">
+    <value>Uploaded file cannot be empty.</value>
+  </data>
+  <data name="COURSE_012" xml:space="preserve">
+    <value>File size exceeds the maximum allowed limit of 100 MB.</value>
+  </data>
+  <data name="COURSE_013" xml:space="preserve">
+    <value>File type is not permitted.</value>
+  </data>
+  <data name="STORAGE_001" xml:space="preserve">
+    <value>Storage service is not configured.</value>
+  </data>
 
   <!-- Institute and Student Invitation Errors -->
   <data name="INSTITUTE_001" xml:space="preserve">

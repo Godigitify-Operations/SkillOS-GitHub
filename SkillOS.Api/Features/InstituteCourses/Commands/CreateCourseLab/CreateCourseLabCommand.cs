@@ -1,16 +1,34 @@
 using ErrorOr;
 using MediatR;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
-using SkillOS.Api.Features.InstituteCourses.Shared;
+using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
 
 /// <summary>
-/// Adds a lab to a lesson without one. Null <see cref="LessonId"/> creates a lesson in
-/// <see cref="ModuleId"/> (or the first module).
+/// Adds a lab to a module.
 /// </summary>
-public class CreateCourseLabCommand : CourseLabPayload, IRequest<ErrorOr<CourseLabDetailDto>>
+public class CreateCourseLabCommand : IRequest<ErrorOr<CourseLabDetailDto>>
 {
-    public Guid? ModuleId { get; set; }
-    public Guid? LessonId { get; set; }
+    public string CourseSlug { get; set; } = string.Empty;
+    public string LabCode { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? ShortDescription { get; set; }
+    public LabCategory Category { get; set; } = LabCategory.Guided;
+    public string LabContent { get; set; } = string.Empty;
+    public LabSubmissionType SubmissionType { get; set; } = LabSubmissionType.Code;
+    public LabRuntimeLanguage? RuntimeLanguage { get; set; }
+    public int TotalPoints { get; set; } = 100;
+    public int PassPoints { get; set; } = 70;
+    public int? MaxAttempts { get; set; }
+    public int? TimeLimitMinutes { get; set; }
+    public ContentVisibility Visibility { get; set; } = ContentVisibility.VisibleToStudents;
+    public DateTime? AvailableFrom { get; set; }
+    public DateTime? AvailableUntil { get; set; }
+
+    public List<LabStarterFileDto>? StarterFiles { get; set; }
+    public List<LabAttachmentDto>? Attachments { get; set; }
+    public List<LabTestCaseDto>? TestCases { get; set; }
+
+    public Guid ModuleId { get; set; }
 }

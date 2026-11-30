@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronRight,
+  Eye,
   Filter,
   GraduationCap,
   Layers,
@@ -27,6 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { InstituteCourseTableRowDto } from "@/services/institute-courses-api";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useInstituteCoursesTable, useInstituteDepartments } from "../hooks/use-institute-courses";
 
@@ -79,6 +80,17 @@ export function InstituteCoursesTablePage() {
   };
 
   const hasActiveFilters = search || departmentId !== "all" || semester !== "all";
+
+  const departmentLabel = useMemo(() => {
+    if (!departmentId || departmentId === "all") return "Select Department";
+    const found = departments.find((d) => String(d.id) === departmentId);
+    return found ? found.name : "Select Department";
+  }, [departmentId, departments]);
+
+  const semesterLabel = useMemo(() => {
+    if (!semester || semester === "all") return "Select Semester";
+    return `Semester ${semester}`;
+  }, [semester]);
 
   const columns: ColumnDef<InstituteCourseTableRowDto>[] = useMemo(
     () => [
@@ -166,11 +178,10 @@ export function InstituteCoursesTablePage() {
           const active = row.original.isActive;
           return (
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                active
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                  : "bg-muted text-muted-foreground border-border"
-              }`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${active
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                : "bg-muted text-muted-foreground border-border"
+                }`}
             >
               <span
                 className={`size-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-slate-400"}`}
@@ -186,19 +197,16 @@ export function InstituteCoursesTablePage() {
         cell: ({ row }) => {
           const course = row.original;
           return (
-            <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(course.slug)}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1 rounded-lg text-xs font-semibold hover:border-brand hover:text-brand"
+            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+              <Link
+                href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(course.slug)}`}
+                aria-label="View course content"
+                title="View curriculum & labs"
+                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand"
               >
-                Manage
-                <ChevronRight className="size-3.5" />
-              </Button>
-            </Link>
+                <Eye className="size-4" />
+              </Link>
+            </div>
           );
         },
       },
@@ -240,12 +248,21 @@ export function InstituteCoursesTablePage() {
           </div>
 
           {/* Department Filter */}
-          <div className="min-w-[190px]">
+          <div className="shrink-0">
             <Select value={departmentId} onValueChange={(val) => changeDepartment(val || "all")}>
-              <SelectTrigger className="h-9 rounded-xl text-xs font-medium">
-                <SelectValue placeholder="Department" />
+              <SelectTrigger
+                className={cn(
+                  "h-9 min-w-[200px] rounded-xl text-xs font-medium justify-between bg-card transition-colors",
+                  departmentId !== "all"
+                    ? "border-brand/60 text-brand font-semibold bg-brand-tint/30"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <SelectValue placeholder="Select Department">
+                  {departmentLabel}
+                </SelectValue>
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent align="start" className="min-w-[max(var(--anchor-width),16rem)] w-auto max-w-sm">
                 <SelectItem value="all">All Departments</SelectItem>
                 {departments.map((dept) => (
                   <SelectItem key={dept.id} value={String(dept.id)}>
@@ -257,12 +274,21 @@ export function InstituteCoursesTablePage() {
           </div>
 
           {/* Semester Filter */}
-          <div className="min-w-[140px]">
+          <div className="shrink-0">
             <Select value={semester} onValueChange={(val) => changeSemester(val || "all")}>
-              <SelectTrigger className="h-9 rounded-xl text-xs font-medium">
-                <SelectValue placeholder="Semester" />
+              <SelectTrigger
+                className={cn(
+                  "h-9 min-w-[150px] rounded-xl text-xs font-medium justify-between bg-card transition-colors",
+                  semester !== "all"
+                    ? "border-brand/60 text-brand font-semibold bg-brand-tint/30"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <SelectValue placeholder="Select Semester">
+                  {semesterLabel}
+                </SelectValue>
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent align="start" className="min-w-[max(var(--anchor-width),11rem)] w-auto max-w-xs">
                 <SelectItem value="all">All Semesters</SelectItem>
                 {SEMESTERS.map((sem) => (
                   <SelectItem key={sem} value={String(sem)}>

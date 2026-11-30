@@ -4,7 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Enum;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 
@@ -12,14 +12,14 @@ namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourse;
 
 public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery, ErrorOr<InstituteCourseDetailDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly ICourseDetailRepository _courses;
     private readonly IStringLocalizer _localizer;
 
     public GetInstituteCourseHandler(
-        ApplicationDbContext dbContext,
+        ICourseDetailRepository courses,
         IStringLocalizer localizer)
     {
-        _dbContext = dbContext;
+        _courses = courses;
         _localizer = localizer;
     }
 
@@ -29,30 +29,26 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
-        var course = await _dbContext.CourseDetails
+        var course = await _courses.Get()
             .AsNoTracking()
             .AsSplitQuery()
             .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
                 .ThenInclude(pc => pc.Programme)
                     .ThenInclude(p => p!.FieldOfStudy)
             .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
-                .ThenInclude(m => m.Lessons.Where(l => !l.IsDeleted && l.IsActive))
-                    .ThenInclude(l => l.Lab)
-                        .ThenInclude(lab => lab!.StarterFiles.Where(sf => !sf.IsDeleted))
-            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
-                .ThenInclude(m => m.Lessons.Where(l => !l.IsDeleted && l.IsActive))
-                    .ThenInclude(l => l.Lab)
-                        .ThenInclude(lab => lab!.Attachments.Where(att => !att.IsDeleted))
-            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
-                .ThenInclude(m => m.Lessons.Where(l => !l.IsDeleted && l.IsActive))
-                    .ThenInclude(l => l.Lab)
-                        .ThenInclude(lab => lab!.TestCases.Where(tc => !tc.IsDeleted))
-            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
-                .ThenInclude(m => m.Lessons.Where(l => !l.IsDeleted && l.IsActive))
-                    .ThenInclude(l => l.Assignments.Where(a => !a.IsDeleted && a.IsActive))
-            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
-                .ThenInclude(m => m.Lessons.Where(l => !l.IsDeleted && l.IsActive))
+                .ThenInclude(m => m.Lectures.Where(l => !l.IsDeleted && l.IsActive))
                     .ThenInclude(l => l.Resources.Where(r => !r.IsDeleted && r.IsActive))
+            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
+                .ThenInclude(m => m.Labs.Where(lab => !lab.IsDeleted))
+                    .ThenInclude(lab => lab.StarterFiles.Where(sf => !sf.IsDeleted))
+            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
+                .ThenInclude(m => m.Labs.Where(lab => !lab.IsDeleted))
+                    .ThenInclude(lab => lab.Attachments.Where(att => !att.IsDeleted))
+            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
+                .ThenInclude(m => m.Labs.Where(lab => !lab.IsDeleted))
+                    .ThenInclude(lab => lab.TestCases.Where(tc => !tc.IsDeleted))
+            .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
+                .ThenInclude(m => m.Assignments.Where(a => !a.IsDeleted && a.IsActive))
             .FirstOrDefaultAsync(c => !c.IsDeleted && c.Slug.ToLower() == normalizedSlug, cancellationToken);
 
         if (course is null)
@@ -73,7 +69,16 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
 
         var modulesDto = new List<ModuleContentDto>();
 
-        foreach (var mod in course.Modules.OrderBy(m => m.OrderIndex))
+        var activeModules = course.Modules
+            .Where(m => !m.IsDeleted && m.IsActive)
+            .ToList();
+
+        var sortedModules = activeModules
+            .OrderBy(m => m.OrderIndex)
+            .ThenBy(m => m.CreatedAt)
+            .ToList();
+
+        foreach (var mod in sortedModules)
         {
             var moduleDto = new ModuleContentDto
             {
@@ -84,87 +89,123 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
 
             var moduleTotalPoints = 0;
 
-            foreach (var lesson in mod.Lessons.OrderBy(l => l.OrderIndex))
+            // Lectures under module
+            foreach (var lecture in mod.Lectures.OrderBy(l => l.OrderIndex))
             {
-                var lessonNumber = string.IsNullOrWhiteSpace(lesson.LessonNumber)
-                    ? $"{mod.OrderIndex}.{lesson.OrderIndex}"
-                    : lesson.LessonNumber;
+                var lectureNumber = string.IsNullOrWhiteSpace(lecture.LectureNumber)
+                    ? $"{mod.OrderIndex}.{lecture.OrderIndex}"
+                    : lecture.LectureNumber;
 
-                var lab = lesson.Lab;
-                var hasLab = lab != null;
-
-                if (hasLab)
+                var lectureDto = new ModuleLectureOptionDto
                 {
-                    totalLabs++;
-                    moduleTotalPoints += lab!.TotalPoints;
-                }
+                    LectureId = lecture.Id,
+                    LessonId = lecture.Id,
+                    Title = lecture.Title,
+                    LectureNumber = lectureNumber,
+                    LessonNumber = lectureNumber,
+                    DurationFormatted = lecture.DurationFormatted,
+                    VideoBlob = lecture.VideoBlob,
+                    IsFreePreview = lecture.IsFreePreview,
+                    OrderIndex = lecture.OrderIndex,
+                    HasLab = false
+                };
 
+                moduleDto.Lectures.Add(lectureDto);
                 moduleDto.Lessons.Add(new ModuleLessonOptionDto
                 {
-                    LessonId = lesson.Id,
-                    Title = lesson.Title,
-                    LessonNumber = lessonNumber,
-                    OrderIndex = lesson.OrderIndex,
-                    HasLab = hasLab
+                    LectureId = lecture.Id,
+                    LessonId = lecture.Id,
+                    Title = lecture.Title,
+                    LectureNumber = lectureNumber,
+                    LessonNumber = lectureNumber,
+                    DurationFormatted = lecture.DurationFormatted,
+                    VideoBlob = lecture.VideoBlob,
+                    IsFreePreview = lecture.IsFreePreview,
+                    OrderIndex = lecture.OrderIndex,
+                    HasLab = false
                 });
 
-                moduleDto.Labs.Add(new LessonLabItemDto
-                {
-                    LessonId = lesson.Id,
-                    LabId = lab?.Id,
-                    LabNumber = lab != null && !string.IsNullOrWhiteSpace(lab.LabCode) ? lab.LabCode : string.Empty,
-                    Title = lab != null && !string.IsNullOrWhiteSpace(lab.Title) ? lab.Title : lesson.Title,
-                    ShortDescription = lab?.ShortDescription,
-                    Type = lab != null ? lab.Category.ToString() : lesson.LessonType.ToString(),
-                    LabContent = lab?.LabContent,
-                    Category = lab?.Category,
-                    SubmissionType = lab?.SubmissionType,
-                    RuntimeLanguage = lab?.RuntimeLanguage,
-                    Visibility = lab?.Visibility,
-                    Points = lab?.TotalPoints ?? 0,
-                    PassPoints = lab?.PassPoints,
-                    MaxAttempts = lab?.MaxAttempts,
-                    TimeLimitMinutes = lab?.TimeLimitMinutes,
-                    AvailableFrom = lab?.AvailableFrom,
-                    AvailableUntil = lab?.AvailableUntil,
-                    SubmittedCount = 0,
-                    TotalStudentsCount = 0,
-                    StarterFiles = lab?.StarterFiles.OrderBy(f => f.OrderIndex).Adapt<List<LabStarterFileDto>>() ?? [],
-                    Attachments = lab?.Attachments.OrderBy(a => a.OrderIndex).Adapt<List<LabAttachmentDto>>() ?? [],
-                    TestCases = lab?.TestCases.OrderBy(t => t.OrderIndex).Adapt<List<LabTestCaseDto>>() ?? []
-                });
-
-                foreach (var assign in lesson.Assignments.OrderBy(a => a.OrderIndex))
-                {
-                    totalAssignments++;
-                    moduleDto.Assignments.Add(new AssignmentItemDto
-                    {
-                        Id = assign.Id,
-                        Title = assign.Title,
-                        TotalPoints = assign.TotalPoints,
-                        DueDate = assign.DueDate?.ToString("MMM dd, yyyy")
-                    });
-                }
-
-                foreach (var res in lesson.Resources.OrderBy(r => r.OrderIndex))
+                foreach (var res in lecture.Resources.OrderBy(r => r.OrderIndex))
                 {
                     totalResources++;
                     moduleDto.Resources.Add(new ResourceItemDto
                     {
                         Id = res.Id,
+                        LectureId = lecture.Id,
+                        LectureTitle = lecture.Title,
+                        ModuleId = mod.Id,
+                        ModuleTitle = mod.Title,
                         Title = res.Title,
                         Type = res.ResourceType.ToString(),
-                        Url = res.ResourceUrl
+                        Url = res.ResourceUrl,
+                        FileSizeBytes = res.FileSizeBytes,
+                        OrderIndex = res.OrderIndex
                     });
                 }
             }
 
-            moduleDto.TotalLabs = mod.Lessons.Count(l => l.Lab != null);
+            // Labs directly under module
+            foreach (var lab in mod.Labs.OrderBy(l => l.OrderIndex))
+            {
+                totalLabs++;
+                moduleTotalPoints += lab.TotalPoints;
+
+                moduleDto.Labs.Add(new LessonLabItemDto
+                {
+                    ModuleId = mod.Id,
+                    LabId = lab.Id,
+                    LabNumber = !string.IsNullOrWhiteSpace(lab.LabCode) ? lab.LabCode : string.Empty,
+                    Title = lab.Title,
+                    ShortDescription = lab.ShortDescription,
+                    Type = lab.Category.ToString(),
+                    LabContent = lab.LabContent,
+                    Category = lab.Category,
+                    SubmissionType = lab.SubmissionType,
+                    RuntimeLanguage = lab.RuntimeLanguage,
+                    Visibility = lab.Visibility,
+                    Points = lab.TotalPoints,
+                    PassPoints = lab.PassPoints,
+                    MaxAttempts = lab.MaxAttempts,
+                    TimeLimitMinutes = lab.TimeLimitMinutes,
+                    AvailableFrom = lab.AvailableFrom,
+                    AvailableUntil = lab.AvailableUntil,
+                    SubmittedCount = 0,
+                    TotalStudentsCount = 0,
+                    StarterFiles = lab.StarterFiles.OrderBy(f => f.OrderIndex).Adapt<List<LabStarterFileDto>>(),
+                    Attachments = lab.Attachments.OrderBy(a => a.OrderIndex).Adapt<List<LabAttachmentDto>>(),
+                    TestCases = lab.TestCases.OrderBy(t => t.OrderIndex).Adapt<List<LabTestCaseDto>>()
+                });
+            }
+
+            // Assignments directly under module
+            foreach (var assign in mod.Assignments.OrderBy(a => a.OrderIndex))
+            {
+                totalAssignments++;
+                moduleDto.Assignments.Add(new AssignmentItemDto
+                {
+                    Id = assign.Id,
+                    ModuleId = mod.Id,
+                    AssignmentCode = assign.AssignmentCode,
+                    Title = assign.Title,
+                    Description = assign.Description,
+                    TotalPoints = assign.TotalPoints,
+                    DueDate = assign.DueDate?.ToString("MMM dd, yyyy"),
+                    DueDateIso = assign.DueDate,
+                    Visibility = assign.Visibility,
+                    OrderIndex = assign.OrderIndex,
+                    SubmittedCount = 0,
+                    TotalStudentsCount = 0,
+                });
+            }
+
+            moduleDto.TotalLabs = mod.Labs.Count;
             moduleDto.TotalPoints = moduleTotalPoints;
             modulesDto.Add(moduleDto);
         }
 
         var totalModules = modulesDto.Count;
+        var readyModulesCount = modulesDto.Count(m => m.Lectures.Count > 0 || m.Labs.Count > 0);
+        var readinessPercentage = totalModules > 0 ? (int)Math.Round((double)readyModulesCount / totalModules * 100) : 0;
 
         return new InstituteCourseDetailDto
         {
@@ -172,15 +213,15 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             Title = course.Title,
             Slug = course.Slug,
             CourseCode = programmeMapping?.CourseCode ?? string.Empty,
-            DepartmentName = programmeMapping?.Programme?.FieldOfStudy?.Name ?? programmeMapping?.Programme?.Name ?? string.Empty,
+            DepartmentName = programmeMapping?.Programme?.Name ?? programmeMapping?.Programme?.FieldOfStudy?.Name ?? string.Empty,
             Semester = programmeMapping?.Semester ?? 1,
             IsActive = course.IsActive,
             TotalModules = totalModules,
             TotalLabs = totalLabs,
             TotalAssignments = totalAssignments,
             TotalResources = totalResources,
-            CourseProgressPercentage = 0,
-            CompletedModulesCount = 0,
+            CourseProgressPercentage = readinessPercentage,
+            CompletedModulesCount = readyModulesCount,
             TotalSubmissions = 0,
             GradedSubmissions = 0,
             PendingReviewSubmissions = 0,

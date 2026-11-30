@@ -16,11 +16,19 @@ public static class UniversityCatalogueSeeder
         ILogger? logger = null,
         CancellationToken ct = default)
     {
-        if (await db.Universities.AnyAsync(ct))
+        if (!await db.Universities.AnyAsync(ct))
         {
-            return;
+            await SeedCatalogueAsync(db, logger, ct);
         }
 
+        await EnsureLabsAndContentSeededAsync(db, logger, ct);
+    }
+
+    private static async Task SeedCatalogueAsync(
+        ApplicationDbContext db,
+        ILogger? logger,
+        CancellationToken ct)
+    {
         var now = DateTime.UtcNow;
 
         var university = new University
@@ -138,7 +146,7 @@ public static class UniversityCatalogueSeeder
                 {
                     Id = Guid.NewGuid(),
                     Title = unit.Title,
-                    LessonCountSummary = $"{unit.Topics.Length} topics",
+                    LectureCountSummary = $"{unit.Topics.Length} topics",
                     OrderIndex = mIdx + 1,
                     CreatedAt = now,
                     IsActive = true,
@@ -147,19 +155,32 @@ public static class UniversityCatalogueSeeder
 
                 for (var lIdx = 0; lIdx < unit.Topics.Length; lIdx++)
                 {
-                    module.Lessons.Add(new CourseCurriculumLesson
+                    var lectureId = Guid.NewGuid();
+                    var lecture = new CourseCurriculumLecture
                     {
-                        Id = Guid.NewGuid(),
-                        LessonNumber = $"{mIdx + 1}.{lIdx + 1}",
+                        Id = lectureId,
+                        LectureNumber = $"{mIdx + 1}.{lIdx + 1}",
                         Title = unit.Topics[lIdx],
-                        LessonType = spec.IsLab ? LessonType.CodingLab : LessonType.Article,
                         DurationFormatted = "45 min",
                         IsFreePreview = mIdx == 0 && lIdx == 0,
                         OrderIndex = lIdx + 1,
                         CreatedAt = now,
                         IsActive = true,
                         IsDeleted = false,
-                    });
+                    };
+
+                    var cleanCourseCode = spec.Code.Replace("-", "").ToUpperInvariant();
+                    var labCode = $"{cleanCourseCode}-M{mIdx + 1}-L{lIdx + 1}";
+                    module.Labs.Add(CreateLabForModule(module.Id, labCode, cleanCourseCode, unit.Topics[lIdx], mIdx + 1, lIdx + 1, now));
+
+                    if (lIdx == 0)
+                    {
+                        var assignCode = $"{cleanCourseCode}-A{mIdx + 1}";
+                        module.Assignments.Add(CreateAssignmentForModule(module.Id, assignCode, unit.Title, mIdx + 1, now));
+                        lecture.Resources.Add(CreateResourceForLecture(lectureId, unit.Title, mIdx + 1, now));
+                    }
+
+                    module.Lectures.Add(lecture);
                 }
 
                 course.Modules.Add(module);
@@ -184,6 +205,399 @@ public static class UniversityCatalogueSeeder
 
         await db.SaveChangesAsync(ct);
         logger?.LogInformation("Seeded IKGPTU B.Tech CSE catalogue ({Count} courses across Semesters 1-2).", specs.Count);
+    }
+
+    private static async Task EnsureLabsAndContentSeededAsync(
+        ApplicationDbContext db,
+        ILogger? logger,
+        CancellationToken ct)
+    {
+        var hasLabs = await db.CourseLabs.AnyAsync(ct);
+        if (hasLabs)
+        {
+            return;
+        }
+
+        var courses = await db.CourseDetails
+            .Include(c => c.Modules)
+                .ThenInclude(m => m.Labs)
+            .Include(c => c.Modules)
+                .ThenInclude(m => m.Lectures)
+            .OrderBy(c => c.CreatedAt)
+            .ToListAsync(ct);
+
+        if (courses.Count == 0)
+        {
+            return;
+        }
+
+        var programmeCourses = await db.ProgrammeCourses
+            .AsNoTracking()
+            .Where(pc => pc.CourseId.HasValue)
+            .ToDictionaryAsync(pc => pc.CourseId!.Value, pc => pc.CourseCode, ct);
+
+        var existingLabCodes = await db.CourseLabs
+            .Where(l => !l.IsDeleted)
+            .Select(l => l.LabCode)
+            .ToListAsync(ct);
+
+        var usedLabCodes = new HashSet<string>(existingLabCodes, StringComparer.OrdinalIgnoreCase);
+
+        var now = DateTime.UtcNow;
+        var labsToInsert = new List<CourseLab>();
+        var assignmentsToInsert = new List<CourseAssignment>();
+        var resourcesToInsert = new List<CourseResource>();
+
+        var hasAssignments = await db.CourseAssignments.AnyAsync(ct);
+        var hasResources = await db.CourseResources.AnyAsync(ct);
+
+        foreach (var course in courses)
+        {
+            string rawCode = "COURSE";
+            if (programmeCourses.TryGetValue(course.Id, out var mappedCode) && !string.IsNullOrWhiteSpace(mappedCode))
+            {
+                rawCode = mappedCode;
+            }
+            else if (!string.IsNullOrWhiteSpace(course.Slug))
+            {
+                rawCode = course.Slug.Replace("ikgptu-", string.Empty);
+            }
+
+            var cleanCode = rawCode.Replace("-", "").ToUpperInvariant();
+
+            foreach (var module in course.Modules.OrderBy(m => m.OrderIndex))
+            {
+                var mOrder = module.OrderIndex;
+
+                var moduleHasLabs = module.Labs.Any(l => !l.IsDeleted);
+
+                foreach (var lecture in module.Lectures.OrderBy(l => l.OrderIndex))
+                {
+                    var lOrder = lecture.OrderIndex;
+
+                    if (!moduleHasLabs)
+                    {
+                        var baseLabCode = $"{cleanCode}-M{mOrder}-L{lOrder}";
+                        var uniqueLabCode = baseLabCode;
+                        var counter = 2;
+                        while (usedLabCodes.Contains(uniqueLabCode))
+                        {
+                            uniqueLabCode = $"{baseLabCode}-{counter++}";
+                        }
+                        usedLabCodes.Add(uniqueLabCode);
+
+                        var lab = CreateLabForModule(module.Id, uniqueLabCode, cleanCode, lecture.Title, mOrder, lOrder, now);
+                        labsToInsert.Add(lab);
+                    }
+
+                    if (lOrder == 1)
+                    {
+                        if (!hasAssignments)
+                        {
+                            var baseAssignCode = $"{cleanCode}-A{mOrder}";
+                            assignmentsToInsert.Add(CreateAssignmentForModule(module.Id, baseAssignCode, module.Title ?? "Module 1", mOrder, now));
+                        }
+
+                        if (!hasResources)
+                        {
+                            resourcesToInsert.Add(CreateResourceForLecture(lecture.Id, module.Title ?? "Module 1", mOrder, now));
+                        }
+                    }
+                }
+            }
+        }
+
+        if (labsToInsert.Count > 0)
+        {
+            db.CourseLabs.AddRange(labsToInsert);
+        }
+
+        if (assignmentsToInsert.Count > 0)
+        {
+            db.CourseAssignments.AddRange(assignmentsToInsert);
+        }
+
+        if (resourcesToInsert.Count > 0)
+        {
+            db.CourseResources.AddRange(resourcesToInsert);
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger?.LogInformation("Seeded {LabCount} labs, {AssignmentCount} assignments, and {ResourceCount} resources into existing curriculum.",
+            labsToInsert.Count, assignmentsToInsert.Count, resourcesToInsert.Count);
+    }
+
+    private static CourseLab CreateLabForModule(
+        Guid moduleId,
+        string uniqueLabCode,
+        string cleanCode,
+        string lectureTitle,
+        int moduleIndex,
+        int lectureIndex,
+        DateTime now)
+    {
+        var category = (lectureIndex % 3 == 0)
+            ? LabCategory.Project
+            : (lectureIndex % 2 == 0)
+                ? LabCategory.Practice
+                : LabCategory.Guided;
+
+        var totalPoints = category == LabCategory.Project ? 150 : 100;
+        var passPoints = category == LabCategory.Project ? 100 : 70;
+
+        var runtimeLang = cleanCode.Contains("BTPS")
+            ? LabRuntimeLanguage.Cpp
+            : (cleanCode.Contains("BTPH") || cleanCode.Contains("BTAM") || cleanCode.Contains("BTA2") || cleanCode.Contains("BTEE") || cleanCode.Contains("BTCH"))
+                ? LabRuntimeLanguage.Python
+                : LabRuntimeLanguage.JavaScript;
+
+        var isGuided = category == LabCategory.Guided;
+
+        var labId = Guid.NewGuid();
+        var lab = new CourseLab
+        {
+            Id = labId,
+            ModuleId = moduleId,
+            LabCode = uniqueLabCode,
+            Title = $"{lectureTitle} Lab",
+            ShortDescription = isGuided
+                ? $"Step-by-step guided walkthrough and analysis of {lectureTitle}."
+                : $"Hands-on experimental analysis and computational exercises for {lectureTitle}.",
+            Category = category,
+            SubmissionType = isGuided ? LabSubmissionType.File : LabSubmissionType.Code,
+            RuntimeLanguage = isGuided ? null : runtimeLang,
+            TotalPoints = totalPoints,
+            PassPoints = passPoints,
+            MaxAttempts = isGuided ? null : category == LabCategory.Project ? 3 : 5,
+            TimeLimitMinutes = isGuided ? null : category == LabCategory.Project ? 120 : 60,
+            Visibility = ContentVisibility.VisibleToStudents,
+            OrderIndex = lectureIndex,
+            LabContent = isGuided
+                ? $@"# {lectureTitle} - Guided Lab Walkthrough
+
+## Overview
+This guided laboratory exercise introduces the foundational principles of **{lectureTitle}**.
+
+## Key Concepts
+- Theoretical foundations and physical principles.
+- Mathematical models and derivation steps.
+- Real-world engineering applications.
+
+## Step-by-Step Instructions
+1. Review the attached reference document below.
+2. Follow each section step-by-step to understand the core mechanism.
+3. Complete the guided worksheet questions at the end of the module.
+
+## Deliverables
+Submit your written lab worksheet or observation notes for instructor review."
+                : $@"# {lectureTitle} Lab
+
+## Objective
+The objective of this laboratory exercise is to computationally verify and simulate the principles of **{lectureTitle}**.
+
+## Prerequisites
+- Review fundamental theory and formulas in the lecture notes.
+- Ensure runtime environment ({runtimeLang}) dependencies are satisfied.
+
+## Instructions
+1. Inspect the provided starter file template.
+2. Implement the required functions according to the problem specification.
+3. Validate your logic locally or against the provided sample test cases.
+4. Submit your completed solution for automated testing and grading.
+
+## Evaluation Criteria
+- **Correctness & Output Precision**: {passPoints}% minimum passing benchmark.
+- **Edge Case Handling**: Verified through hidden automated test suites.
+- **Code Quality & Documentation**: Clean, readable structure and comments.",
+            CreatedAt = now,
+            IsActive = true,
+            IsDeleted = false,
+        };
+
+        if (isGuided)
+        {
+            // Guided labs do not have code starter files or test cases; they use documentation attachments.
+            lab.Attachments.Add(new LabAttachment
+            {
+                Id = Guid.NewGuid(),
+                LabId = labId,
+                Title = $"{lectureTitle} - Guided Walkthrough & Notes",
+                Type = AttachmentType.File,
+                Url = "https://cdn.skillos.dev/curriculum/docs/guided-lab-guide.pdf",
+                FileSizeBytes = 1250000,
+                OrderIndex = 1,
+                CreatedAt = now,
+                IsActive = true,
+                IsDeleted = false,
+            });
+        }
+        else
+        {
+            // Practice and Project labs use the RuntimeLanguage, starter code workspace, and automated test cases.
+            var fileName = runtimeLang == LabRuntimeLanguage.Cpp
+                ? "solution.cpp"
+                : runtimeLang == LabRuntimeLanguage.Python
+                    ? "solution.py"
+                    : "solution.js";
+
+            lab.StarterFiles.Add(new LabStarterFile
+            {
+                Id = Guid.NewGuid(),
+                LabId = labId,
+                FileName = fileName,
+                Content = GetStarterCode(runtimeLang, lectureTitle),
+                IsReadOnly = false,
+                OrderIndex = 1,
+                CreatedAt = now,
+                IsActive = true,
+                IsDeleted = false,
+            });
+
+            lab.TestCases.Add(new LabTestCase
+            {
+                Id = Guid.NewGuid(),
+                LabId = labId,
+                Title = "Sample Test 1: Standard Input Verification",
+                Input = "5",
+                ExpectedOutput = "25",
+                IsHidden = false,
+                PointsWeight = 50,
+                OrderIndex = 1,
+                CreatedAt = now,
+                IsActive = true,
+                IsDeleted = false,
+            });
+
+            lab.TestCases.Add(new LabTestCase
+            {
+                Id = Guid.NewGuid(),
+                LabId = labId,
+                Title = "Automated Test 2: Boundary & Edge Case Evaluation",
+                Input = "0",
+                ExpectedOutput = "0",
+                IsHidden = true,
+                PointsWeight = 50,
+                OrderIndex = 2,
+                CreatedAt = now,
+                IsActive = true,
+                IsDeleted = false,
+            });
+        }
+
+        return lab;
+    }
+
+    private static CourseAssignment CreateAssignmentForModule(
+        Guid moduleId,
+        string assignmentCode,
+        string moduleTitle,
+        int moduleIndex,
+        DateTime now)
+    {
+        return new CourseAssignment
+        {
+            Id = Guid.NewGuid(),
+            ModuleId = moduleId,
+            AssignmentCode = assignmentCode,
+            Title = $"{moduleTitle} - Problem Set",
+            Description = $"Complete theoretical derivation problems and analytical exercises for {moduleTitle}.",
+            TotalPoints = 100,
+            DueDate = now.AddDays(7 * moduleIndex),
+            Visibility = ContentVisibility.VisibleToStudents,
+            OrderIndex = 1,
+            CreatedAt = now,
+            IsActive = true,
+            IsDeleted = false,
+        };
+    }
+
+    private static CourseResource CreateResourceForLecture(
+        Guid lectureId,
+        string moduleTitle,
+        int moduleIndex,
+        DateTime now)
+    {
+        var slug = moduleTitle.ToLowerInvariant()
+            .Replace(":", "")
+            .Replace("&", "")
+            .Replace("  ", " ")
+            .Trim()
+            .Replace(" ", "-");
+
+        return new CourseResource
+        {
+            Id = Guid.NewGuid(),
+            LectureId = lectureId,
+            Title = $"{moduleTitle} - Study Notes & Reference Material",
+            ResourceType = AttachmentType.File,
+            ResourceUrl = $"https://cdn.skillos.dev/curriculum/{slug}-reference.pdf",
+            FileSizeBytes = 1845000 + (moduleIndex * 125000),
+            OrderIndex = 1,
+            CreatedAt = now,
+            IsActive = true,
+            IsDeleted = false,
+        };
+    }
+
+    private static string GetStarterCode(LabRuntimeLanguage runtime, string topic)
+    {
+        return runtime switch
+        {
+            LabRuntimeLanguage.Cpp => $@"#include <iostream>
+#include <vector>
+
+/**
+ * SkillOS Lab Exercise: {topic}
+ * Instructions: Complete the computeSolution function below.
+ */
+
+int computeSolution(int inputVal) {{
+    // TODO: Implement your calculation for {topic}
+    return inputVal * inputVal;
+}}
+
+int main() {{
+    int x;
+    if (std::cin >> x) {{
+        std::cout << computeSolution(x) << std::endl;
+    }}
+    return 0;
+}}
+",
+            LabRuntimeLanguage.Python => $@"# SkillOS Lab Exercise: {topic}
+# Instructions: Complete the compute_solution function below.
+
+import sys
+
+def compute_solution(val: int) -> int:
+    """"""Calculates computational results for {topic}.""""""
+    # TODO: Implement your algorithm
+    return val * val
+
+if __name__ == '__main__':
+    lines = sys.stdin.read().split()
+    if lines:
+        val = int(lines[0])
+        print(compute_solution(val))
+",
+            _ => $@"/**
+ * SkillOS Lab Exercise: {topic}
+ * Instructions: Implement and export the computeSolution function.
+ */
+
+function computeSolution(inputVal) {{
+    // TODO: Complete solution logic for {topic}
+    return inputVal * inputVal;
+}}
+
+const fs = require('fs');
+const input = fs.readFileSync('/dev/stdin', 'utf-8').trim();
+if (input) {{
+    const val = parseInt(input, 10);
+    console.log(computeSolution(val));
+}}
+"
+        };
     }
 
     private sealed record UnitSpec(string Title, string[] Topics);

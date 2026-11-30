@@ -61,7 +61,7 @@ function SelectContent({
   children,
   side = "bottom",
   sideOffset = 6,
-  align = "end",
+  align = "start",
   alignOffset = 0,
   // Base UI's own default (true) opens the popup with the selected item sitting directly over the
   // trigger, native-<select>-style — with more than a couple of items that puts the popup mostly
@@ -89,7 +89,7 @@ function SelectContent({
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-44 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl p-1.5 border border-border/80 bg-popover text-popover-foreground shadow-[0_12px_32px_-12px_rgba(16,24,40,0.28)] ring-1 ring-border/50 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "relative isolate z-50 max-h-(--available-height) min-w-[max(var(--anchor-width),12rem)] w-auto origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-xl p-1 border border-border/80 bg-popover text-popover-foreground shadow-lg ring-1 ring-border/50 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}
           {...props}
@@ -125,16 +125,16 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-pointer items-center justify-between rounded-xl py-2 pr-8 pl-3 text-sm font-medium transition-colors outline-hidden select-none data-highlighted:bg-brand-tint data-highlighted:text-brand hover:bg-brand-tint hover:text-brand data-selected:text-brand data-selected:font-semibold data-disabled:cursor-not-allowed data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg py-1.5 px-2.5 text-xs font-medium transition-colors outline-hidden select-none data-highlighted:bg-brand-tint data-highlighted:text-brand hover:bg-brand-tint hover:text-brand data-selected:text-brand data-selected:font-semibold data-disabled:cursor-not-allowed data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}
     >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
+      <SelectPrimitive.ItemText className="flex-1 truncate">
         {children}
       </SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator className="pointer-events-none absolute right-2.5 flex size-4 items-center justify-center text-brand">
-        <CheckIcon className="pointer-events-none size-4 text-brand" />
+      <SelectPrimitive.ItemIndicator className="pointer-events-none flex size-4 shrink-0 items-center justify-center text-brand">
+        <CheckIcon className="size-3.5 text-brand" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   )

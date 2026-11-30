@@ -313,7 +313,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<ProgrammeCourse> ProgrammeCourses { get; set; } = null!;
     public DbSet<Instructor> Instructors { get; set; } = null!;
     public DbSet<CourseCurriculumModule> CourseCurriculumModules { get; set; } = null!;
-    public DbSet<CourseCurriculumLesson> CourseCurriculumLessons { get; set; } = null!;
+    public DbSet<CourseCurriculumLecture> CourseCurriculumLectures { get; set; } = null!;
     public DbSet<CourseProject> CourseProjects { get; set; } = null!;
     public DbSet<CourseHighlight> CourseHighlights { get; set; } = null!;
     public DbSet<CourseCareerOutcome> CourseCareerOutcomes { get; set; } = null!;

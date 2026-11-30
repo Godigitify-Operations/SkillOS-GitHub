@@ -17,11 +17,11 @@ public class CourseResourceConfiguration : IEntityTypeConfiguration<CourseResour
             .HasDefaultValue(AttachmentType.File)
             .HasSentinel((AttachmentType)0);
 
-        builder.HasIndex(x => x.LessonId);
+        builder.HasIndex(x => x.LectureId);
 
-        builder.HasOne(x => x.Lesson)
+        builder.HasOne(x => x.Lecture)
             .WithMany(l => l.Resources)
-            .HasForeignKey(x => x.LessonId)
+            .HasForeignKey(x => x.LectureId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

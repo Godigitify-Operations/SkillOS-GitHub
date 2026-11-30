@@ -1,22 +1,22 @@
 using ErrorOr;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
-using SkillOS.Persistance;
+using SkillOS.Domain.Courses;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
-using SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
-using SkillOS.Api.Features.InstituteCourses.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLab;
 
 public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, ErrorOr<Success>>
 {
-    private readonly ApplicationDbContext _db;
+    private readonly ICourseLabRepository _labs;
     private readonly IStringLocalizer _localizer;
 
-    public UpdateCourseLabHandler(ApplicationDbContext db, IStringLocalizer localizer)
+    public UpdateCourseLabHandler(
+        ICourseLabRepository labs,
+        IStringLocalizer localizer)
     {
-        _db = db;
+        _labs = labs;
         _localizer = localizer;
     }
 
@@ -25,25 +25,72 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
         // Scoped to the route's course: another course's lab id is a 404.
-        var lab = await _db.CourseLabs
-            .Include(l => l.StarterFiles)
-            .Include(l => l.Attachments)
-            .Include(l => l.TestCases)
-            .FirstOrDefaultAsync(
-                l => l.Id == request.LabId && l.Lesson!.Module!.Course!.Slug.ToLower() == normalizedSlug,
-                cancellationToken);
+        var lab = await _labs.GetTrackedLabWithDetailsAsync(request.LabId, normalizedSlug, cancellationToken);
 
         if (lab is null)
             return Error.NotFound(ErrorCodes.Course.LabNotFound, _localizer[ErrorCodes.Course.LabNotFound]);
 
         var labCode = request.LabCode.Trim();
-        if (await CreateCourseLabHandler.LabCodeTakenAsync(_db, labCode, lab.Id, cancellationToken))
+        var loweredLabCode = labCode.ToLower();
+        var labCodeTaken = await _labs.ExistsAsync(
+            l => l.LabCode.ToLower() == loweredLabCode && l.Id != lab.Id,
+            cancellationToken);
+        if (labCodeTaken)
             return Error.Conflict(ErrorCodes.Course.LabCodeAlreadyExists, _localizer[ErrorCodes.Course.LabCodeAlreadyExists, labCode]);
 
-        CourseLabWriter.Apply(_db, lab, request);
-        lab.UpdatedAt = DateTime.UtcNow;
+        lab.LabCode = labCode;
+        lab.Title = request.Title.Trim();
+        lab.ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim();
+        lab.Category = request.Category;
+        lab.LabContent = request.LabContent ?? string.Empty;
+        lab.SubmissionType = request.SubmissionType;
+        lab.RuntimeLanguage = request.RuntimeLanguage;
+        lab.TotalPoints = request.TotalPoints;
+        lab.PassPoints = request.PassPoints;
+        lab.MaxAttempts = request.MaxAttempts;
+        lab.TimeLimitMinutes = request.TimeLimitMinutes;
+        lab.Visibility = request.Visibility;
+        lab.AvailableFrom = request.AvailableFrom;
+        lab.AvailableUntil = request.AvailableUntil;
 
-        await _db.SaveChangesAsync(cancellationToken);
+        List<LabStarterFile>? starterFiles = null;
+        if (request.StarterFiles is not null)
+        {
+            starterFiles = request.StarterFiles.Select(f => new LabStarterFile
+            {
+                FileName = f.FileName.Trim(),
+                Content = f.Content ?? string.Empty,
+                IsReadOnly = f.IsReadOnly,
+            }).ToList();
+        }
+
+        List<LabAttachment>? attachments = null;
+        if (request.Attachments is not null)
+        {
+            attachments = request.Attachments.Select(a => new LabAttachment
+            {
+                Title = a.Title.Trim(),
+                Type = a.Type,
+                Url = a.Url.Trim(),
+                FileSizeBytes = a.FileSizeBytes,
+            }).ToList();
+        }
+
+        List<LabTestCase>? testCases = null;
+        if (request.TestCases is not null)
+        {
+            var idx = 1;
+            testCases = request.TestCases.Select(t => new LabTestCase
+            {
+                Title = string.IsNullOrWhiteSpace(t.Title) ? $"Test Case {idx++}" : t.Title.Trim(),
+                Input = t.Input ?? string.Empty,
+                ExpectedOutput = t.ExpectedOutput.Trim(),
+                IsHidden = t.IsHidden,
+                PointsWeight = t.PointsWeight,
+            }).ToList();
+        }
+
+        await _labs.UpdateLabWithChildrenAsync(lab, starterFiles, attachments, testCases, cancellationToken);
 
         return Result.Success;
     }

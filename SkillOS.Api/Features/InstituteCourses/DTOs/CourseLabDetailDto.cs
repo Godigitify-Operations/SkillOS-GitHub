@@ -5,14 +5,14 @@ namespace SkillOS.Api.Features.InstituteCourses.DTOs;
 public class CourseLabDetailDto
 {
     public Guid LabId { get; set; }
-    public Guid LessonId { get; set; }
+    public Guid ModuleId { get; set; }
     public string LabCode { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? ShortDescription { get; set; }
     public LabCategory Category { get; set; }
     public string LabContent { get; set; } = string.Empty;
     public LabSubmissionType SubmissionType { get; set; }
-    public LabRuntimeLanguage RuntimeLanguage { get; set; }
+    public LabRuntimeLanguage? RuntimeLanguage { get; set; }
     public int TotalPoints { get; set; }
     public int PassPoints { get; set; }
     public int? MaxAttempts { get; set; }

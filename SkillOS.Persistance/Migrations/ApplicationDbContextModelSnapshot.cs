@@ -335,6 +335,12 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AssignmentCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("assignment_code");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -360,9 +366,9 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
-                    b.Property<Guid>("LessonId")
+                    b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid")
-                        .HasColumnName("lesson_id");
+                        .HasColumnName("module_id");
 
                     b.Property<int>("OrderIndex")
                         .HasColumnType("integer")
@@ -394,10 +400,14 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignmentCode")
+                        .IsUnique()
+                        .HasFilter("is_deleted = false");
+
                     b.HasIndex("CreatedBy");
 
-                    b.HasIndex("LessonId")
-                        .HasDatabaseName("ix_tbl_course_assignments_lesson_id");
+                    b.HasIndex("ModuleId")
+                        .HasDatabaseName("ix_tbl_course_assignments_module_id");
 
                     b.HasIndex("UpdatedBy");
 
@@ -470,7 +480,7 @@ namespace SkillOS.Persistance.Migrations
                     b.ToTable("tbl_course_career_outcomes");
                 });
 
-            modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLesson", b =>
+            modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLecture", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -503,15 +513,11 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_free_preview");
 
-                    b.Property<string>("LessonNumber")
+                    b.Property<string>("LectureNumber")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasColumnName("lesson_number");
-
-                    b.Property<int>("LessonType")
-                        .HasColumnType("integer")
-                        .HasColumnName("lesson_type");
+                        .HasColumnName("lecture_number");
 
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid")
@@ -548,7 +554,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("ModuleId", "OrderIndex");
 
-                    b.ToTable("tbl_course_curriculum_lessons");
+                    b.ToTable("tbl_course_curriculum_lectures", (string)null);
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumModule", b =>
@@ -889,13 +895,13 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("text")
                         .HasColumnName("lab_content");
 
-                    b.Property<Guid>("LessonId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("lesson_id");
-
                     b.Property<int?>("MaxAttempts")
                         .HasColumnType("integer")
                         .HasColumnName("max_attempts");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("module_id");
 
                     b.Property<int>("OrderIndex")
                         .HasColumnType("integer")
@@ -907,10 +913,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasDefaultValue(70)
                         .HasColumnName("pass_points");
 
-                    b.Property<byte>("RuntimeLanguage")
-                        .ValueGeneratedOnAdd()
+                    b.Property<byte?>("RuntimeLanguage")
                         .HasColumnType("smallint")
-                        .HasDefaultValue((byte)1)
                         .HasColumnName("runtime_language");
 
                     b.Property<string>("ShortDescription")
@@ -962,14 +966,12 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("is_deleted = false");
 
-                    b.HasIndex("LessonId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_tbl_course_labs_lesson_id")
-                        .HasFilter("is_deleted = false");
+                    b.HasIndex("ModuleId")
+                        .HasDatabaseName("ix_tbl_course_labs_module_id");
 
                     b.HasIndex("UpdatedBy");
 
-                    b.HasIndex("LessonId", "OrderIndex");
+                    b.HasIndex("ModuleId", "OrderIndex");
 
                     b.ToTable("tbl_course_labs", null, t =>
                         {
@@ -1082,9 +1084,9 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
-                    b.Property<Guid>("LessonId")
+                    b.Property<Guid?>("LectureId")
                         .HasColumnType("uuid")
-                        .HasColumnName("lesson_id");
+                        .HasColumnName("lecture_id");
 
                     b.Property<int>("OrderIndex")
                         .HasColumnType("integer")
@@ -1120,8 +1122,8 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("CreatedBy");
 
-                    b.HasIndex("LessonId")
-                        .HasDatabaseName("ix_tbl_course_resources_lesson_id");
+                    b.HasIndex("LectureId")
+                        .HasDatabaseName("ix_tbl_course_resources_lecture_id");
 
                     b.HasIndex("UpdatedBy");
 
@@ -4240,12 +4242,12 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_course_assignments_tbl_users_created_by_user_id");
 
-                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumLesson", "Lesson")
+                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumModule", "Module")
                         .WithMany("Assignments")
-                        .HasForeignKey("LessonId")
+                        .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_tbl_course_assignments_tbl_course_curriculum_lessons_lesson~");
+                        .HasConstraintName("fk_tbl_course_assignments_tbl_course_curriculum_modules_module~");
 
                     b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
                         .WithMany()
@@ -4255,7 +4257,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.Navigation("CreatedByUser");
 
-                    b.Navigation("Lesson");
+                    b.Navigation("Module");
 
                     b.Navigation("UpdatedByUser");
                 });
@@ -4288,26 +4290,26 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
-            modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLesson", b =>
+            modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLecture", b =>
                 {
                     b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedBy")
                         .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_tbl_course_curriculum_lessons_tbl_users_created_by_user_id");
+                        .HasConstraintName("fk_tbl_course_curriculum_lectures_tbl_users_created_by_user_id");
 
                     b.HasOne("SkillOS.Domain.Courses.CourseCurriculumModule", "Module")
-                        .WithMany("Lessons")
+                        .WithMany("Lectures")
                         .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_tbl_course_curriculum_lessons_tbl_course_curriculum_modules~");
+                        .HasConstraintName("fk_tbl_course_curriculum_lectures_tbl_course_curriculum_module~");
 
                     b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_tbl_course_curriculum_lessons_tbl_users_updated_by_user_id");
+                        .HasConstraintName("fk_tbl_course_curriculum_lectures_tbl_users_updated_by_user_id");
 
                     b.Navigation("CreatedByUser");
 
@@ -4408,12 +4410,12 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_course_labs_tbl_users_created_by_user_id");
 
-                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumLesson", "Lesson")
-                        .WithOne("Lab")
-                        .HasForeignKey("SkillOS.Domain.Courses.CourseLab", "LessonId")
+                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumModule", "Module")
+                        .WithMany("Labs")
+                        .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_tbl_course_labs_tbl_course_curriculum_lessons_lesson_id");
+                        .HasConstraintName("fk_tbl_course_labs_tbl_course_curriculum_modules_module_id");
 
                     b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
                         .WithMany()
@@ -4423,7 +4425,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.Navigation("CreatedByUser");
 
-                    b.Navigation("Lesson");
+                    b.Navigation("Module");
 
                     b.Navigation("UpdatedByUser");
                 });
@@ -4464,12 +4466,11 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_course_resources_tbl_users_created_by_user_id");
 
-                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumLesson", "Lesson")
+                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumLecture", "Lecture")
                         .WithMany("Resources")
-                        .HasForeignKey("LessonId")
+                        .HasForeignKey("LectureId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_tbl_course_resources_tbl_course_curriculum_lessons_lesson_id");
+                        .HasConstraintName("fk_tbl_course_resources_tbl_course_curriculum_lectures_lecture~");
 
                     b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
                         .WithMany()
@@ -4479,7 +4480,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.Navigation("CreatedByUser");
 
-                    b.Navigation("Lesson");
+                    b.Navigation("Lecture");
 
                     b.Navigation("UpdatedByUser");
                 });
@@ -5189,18 +5190,18 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
-            modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLesson", b =>
+            modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLecture", b =>
                 {
-                    b.Navigation("Assignments");
-
-                    b.Navigation("Lab");
-
                     b.Navigation("Resources");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumModule", b =>
                 {
-                    b.Navigation("Lessons");
+                    b.Navigation("Assignments");
+
+                    b.Navigation("Labs");
+
+                    b.Navigation("Lectures");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseDetail", b =>

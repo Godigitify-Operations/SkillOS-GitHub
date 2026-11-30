@@ -1,6 +1,5 @@
 using Mapster;
 using SkillOS.Domain.Courses;
-using SkillOS.Api.Features.InstituteCourses.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.DTOs;
 
@@ -13,15 +12,6 @@ public class InstituteCourseMappingConfig : IRegister
             .Map(dest => dest.StarterFiles, src => src.StarterFiles.OrderBy(f => f.OrderIndex))
             .Map(dest => dest.Attachments, src => src.Attachments.OrderBy(a => a.OrderIndex))
             .Map(dest => dest.TestCases, src => src.TestCases.OrderBy(t => t.OrderIndex));
-
-        // Child collections are excluded: CourseLabWriter replaces them only when supplied (null = unchanged).
-        config.NewConfig<CourseLabPayload, CourseLab>()
-            .Map(dest => dest.LabCode, src => src.LabCode.Trim())
-            .Map(dest => dest.Title, src => src.Title.Trim())
-            .Map(dest => dest.ShortDescription,
-                src => string.IsNullOrWhiteSpace(src.ShortDescription) ? null : src.ShortDescription.Trim())
-            .Map(dest => dest.LabContent, src => src.LabContent ?? string.Empty)
-            .Ignore(dest => dest.StarterFiles, dest => dest.Attachments, dest => dest.TestCases);
 
         // Ids and order come from the server, never the request.
         config.NewConfig<LabStarterFileDto, LabStarterFile>()
@@ -37,5 +27,10 @@ public class InstituteCourseMappingConfig : IRegister
         config.NewConfig<LabTestCaseDto, LabTestCase>()
             .Map(dest => dest.Title, src => src.Title.Trim())
             .Ignore(dest => dest.Id, dest => dest.OrderIndex);
+
+        config.NewConfig<CourseAssignment, CourseAssignmentDetailDto>()
+            .Map(dest => dest.AssignmentId, src => src.Id)
+            .Map(dest => dest.ModuleId, src => src.ModuleId)
+            .Map(dest => dest.ModuleTitle, src => src.Module != null ? src.Module.Title : null);
     }
 }

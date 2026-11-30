@@ -4,11 +4,13 @@ using SkillOS.Domain.Courses;
 
 namespace SkillOS.Persistance.Configuration.Courses;
 
-public class CourseCurriculumLessonConfiguration : IEntityTypeConfiguration<CourseCurriculumLesson>
+public class CourseCurriculumLectureConfiguration : IEntityTypeConfiguration<CourseCurriculumLecture>
 {
-    public void Configure(EntityTypeBuilder<CourseCurriculumLesson> builder)
+    public void Configure(EntityTypeBuilder<CourseCurriculumLecture> builder)
     {
-        builder.Property(x => x.LessonNumber).IsRequired().HasMaxLength(50);
+        builder.ToTable("tbl_course_curriculum_lectures");
+
+        builder.Property(x => x.LectureNumber).IsRequired().HasMaxLength(50);
         builder.Property(x => x.Title).IsRequired().HasMaxLength(300);
         builder.Property(x => x.DurationFormatted).IsRequired().HasMaxLength(50);
         builder.Property(x => x.VideoBlob).HasMaxLength(500);
@@ -16,9 +18,8 @@ public class CourseCurriculumLessonConfiguration : IEntityTypeConfiguration<Cour
         builder.HasIndex(x => new { x.ModuleId, x.OrderIndex });
 
         builder.HasOne(x => x.Module)
-            .WithMany(m => m.Lessons)
+            .WithMany(m => m.Lectures)
             .HasForeignKey(x => x.ModuleId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
-

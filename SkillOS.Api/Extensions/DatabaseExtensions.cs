@@ -17,7 +17,8 @@ public static class DatabaseExtensions
     public static void MigrateDatabase(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        db.Database.Migrate();
     }
 
     public static async Task SeedReferenceDataAsync(this WebApplication app)

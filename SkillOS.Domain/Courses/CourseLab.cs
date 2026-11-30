@@ -7,8 +7,8 @@ namespace SkillOS.Domain.Courses;
 [Table("tbl_course_labs")]
 public class CourseLab : AuditableGuidBase
 {
-    public Guid LessonId { get; set; }
-    public CourseCurriculumLesson? Lesson { get; set; }
+    public Guid ModuleId { get; set; }
+    public CourseCurriculumModule? Module { get; set; }
 
     public string LabCode { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
@@ -18,7 +18,7 @@ public class CourseLab : AuditableGuidBase
     public string LabContent { get; set; } = string.Empty;
 
     public LabSubmissionType SubmissionType { get; set; } = LabSubmissionType.Code;
-    public LabRuntimeLanguage RuntimeLanguage { get; set; } = LabRuntimeLanguage.JavaScript;
+    public LabRuntimeLanguage? RuntimeLanguage { get; set; }
     public int TotalPoints { get; set; } = 100;
     public int PassPoints { get; set; } = 70;
     public int? MaxAttempts { get; set; }

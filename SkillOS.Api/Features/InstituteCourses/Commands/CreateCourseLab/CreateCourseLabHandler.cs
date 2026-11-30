@@ -5,24 +5,25 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
-using SkillOS.Api.Features.InstituteCourses.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
 
 public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, ErrorOr<CourseLabDetailDto>>
 {
-    private const string DefaultModuleTitle = "Module 1: General Modules";
-    private const string DefaultLessonDuration = "45 mins";
-
-    private readonly ApplicationDbContext _db;
+    private readonly ICourseDetailRepository _courses;
+    private readonly ICourseLabRepository _labs;
     private readonly IStringLocalizer _localizer;
 
-    public CreateCourseLabHandler(ApplicationDbContext db, IStringLocalizer localizer)
+    public CreateCourseLabHandler(
+        ICourseDetailRepository courses,
+        ICourseLabRepository labs,
+        IStringLocalizer localizer)
     {
-        _db = db;
+        _courses = courses;
+        _labs = labs;
         _localizer = localizer;
     }
 
@@ -30,93 +31,102 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
     {
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
-        var course = await _db.CourseDetails
+        var course = await _courses.Get()
             .Include(c => c.Modules)
-                .ThenInclude(m => m.Lessons)
-                    .ThenInclude(l => l.Lab)
+                .ThenInclude(m => m.Labs)
             .FirstOrDefaultAsync(c => c.Slug.ToLower() == normalizedSlug, cancellationToken);
 
         if (course is null)
             return Error.NotFound(ErrorCodes.Course.NotFound, _localizer[ErrorCodes.Course.NotFound, request.CourseSlug]);
 
-        // Every check runs before any write, so a rejected request leaves nothing behind.
-        CourseCurriculumModule? module;
-        if (request.ModuleId.HasValue)
-        {
-            module = course.Modules.FirstOrDefault(m => m.Id == request.ModuleId.Value);
-            if (module is null)
-                return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
-        }
-        else
-        {
-            module = course.Modules.OrderBy(m => m.OrderIndex).FirstOrDefault();
-        }
-
-        CourseCurriculumLesson? lesson = null;
-        if (request.LessonId.HasValue)
-        {
-            lesson = module?.Lessons.FirstOrDefault(l => l.Id == request.LessonId.Value);
-            if (lesson is null)
-                return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
-
-            if (lesson.Lab is not null)
-                return Error.Conflict(ErrorCodes.Course.LessonAlreadyHasLab, _localizer[ErrorCodes.Course.LessonAlreadyHasLab]);
-        }
+        var module = course.Modules.FirstOrDefault(m => m.Id == request.ModuleId);
+        if (module is null)
+            return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
 
         var labCode = request.LabCode.Trim();
-        if (await LabCodeTakenAsync(_db, labCode, exceptLabId: null, cancellationToken))
+        var loweredLabCode = labCode.ToLower();
+        var labCodeExists = await _labs.ExistsAsync(l => l.LabCode.ToLower() == loweredLabCode && !l.IsDeleted, cancellationToken);
+        if (labCodeExists)
             return Error.Conflict(ErrorCodes.Course.LabCodeAlreadyExists, _localizer[ErrorCodes.Course.LabCodeAlreadyExists, labCode]);
 
         var now = DateTime.UtcNow;
-
-        if (module is null)
-        {
-            module = new CourseCurriculumModule
-            {
-                CourseId = course.Id,
-                Title = DefaultModuleTitle,
-                OrderIndex = 1,
-                CreatedAt = now,
-            };
-            _db.CourseCurriculumModules.Add(module);
-        }
-
-        if (lesson is null)
-        {
-            var nextOrder = module.Lessons.Count + 1;
-            lesson = new CourseCurriculumLesson
-            {
-                ModuleId = module.Id,
-                Module = module,
-                LessonNumber = $"{module.OrderIndex}.{nextOrder}",
-                Title = request.Title.Trim(),
-                LessonType = LessonType.CodingLab,
-                DurationFormatted = DefaultLessonDuration,
-                OrderIndex = nextOrder,
-                CreatedAt = now,
-            };
-            _db.CourseCurriculumLessons.Add(lesson);
-        }
+        var nextOrder = (module.Labs.Max(l => (int?)l.OrderIndex) ?? 0) + 1;
 
         var lab = new CourseLab
         {
-            Lesson = lesson,
-            OrderIndex = lesson.OrderIndex,
+            Id = Guid.NewGuid(),
+            ModuleId = module.Id,
+            LabCode = labCode,
+            Title = request.Title.Trim(),
+            ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim(),
+            Category = request.Category,
+            LabContent = request.LabContent ?? string.Empty,
+            SubmissionType = request.SubmissionType,
+            RuntimeLanguage = request.RuntimeLanguage,
+            TotalPoints = request.TotalPoints,
+            PassPoints = request.PassPoints,
+            MaxAttempts = request.MaxAttempts,
+            TimeLimitMinutes = request.TimeLimitMinutes,
+            Visibility = request.Visibility,
+            AvailableFrom = request.AvailableFrom,
+            AvailableUntil = request.AvailableUntil,
+            OrderIndex = nextOrder,
             CreatedAt = now,
         };
-        CourseLabWriter.Apply(_db, lab, request);
-        _db.CourseLabs.Add(lab);
 
-        await _db.SaveChangesAsync(cancellationToken);
+        if (request.StarterFiles is not null)
+        {
+            var order = 1;
+            foreach (var f in request.StarterFiles)
+            {
+                lab.StarterFiles.Add(new LabStarterFile
+                {
+                    FileName = f.FileName.Trim(),
+                    Content = f.Content ?? string.Empty,
+                    IsReadOnly = f.IsReadOnly,
+                    OrderIndex = order++,
+                    CreatedAt = now,
+                });
+            }
+        }
+
+        if (request.Attachments is not null)
+        {
+            var order = 1;
+            foreach (var a in request.Attachments)
+            {
+                lab.Attachments.Add(new LabAttachment
+                {
+                    Title = a.Title.Trim(),
+                    Type = a.Type,
+                    Url = a.Url.Trim(),
+                    FileSizeBytes = a.FileSizeBytes,
+                    OrderIndex = order++,
+                    CreatedAt = now,
+                });
+            }
+        }
+
+        if (request.TestCases is not null)
+        {
+            var order = 1;
+            foreach (var t in request.TestCases)
+            {
+                lab.TestCases.Add(new LabTestCase
+                {
+                    Title = string.IsNullOrWhiteSpace(t.Title) ? $"Test Case {order}" : t.Title.Trim(),
+                    Input = t.Input ?? string.Empty,
+                    ExpectedOutput = t.ExpectedOutput.Trim(),
+                    IsHidden = t.IsHidden,
+                    PointsWeight = t.PointsWeight,
+                    OrderIndex = order++,
+                    CreatedAt = now,
+                });
+            }
+        }
+
+        await _labs.AddAsync(lab, cancellationToken);
 
         return lab.Adapt<CourseLabDetailDto>();
-    }
-
-    internal static Task<bool> LabCodeTakenAsync(ApplicationDbContext db, string labCode, Guid? exceptLabId, CancellationToken ct)
-    {
-        var lowered = labCode.ToLower();
-        return db.CourseLabs.AnyAsync(
-            l => l.LabCode.ToLower() == lowered && (exceptLabId == null || l.Id != exceptLabId),
-            ct);
     }
 }

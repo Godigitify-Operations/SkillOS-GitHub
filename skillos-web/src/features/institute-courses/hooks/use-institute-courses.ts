@@ -4,8 +4,12 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type {
+  CreateCourseAssignmentRequest,
   CreateCourseLabRequest,
+  CreateCourseModuleRequest,
+  CreateCourseResourceRequest,
   InstituteCoursesQueryParams,
+  UpdateCourseAssignmentRequest,
   UpdateCourseLabRequest,
 } from "@/services/institute-courses-api";
 
@@ -59,5 +63,85 @@ export function useUpdateCourseLab(slug: string, labId: string) {
   return useMutation({
     mutationFn: (payload: UpdateCourseLabRequest) => api.instituteCourses.updateLab(slug, labId, payload),
     onSuccess: () => invalidateAfterLabWrite(queryClient, slug),
+  });
+}
+
+/** Assignment mutations invalidate course detail and list counts. */
+function invalidateAfterAssignmentWrite(queryClient: QueryClient, slug: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+  ]);
+}
+
+export function useCreateCourseAssignment(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateCourseAssignmentRequest) => api.instituteCourses.createAssignment(slug, payload),
+    onSuccess: () => invalidateAfterAssignmentWrite(queryClient, slug),
+  });
+}
+
+export function useUpdateCourseAssignment(slug: string, assignmentId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateCourseAssignmentRequest) => api.instituteCourses.updateAssignment(slug, assignmentId, payload),
+    onSuccess: () => invalidateAfterAssignmentWrite(queryClient, slug),
+  });
+}
+
+export function useDeleteCourseAssignment(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (assignmentId: string) => api.instituteCourses.deleteAssignment(slug, assignmentId),
+    onSuccess: () => invalidateAfterAssignmentWrite(queryClient, slug),
+  });
+}
+
+export function useCreateCourseModule(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateCourseModuleRequest) => api.instituteCourses.createModule(slug, payload),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useUploadMedia() {
+  return useMutation({
+    mutationFn: (file: File) => api.instituteCourses.uploadMedia(file),
+  });
+}
+
+function invalidateAfterResourceWrite(queryClient: QueryClient, slug: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+  ]);
+}
+
+export function useCreateCourseResource(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateCourseResourceRequest) => api.instituteCourses.createResource(slug, payload),
+    onSuccess: () => invalidateAfterResourceWrite(queryClient, slug),
+  });
+}
+
+export function useDeleteCourseResource(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (resourceId: string) => api.instituteCourses.deleteResource(slug, resourceId),
+    onSuccess: () => invalidateAfterResourceWrite(queryClient, slug),
   });
 }

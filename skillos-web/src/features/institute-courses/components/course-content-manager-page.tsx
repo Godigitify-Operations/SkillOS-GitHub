@@ -2,23 +2,23 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Clock,
   Code2,
+  ExternalLink,
   Eye,
   FilePlus,
   FileText,
   Folder,
   FolderPlus,
-  GraduationCap,
+  Globe,
   GripVertical,
   Layers,
   Pencil,
@@ -26,6 +26,7 @@ import {
   Settings,
   Sparkles,
   Trash2,
+  Video,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,10 +45,19 @@ import {
 import { comingSoon } from "@/lib/coming-soon";
 import { getErrorMessage } from "@/services/errors";
 import {
+  AssignmentItemDto,
   LessonLabItemDto,
   ModuleContentDto,
+  ResourceItemDto,
 } from "@/services/institute-courses-api";
-import { useCourseContentManagerDetail } from "../hooks/use-institute-courses";
+import {
+  useCourseContentManagerDetail,
+  useDeleteCourseAssignment,
+  useDeleteCourseResource,
+} from "../hooks/use-institute-courses";
+import { ContentVisibility } from "@/services/types/enums";
+import { toast } from "sonner";
+import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface Props {
   slug: string;
@@ -55,9 +65,52 @@ interface Props {
 
 export function CourseContentManagerPage({ slug }: Props) {
   const router = useRouter();
-  const { data: course, isLoading, isError, error } = useCourseContentManagerDetail(slug);
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const initialTab =
+    tabParam === "resources" || tabParam === "labs" || tabParam === "assignments" || tabParam === "modules"
+      ? tabParam
+      : "modules";
 
-  const [activeTab, setActiveTab] = useState<"labs" | "assignments" | "resources">("labs");
+  const { data: course, isLoading, isError, error } = useCourseContentManagerDetail(slug);
+  const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
+  const deleteResourceMutation = useDeleteCourseResource(slug);
+
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: "assignment" | "resource";
+    id: string;
+    title: string;
+  } | null>(null);
+
+  const isDeletingItem =
+    deleteAssignmentMutation.isPending ||
+    deleteResourceMutation.isPending;
+
+  const handleDeleteAssignment = (assignmentId: string, title: string) => {
+    setDeleteTarget({ type: "assignment", id: assignmentId, title });
+  };
+
+  const handleDeleteResource = (resourceId: string, title: string) => {
+    setDeleteTarget({ type: "resource", id: resourceId, title });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      if (deleteTarget.type === "assignment") {
+        await deleteAssignmentMutation.mutateAsync(deleteTarget.id);
+        toast.success("Assignment deleted successfully");
+      } else if (deleteTarget.type === "resource") {
+        await deleteResourceMutation.mutateAsync(deleteTarget.id);
+        toast.success("Resource deleted successfully");
+      }
+      setDeleteTarget(null);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, `Failed to delete ${deleteTarget.type}`));
+    }
+  };
+
+  const [activeTab, setActiveTab] = useState<"modules" | "labs" | "assignments" | "resources">(initialTab);
 
   // Track expanded state for each module (all open or selective)
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({
@@ -68,8 +121,64 @@ export function CourseContentManagerPage({ slug }: Props) {
 
   // Real course modules from API
   const modulesList: ModuleContentDto[] = useMemo(() => {
-    return course?.modules ?? [];
+    if (!course?.modules) return [];
+    return [...course.modules].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
   }, [course]);
+
+  const totalLecturesCount = useMemo(() => {
+    return modulesList.reduce(
+      (sum, m) => sum + (m.lectures?.length ?? m.lessons?.length ?? 0),
+      0
+    );
+  }, [modulesList]);
+
+  const allResourcesList = useMemo(() => {
+    const list: (ResourceItemDto & { moduleTitle?: string })[] = [];
+    modulesList.forEach((m) => {
+      m.resources?.forEach((r) => {
+        list.push({
+          ...r,
+          moduleTitle: r.moduleTitle || m.title,
+        });
+      });
+    });
+    return list;
+  }, [modulesList]);
+
+  const allAssignmentsList = useMemo(() => {
+    const list: (AssignmentItemDto & { moduleTitle?: string; moduleId?: string })[] = [];
+    modulesList.forEach((m) => {
+      m.assignments?.forEach((a) => {
+        list.push({
+          ...a,
+          moduleTitle: m.title,
+          moduleId: m.moduleId,
+        });
+      });
+    });
+    return list;
+  }, [modulesList]);
+
+  const totalAssignmentPoints = useMemo(() => {
+    return allAssignmentsList.reduce((acc, a) => acc + (a.totalPoints || 0), 0);
+  }, [allAssignmentsList]);
+
+  // Modules that have at least one lab (for the Labs tab)
+  const modulesWithLabs = useMemo(() => {
+    return modulesList.filter((m) => {
+      const moduleLabs = m.labs ?? [];
+      const count = moduleLabs.filter((l) => Boolean(l.labId)).length;
+      return count > 0 || (m.totalLabs ?? 0) > 0 || moduleLabs.length > 0;
+    });
+  }, [modulesList]);
+
+  const readyModulesCount = useMemo(() => {
+    return modulesList.filter((m) => {
+      const lecturesCount = m.lectures?.length ?? m.lessons?.length ?? 0;
+      const labsCount = m.labs?.length ?? 0;
+      return lecturesCount > 0 || labsCount > 0;
+    }).length;
+  }, [modulesList]);
 
   const toggleModule = (id: string, idx: number) => {
     setExpandedModules((prev) => {
@@ -135,8 +244,11 @@ export function CourseContentManagerPage({ slug }: Props) {
   const totalLabs = course?.totalLabs ?? 0;
   const totalResources = course?.totalResources ?? 0;
   const totalAssignments = course?.totalAssignments ?? 0;
-  const progressPct = course?.courseProgressPercentage ?? 0;
-  const completedMods = course?.completedModulesCount ?? 0;
+
+  const readinessPct =
+    totalModules > 0
+      ? Math.round((readyModulesCount / totalModules) * 100)
+      : (course?.courseProgressPercentage ?? 0);
 
   const totalSubmissions = course?.totalSubmissions ?? 0;
   const gradedSubmissions = course?.gradedSubmissions ?? 0;
@@ -187,7 +299,7 @@ export function CourseContentManagerPage({ slug }: Props) {
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground sm:gap-4">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Layers className="size-3.5 text-brand" />
-                {totalModules} Modules (Labs)
+                {totalModules} Modules
               </span>
               <span>•</span>
               <span className="inline-flex items-center gap-1.5 font-medium text-brand">
@@ -232,24 +344,31 @@ export function CourseContentManagerPage({ slug }: Props) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 rounded-xl p-1.5">
               <DropdownMenuItem
+                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/modules/new`)}
+                className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
+              >
+                <FolderPlus className="size-4 text-brand" />
+                <span>Add Module</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new`)}
                 className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
               >
-                <Code2 className="size-4 text-brand" />
-                <span>Add Lab (Module)</span>
+                <Code2 className="size-4 text-emerald-600" />
+                <span>Add Lab</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => handleActionClick("Add Assignment")}
+                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/new`)}
                 className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
               >
                 <FilePlus className="size-4 text-amber-500" />
                 <span>Add Assignment</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => handleActionClick("Add Resource")}
+                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new`)}
                 className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
               >
-                <FolderPlus className="size-4 text-sky-500" />
+                <FileText className="size-4 text-sky-500" />
                 <span>Add Resource</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -261,38 +380,47 @@ export function CourseContentManagerPage({ slug }: Props) {
       <div className="flex items-center gap-8 border-b border-border text-sm font-semibold text-muted-foreground">
         <button
           type="button"
-          onClick={() => setActiveTab("labs")}
+          onClick={() => setActiveTab("modules")}
           className={cn(
             "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
-            activeTab === "labs" ? "text-brand border-b-2 border-brand" : "hover:text-foreground"
+            activeTab === "modules" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
           )}
         >
-          <Code2 className="size-4" />
-          Labs (Modules)
+          <Layers className="size-4" />
+          Modules
         </button>
         <button
           type="button"
-          onClick={() => comingSoon("Assignments")}
-          className="relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5 hover:text-foreground"
+          onClick={() => setActiveTab("labs")}
+          className={cn(
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            activeTab === "labs" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
+          )}
+        >
+          <Code2 className="size-4" />
+          Labs
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("assignments")}
+          className={cn(
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            activeTab === "assignments" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
+          )}
         >
           <FileText className="size-4" />
           Assignments
         </button>
         <button
           type="button"
-          onClick={() => comingSoon("Resources")}
-          className="relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5 hover:text-foreground"
+          onClick={() => setActiveTab("resources")}
+          className={cn(
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            activeTab === "resources" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
+          )}
         >
           <Folder className="size-4" />
           Resources
-        </button>
-        <button
-          type="button"
-          onClick={() => comingSoon("Course Details")}
-          className="relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5 hover:text-foreground"
-        >
-          <GraduationCap className="size-4" />
-          Course Details
         </button>
         <button
           type="button"
@@ -304,362 +432,850 @@ export function CourseContentManagerPage({ slug }: Props) {
         </button>
       </div>
 
-      {/* Main Content Layout (Left modules list + Right sidebar) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Course Labs (Modules) */}
-        <div className="flex flex-col gap-4 lg:col-span-8">
-          {/* Subheader */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <h3 className="text-base font-bold text-foreground">
-                Course Labs (Modules)
-              </h3>
-              <Badge
-                variant="secondary"
-                className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
-              >
-                {totalModules} Modules • {totalLabs} Labs • Semester {semester}
-              </Badge>
+      {/* Modules Tab View */}
+      {activeTab === "modules" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Column: Curriculum Modules & Lectures */}
+          <div className="flex flex-col gap-4 lg:col-span-8">
+            {/* Subheader */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-foreground">
+                  Curriculum Modules
+                </h3>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+                >
+                  {totalModules} Modules • {totalLecturesCount} Lectures • Semester {semester}
+                </Badge>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={toggleAll}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                >
+                  {allExpanded ? (
+                    <>
+                      <ChevronUp className="size-3.5" />
+                      Collapse All
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="size-3.5" />
+                      Expand All
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={toggleAll}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
-            >
-              {allExpanded ? (
-                <>
-                  <ChevronUp className="size-3.5" />
-                  Collapse All
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="size-3.5" />
-                  Expand All
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Module Accordions */}
-          <div className="flex flex-col gap-3">
-            {modulesList.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand mb-3">
-                  <Folder className="size-6" />
-                </div>
-                <h4 className="text-sm font-bold text-foreground">No Curriculum Modules Yet</h4>
-                <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-                  This course does not have any modules or labs created yet. Click below to add the first lab.
-                </p>
-                <Button
-                  size="sm"
-                  onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new`)}
-                  className="mt-4 gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white shadow-2xs hover:bg-brand/90"
-                >
-                  <Plus className="size-3.5" />
-                  Add Lab (Module)
-                </Button>
-              </div>
-            ) : (
-              modulesList.map((module, idx) => {
-                const moduleId = module.moduleId || String(idx);
-                const isExpanded =
-                  expandedModules[moduleId] ??
-                  expandedModules[String(idx)] ??
-                  idx === 0;
-
-                const moduleLabs: LessonLabItemDto[] = module.labs;
-
-                const labCount =
-                  module.totalLabs ?? moduleLabs.filter((l) => Boolean(l.labId)).length;
-
-                const totalPoints =
-                  module.totalPoints ??
-                  moduleLabs.reduce((sum, item) => sum + (item.points || 0), 0);
-
-                return (
-                  <div
-                    key={moduleId}
-                    className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
-                  >
-                    {/* Module Header Bar */}
-                    <div
-                      onClick={() => toggleModule(moduleId, idx)}
-                      className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+            {/* Modules List */}
+            <div className="flex flex-col gap-3">
+              {modulesList.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand mb-3">
+                    <Folder className="size-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-foreground">No Curriculum Modules Yet</h4>
+                  <p className="mt-1 text-xs text-muted-foreground max-w-sm">
+                    This course does not have any modules created yet. Click below to add your first module and lectures.
+                  </p>
+                  <div className="mt-4 flex items-center gap-3">
+                    <Button
+                      size="sm"
+                      onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/modules/new`)}
+                      className="gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white shadow-2xs hover:bg-brand/90"
                     >
-                      <div className="flex items-center gap-3">
-                        <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
-                        <Folder className="size-5 text-brand" />
-                        <span className="text-sm font-semibold text-foreground">
-                          {module.title || `Module ${idx + 1}`}
-                        </span>
+                      <FolderPlus className="size-3.5" />
+                      Add Module
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                modulesList.map((module, idx) => {
+                  const moduleId = module.moduleId || String(idx);
+                  const isExpanded =
+                    expandedModules[moduleId] ??
+                    expandedModules[String(idx)] ??
+                    idx === 0;
+
+                  const lectures = module.lectures ?? module.lessons ?? [];
+                  const labCount = module.totalLabs ?? module.labs?.length ?? 0;
+                  const assignmentCount = module.assignments?.length ?? 0;
+
+                  return (
+                    <div
+                      key={moduleId}
+                      className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
+                    >
+                      {/* Module Header Bar */}
+                      <div
+                        onClick={() => toggleModule(moduleId, idx)}
+                        className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+                      >
+                        <div className="flex items-center gap-3">
+                          <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
+                          <Folder className="size-5 text-brand" />
+                          <span className="text-sm font-semibold text-foreground">
+                            {module.title || `Module ${idx + 1}`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <Badge
+                            variant="outline"
+                            className="gap-1 rounded-md border-brand/20 bg-brand/5 text-[11px] font-semibold text-brand px-2 py-0.5"
+                          >
+                            <BookOpen className="size-3" />
+                            {lectures.length} {lectures.length === 1 ? "Lecture" : "Lectures"}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="gap-1 rounded-md border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2 py-0.5"
+                          >
+                            <Code2 className="size-3" />
+                            {labCount} Labs
+                          </Badge>
+                          {assignmentCount > 0 && (
+                            <Badge
+                              variant="outline"
+                              className="gap-1 rounded-md border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2 py-0.5"
+                            >
+                              <FileText className="size-3" />
+                              {assignmentCount} Assignments
+                            </Badge>
+                          )}
+                          <div className="text-muted-foreground">
+                            {isExpanded ? (
+                              <ChevronUp className="size-4" />
+                            ) : (
+                              <ChevronDown className="size-4" />
+                            )}
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <Badge
-                          variant="outline"
-                          className="gap-1 rounded-md border-brand/20 bg-brand/5 text-[11px] font-semibold text-brand px-2 py-0.5"
-                        >
-                          <Code2 className="size-3" />
-                          {labCount} Labs
-                        </Badge>
-                        <Badge
-                          variant="outline"
-                          className="gap-1 rounded-md border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2 py-0.5"
-                        >
-                          <Sparkles className="size-3 text-amber-500" />
-                          {totalPoints} Points
-                        </Badge>
-                        {isExpanded ? (
-                          <ChevronUp className="size-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronDown className="size-4 text-muted-foreground" />
-                        )}
-                      </div>
-                    </div>
-
-                  {/* Module Contents (when open) */}
-                  {isExpanded && (
-                    <div className="border-t border-border/60 bg-muted/10 p-4">
-                      {/* Labs Table */}
-                      {moduleLabs.length > 0 ? (
-                        <div className="overflow-x-auto rounded-xl border border-border/80 bg-card">
-                          <table className="w-full text-left text-xs">
-                            <thead className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold">
-                              <tr>
-                                <th className="py-2.5 pl-4 pr-2 w-12">#</th>
-                                <th className="py-2.5 px-3 font-semibold">Lab Title</th>
-                                <th className="py-2.5 px-3">Type</th>
-                                <th className="py-2.5 px-3">Points</th>
-                                <th className="py-2.5 px-3">Submissions</th>
-                                <th className="py-2.5 pr-4 pl-3 text-right">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/60">
-                              {moduleLabs.map((lab: LessonLabItemDto, lIdx: number) => {
-                                const typeStr = lab.type || "Guided";
-                                const isGuided = typeStr.toLowerCase() === "guided";
-                                const isProject = typeStr.toLowerCase() === "project";
-
-                                return (
-                                  <tr
-                                    key={lab.labId || lab.lessonId || lIdx}
-                                    className="hover:bg-muted/30 transition-colors"
-                                  >
-                                    <td className="py-3 pl-4 pr-2 font-mono text-muted-foreground font-medium">
-                                      {lab.labNumber || `1.${lIdx + 1}`}
-                                    </td>
-                                    <td className="py-3 px-3 font-medium text-foreground">
-                                      {lab.title}
-                                    </td>
-                                    <td className="py-3 px-3">
-                                      {lab.labId ? (
-                                        isGuided ? (
-                                          <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
-                                            Guided
-                                          </span>
-                                        ) : isProject ? (
-                                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                                            Project
-                                          </span>
-                                        ) : (
-                                          <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
-                                            Practice
-                                          </span>
-                                        )
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                                          {lab.type || "Lesson"}
+                      {/* Module Body: Lectures list */}
+                      {isExpanded && (
+                        <div className="border-t border-border/60 bg-muted/5">
+                          {lectures.length === 0 ? (
+                            <div className="py-6 text-center text-xs text-muted-foreground">
+                              No lectures created in this module yet.
+                            </div>
+                          ) : (
+                            <div className="divide-y divide-border/40">
+                              {lectures.map((lec, lIdx) => (
+                                <div
+                                  key={lec.lectureId || lec.lessonId || lIdx}
+                                  className="flex items-center justify-between p-3.5 hover:bg-muted/30 transition-colors"
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <div className="flex size-7 items-center justify-center rounded-lg bg-brand/10 text-brand shrink-0">
+                                      <Video className="size-3.5" />
+                                    </div>
+                                    <div className="flex flex-col">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-mono text-xs font-semibold text-muted-foreground">
+                                          {lec.lectureNumber || lec.lessonNumber || `${idx + 1}.${lIdx + 1}`}
                                         </span>
-                                      )}
-                                    </td>
-                                    <td className="py-3 px-3 font-semibold text-foreground">
-                                      {lab.points && lab.points > 0 ? lab.points : "—"}
-                                    </td>
-                                    <td className="py-3 px-3 text-muted-foreground font-medium">
-                                      {lab.totalStudentsCount > 0 ? `${lab.submittedCount} / ${lab.totalStudentsCount}` : "—"}
-                                    </td>
-                                    <td className="py-3 pr-4 pl-3 text-right">
-                                      <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
-                                        {lab.labId ? (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleActionClick(`View ${lab.title}`)}
-                                              className="p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
-                                              title="View Lab Details"
-                                            >
-                                              <Eye className="size-3.5" />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                router.push(
-                                                  `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit`
-                                                )
-                                              }
-                                              className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer"
-                                              title="Edit Lab"
-                                            >
-                                              <Pencil className="size-3.5" />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleActionClick(`Delete ${lab.title}`)}
-                                              className="p-1 rounded hover:bg-muted hover:text-destructive cursor-pointer"
-                                              title="Delete Lab"
-                                            >
-                                              <Trash2 className="size-3.5" />
-                                            </button>
-                                          </>
-                                        ) : (
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() =>
-                                              router.push(
-                                                `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId), lessonId: lab.lessonId })}`
-                                              )
-                                            }
-                                            className="h-7 gap-1 px-2.5 text-[11px] font-semibold text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
+                                        <span className="text-sm font-medium text-foreground">
+                                          {lec.title}
+                                        </span>
+                                        {lec.isFreePreview && (
+                                          <Badge
+                                            variant="outline"
+                                            className="text-[10px] px-1.5 py-0 text-emerald-600 border-emerald-300 bg-emerald-50"
                                           >
-                                            <Plus className="size-3" />
-                                            Add Lab
-                                          </Button>
+                                            Free Preview
+                                          </Badge>
                                         )}
                                       </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : (
-                        <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                          No labs created in this module yet.
+                                      {lec.durationFormatted && (
+                                        <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                          <Clock className="size-3" />
+                                          {lec.durationFormatted}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Course Overview & Progress */}
+          <div className="flex flex-col gap-6 lg:col-span-4">
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <h4 className="text-sm font-bold text-foreground mb-3">Course Overview</h4>
+              <div className="flex flex-col gap-3 text-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground">Course Code</span>
+                  <span className="font-mono font-semibold text-foreground">{course?.courseCode || "N/A"}</span>
                 </div>
-              );
-            })
-          )}
+                <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground">Department</span>
+                  <span className="font-medium text-foreground">{course?.departmentName || "General Department"}</span>
+                </div>
+                <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground">Semester</span>
+                  <span className="font-medium text-foreground">Semester {semester}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Total Curriculum</span>
+                  <span className="font-semibold text-foreground">{totalModules} Modules • {totalLecturesCount} Lectures</span>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-foreground">Curriculum Readiness</h4>
+                <span className="text-sm font-bold text-brand">{readinessPct}%</span>
+              </div>
+              <div className="mt-3">
+                <Progress value={readinessPct} className="h-2 rounded-full bg-brand/10" />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {readyModulesCount} of {totalModules} modules ready for teaching
+              </p>
+            </Card>
+
+            {/* Lab Submission Overview */}
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <h4 className="text-sm font-bold text-foreground mb-4">
+                Lab Submission Overview
+              </h4>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Box 1: Total Submissions */}
+                <div className="flex items-center gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                    <Code2 className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-lg font-bold text-foreground leading-tight">
+                      {totalSubmissions}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground font-medium">
+                      Total Submissions
+                    </div>
+                  </div>
+                </div>
+
+                {/* Box 2: Graded */}
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+                    <Check className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-lg font-bold text-emerald-800 dark:text-emerald-300 leading-tight">
+                      {gradedSubmissions}
+                    </div>
+                    <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400 font-medium">
+                      Graded
+                    </div>
+                  </div>
+                </div>
+
+                {/* Box 3: Pending Review */}
+                <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-800 dark:bg-amber-950/30">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
+                    <Clock className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-lg font-bold text-amber-800 dark:text-amber-300 leading-tight">
+                      {pendingReview}
+                    </div>
+                    <div className="text-[11px] text-amber-700/80 dark:text-amber-400 font-medium">
+                      Pending Review
+                    </div>
+                  </div>
+                </div>
+
+                {/* Box 4: Needs Attention */}
+                <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-800 dark:bg-rose-950/30">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
+                    <X className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-lg font-bold text-rose-800 dark:text-rose-300 leading-tight">
+                      {needsAttention}
+                    </div>
+                    <div className="text-[11px] text-rose-700/80 dark:text-rose-400 font-medium">
+                      Needs Attention
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
           </div>
         </div>
+      )}
 
-        {/* Right Sidebar */}
-        <div className="flex flex-col gap-4 lg:col-span-4">
-          {/* Card 1: Course Progress */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+      {/* Labs Tab View */}
+      {activeTab === "labs" && (
+        <div className="flex flex-col gap-4">
+            {/* Subheader */}
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-foreground">Course Progress</h4>
-              <span className="text-sm font-bold text-brand">{progressPct}%</span>
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-foreground">
+                  Course Labs
+                </h3>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+                >
+                  {modulesWithLabs.length} Modules • {totalLabs} Labs • Semester {semester}
+                </Badge>
+              </div>
+
+              {modulesWithLabs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={toggleAll}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                >
+                  {allExpanded ? (
+                    <>
+                      <ChevronUp className="size-3.5" />
+                      Collapse All
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="size-3.5" />
+                      Expand All
+                    </>
+                  )}
+                </button>
+              )}
             </div>
-            <div className="mt-3">
-              <Progress value={progressPct} className="h-2 rounded-full bg-brand/10" />
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {completedMods} of {totalModules} modules completed
-            </p>
-          </Card>
 
-          {/* Card 2: Lab Submission Overview */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
-            <h4 className="text-sm font-bold text-foreground mb-4">
-              Lab Submission Overview
-            </h4>
-
-            <div className="grid grid-cols-2 gap-3">
-              {/* Box 1: Total Submissions */}
-              <div className="flex items-center gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                  <Code2 className="size-4" />
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-foreground leading-tight">
-                    {totalSubmissions}
+            {/* Module Accordions */}
+            <div className="flex flex-col gap-3">
+              {modulesWithLabs.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand mb-3">
+                    <Code2 className="size-6" />
                   </div>
-                  <div className="text-[11px] text-muted-foreground font-medium">
-                    Total Submissions
-                  </div>
-                </div>
-              </div>
-
-              {/* Box 2: Graded */}
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
-                  <Check className="size-4" />
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-emerald-800 dark:text-emerald-300 leading-tight">
-                    {gradedSubmissions}
-                  </div>
-                  <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400 font-medium">
-                    Graded
-                  </div>
-                </div>
-              </div>
-
-              {/* Box 3: Pending Review */}
-              <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
-                  <Clock className="size-4" />
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-amber-800 dark:text-amber-300 leading-tight">
-                    {pendingReview}
-                  </div>
-                  <div className="text-[11px] text-amber-700/80 dark:text-amber-400 font-medium">
-                    Pending Review
-                  </div>
-                </div>
-              </div>
-
-              {/* Box 4: Needs Attention */}
-              <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-800 dark:bg-rose-950/30">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
-                  <X className="size-4" />
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-rose-800 dark:text-rose-300 leading-tight">
-                    {needsAttention}
-                  </div>
-                  <div className="text-[11px] text-rose-700/80 dark:text-rose-400 font-medium">
-                    Needs Attention
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          {/* Card 3: Grading Settings */}
-          <button
-            type="button"
-            onClick={() => comingSoon("Grading Settings")}
-            className="group block w-full text-left rounded-2xl border border-border bg-card p-4 shadow-2xs transition-colors hover:border-brand/40 hover:bg-muted/30 cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                  <Clock className="size-4" />
-                </div>
-                <div>
-                  <h5 className="text-xs font-bold text-foreground group-hover:text-brand transition-colors">
-                    Grading Settings
-                  </h5>
-                  <p className="text-[11px] text-muted-foreground">
-                    Configure scoring, auto-grade and review flow.
+                  <h4 className="text-sm font-bold text-foreground">No Course Labs Yet</h4>
+                  <p className="mt-1 text-xs text-muted-foreground max-w-sm">
+                    No labs have been created in this course yet. Click below to add your first lab.
                   </p>
+                  <div className="mt-4 flex items-center gap-3">
+                    <Button
+                      size="sm"
+                      onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new`)}
+                      className="gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white shadow-2xs hover:bg-brand/90"
+                    >
+                      <Plus className="size-3.5" />
+                      Add Lab
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                modulesWithLabs.map((module, idx) => {
+                  const moduleId = module.moduleId || String(idx);
+                  const isExpanded =
+                    expandedModules[moduleId] ??
+                    expandedModules[String(idx)] ??
+                    idx === 0;
+
+                  const moduleLabs: LessonLabItemDto[] = module.labs;
+
+                  const labCount =
+                    module.totalLabs ?? moduleLabs.filter((l) => Boolean(l.labId)).length;
+
+                  const totalPoints =
+                    module.totalPoints ??
+                    moduleLabs.reduce((sum, item) => sum + (item.points || 0), 0);
+
+                  return (
+                    <div
+                      key={moduleId}
+                      className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
+                    >
+                      {/* Module Header Bar */}
+                      <div
+                        onClick={() => toggleModule(moduleId, idx)}
+                        className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+                      >
+                        <div className="flex items-center gap-3">
+                          <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
+                          <Folder className="size-5 text-brand" />
+                          <span className="text-sm font-semibold text-foreground">
+                            {module.title || `Module ${idx + 1}`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <Badge
+                            variant="outline"
+                            className="gap-1 rounded-md border-brand/20 bg-brand/5 text-[11px] font-semibold text-brand px-2 py-0.5"
+                          >
+                            <Code2 className="size-3" />
+                            {labCount} Labs
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="gap-1 rounded-md border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2 py-0.5"
+                          >
+                            <Sparkles className="size-3 text-amber-500" />
+                            {totalPoints} Points
+                          </Badge>
+                          {isExpanded ? (
+                            <ChevronUp className="size-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronDown className="size-4 text-muted-foreground" />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Module Contents (when open) */}
+                      {isExpanded && (
+                        <div className="border-t border-border/60 bg-muted/10 p-4">
+                          {/* Labs Table */}
+                          {moduleLabs.length > 0 ? (
+                            <div className="overflow-x-auto rounded-xl border border-border/80 bg-card">
+                              <table className="w-full text-left text-xs">
+                                <thead className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold">
+                                  <tr>
+                                    <th className="py-2.5 pl-4 pr-2 w-12">#</th>
+                                    <th className="py-2.5 px-3 font-semibold">Lab Title</th>
+                                    <th className="py-2.5 px-3">Type</th>
+                                    <th className="py-2.5 px-3">Points</th>
+                                    <th className="py-2.5 px-3">Submissions</th>
+                                    <th className="py-2.5 pr-4 pl-3 text-right">Action</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border/60">
+                                  {moduleLabs.map((lab: LessonLabItemDto, lIdx: number) => {
+                                    const typeStr = lab.type || "Guided";
+                                    const isGuided = typeStr.toLowerCase() === "guided";
+                                    const isProject = typeStr.toLowerCase() === "project";
+
+                                    return (
+                                      <tr
+                                        key={lab.labId || lab.lessonId || lIdx}
+                                        className="hover:bg-muted/30 transition-colors"
+                                      >
+                                        <td className="py-3 pl-4 pr-2 font-mono text-muted-foreground font-medium">
+                                          {lab.labNumber || `1.${lIdx + 1}`}
+                                        </td>
+                                        <td className="py-3 px-3 font-medium text-foreground">
+                                          {lab.title}
+                                        </td>
+                                        <td className="py-3 px-3">
+                                          {lab.labId ? (
+                                            isGuided ? (
+                                              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                                                Guided
+                                              </span>
+                                            ) : isProject ? (
+                                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                                Project
+                                              </span>
+                                            ) : (
+                                              <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
+                                                Practice
+                                              </span>
+                                            )
+                                          ) : (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                                              {lab.type || "Lecture"}
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className="py-3 px-3 font-semibold text-foreground">
+                                          {lab.points && lab.points > 0 ? lab.points : "—"}
+                                        </td>
+                                        <td className="py-3 px-3 text-muted-foreground font-medium">
+                                          {lab.totalStudentsCount > 0 ? `${lab.submittedCount} / ${lab.totalStudentsCount}` : "—"}
+                                        </td>
+                                        <td className="py-3 pr-4 pl-3 text-right">
+                                          <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                            {lab.labId ? (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleActionClick(`View ${lab.title}`)}
+                                                  className="p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
+                                                  title="View Lab Details"
+                                                >
+                                                  <Eye className="size-3.5" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    router.push(
+                                                      `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit`
+                                                    )
+                                                  }
+                                                  className="p-1 rounded hover:bg-muted hover:text-brand cursor-pointer"
+                                                  title="Edit Lab"
+                                                >
+                                                  <Pencil className="size-3.5" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleActionClick(`Delete ${lab.title}`)}
+                                                  className="p-1 rounded hover:bg-muted hover:text-destructive cursor-pointer"
+                                                  title="Delete Lab"
+                                                >
+                                                  <Trash2 className="size-3.5" />
+                                                </button>
+                                              </>
+                                            ) : (
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() =>
+                                                  router.push(
+                                                    `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
+                                                  )
+                                                }
+                                                className="h-7 gap-1 px-2.5 text-[11px] font-semibold text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
+                                              >
+                                                <Plus className="size-3" />
+                                                Add Lab
+                                              </Button>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground gap-2">
+                              <p>No labs created in this module yet.</p>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  router.push(
+                                    `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
+                                  )
+                                }
+                                className="h-7 gap-1 px-2.5 text-[11px] font-semibold text-brand hover:text-brand hover:bg-brand/10"
+                              >
+                                <Plus className="size-3" />
+                                Add Lab to this Module
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+        </div>
+      )}
+
+      {/* Assignments Tab View */}
+      {activeTab === "assignments" && (
+        <div className="flex flex-col gap-4">
+          {/* Subheader */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-foreground">
+                  Course Assignments
+                </h3>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+                >
+                  {allAssignmentsList.length} Assignments • {totalAssignmentPoints} Points • Semester {semester}
+                </Badge>
+              </div>
+            </div>
+
+            {/* Assignments Content */}
+            {allAssignmentsList.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 mb-3">
+                  <FileText className="size-6" />
+                </div>
+                <h4 className="text-sm font-bold text-foreground">No Course Assignments Yet</h4>
+                <p className="mt-1 text-xs text-muted-foreground max-w-sm">
+                  Create practice tasks, quizzes, or homework assignments for enrolled students.
+                </p>
+                <div className="mt-4">
+                  <Button
+                    size="sm"
+                    onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/new`)}
+                    className="gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white shadow-2xs hover:bg-brand/90"
+                  >
+                    <Plus className="size-3.5" />
+                    Add First Assignment
+                  </Button>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-muted-foreground group-hover:text-brand transition-colors" />
-            </div>
-          </button>
+            ) : (
+              <div className="rounded-2xl border border-border bg-card shadow-2xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold">
+                      <tr>
+                        <th className="py-2.5 pl-4 pr-2">Assignment</th>
+                        <th className="py-2.5 px-3">Module / Placement</th>
+                        <th className="py-2.5 px-3">Points</th>
+                        <th className="py-2.5 px-3">Due Date</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {allAssignmentsList.map((assign, aIdx) => {
+                        const isPublished = assign.visibility === ContentVisibility.VisibleToStudents;
+
+                        return (
+                          <tr key={assign.id || aIdx} className="hover:bg-muted/30 transition-colors">
+                            <td className="py-3 pl-4 pr-2 font-medium text-foreground">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                                  <FileText className="size-4" />
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="font-semibold text-foreground text-xs">{assign.title}</span>
+                                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <span className="font-mono font-medium">{assign.assignmentCode || `A-${aIdx + 1}`}</span>
+                                    {assign.lessonTitle && (
+                                      <>
+                                        <span>•</span>
+                                        <span>{assign.lessonTitle}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 text-muted-foreground">
+                              {assign.moduleTitle || "General Course"}
+                            </td>
+                            <td className="py-3 px-3 font-semibold text-foreground">
+                              {assign.totalPoints} pts
+                            </td>
+                            <td className="py-3 px-3 text-muted-foreground font-medium">
+                              {assign.dueDate || "No deadline"}
+                            </td>
+                            <td className="py-3 px-3">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                                  isPublished
+                                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                    : "border border-border bg-muted/60 text-muted-foreground"
+                                )}
+                              >
+                                {isPublished ? "Published" : "Draft"}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-4 pl-3 text-right">
+                              <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    router.push(
+                                      `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit`
+                                    )
+                                  }
+                                  className="p-1 rounded hover:bg-muted hover:text-foreground cursor-pointer"
+                                  title="Edit Assignment"
+                                >
+                                  <Pencil className="size-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAssignment(assign.id, assign.title)}
+                                  className="p-1 rounded hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                                  title="Delete Assignment"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
         </div>
-      </div>
+      )}
+
+      {/* Resources Tab View */}
+      {activeTab === "resources" && (
+        <div className="flex flex-col gap-4">
+          {/* Subheader */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-foreground">
+                  Course Learning Resources
+                </h3>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+                >
+                  {allResourcesList.length} Resources • Semester {semester}
+                </Badge>
+              </div>
+            </div>
+
+            {/* Resources Content */}
+            {allResourcesList.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 mb-3">
+                  <Folder className="size-6" />
+                </div>
+                <h4 className="text-sm font-bold text-foreground">No Course Resources Yet</h4>
+                <p className="mt-1 text-xs text-muted-foreground max-w-sm">
+                  Add downloadable documents, slide decks, reference materials, or external documentation for enrolled students.
+                </p>
+                <div className="mt-4">
+                  <Button
+                    size="sm"
+                    onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new`)}
+                    className="gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white shadow-2xs hover:bg-brand/90"
+                  >
+                    <Plus className="size-3.5" />
+                    Add First Resource
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-border bg-card shadow-2xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold">
+                      <tr>
+                        <th className="py-2.5 pl-4 pr-2">Resource</th>
+                        <th className="py-2.5 px-3">Type</th>
+                        <th className="py-2.5 px-3">Module / Placement</th>
+                        <th className="py-2.5 px-3">Size / Link</th>
+                        <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {allResourcesList.map((res, rIdx) => {
+                        const typeLower = (res.type || "").toLowerCase();
+                        const isVideo = typeLower.includes("video");
+                        const isLink = typeLower.includes("link") || typeLower.includes("external");
+
+                        return (
+                          <tr key={res.id || rIdx} className="hover:bg-muted/30 transition-colors">
+                            <td className="py-3 pl-4 pr-2 font-medium text-foreground">
+                              <div className="flex items-center gap-2.5">
+                                <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${isVideo
+                                    ? "bg-purple-500/10 text-purple-600"
+                                    : isLink
+                                      ? "bg-emerald-500/10 text-emerald-600"
+                                      : "bg-sky-500/10 text-sky-600"
+                                  }`}>
+                                  {isVideo ? (
+                                    <Video className="size-4" />
+                                  ) : isLink ? (
+                                    <Globe className="size-4" />
+                                  ) : (
+                                    <FileText className="size-4" />
+                                  )}
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="font-semibold text-foreground text-xs">{res.title}</span>
+                                  {res.lectureTitle && (
+                                    <span className="text-[11px] text-muted-foreground">
+                                      Lecture: {res.lectureTitle}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-3">
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] px-2 py-0 font-medium ${isVideo
+                                    ? "border-purple-300 bg-purple-50 text-purple-700"
+                                    : isLink
+                                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                                      : "border-sky-300 bg-sky-50 text-sky-700"
+                                  }`}
+                              >
+                                {res.type || "File"}
+                              </Badge>
+                            </td>
+                            <td className="py-3 px-3 text-muted-foreground">
+                              {res.moduleTitle || "General Course"}
+                            </td>
+                            <td className="py-3 px-3 text-muted-foreground font-mono text-[11px]">
+                              {res.fileSizeBytes
+                                ? `${(res.fileSizeBytes / 1024).toFixed(1)} KB`
+                                : isLink
+                                  ? "Web Link"
+                                  : "—"}
+                            </td>
+                            <td className="py-3 pr-4 pl-3 text-right">
+                              <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                {res.url && (
+                                  <a
+                                    href={res.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="p-1 rounded hover:bg-muted hover:text-brand transition-colors"
+                                    title="Open / Download Resource"
+                                  >
+                                    <ExternalLink className="size-3.5" />
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteResource(res.id, res.title)}
+                                  className="p-1 rounded hover:bg-muted hover:text-destructive transition-colors cursor-pointer"
+                                  title="Delete Resource"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingItem) {
+            setDeleteTarget(null);
+          }
+        }}
+        title={`Delete ${deleteTarget?.type === "assignment" ? "Assignment" : "Resource"}`}
+        itemName={deleteTarget?.title}
+        loading={isDeletingItem}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
