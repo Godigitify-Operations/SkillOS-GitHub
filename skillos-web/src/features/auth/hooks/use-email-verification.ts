@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   appSendVerificationCode,
@@ -8,6 +8,7 @@ import {
 } from "@/services/app-registration-api";
 import { VerificationChannel, VerificationPurpose } from "@/services/types/enums";
 import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
+import { AUTH_ERROR_COPY } from "../constants";
 
 export interface EmailProof {
   token: string;
@@ -44,6 +45,11 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(RESEND_FALLBACK_SECONDS);
   const [otpSession, setOtpSession] = useState(0);
+  const onAccountExistsRef = useRef(options.onAccountExists);
+
+  useEffect(() => {
+    onAccountExistsRef.current = options.onAccountExists;
+  }, [options.onAccountExists]);
 
   const sendCode = useCallback(async (email: string): Promise<boolean> => {
     if (!email) return false;
@@ -63,7 +69,12 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       setIsDialogOpen(true);
       return true;
     } catch (error) {
-      toast.error(getErrorMessage(error, "We couldn't send the verification code. Please try again."));
+      if (isApiError(error) && (error.code === ErrorCode.EmailAlreadyExists || error.isConflict)) {
+        const message = getErrorMessage(error, AUTH_ERROR_COPY.AccountExists);
+        onAccountExistsRef.current?.(message);
+        return false;
+      }
+      toast.error(getErrorMessage(error, AUTH_ERROR_COPY.VerificationCodeSendFailed));
       return false;
     } finally {
       setIsSendingCode(false);
@@ -91,16 +102,16 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       } catch (error) {
         // Address already has an account (409 Conflict USER_002) - handled immediately
         if (isApiError(error) && (error.code === ErrorCode.EmailAlreadyExists || error.isConflict)) {
-          const message = "An account already exists with this email address.";
+          const message = getErrorMessage(error, AUTH_ERROR_COPY.AccountExists);
           setIsDialogOpen(false);
-          options.onAccountExists?.(message);
+          onAccountExistsRef.current?.(message);
           return message;
         }
 
-        return getErrorMessage(error, "That code doesn't match. Check it and try again.");
+        return getErrorMessage(error, AUTH_ERROR_COPY.VerificationCodeMismatch);
       }
     },
-    [options],
+    [],
   );
 
   const resendCode = useCallback(async (email: string) => {
@@ -116,7 +127,7 @@ export function useEmailVerification(options: UseEmailVerificationOptions = {}) 
       setResendSeconds(secondsUntil(result.resendAvailableAt));
       toast.success("We've sent you a new code.");
     } catch (error) {
-      toast.error(getErrorMessage(error, "We couldn't resend the code. Please try again."));
+      toast.error(getErrorMessage(error, AUTH_ERROR_COPY.VerificationCodeResendFailed));
     }
   }, []);
 

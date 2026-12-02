@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { CODE_STUDIO_PATH } from "@/lib/routes";
 import { Monitor, FileText, Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FocusTask } from "../../types/professional-dashboard";
@@ -67,7 +68,7 @@ export function TodaysFocusCard({ tasks }: Props) {
           </div>
 
           <Link
-            href="/students/code-studio"
+            href={CODE_STUDIO_PATH}
             className="text-xs font-semibold text-[#3749E8] transition-colors hover:underline"
           >
             View All →

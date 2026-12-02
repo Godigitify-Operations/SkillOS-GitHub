@@ -6,7 +6,7 @@ import { Search, Bell, ChevronLeft } from "lucide-react";
 import { useEffect, Suspense } from "react";
 import { ProblemSolvingScreen } from "@/features/code-studio/components/problem-solving/problem-solving-screen";
 import { StudentProfilePill } from "@/components/layout/student-profile-pill";
-import { STUDENT_DASHBOARD_PATH, STUDENT_CODE_STUDIO_PATH } from "@/lib/routes";
+import { CODE_STUDIO_PATH, DASHBOARD_PATH } from "@/lib/routes";
 
 /**
  * Problem Solving Client Shell:
@@ -37,7 +37,7 @@ export function StudentProblemSolvingClient() {
         <div className="flex items-center gap-3">
           {/* Back button to Code Studio */}
           <Link
-            href={STUDENT_CODE_STUDIO_PATH}
+            href={CODE_STUDIO_PATH}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-100 transition-colors"
             title="Back to Code Studio"
           >
@@ -49,7 +49,7 @@ export function StudentProblemSolvingClient() {
 
           {/* Techlearns Brand Logo */}
           <Link
-            href={STUDENT_DASHBOARD_PATH}
+            href={DASHBOARD_PATH}
             className="flex items-center transition-opacity hover:opacity-90"
             aria-label="Techlearns™ — home"
           >

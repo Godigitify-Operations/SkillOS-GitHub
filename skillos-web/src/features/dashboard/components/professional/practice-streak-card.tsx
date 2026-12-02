@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { problemSolvingPath } from "@/lib/routes";
 import type { DailyChallenge, StreakInfo } from "../../types/professional-dashboard";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ const TAB_CONTENT = {
     badgeText: () => "45 mins",
     badgeBg: "bg-[#EEF2FF] text-[#3749E8]",
     ctaLabel: "Start Test →",
-    ctaHref: () => "/students/code-studio/problem-solving?topic=assessment",
+    ctaHref: () => problemSolvingPath({ topic: "assessment" }),
   },
   prep: {
     heading: "Interview Prep",
@@ -40,7 +41,7 @@ const TAB_CONTENT = {
     badgeText: () => "AI Guided",
     badgeBg: "bg-[#E4F7EE] text-[#10B981]",
     ctaLabel: "Practice →",
-    ctaHref: () => "/students/code-studio/problem-solving?topic=interview-prep",
+    ctaHref: () => problemSolvingPath({ topic: "interview-prep" }),
   },
 } as const;
 

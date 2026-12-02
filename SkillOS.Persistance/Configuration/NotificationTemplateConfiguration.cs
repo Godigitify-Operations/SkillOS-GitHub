@@ -53,14 +53,14 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
             Description = "The one-time code that proves an email address or phone number at registration.",
             Category = "Account",
 
-            EmailSubject = "{{ code }} is your SkillOS verification code",
+            EmailSubject = "{{ code }} is your Techlearns verification code",
 
             // Normalized to LF on purpose: with core.autocrlf the raw string holds \r\n while the
             // migration snapshot holds \n, EF reports PendingModelChangesWarning, and Migrate() throws
             // at startup.
             EmailBody = VerificationEmailBody.ReplaceLineEndings("\n"),
 
-            SmsBody = "{{ code }} is your SkillOS verification code. It expires in {{ expiryMinutes }} minutes. Do not share it with anyone.",
+            SmsBody = "{{ code }} is your Techlearns verification code. It expires in {{ expiryMinutes }} minutes. Do not share it with anyone.",
             IsSmsApproved = false,
 
             // Placeholders stays null: the migration scaffolder can't emit a jsonb POCO list literal.
@@ -73,17 +73,10 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
     }
 
     /// <summary>
-    /// Public blob URL for the logo — mail clients need an absolute, unauthenticated URL, and Gmail
-    /// strips data: URIs. The account name is deterministic (infra/modules/storage.bicep).
-    /// </summary>
-    private const string BrandAssetsUrl = "https://stskillosprodcin.blob.core.windows.net/brand";
-
-    /// <summary>
     /// Self-contained HTML — tables and inline styles, since mail clients strip &lt;style&gt;. Nothing that
     /// matters lives in the logo: first-time senders have remote images blocked.
     /// </summary>
-    // $$$ raw string: interpolation is {{{expr}}}, leaving Liquid's {{ code }} untouched.
-    private const string VerificationEmailBody = $$$"""
+    private const string VerificationEmailBody = """
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
           <tr>
             <td align="center">
@@ -97,7 +90,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                   <td align="center" style="padding:32px 32px 0 32px;">
                     <!-- Sized in the tag as well as the style: Outlook ignores CSS width on an image,
                          and an unsized 598px logo would blow the 480px card apart. -->
-                    <img src="{{{BrandAssetsUrl}}}/logo.png" alt="SkillOS" width="168" height="71"
+                    <img src="{{ brandAssetsUrl }}/techlearns-logo.webp" alt="Techlearns" width="168" height="30"
                          style="display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;" />
                   </td>
                 </tr>
@@ -106,7 +99,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 </tr>
                 <tr>
                   <td align="center" style="padding:8px 32px 0 32px;font-size:14px;line-height:22px;color:#4b5563;">
-                    Enter this code to finish creating your SkillOS account.
+                    Enter this code to finish creating your Techlearns account.
                   </td>
                 </tr>
                 <tr>
@@ -122,7 +115,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 <tr>
                   <td align="center" style="padding:24px 32px 32px 32px;border-top:1px solid #f1f1f1;">
                     <div style="padding-top:20px;font-size:12px;line-height:18px;color:#9ca3af;">
-                      SkillOS — Build skills through real work<br />
+                      Techlearns — Build skills through real work<br />
                       This is an automated message, so there is nobody at this address to reply to.
                     </div>
                   </td>
@@ -143,7 +136,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
             Description = "The invitation email sent to students by institute admins with personalized activation link.",
             Category = "Institution",
 
-            EmailSubject = "You have been invited to join {{ UniversityName }} on SkillOS",
+            EmailSubject = "You have been invited to join {{ UniversityName }} on Techlearns",
             EmailBody = StudentInvitationEmailBody.ReplaceLineEndings("\n"),
 
             IsSmsApproved = false,
@@ -153,7 +146,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
         });
     }
 
-    private const string StudentInvitationEmailBody = $$$"""
+    private const string StudentInvitationEmailBody = """
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
           <tr>
             <td align="center">
@@ -163,12 +156,12 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 </tr>
                 <tr>
                   <td align="center" style="padding:32px 32px 0 32px;">
-                    <img src="{{{BrandAssetsUrl}}}/logo.png" alt="SkillOS" width="168" height="71"
+                    <img src="{{ brandAssetsUrl }}/techlearns-logo.webp" alt="Techlearns" width="168" height="30"
                          style="display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;" />
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="padding:24px 32px 0 32px;font-size:20px;font-weight:600;color:#002dab;">You are invited to SkillOS!</td>
+                  <td align="center" style="padding:24px 32px 0 32px;font-size:20px;font-weight:600;color:#002dab;">You are invited to Techlearns!</td>
                 </tr>
                 <tr>
                   <td align="center" style="padding:8px 32px 0 32px;font-size:14px;line-height:22px;color:#4b5563;">
@@ -190,7 +183,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 <tr>
                   <td align="center" style="padding:24px 32px 32px 32px;border-top:1px solid #f1f1f1;">
                     <div style="padding-top:20px;font-size:12px;line-height:18px;color:#9ca3af;">
-                      SkillOS — Build skills through real work<br />
+                      Techlearns — Build skills through real work<br />
                       This is an automated message, so there is nobody at this address to reply to.
                     </div>
                   </td>

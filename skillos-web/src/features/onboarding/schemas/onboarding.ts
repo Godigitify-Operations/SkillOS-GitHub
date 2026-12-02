@@ -92,6 +92,7 @@ export const completeOnboardingBaseSchema = educationBackgroundBaseSchema
     cohortId: z.string().uuid().nullable().optional(),
     assessmentStatus: z.enum(["started", "skipped", "completed"]).default("completed"),
     completedAt: z.string().datetime().optional(),
+    isComplete: z.boolean().optional(),
   });
 
 export const completeOnboardingSchema = completeOnboardingBaseSchema.refine(

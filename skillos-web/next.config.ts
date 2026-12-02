@@ -53,6 +53,16 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: "/students",
+        destination: "/dashboard",
+        permanent: true,
+      },
+      {
+        source: "/students/:path*",
+        destination: "/:path*",
+        permanent: true,
+      },
+      {
         source: "/explore/universities",
         destination: "/universities",
         permanent: true,

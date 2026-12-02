@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookOpen, Award, Clock } from "lucide-react";
 import { FluidArrowRight } from "@/utils/fluid_arrow";
-import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { DASHBOARD_PATH } from "@/lib/routes";
 
 /**
  * LearningProgressDashboardCard matching Figma Node #338:6342:
@@ -34,7 +34,7 @@ export function LearningProgressDashboardCard() {
         </div>
 
         <Link
-          href={STUDENT_DASHBOARD_PATH}
+          href={DASHBOARD_PATH}
           className="group inline-flex items-center gap-2 self-start rounded-full border border-white/80 bg-white px-5 py-2 text-xs font-bold text-course-blue-btn shadow-xs transition-all hover:bg-blue-50/60 hover:shadow-sm active:scale-[0.98] sm:self-auto cursor-pointer"
         >
           <span>View Learning Dashboard</span>

@@ -13,7 +13,7 @@ import {
 import { FluidArrowLeft, FluidArrowRight } from "@/utils/fluid_arrow";
 import { toast } from "sonner";
 import { completeOnboarding } from "@/services/app-onboarding-api";
-import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { DASHBOARD_PATH, onboardingStepPath } from "@/lib/routes";
 
 interface OnboardingTestStepProps {
   onTakeTest?: () => void;
@@ -34,7 +34,7 @@ export function OnboardingTestStep({
     if (onBack) {
       onBack();
     } else {
-      router.push("/onboarding?step=skills");
+      router.push(onboardingStepPath("skills"));
     }
   };
 
@@ -53,7 +53,7 @@ export function OnboardingTestStep({
       if (onSkip) {
         onSkip();
       } else {
-        router.push(STUDENT_DASHBOARD_PATH);
+        router.push(DASHBOARD_PATH);
       }
     } catch (e: unknown) {
       const message = e instanceof TypeError

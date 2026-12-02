@@ -46,13 +46,26 @@ export function useTechRoles() {
   });
 }
 
-export function useOnboardingProfile() {
+export function useOnboardingProfile(options?: { enabled?: boolean }) {
   return useQuery<CompleteOnboardingPayload | null>({
     queryKey: queryKeys.onboarding.profile(),
     queryFn: () => getOnboardingProfile(),
     staleTime: 60_000,
     retry: false,
+    enabled: options?.enabled ?? true,
   });
+}
+
+/**
+ * Authoritative student experience check:
+ * Only learners linked to a university via invite/enrollment (universityId set) receive the
+ * University Student UI. Self-selected institutions during onboarding remain on the Working
+ * Professional experience.
+ */
+export function isUniversityStudentProfile(
+  profile?: Pick<CompleteOnboardingPayload, "universityId"> | null,
+): boolean {
+  return Boolean(profile?.universityId);
 }
 
 export function useSaveOnboardingStepMutation() {

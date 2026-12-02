@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { useCourses } from "../../hooks/use-courses";
+import { courseDetailsPath } from "@/lib/routes";
 
 interface InDemandCourse {
   id: string;
@@ -123,7 +124,7 @@ export function ProfessionalInDemandSection() {
               {/* Actions */}
               <div className="mt-4 space-y-2">
                 <Link
-                  href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
+                  href={courseDetailsPath(course.slug && realSlugs.has(course.slug) ? course.slug : null)}
                   className="block text-center text-xs font-semibold text-[#149D4B] underline decoration-[#149D4B]/50 hover:decoration-[#149D4B]"
                 >
                   View Details

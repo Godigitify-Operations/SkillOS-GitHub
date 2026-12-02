@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Code2, Sparkles, FolderPlus, Globe, Lock } from "lucide-react";
 import { toast } from "sonner";
+import { problemSolvingPath } from "@/lib/routes";
 import {
   Dialog,
   DialogContent,
@@ -90,7 +91,11 @@ export function ProfessionalNewProjectModal({
       setIsSubmitting(false);
       onClose();
       router.push(
-        `/students/code-studio/problem-solving?project=${newProjectId}&lang=${selectedLang}&template=${selectedTemplate}`
+        problemSolvingPath({
+          project: newProjectId,
+          lang: selectedLang,
+          template: selectedTemplate,
+        }),
       );
     }, 400);
   };

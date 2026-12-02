@@ -10,14 +10,17 @@ using Microsoft.EntityFrameworkCore;
 using SkillOS.Services.Configuration;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Api.Features.Registration.Shared;
+using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
 
 /// <summary>
-/// Issues and sends a code. Anonymous, so the rate limits are the security control — keyed on the
-/// destination, not the IP. Never reveals whether the address is registered.
+/// Issues and sends a one-time code. Anonymous, so rate limits are keyed on the destination.
+/// Returns Conflict (USER_002) for already-registered addresses during registration and NotFound
+/// (USER_015) for unknown addresses during password reset.
 /// </summary>
 public class SendVerificationCodeHandler
     : IRequestHandler<SendVerificationCodeCommand, ErrorOr<SendVerificationCodeResponse>>
@@ -77,21 +80,37 @@ public class SendVerificationCodeHandler
 
         try
         {
-            // Password reset for an unknown account: generic success, no code — no enumeration.
-            if (request.Purpose == Domain.Enum.VerificationPurpose.PasswordReset)
+            if (request.Channel == VerificationChannel.Email)
             {
-                var userExists = await _users.Get()
-                    .AnyAsync(u => (u.Email != null && u.Email.ToLower() == destination)
-                                || u.UserName.ToLower() == destination, cancellationToken);
-
-                if (!userExists)
+                // Password reset for an unknown account: return AccountNotFound error so the user is informed.
+                if (request.Purpose == VerificationPurpose.PasswordReset)
                 {
-                    _logger.LogInformation("Password reset code requested for non-existent account: {Destination}", destination);
-                    return new SendVerificationCodeResponse
+                    var userExists = await _users.Get()
+                        .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken);
+
+                    if (!userExists)
                     {
-                        ExpiresAt = DateTime.UtcNow.AddMinutes(_settings.CodeExpiryMinutes),
-                        ResendAvailableAt = DateTime.UtcNow.AddSeconds(_settings.ResendCooldownSeconds),
-                    };
+                        _logger.LogInformation("Password reset code requested for non-existent account: {Destination}", destination);
+                        return Error.NotFound(
+                            ErrorCodes.User.AccountNotFound,
+                            _localizer[ErrorCodes.User.AccountNotFound]);
+                    }
+                }
+
+                // Registration for an already registered account: return Conflict error immediately so no OTP is sent.
+                if (request.Purpose == VerificationPurpose.Registration)
+                {
+                    var isTaken = await _users.Get()
+                        .IgnoreQueryFilters([ApplicationDbContext.SoftDeleteQueryFilter])
+                        .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken);
+
+                    if (isTaken)
+                    {
+                        _logger.LogInformation("Registration code requested for existing account: {Destination}", destination);
+                        return Error.Conflict(
+                            ErrorCodes.User.EmailAlreadyExists,
+                            _localizer[ErrorCodes.User.EmailAlreadyExists, destination]);
+                    }
                 }
             }
 

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { CODE_STUDIO_PATH } from "@/lib/routes";
 import type { SkillProficiency } from "../../types/professional-dashboard";
 
 interface Props {
@@ -81,7 +82,7 @@ export function SkillGraphRadarCard({ skills }: Props) {
         </div>
 
         <Link
-          href="/students/code-studio"
+          href={CODE_STUDIO_PATH}
           className="text-xs font-semibold text-[#3749E8] transition-colors hover:underline"
         >
           View Details →

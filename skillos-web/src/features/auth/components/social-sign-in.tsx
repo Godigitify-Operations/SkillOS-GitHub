@@ -8,9 +8,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
-import { HOME_PATH } from "@/lib/routes";
+import { HOME_PATH, REGISTER_PATH } from "@/lib/routes";
 import { appStartGoogleAuth, appStartGitHubAuth } from "@/services/app-auth-api";
-import { ErrorCode, getErrorMessage } from "@/services/errors";
+import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
+import { AUTH_ERROR_BY_CODE, AUTH_ERROR_COPY } from "../constants";
 import {
   GOOGLE_DRAFT_STORAGE_KEY,
   GOOGLE_RESULT_CHANNEL,
@@ -23,19 +24,6 @@ import {
   type GitHubAuthMode,
   type GitHubRegistrationDraft,
 } from "@/services/github-api";
-
-const ERROR_COPY: Record<string, string> = {
-  [ErrorCode.GoogleNotConfigured]: "Google sign-in is not configured yet.",
-  [ErrorCode.GitHubNotConfigured]: "GitHub sign-in is not configured yet.",
-  [ErrorCode.GoogleInvalidState]: "Google sign-in could not be verified. Please start again.",
-  [ErrorCode.GitHubInvalidState]: "GitHub sign-in could not be verified. Please start again.",
-  [ErrorCode.GoogleExchangeFailed]: "Google sign-in didn't complete. Please try again.",
-  [ErrorCode.GitHubExchangeFailed]: "GitHub sign-in didn't complete. Please try again.",
-  [ErrorCode.GoogleEmailNotVerified]: "Google has not verified your email address.",
-  [ErrorCode.GitHubEmailNotVerified]: "GitHub has not verified your email address.",
-  [ErrorCode.EmailAlreadyExists]: "An account already uses that email address. Sign in instead.",
-  [ErrorCode.AccountInactive]: "That account is no longer active. Please contact support.",
-};
 
 interface SocialSignInProps {
   /** Which screen the button is on. Sealed into the signed state, so it cannot be changed later. */
@@ -76,7 +64,7 @@ export function SocialSignIn({
 
   const report = useCallback(
     (code: string) => {
-      const message = ERROR_COPY[code] ?? "We couldn't complete sign-in. Please try again.";
+      const message = AUTH_ERROR_BY_CODE[code] ?? AUTH_ERROR_COPY.SocialSignInIncomplete;
       if (onError) onError(code, message);
       else toast.error(message);
     },
@@ -138,7 +126,7 @@ export function SocialSignIn({
           } catch {
             // Storage disabled or full
           }
-          router.push("/register");
+          router.push(REGISTER_PATH);
         }
         return;
       }
@@ -189,15 +177,20 @@ export function SocialSignIn({
     return () => window.clearTimeout(timer);
   }, [activeProvider]);
 
-  async function startGoogle() {
+  async function startProvider(provider: Exclude<ActiveProvider, null>) {
     if (activeProvider !== null) return;
 
-    const popup = window.open("about:blank", "skillos-google", POPUP_FEATURES);
+    const isGoogle = provider === "google";
+    const popupName = isGoogle ? "skillos-google" : "skillos-github";
+    const providerLabel = isGoogle ? "Google" : "GitHub";
+    const startAuth = isGoogle ? appStartGoogleAuth : appStartGitHubAuth;
+
+    const popup = window.open("about:blank", popupName, POPUP_FEATURES);
     settledRef.current = false;
-    setActiveProvider("google");
+    setActiveProvider(provider);
 
     try {
-      const authorizationUrl = await appStartGoogleAuth(mode, next, popup !== null);
+      const authorizationUrl = await startAuth(mode, next, popup !== null);
 
       if (popup) {
         popup.location.href = authorizationUrl;
@@ -209,34 +202,11 @@ export function SocialSignIn({
       settledRef.current = true;
       setActiveProvider(null);
 
-      const message = getErrorMessage(error, "We couldn't start Google sign-in. Please try again.");
-      if (onError) onError(ErrorCode.GoogleNotConfigured, message);
-      else toast.error(message);
-    }
-  }
+      const code = isApiError(error) && error.code ? error.code : ErrorCode.InternalError;
+      const fallbackMessage = AUTH_ERROR_COPY.SocialStartFailed(providerLabel);
+      const message = getErrorMessage(error, AUTH_ERROR_BY_CODE[code] ?? fallbackMessage);
 
-  async function startGitHub() {
-    if (activeProvider !== null) return;
-
-    const popup = window.open("about:blank", "skillos-github", POPUP_FEATURES);
-    settledRef.current = false;
-    setActiveProvider("github");
-
-    try {
-      const authorizationUrl = await appStartGitHubAuth(mode, next, popup !== null);
-
-      if (popup) {
-        popup.location.href = authorizationUrl;
-      } else {
-        window.location.assign(authorizationUrl);
-      }
-    } catch (error) {
-      popup?.close();
-      settledRef.current = true;
-      setActiveProvider(null);
-
-      const message = getErrorMessage(error, "We couldn't start GitHub sign-in. Please try again.");
-      if (onError) onError(ErrorCode.GitHubNotConfigured, message);
+      if (onError) onError(code, message);
       else toast.error(message);
     }
   }
@@ -259,7 +229,7 @@ export function SocialSignIn({
         <Button
           type="button"
           variant="outline"
-          onClick={() => void startGoogle()}
+          onClick={() => void startProvider("google")}
           disabled={isPending}
           className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#0F172A] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
@@ -275,7 +245,7 @@ export function SocialSignIn({
         <Button
           type="button"
           variant="outline"
-          onClick={() => void startGitHub()}
+          onClick={() => void startProvider("github")}
           disabled={isPending}
           className="h-10 sm:h-10.5 w-full rounded-lg border border-neutral-200 bg-white font-medium text-xs sm:text-sm text-[#0F172A] shadow-none hover:bg-neutral-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >

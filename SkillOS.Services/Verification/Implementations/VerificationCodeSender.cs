@@ -86,7 +86,7 @@ public class VerificationCodeSender : IVerificationCodeSender
         }
 
         var subject = string.IsNullOrWhiteSpace(content.Subject)
-            ? "Your SkillOS verification code"
+            ? "Your Techlearns verification code"
             : content.Subject;
 
         return await DeliverAsync(channel, destination, code, subject, content.Content!, cancellationToken);

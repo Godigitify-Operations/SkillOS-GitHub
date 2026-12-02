@@ -1,4 +1,5 @@
 import { comingSoon as notYet } from "@/lib/coming-soon";
+import { ErrorCode } from "@/services/errors";
 
 /**
  * Control sizing and vertical rhythm for the auth screens, measured off the mockups. Bigger than the
@@ -38,3 +39,31 @@ export const DIAL_CODE = "+91";
 export function comingSoon(what: string): void {
   notYet(what, "Ask an administrator to help you in the meantime.");
 }
+
+/** Client fallback and UI copy constants for auth screens and verification flows. */
+export const AUTH_ERROR_COPY = {
+  AccountExists: "An account already exists with this email address.",
+  AccountExistsSignInHint: "Sign in with your password, or register with a different address.",
+  VerificationCodeSendFailed: "We couldn't send the verification code. Please try again.",
+  VerificationCodeResendFailed: "We couldn't resend the code. Please try again.",
+  VerificationCodeMismatch: "That code doesn't match. Check it and try again.",
+  EmailVerificationRequired: "Please verify your email address to continue.",
+  SignInFailed: "Sign in failed. Please check your credentials.",
+  SignUpFailed: "We couldn't create your account. Please try again.",
+  SocialSignInIncomplete: "We couldn't complete sign-in. Please try again.",
+  SocialStartFailed: (provider: string) => `We couldn't start ${provider} sign-in. Please try again.`,
+} as const;
+
+/** Fallback copy by recognized auth/OAuth error code when no API-localized message exists. */
+export const AUTH_ERROR_BY_CODE: Record<string, string> = {
+  [ErrorCode.GoogleNotConfigured]: "Signing in with Google is not available right now.",
+  [ErrorCode.GitHubNotConfigured]: "Signing in with GitHub is not available right now.",
+  [ErrorCode.GoogleInvalidState]: "Google sign-in could not be verified. Please start again.",
+  [ErrorCode.GitHubInvalidState]: "GitHub sign-in could not be verified. Please start again.",
+  [ErrorCode.GoogleExchangeFailed]: "Google sign-in didn't complete. Please try again.",
+  [ErrorCode.GitHubExchangeFailed]: "GitHub sign-in didn't complete. Please try again.",
+  [ErrorCode.GoogleEmailNotVerified]: "Google has not verified your email address.",
+  [ErrorCode.GitHubEmailNotVerified]: "GitHub has not verified your email address.",
+  [ErrorCode.EmailAlreadyExists]: AUTH_ERROR_COPY.AccountExists,
+  [ErrorCode.AccountInactive]: "That account is no longer active. Please contact support.",
+};

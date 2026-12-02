@@ -43,6 +43,9 @@
   <data name="USER_014" xml:space="preserve">
     <value>आपके खाते तक पहुँचने से पहले पासवर्ड बदलना आवश्यक है।</value>
   </data>
+  <data name="USER_015" xml:space="preserve">
+    <value>इस ईमेल पते से कोई खाता नहीं मिला।</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">
@@ -191,7 +194,7 @@
 
   <!-- Federated sign-in (Google) Errors -->
   <data name="EXT_001" xml:space="preserve">
-    <value>Google से साइन इन अभी उपलब्ध नहीं है</value>
+    <value>Google से साइन इन अभी उपलब्ध नहीं है।</value>
   </data>
   <data name="EXT_002" xml:space="preserve">
     <value>Google साइन इन सत्यापित नहीं हो सका। कृपया फिर से शुरू करें।</value>
@@ -205,7 +208,7 @@
 
   <!-- Federated sign-in (GitHub) Errors -->
   <data name="EXT_005" xml:space="preserve">
-    <value>GitHub से साइन इन अभी उपलब्ध नहीं है</value>
+    <value>GitHub से साइन इन अभी उपलब्ध नहीं है।</value>
   </data>
   <data name="EXT_006" xml:space="preserve">
     <value>GitHub साइन इन सत्यापित नहीं हो सका। कृपया फिर से शुरू करें।</value>

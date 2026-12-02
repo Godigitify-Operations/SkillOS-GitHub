@@ -14,7 +14,7 @@ namespace SkillOS.Api.Features.Registration.Endpoints;
 /// </summary>
 public class SendVerificationCodeEndpoint : Endpoint<
     SendVerificationCodeCommand,
-    Results<Ok<ApiResponse<SendVerificationCodeResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Ok<ApiResponse<SendVerificationCodeResponse>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     public override void Configure()
     {
@@ -25,15 +25,15 @@ public class SendVerificationCodeEndpoint : Endpoint<
             s.Summary = "Send a verification code";
             s.Description =
                 "Sends a one-time code to an email address or mobile number so it can be proven at registration. " +
-                "Rate limited per destination. Answers the same way whether or not an account already uses the address.";
+                "Rate limited per destination. Answers with conflict if already registered, or not found if resetting an unknown account.";
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<SendVerificationCodeResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Ok<ApiResponse<SendVerificationCodeResponse>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         SendVerificationCodeCommand req, CancellationToken ct)
     {
         var mediator = Resolve<IMediator>();
         var result = await mediator.Send(req, ct);
-        return ResponseHandler.ProcessErrorOrOk(result, "Verification code sent");
+        return ResponseHandler.ProcessErrorOrOkWithConflict(result, "Verification code sent");
     }
 }

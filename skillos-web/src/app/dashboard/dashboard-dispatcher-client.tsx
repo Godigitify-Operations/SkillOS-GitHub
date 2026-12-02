@@ -1,17 +1,22 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
+import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
-import { useOnboardingProfile } from "@/features/onboarding/data/queries";
+import { isUniversityStudentProfile, useOnboardingProfile } from "@/features/onboarding/data/queries";
 import { useMyProfile } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { UniversityStudentDashboard } from "@/features/institute-students/components/university-student-dashboard";
+import { MenuType } from "@/services/types/enums";
+import { ADMIN_PATH, INSTITUTE_COURSES_PATH, ONBOARDING_PATH } from "@/lib/routes";
 
-function StudentDashboardSkeleton() {
+function DashboardSkeleton() {
   return (
-    <SkeletonScreen label="Loading your student dashboard" className="flex flex-col gap-6 sm:gap-8 pb-12">
+    <SkeletonScreen label="Loading your dashboard" className="flex flex-col gap-6 sm:gap-8 pb-12">
       {/* 1. Hero Greeting Banner Skeleton */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -37,7 +42,6 @@ function StudentDashboardSkeleton() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         {/* Left Column (8 cols) */}
         <div className="flex flex-col gap-6 lg:col-span-8">
-          {/* Today's Focus Card Skeleton */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between">
               <Skeleton className="h-6 w-36 rounded-md" />
@@ -62,7 +66,6 @@ function StudentDashboardSkeleton() {
             </div>
           </div>
 
-          {/* Skill Radar & Growth Card Skeleton */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
             <Skeleton className="h-6 w-48 rounded-md" />
             <Skeleton className="mt-2 h-4 w-64 rounded" />
@@ -74,7 +77,6 @@ function StudentDashboardSkeleton() {
 
         {/* Right Column (4 cols) */}
         <div className="flex flex-col gap-6 lg:col-span-4">
-          {/* AI Coach Card Skeleton */}
           <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-6 shadow-xs">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 rounded-xl" />
@@ -86,7 +88,6 @@ function StudentDashboardSkeleton() {
             <Skeleton className="mt-4 h-16 w-full rounded-xl" />
           </div>
 
-          {/* Practice Streak Card Skeleton */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between">
               <Skeleton className="h-5 w-32 rounded" />
@@ -99,7 +100,6 @@ function StudentDashboardSkeleton() {
             </div>
           </div>
 
-          {/* Leaderboard Card Skeleton */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
             <Skeleton className="h-5 w-28 rounded" />
             <div className="mt-4 flex flex-col gap-3">
@@ -119,19 +119,87 @@ function StudentDashboardSkeleton() {
 }
 
 /**
- * Dedicated Dashboard Shell:
- * Dynamically switches between:
- * 1. University Student Dashboard: for students enrolled/invited via university (learner.UniversityId != null)
- * 2. Working Professional Dashboard: for direct sign-ups / self-paced learners (learner.UniversityId == null)
+ * Canonical Dashboard Dispatcher:
+ *
+ * Uses the signed-in user's effective permissions and onboarding profile to select
+ * the appropriate screen:
+ * 1. Platform Admin: dispatches to Admin Console (/admin)
+ * 2. Institute Admin / Staff: dispatches to Institute Courses (/institute-admin/courses)
+ * 3. Incomplete Learner Onboarding: resumes at /onboarding
+ * 4. University Student: renders UniversityStudentDashboard
+ * 5. Working Professional: renders ProfessionalDashboardView
  */
-export function StudentDashboardClient() {
-  const { user, isPending } = useSession();
-  const { data: profile, isLoading: isProfileLoading } = useOnboardingProfile();
+export function DashboardDispatcherClient() {
+  const router = useRouter();
+  const { user, navigation, canSeeMenu, isPending } = useSession();
+
+  // 1. Role & Permission Discovery from effective permissions
+  const isAdmin = canSeeMenu(MenuType.AdminDashboard);
+  const consoleRoute = navigation.console
+    .flatMap((group) => group.rows)
+    .find((row) => row.route)?.route;
+  const isInstituteUser =
+    !isAdmin && (canSeeMenu(MenuType.InstituteCourses) || canSeeMenu(MenuType.InstituteDashboard) || Boolean(consoleRoute));
+
+  const isLearner = !isPending && !isAdmin && !isInstituteUser;
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    isFetching: isProfileFetching,
+    refetch: refetchProfile,
+  } = useOnboardingProfile({ enabled: isLearner });
   const { data: myProfile, isLoading: isMyProfileLoading } = useMyProfile();
 
-  const isLoading = isPending || isProfileLoading || isMyProfileLoading;
-  const isUniversityStudent = Boolean(profile?.universityId);
+  const isWaitingForProfile = isLearner && (isProfileLoading || (profile === undefined && !isProfileError));
+  const isUniversityStudent = isUniversityStudentProfile(profile);
+  const shouldResumeOnboarding =
+    isLearner &&
+    !isWaitingForProfile &&
+    !isProfileError &&
+    !isUniversityStudent &&
+    Boolean(profile) &&
+    !profile!.isComplete;
 
+  const isLoading = isPending || isWaitingForProfile || isMyProfileLoading;
+
+  // 2. Dispatcher redirects for Admin, Institute consoles, and incomplete self-registered learners
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (isAdmin) {
+      router.replace(ADMIN_PATH);
+      return;
+    }
+
+    if (isInstituteUser) {
+      router.replace(consoleRoute || INSTITUTE_COURSES_PATH);
+      return;
+    }
+
+    if (shouldResumeOnboarding) {
+      router.replace(ONBOARDING_PATH);
+    }
+  }, [isLoading, isAdmin, isInstituteUser, consoleRoute, shouldResumeOnboarding, router]);
+
+  // While loading or performing role/onboarding dispatch, show the layout skeleton
+  if (isLoading || isAdmin || isInstituteUser || shouldResumeOnboarding) {
+    return (
+      <StudentPageLayout>
+        <DashboardSkeleton />
+      </StudentPageLayout>
+    );
+  }
+
+  if (isProfileError) {
+    return (
+      <StudentPageLayout>
+        <StudentProfileError onRetry={() => void refetchProfile()} isRetrying={isProfileFetching} />
+      </StudentPageLayout>
+    );
+  }
+
+  // 3. Learner View Resolution
   const learnerName =
     myProfile?.fullName?.trim() ||
     (user?.userName && !user.userName.includes("@") ? user.userName : null) ||
@@ -142,12 +210,11 @@ export function StudentDashboardClient() {
 
   return (
     <StudentPageLayout>
-      {isLoading ? (
-        <StudentDashboardSkeleton />
-      ) : isUniversityStudent ? (
+      {isUniversityStudent ? (
         /* University Student Dashboard */
         <UniversityStudentDashboard profile={profile} userName={learnerName} />
-      ) : (        /* Working Professional Dashboard (Aditya Figma Design) */
+      ) : (
+        /* Working Professional Dashboard */
         <ProfessionalDashboardView
           learnerName={learnerName}
           initialCareerGoal={profile?.targetRole}

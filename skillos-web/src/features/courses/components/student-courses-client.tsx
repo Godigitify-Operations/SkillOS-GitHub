@@ -1,9 +1,10 @@
 "use client";
 
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
+import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { CoursesPage } from "@/features/courses/components/courses-page";
 import { ProfessionalCoursesView } from "@/features/courses/components/professional/professional-courses-view";
-import { useOnboardingProfile } from "@/features/onboarding/data/queries";
+import { isUniversityStudentProfile, useOnboardingProfile } from "@/features/onboarding/data/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 
@@ -50,9 +51,9 @@ export function StudentCoursesSkeleton() {
  * 2. Working Professional Courses (Figma #314:4411) for direct learners / working professionals (isUniversityStudent === false)
  */
 export function StudentCoursesClient() {
-  const { data: profile, isLoading } = useOnboardingProfile();
+  const { data: profile, isLoading, isError, isFetching, refetch } = useOnboardingProfile();
 
-  if (isLoading) {
+  if (isLoading || (profile === undefined && !isError)) {
     return (
       <StudentPageLayout>
         <StudentCoursesSkeleton />
@@ -60,7 +61,15 @@ export function StudentCoursesClient() {
     );
   }
 
-  const isUniversityStudent = Boolean(profile?.universityId);
+  if (isError) {
+    return (
+      <StudentPageLayout>
+        <StudentProfileError onRetry={() => void refetch()} isRetrying={isFetching} />
+      </StudentPageLayout>
+    );
+  }
+
+  const isUniversityStudent = isUniversityStudentProfile(profile);
 
   return (
     <StudentPageLayout>

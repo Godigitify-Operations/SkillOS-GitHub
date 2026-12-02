@@ -6,28 +6,69 @@
  * sidebar's Home row — and moving it while missing one of them does not fail loudly. It strands
  * somebody on a 404, or on a redirect loop, in a flow nobody re-tests.
  */
-export const STUDENT_DASHBOARD_PATH = "/students/dashboard";
+/** Canonical Shared Dashboard path */
+export const DASHBOARD_PATH = "/dashboard";
 
 /**
  * The app's fixed home destination.
- * Points to the Student Portal Dashboard (/students/dashboard).
+ * Points to the canonical shared Dashboard (/dashboard).
  */
-export const HOME_PATH = STUDENT_DASHBOARD_PATH;
+export const HOME_PATH = DASHBOARD_PATH;
+
+/** Legacy alias preserved for backwards compatibility */
+export const STUDENT_DASHBOARD_PATH = DASHBOARD_PATH;
+export const LEGACY_STUDENT_DASHBOARD_PATH = "/students/dashboard";
+export const LEGACY_STUDENTS_PREFIX = "/students";
 
 /** Unified Authentication root path */
 export const AUTH_PATH = "/auth";
 
+/** Builds a `/auth?mode=...` URL from a mode constant. */
+export function authModePath(mode: "signin" | "signup"): string {
+  return `${AUTH_PATH}?mode=${mode}`;
+}
+
 /** Standardized Auth URLs */
-export const SIGN_IN_PATH = "/auth?mode=signin";
-export const REGISTER_PATH = "/auth?mode=signup";
+export const SIGN_IN_PATH = authModePath("signin");
+export const REGISTER_PATH = authModePath("signup");
 export const ONBOARDING_PATH = "/onboarding";
+
+/** Builds `/onboarding?step=...` for onboarding flow steps. */
+export function onboardingStepPath(step: "education" | "skills" | "ready"): string {
+  return `${ONBOARDING_PATH}?step=${step}`;
+}
+
+export const AUTH_ACTIVATE_API_PATH = "/api/auth/activate";
 export const COURSES_PATH = "/courses";
-export const STUDENT_COURSES_PATH = "/students/courses";
 export const CODE_STUDIO_PATH = "/code-studio";
-export const STUDENT_CODE_STUDIO_PATH = "/students/code-studio";
-export const STUDENT_PROBLEM_SOLVING_PATH = "/students/code-studio/problem-solving";
-export const STUDENT_COLLABORATE_PATH = "/students/collaborate";
-export const STUDENT_COLLABORATORS_PATH = "/students/code-studio/collaborators";
+export const CODE_STUDIO_PROBLEM_SOLVING_PATH = "/code-studio/problem-solving";
+export const CODE_STUDIO_COLLABORATORS_PATH = "/code-studio/collaborators";
+export const COLLABORATE_PATH = "/collaborate";
+
+/** Builds `/courses/{slug}` when a course slug is provided, otherwise `/courses`. */
+export function courseDetailsPath(slug?: string | null): string {
+  return slug ? `${COURSES_PATH}/${slug}` : COURSES_PATH;
+}
+
+/** Builds `/code-studio/problem-solving` with optional query parameters. */
+export function problemSolvingPath(params?: Record<string, string | undefined>): string {
+  if (!params) return CODE_STUDIO_PROBLEM_SOLVING_PATH;
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") {
+      search.set(key, value);
+    }
+  }
+  const query = search.toString();
+  return query ? `${CODE_STUDIO_PROBLEM_SOLVING_PATH}?${query}` : CODE_STUDIO_PROBLEM_SOLVING_PATH;
+}
+
+/** Legacy route aliases preserved for backwards compatibility */
+export const STUDENT_COURSES_PATH = COURSES_PATH;
+export const STUDENT_CODE_STUDIO_PATH = CODE_STUDIO_PATH;
+export const STUDENT_PROBLEM_SOLVING_PATH = CODE_STUDIO_PROBLEM_SOLVING_PATH;
+export const STUDENT_COLLABORATE_PATH = COLLABORATE_PATH;
+export const STUDENT_COLLABORATORS_PATH = CODE_STUDIO_COLLABORATORS_PATH;
 
 /** Dedicated Password Recovery Routes */
 export const FORGOT_PASSWORD_PATH = "/forgot-password";

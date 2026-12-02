@@ -105,6 +105,7 @@ export async function getOnboardingProfile(): Promise<CompleteOnboardingPayload 
       language: data.language ?? "",
       learningLanguage: data.language ?? "",
       assessmentStatus: (data.assessmentStatus as "started" | "skipped" | "completed") ?? "completed",
+      isComplete: Boolean(data.isComplete),
       skills: data.skills ?? [],
     } as unknown as CompleteOnboardingPayload;
   } catch (error: unknown) {

@@ -5,14 +5,14 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "University Courses",
-  description: "Browse university courses and syllabus for Chandigarh University B.Tech CSE.",
+  title: "Courses",
+  description: "Explore curated courses, syllabus, and career tracks on Techlearns.",
   robots: { index: false, follow: false },
 };
 
 /**
- * Direct Student Courses Route (/students/courses):
- * Dedicated full-screen view matching Figma Node #338:5720.
+ * Shared Courses Route (/courses):
+ * Dispatches between University Courses and Working Professional Courses based on profile.
  */
 export default function StudentCoursesPage() {
   return <StudentCoursesClient />;
