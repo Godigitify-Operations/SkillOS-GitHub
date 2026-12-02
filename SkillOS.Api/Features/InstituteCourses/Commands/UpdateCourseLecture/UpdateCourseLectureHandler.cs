@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -41,7 +42,9 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
 
         if (request.VideoBlob != null)
         {
-            lecture.VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob) ? null : request.VideoBlob.Trim();
+            lecture.VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob)
+                ? null
+                : CourseBlobUrlHelper.StripBlobSasQuery(request.VideoBlob.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(request.Title))

@@ -2,6 +2,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Shared.Sanitizer;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -72,7 +73,7 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
             {
                 Title = a.Title.Trim(),
                 Type = a.Type,
-                Url = a.Url.Trim(),
+                Url = CourseBlobUrlHelper.StripBlobSasQuery(a.Url.Trim()),
                 FileSizeBytes = a.FileSizeBytes,
             }).ToList();
         }

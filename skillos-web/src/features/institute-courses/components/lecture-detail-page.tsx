@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -14,18 +13,14 @@ import {
   Download,
   Edit3,
   ExternalLink,
-  Eye,
   FileText,
   Folder,
   Globe,
-  Layers,
   Link as LinkIcon,
   Loader2,
   Pencil,
   PlayCircle,
   Plus,
-  Share2,
-  Sparkles,
   Trash2,
   Upload,
   Video,
@@ -45,12 +40,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { publicEnv } from "@/env.public";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { toEmbedUrl } from "@/lib/video-embed";
+import {
+  ALLOWED_LECTURE_VIDEO_EXTENSIONS,
+  MAX_COURSE_MEDIA_SIZE_BYTES,
+} from "@/services/institute-courses-api";
 import {
   useCourseContentManagerDetail,
   useUpdateCourseLecture,
@@ -131,15 +129,20 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const rawVideoBlob = currentLecture?.videoBlob;
   const resolvedVideoUrl = useMemo(() => resolveMediaUrl(rawVideoBlob), [rawVideoBlob]);
   const youtubeUrl = useMemo(() => (rawVideoBlob ? toEmbedUrl(rawVideoBlob) : null), [rawVideoBlob]);
-  const isDirectVideo =
-    Boolean(resolvedVideoUrl) &&
-    !youtubeUrl &&
-    (resolvedVideoUrl.endsWith(".mp4") ||
-      resolvedVideoUrl.endsWith(".webm") ||
-      resolvedVideoUrl.endsWith(".ogg") ||
+  const isDirectVideo = useMemo(() => {
+    if (!resolvedVideoUrl || youtubeUrl) return false;
+    const cleanPath = resolvedVideoUrl.split("?")[0].split("#")[0].toLowerCase();
+    return (
+      cleanPath.endsWith(".mp4") ||
+      cleanPath.endsWith(".webm") ||
+      cleanPath.endsWith(".ogg") ||
+      cleanPath.endsWith(".mov") ||
+      cleanPath.endsWith(".mkv") ||
       resolvedVideoUrl.includes("/uploads/") ||
       resolvedVideoUrl.includes("blob.core.windows.net") ||
-      resolvedVideoUrl.includes("commondatastorage.googleapis.com"));
+      resolvedVideoUrl.includes("commondatastorage.googleapis.com")
+    );
+  }, [resolvedVideoUrl, youtubeUrl]);
 
   const [isAttachModalOpen, setIsAttachModalOpen] = useState(false);
   const [attachMode, setAttachMode] = useState<"url" | "file">("url");
@@ -157,8 +160,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const [isRemoveVideoDialogOpen, setIsRemoveVideoDialogOpen] = useState(false);
 
   const handleOpenAttachModal = () => {
-    setVideoUrlInput(currentLecture?.videoBlob || "");
-    setDurationInput(currentLecture?.durationFormatted || "");
+    setVideoUrlInput("");
+    setDurationInput("");
     setAttachMode("url");
     setIsAttachModalOpen(true);
   };
@@ -183,6 +186,18 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
+      toast.error("Video file size exceeds the 100 MB limit.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    if (!ALLOWED_LECTURE_VIDEO_EXTENSIONS.includes(ext)) {
+      toast.error(`Video format "${ext}" is not permitted. Please upload MP4, WebM, MOV, or MKV.`);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
 
     try {
       setIsUploading(true);
@@ -210,7 +225,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const handleConfirmRemoveVideo = async () => {
     try {
       await updateLectureMutation.mutateAsync({
-        videoBlob: null,
+        videoBlob: "",
       });
       toast.success("Lecture video removed");
       setIsRemoveVideoDialogOpen(false);
@@ -246,12 +261,12 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive mb-3">
             <Video className="size-6" />
           </div>
-          <h3 className="text-base font-bold text-foreground">Lecture Not Found</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-5">
+          <h3 className="text-base font-semibold text-foreground">Lecture Not Found</h3>
+          <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested lecture could not be found in this course curriculum. It may have been relocated or removed.
           </p>
           <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}>
-            <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold">
+            <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
               Return to Course
             </Button>
           </Link>
@@ -281,18 +296,18 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         </div>
 
         {/* Prev / Next controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {prevLecture ? (
             <Link
               href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`}
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-xl text-xs font-medium">
+              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
                 Previous
               </Button>
             </Link>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-xl text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
               <ChevronLeft className="size-3.5" />
               Previous
             </Button>
@@ -302,13 +317,13 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             <Link
               href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`}
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-xl text-xs font-medium">
+              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
                 <ChevronRight className="size-3.5" />
               </Button>
             </Link>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-xl text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
               Next
               <ChevronRight className="size-3.5" />
             </Button>
@@ -340,7 +355,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   </span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 {currentLecture.title}
               </h1>
               {currentLecture.durationFormatted && (
@@ -356,16 +371,15 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 self-start md:self-center">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start md:self-center">
             <Link
               href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`}
             >
               <Button
                 variant="outline"
-                size="sm"
-                className="h-9 gap-1.5 rounded-xl text-xs font-semibold border-border hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer shadow-2xs"
+                className="h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold border-border hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer shadow-2xs"
               >
-                <Pencil className="size-3.5" />
+                <Pencil className="size-4" />
                 Edit Lecture
               </Button>
             </Link>
@@ -380,7 +394,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           {/* Video Player Card */}
           <Card className="rounded-2xl border border-border overflow-hidden shadow-2xs bg-card">
             <div className="border-b border-border/80 px-5 py-3.5 flex items-center justify-between bg-muted/20">
-              <span className="text-xs font-bold text-foreground flex items-center gap-2">
+              <span className="text-base font-semibold text-foreground flex items-center gap-2">
                 <PlayCircle className="size-4 text-brand" />
                 Lecture Media Recording
               </span>
@@ -390,9 +404,9 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                     variant="ghost"
                     size="sm"
                     onClick={handleOpenAttachModal}
-                    className="h-7 px-2 text-xs text-brand hover:text-brand hover:bg-brand-tint gap-1 font-medium"
+                    className="h-8 px-3 rounded-lg text-xs text-brand hover:text-brand hover:bg-brand-tint gap-1.5 font-medium"
                   >
-                    <Edit3 className="size-3" />
+                    <Edit3 className="size-3.5" />
                     Replace Video
                   </Button>
                   <Button
@@ -400,9 +414,9 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                     size="sm"
                     onClick={() => setIsRemoveVideoDialogOpen(true)}
                     disabled={updateLectureMutation.isPending}
-                    className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 font-medium"
+                    className="h-8 px-3 rounded-lg text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 font-medium"
                   >
-                    <Trash2 className="size-3" />
+                    <Trash2 className="size-3.5" />
                     Remove
                   </Button>
                 </div>
@@ -430,41 +444,39 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                     className="size-full object-contain"
                     src={resolvedVideoUrl}
                   >
-                    <source src={resolvedVideoUrl} type="video/mp4" />
                     Your browser does not support HTML5 video streaming.
                   </video>
                 </div>
               ) : currentLecture.videoBlob ? (
                 <div className="rounded-xl border border-border p-5 bg-muted/10 flex flex-col items-center justify-center text-center gap-2 py-10">
                   <PlayCircle className="size-10 text-brand" />
-                  <h4 className="text-sm font-semibold text-foreground">External Media Source</h4>
-                  <p className="text-xs text-muted-foreground max-w-md">
+                  <h4 className="text-base font-semibold text-foreground">External Media Source</h4>
+                  <p className="text-sm text-muted-foreground max-w-md">
                     This lecture is linked to an external streaming link or hosted asset.
                   </p>
                   <a
                     href={resolvedVideoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline mt-2"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline mt-2"
                   >
-                    Open Media Stream <ExternalLink className="size-3" />
+                    Open Media Stream <ExternalLink className="size-3.5" />
                   </a>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-border p-8 bg-muted/10 flex flex-col items-center justify-center text-center gap-2.5">
+                <div className="rounded-xl border border-dashed border-border p-8 bg-muted/10 flex flex-col items-center justify-center text-center gap-3">
                   <div className="flex size-11 items-center justify-center rounded-full bg-brand/10 text-brand">
                     <Video className="size-5" />
                   </div>
-                  <h4 className="text-sm font-semibold text-foreground">No Video Uploaded Yet</h4>
-                  <p className="text-xs text-muted-foreground max-w-sm">
+                  <h4 className="text-base font-semibold text-foreground">No Video Uploaded Yet</h4>
+                  <p className="text-sm text-muted-foreground max-w-sm">
                     No instructional video recording has been attached to this lecture yet. You can attach a video link or upload an instructional video file.
                   </p>
                   <Button
                     onClick={handleOpenAttachModal}
-                    size="sm"
-                    className="mt-2 h-8 gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white hover:bg-brand/90"
+                    className="mt-1 h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light cursor-pointer"
                   >
-                    <Plus className="size-3.5" />
+                    <Plus className="size-4" />
                     Attach Video to Lecture
                   </Button>
                 </div>
@@ -477,22 +489,22 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div className="flex items-center gap-2">
                 <FileText className="size-4 text-brand" />
-                <h3 className="text-sm font-bold text-foreground">Lecture Resources & Downloads</h3>
-                <Badge variant="secondary" className="text-[11px] px-2 py-0 font-medium">
+                <h3 className="text-base font-semibold text-foreground">Lecture Resources &amp; Downloads</h3>
+                <Badge variant="secondary" className="text-xs px-2 py-0 font-medium">
                   {lectureResources.length}
                 </Badge>
               </div>
             </div>
 
             {lectureResources.length === 0 ? (
-              <div className="py-8 text-center flex flex-col items-center justify-center gap-2">
-                <p className="text-xs text-muted-foreground">
+              <div className="py-8 text-center flex flex-col items-center justify-center gap-3">
+                <p className="text-sm text-muted-foreground max-w-md">
                   No learning resources, slide decks, or reference documents have been uploaded for this lecture yet.
                 </p>
                 <Link
                   href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
                 >
-                  <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold mt-1">
+                  <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-semibold">
                     Upload Lecture Slides or Notes
                   </Button>
                 </Link>
@@ -515,8 +527,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                             {isLink ? <Globe className="size-4" /> : <FileText className="size-4" />}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-xs font-semibold text-foreground truncate">{res.title}</span>
-                            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                            <span className="text-sm font-semibold text-foreground truncate">{res.title}</span>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
                               <span>{res.type || (isPdf ? "PDF Document" : "Attachment")}</span>
                               {res.fileSizeBytes && (
                                 <>
@@ -530,10 +542,11 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
                         <div className="flex items-center gap-2 shrink-0">
                           <a
-                            href={resolveMediaUrl(res.url)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-border bg-card hover:border-brand hover:text-brand transition-colors"
+                            href={resolveMediaUrl(isLink ? res.url : (res.downloadUrl || res.url))}
+                            target={isLink ? "_blank" : undefined}
+                            rel={isLink ? "noopener noreferrer" : undefined}
+                            download={!isLink ? (res.title || true) : undefined}
+                            className="inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:border-brand hover:text-brand transition-colors"
                           >
                             {isLink ? <ExternalLink className="size-3.5" /> : <Download className="size-3.5" />}
                             {isLink ? "Open Link" : "Download"}
@@ -548,8 +561,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   <Link
                     href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
                   >
-                    <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold rounded-xl text-brand hover:bg-brand-tint">
-                      <Plus className="size-3.5" />
+                    <Button variant="outline" className="h-9 gap-1.5 px-4 text-sm font-semibold rounded-xl text-brand hover:bg-brand-tint">
+                      <Plus className="size-4" />
                       Add Another Resource
                     </Button>
                   </Link>
@@ -565,10 +578,10 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div className="flex flex-col">
-                <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+                <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
                   Curriculum Sequence
                 </span>
-                <h4 className="text-sm font-bold text-foreground">
+                <h4 className="text-base font-semibold text-foreground">
                   {currentModule?.title || "Lectures in Unit"}
                 </h4>
               </div>
@@ -599,11 +612,11 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                         <Video className="size-3.5" />
                       </div>
                       <div className="flex flex-col min-w-0">
-                        <span className="text-xs truncate">
+                        <span className="text-sm truncate">
                           {lec.lectureNumber || `${lIdx + 1}`}. {lec.title}
                         </span>
                         {lec.durationFormatted && (
-                          <span className={`text-[10px] ${isCurrent ? "text-white/80" : "text-muted-foreground"}`}>
+                          <span className={`text-xs ${isCurrent ? "text-white/80" : "text-muted-foreground"}`}>
                             {lec.durationFormatted}
                           </span>
                         )}
@@ -627,7 +640,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
               <div className="flex items-center justify-between pb-3 border-b border-border/80">
                 <div className="flex items-center gap-2">
                   <Code2 className="size-4 text-brand" />
-                  <h4 className="text-sm font-bold text-foreground">Unit Practice Labs</h4>
+                  <h4 className="text-base font-semibold text-foreground">Unit Practice Labs</h4>
                 </div>
                 <Badge variant="secondary" className="text-xs font-mono font-medium">
                   {currentModule.labs.length}
@@ -643,10 +656,10 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   >
                     <div className="flex flex-col min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold text-brand">{lab.labNumber}</span>
-                        <span className="text-xs font-semibold text-foreground truncate">{lab.title}</span>
+                        <span className="font-mono text-xs font-bold text-brand">{lab.labNumber}</span>
+                        <span className="text-sm font-semibold text-foreground truncate">{lab.title}</span>
                       </div>
-                      <span className="text-[11px] text-muted-foreground mt-0.5">
+                      <span className="text-xs text-muted-foreground mt-0.5">
                         {lab.points} Points • {lab.type}
                       </span>
                     </div>
@@ -663,7 +676,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
               <div className="flex items-center justify-between pb-3 border-b border-border/80">
                 <div className="flex items-center gap-2">
                   <BookOpen className="size-4 text-brand" />
-                  <h4 className="text-sm font-bold text-foreground">Unit Assignments</h4>
+                  <h4 className="text-base font-semibold text-foreground">Unit Assignments</h4>
                 </div>
                 <Badge variant="secondary" className="text-xs font-mono font-medium">
                   {currentModule.assignments.length}
@@ -679,10 +692,10 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   >
                     <div className="flex flex-col min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold text-brand">{assign.assignmentCode}</span>
-                        <span className="text-xs font-semibold text-foreground truncate">{assign.title}</span>
+                        <span className="font-mono text-xs font-bold text-brand">{assign.assignmentCode}</span>
+                        <span className="text-sm font-semibold text-foreground truncate">{assign.title}</span>
                       </div>
-                      <span className="text-[11px] text-muted-foreground mt-0.5">
+                      <span className="text-xs text-muted-foreground mt-0.5">
                         {assign.totalPoints} Points {assign.dueDate ? `• Due ${assign.dueDate}` : ""}
                       </span>
                     </div>
@@ -712,7 +725,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             <button
               type="button"
               onClick={() => setAttachMode("url")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
                 attachMode === "url"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
@@ -724,7 +737,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             <button
               type="button"
               onClick={() => setAttachMode("file")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
                 attachMode === "file"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
@@ -738,7 +751,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           <div className="space-y-4 py-2">
             {attachMode === "url" ? (
               <div className="space-y-2">
-                <Label htmlFor="video-url" className="text-xs font-semibold text-foreground">
+                <Label htmlFor="video-url" className="text-sm font-medium text-foreground">
                   Video URL / Stream Link
                 </Label>
                 <Input
@@ -746,15 +759,15 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   placeholder="https://www.youtube.com/watch?v=... or https://.../video.mp4"
                   value={videoUrlInput}
                   onChange={(e) => setVideoUrlInput(e.target.value)}
-                  className="h-9 text-xs"
+                  className="h-10 rounded-xl text-sm"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Supports YouTube, Vimeo, or direct cloud MP4 streaming links.
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   Upload MP4 / WebM File
                 </Label>
                 <div
@@ -764,21 +777,21 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                    accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
                     className="hidden"
                     onChange={handleFileUpload}
                   />
                   {isUploading ? (
                     <>
                       <Loader2 className="size-6 text-brand animate-spin" />
-                      <span className="text-xs font-medium text-foreground">Uploading video file...</span>
-                      <span className="text-[11px] text-muted-foreground">Please wait while the media is being uploaded</span>
+                      <span className="text-sm font-medium text-foreground">Uploading video file...</span>
+                      <span className="text-xs text-muted-foreground">Please wait while the media is being uploaded</span>
                     </>
                   ) : (
                     <>
                       <Upload className="size-6 text-brand" />
-                      <span className="text-xs font-medium text-foreground">Click to browse or drop video file</span>
-                      <span className="text-[11px] text-muted-foreground">Supported: MP4, WebM, MOV</span>
+                      <span className="text-sm font-medium text-foreground">Click to browse or drop video file</span>
+                      <span className="text-xs text-muted-foreground">Supported: MP4, WebM, MOV</span>
                     </>
                   )}
                 </div>
@@ -786,7 +799,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="video-duration" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="video-duration" className="text-sm font-medium text-foreground">
                 Duration (Optional)
               </Label>
               <Input
@@ -794,31 +807,29 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                 placeholder="e.g. 45 min, 1h 15m"
                 value={durationInput}
                 onChange={(e) => setDurationInput(e.target.value)}
-                className="h-9 text-xs"
+                className="h-10 rounded-xl text-sm"
               />
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2.5">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setIsAttachModalOpen(false)}
               disabled={updateLectureMutation.isPending || isUploading}
-              className="text-xs h-9 rounded-xl"
+              className="h-9 rounded-xl px-4 text-sm font-medium"
             >
               Cancel
             </Button>
             {attachMode === "url" && (
               <Button
-                size="sm"
                 onClick={handleSaveVideoUrl}
                 disabled={updateLectureMutation.isPending || isUploading}
-                className="text-xs h-9 rounded-xl bg-brand text-white hover:bg-brand/90"
+                className="h-9 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light"
               >
                 {updateLectureMutation.isPending ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin mr-1.5" />
+                    <Loader2 className="size-4 animate-spin mr-1.5" />
                     Saving...
                   </>
                 ) : (

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
-  Calendar,
   Check,
   GraduationCap,
   Layers,
@@ -81,12 +80,12 @@ export function AddCoursePage() {
   const [courseCode, setCourseCode] = useState("");
   const [departmentId, setDepartmentId] = useState<string>("");
   const [semester, setSemester] = useState<string>("1");
-  const [credits, setCredits] = useState<string>("4");
+  const [credits, setCredits] = useState<string>("");
   const [subtitle, setSubtitle] = useState("");
   const [category, setCategory] = useState<string>("1");
   const [difficulty, setDifficulty] = useState<string>("2");
-  const [durationWeeks, setDurationWeeks] = useState<string>("16");
-  const [totalHours, setTotalHours] = useState<string>("60");
+  const [durationWeeks, setDurationWeeks] = useState<string>("");
+  const [totalHours, setTotalHours] = useState<string>("");
   const [initialModule, setInitialModule] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -331,6 +330,7 @@ export function AddCoursePage() {
                 min="1"
                 max="10"
                 value={credits}
+                placeholder="e.g. 4"
                 onChange={(e) => setCredits(e.target.value)}
                 className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.credits ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
@@ -399,6 +399,7 @@ export function AddCoursePage() {
                 min="1"
                 max="52"
                 value={durationWeeks}
+                placeholder="e.g. 16"
                 onChange={(e) => setDurationWeeks(e.target.value)}
                 className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs"
               />
@@ -415,6 +416,7 @@ export function AddCoursePage() {
                 min="1"
                 max="500"
                 value={totalHours}
+                placeholder="e.g. 60"
                 onChange={(e) => setTotalHours(e.target.value)}
                 className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs"
               />
