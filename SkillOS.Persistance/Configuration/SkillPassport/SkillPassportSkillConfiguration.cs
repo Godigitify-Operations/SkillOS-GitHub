@@ -16,9 +16,9 @@ public class SkillPassportSkillConfiguration : IEntityTypeConfiguration<SkillPas
         builder.Property(x => x.Source).IsRequired().HasMaxLength(40);
         builder.Property(x => x.IsVerified).HasDefaultValue(false);
 
-        builder.HasIndex(x => new { x.SkillPassportId, x.Category, x.SkillName })
-            .IsUnique()
-            .HasFilter("is_deleted = false");
+        // Case-insensitive uniqueness on (skill_passport_id, category, lower(skill_name)) is enforced
+        // via functional unique index ix_tbl_skill_passport_skills_passport_cat_name_lower.
+        builder.HasIndex(x => new { x.SkillPassportId, x.DisplayOrder });
 
         builder.HasOne(x => x.SkillPassport)
             .WithMany(p => p.Skills)

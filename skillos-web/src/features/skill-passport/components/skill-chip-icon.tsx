@@ -165,7 +165,7 @@ export function SkillChipIcon({ name, iconKey }: Props) {
   if (key === "pandas") return <SiPandas className="size-3.5 shrink-0 text-[#150458]" />;
   if (key === "numpy") return <SiNumpy className="size-3.5 shrink-0 text-[#013243]" />;
   if (key === "langchain") return <SiLangchain className="size-3.5 shrink-0 text-[#1C3C3C]" />;
-  if (key === "ml" || key === "dl" || key === "genai" || key === "nlp" || key === "cv" || key.includes("learning") || key.includes("ai")) {
+  if (key === "ml" || key === "dl" || key === "genai" || key === "nlp" || key === "cv" || key.includes("learning") || /\bai\b/.test(key)) {
     return <Brain className="size-3.5 shrink-0 text-[#7C3AED]" />;
   }
 

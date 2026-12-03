@@ -35,11 +35,6 @@ public sealed class GetPublicSkillPassportHandler : IRequestHandler<GetPublicSki
             return Error.NotFound(ErrorCodes.SkillPassport.NotFound, _localizer[ErrorCodes.SkillPassport.NotFound]);
         }
 
-        if (!passport.IsPublic)
-        {
-            return Error.Forbidden(ErrorCodes.SkillPassport.PrivateProfile, _localizer[ErrorCodes.SkillPassport.PrivateProfile]);
-        }
-
         return SkillPassportMapper.ToResponse(passport, SkillPassportMapper.ResolveShareBaseUrl(_appConfig));
     }
 }

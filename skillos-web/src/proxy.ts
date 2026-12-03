@@ -73,7 +73,7 @@ export async function proxy(req: NextRequest) {
   }
 
   // Public Skill Passport share links (/passport/{handle}): reachable by anyone without sign-in
-  if (pathname === "/passport" || pathname.startsWith("/passport/")) {
+  if (pathname.startsWith("/passport/")) {
     return NextResponse.next();
   }
 

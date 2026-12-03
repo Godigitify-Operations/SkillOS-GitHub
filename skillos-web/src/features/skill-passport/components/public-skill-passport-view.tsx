@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Link2, Lock, ShieldCheck, UserX } from "lucide-react";
+import { AlertCircle, Link2, Lock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { LANDING_PATH } from "@/lib/routes";
 import type { SkillPassportResponse } from "@/services/types/skill-passport-types";
@@ -94,14 +94,14 @@ export function PublicSkillPassportView({
           </div>
         ) : status !== "ok" || !passport ? (
           <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-10 text-center shadow-xs">
-            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <UserX className="size-6" />
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertCircle className="size-6" />
             </div>
             <h1 className="text-lg font-bold text-brand-deep">
-              Skill Passport Not Found
+              Unable to Load Skill Passport
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              No public Skill Passport exists for handle <span className="font-semibold text-foreground">@{handle}</span>.
+              Something went wrong while loading this Skill Passport. Please refresh and try again shortly.
             </p>
             <Link
               href={LANDING_PATH}

@@ -16,6 +16,7 @@ import { hasPage } from "./implemented-routes";
 import { comingSoon } from "@/lib/coming-soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { MenuType } from "@/services/types/enums";
 import {
   STUDENT_DASHBOARD_PATH,
   STUDENT_COURSES_PATH,
@@ -34,6 +35,7 @@ interface StudentNavItem {
   label: string;
   route: string;
   icon: React.ComponentType<{ className?: string }>;
+  menuType?: MenuType;
 }
 
 /** Core navigation items for the Student Portal */
@@ -67,6 +69,7 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
     label: "Skill Passport",
     route: STUDENT_SKILL_PASSPORT_PATH,
     icon: Award,
+    menuType: MenuType.SkillPassport,
   },
 ];
 
@@ -79,7 +82,7 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
  */
 export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
   const pathname = usePathname();
-  const { navigation, isLoading } = useSession();
+  const { navigation, canSeeMenu, isLoading } = useSession();
 
   const isRouteActive = (route: string) => {
     if (route === "/dashboard" || route === STUDENT_DASHBOARD_PATH) {
@@ -162,7 +165,9 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
           </span>
         )}
 
-        {CORE_STUDENT_ITEMS.map((item) => {
+        {CORE_STUDENT_ITEMS.filter(
+          (item) => item.menuType === undefined || canSeeMenu(item.menuType),
+        ).map((item) => {
           const Icon = item.icon;
           const active = isRouteActive(item.route);
 

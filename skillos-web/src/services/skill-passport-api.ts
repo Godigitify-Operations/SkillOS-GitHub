@@ -1,9 +1,7 @@
 import type { Http } from "@/api/core/http";
 import { API_PATH } from "./apipath";
 import type {
-  AddPassportSkillRequest,
   SkillPassportResponse,
-  SkillPassportSkillItemDto,
   SkillSuggestionDto,
   UpdatePassportSettingsRequest,
 } from "./types/skill-passport-types";
@@ -32,12 +30,6 @@ export function createSkillPassportApi(http: Http) {
           limit: params.limit ?? 15,
         },
         signal,
-      ),
-
-    addSkill: (body: AddPassportSkillRequest) =>
-      http.post<SkillPassportSkillItemDto, AddPassportSkillRequest>(
-        API_PATH.SKILL_PASSPORTS.ME_SKILLS,
-        body,
       ),
 
     syncSkills: (skills: string[]) =>

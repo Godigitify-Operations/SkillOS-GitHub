@@ -8,7 +8,10 @@ public class SkillPassportPerformancePointConfiguration : IEntityTypeConfigurati
 {
     public void Configure(EntityTypeBuilder<SkillPassportPerformancePoint> builder)
     {
-        builder.ToTable("tbl_skill_passport_performance_points");
+        builder.ToTable("tbl_skill_passport_performance_points", t =>
+        {
+            t.HasCheckConstraint("ck_tbl_skill_passport_performance_points_score_range", "score >= 0 AND score <= 100");
+        });
 
         builder.Property(x => x.PeriodLabel).IsRequired().HasMaxLength(40);
         builder.Property(x => x.Score).IsRequired();

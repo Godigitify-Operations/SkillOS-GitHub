@@ -347,8 +347,9 @@ public static class CatalogDatabaseSeeder
 
                 if (existingByName.TryGetValue(trimmedName, out var existing))
                 {
-                    // Upgrade any matching pending custom entry into the approved curated catalog
-                    if (existing.Status != SkillCatalogStatus.Approved && existing.Source == SkillCatalogSource.UserSubmitted)
+                    // Upgrade only Pending user-submitted entries into the approved curated catalog;
+                    // leave Rejected moderation decisions untouched.
+                    if (existing.Status == SkillCatalogStatus.Pending && existing.Source == SkillCatalogSource.UserSubmitted)
                     {
                         existing.Status = SkillCatalogStatus.Approved;
                         existing.Source = SkillCatalogSource.Seed;
@@ -358,6 +359,7 @@ public static class CatalogDatabaseSeeder
                         existing.RelatedRoles = item.relatedRoles?.Trim() ?? existing.RelatedRoles;
                         existing.PopularityScore = Math.Max(existing.PopularityScore, item.popularityScore);
                         existing.ApprovedAt ??= now;
+                        existing.UpdatedAt = now;
                         updatedCount++;
                     }
                     continue;

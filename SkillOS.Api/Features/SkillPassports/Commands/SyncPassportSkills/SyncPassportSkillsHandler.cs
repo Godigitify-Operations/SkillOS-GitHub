@@ -54,7 +54,7 @@ public sealed class SyncPassportSkillsHandler
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        var passport = await _passportRepository.GetWithSkillsByUserIdAsync(userId, cancellationToken)
+        var passport = await _passportRepository.GetByUserIdAsync(userId, cancellationToken)
             ?? await SkillPassportInitializer.GetOrCreateForUserAsync(
                 _passportRepository,
                 _catalogRepository,
@@ -75,17 +75,19 @@ public sealed class SyncPassportSkillsHandler
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        // Load tracked skills directly without including SkillPassport so BulkSoftDeleteAsync
+        // Load tracked skills directly without including SkillPassport so StageBulkSoftDelete
         // only updates SkillPassportSkill rows and does not mark SkillPassport Modified.
         var existingActive = await _skillRepository.GetActiveByPassportIdAsync(
             passport.Id,
             trackChanges: true,
             cancellationToken);
 
-        var activeCatalog = await _catalogRepository.GetAllActiveWithCanonicalAsync(cancellationToken);
-        var maps = SkillCatalogSubmissionHelper.BuildLookupMaps(activeCatalog);
+        var matchedCatalog = await _catalogRepository.GetLookupItemsByNamesOrAliasesAsync(
+            rawDesiredNames,
+            cancellationToken);
+        var maps = SkillCatalogSubmissionHelper.BuildLookupMaps(matchedCatalog);
 
-        // Resolve desired skills against Approved, Pending, or merged Canonical aliases
+        // Resolve desired skills against Approved, Pending, Blocked/Inactive, or merged Canonical aliases
         var newPendingCatalogItems = new List<SkillCatalogItem>();
         var resolvedDesired = new List<SkillCatalogSubmissionHelper.ResolvedCatalogSkill>();
         var desiredSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -103,12 +105,21 @@ public sealed class SyncPassportSkillsHandler
                 continue;
             }
 
-            if (resolved.IsNewPending)
+            if (resolved.IsNewPending && resolved.CatalogItem != null)
             {
                 newPendingCatalogItems.Add(resolved.CatalogItem);
             }
 
             resolvedDesired.Add(resolved);
+        }
+
+        if (newPendingCatalogItems.Count > 0)
+        {
+            var existingPendingCount = await _catalogRepository.CountPendingBySubmittedUserAsync(userId, cancellationToken);
+            if (existingPendingCount + newPendingCatalogItems.Count > SkillCatalogSubmissionHelper.MaxPendingSubmissionsPerUser)
+            {
+                return Error.Validation(ErrorCodes.Validation.InvalidRange, _localizer[ErrorCodes.Validation.InvalidRange]);
+            }
         }
 
         var toRemove = existingActive
@@ -139,35 +150,27 @@ public sealed class SyncPassportSkillsHandler
                 displayOrder: nextOrder++));
         }
 
+        var resultingSkillCount = existingActive.Count - toRemove.Count + toAdd.Count;
+        if (resultingSkillCount > SkillCatalogSubmissionHelper.MaxSkillsPerPassport)
+        {
+            return Error.Validation(ErrorCodes.Validation.InvalidRange, _localizer[ErrorCodes.Validation.InvalidRange]);
+        }
+
         await using var transaction = await _skillRepository.BeginTransactionAsync(cancellationToken);
 
         if (newPendingCatalogItems.Count > 0)
         {
-            await _catalogRepository.BulkAddAsync(newPendingCatalogItems, cancellationToken);
+            await _catalogRepository.EnsurePendingItemsIdempotentAsync(newPendingCatalogItems, cancellationToken);
         }
 
         if (toRemove.Count > 0)
         {
-            await _skillRepository.BulkSoftDeleteAsync(toRemove, cancellationToken);
+            _skillRepository.StageBulkSoftDelete(toRemove);
         }
 
         if (toAdd.Count > 0)
         {
-            await _skillRepository.BulkAddAsync(toAdd, cancellationToken);
-        }
-
-        var affectedNames = toAdd.Select(s => s.SkillName)
-            .Concat(toRemove.Select(s => s.SkillName))
-            .ToList();
-
-        if (affectedNames.Count > 0)
-        {
-            await SkillCatalogSubmissionHelper.RefreshUsageAndAutoPromoteAsync(
-                affectedNames,
-                maps.AllItems,
-                _catalogRepository,
-                _skillRepository,
-                cancellationToken);
+            _skillRepository.StageBulkAdd(toAdd);
         }
 
         var learnerRecord = await _learnerRepository.FindFirstAsync(l => l.Id == passport.LearnerId, cancellationToken);
@@ -182,7 +185,28 @@ public sealed class SyncPassportSkillsHandler
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            await _learnerRepository.UpdateAsync(learnerRecord, cancellationToken);
+            _learnerRepository.StageUpdate(learnerRecord);
+        }
+
+        await _skillRepository.SaveChangesAsync(cancellationToken);
+
+        var affectedNames = toAdd.Select(s => s.SkillName)
+            .Concat(toRemove.Select(s => s.SkillName))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (affectedNames.Count > 0)
+        {
+            var refreshItems = await _catalogRepository.GetLookupItemsByNamesOrAliasesAsync(
+                affectedNames,
+                cancellationToken);
+
+            await SkillCatalogSubmissionHelper.RefreshUsageAndAutoPromoteAsync(
+                affectedNames,
+                refreshItems,
+                _catalogRepository,
+                _skillRepository,
+                cancellationToken);
         }
 
         await _skillRepository.CommitTransactionAsync(transaction, cancellationToken);

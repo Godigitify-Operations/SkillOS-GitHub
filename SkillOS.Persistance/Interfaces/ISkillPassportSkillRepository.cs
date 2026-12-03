@@ -11,6 +11,11 @@ public interface ISkillPassportSkillRepository : IBaseRepository<SkillPassportSk
         bool trackChanges = false,
         CancellationToken cancellationToken = default);
 
+    void StageAdd(SkillPassportSkill entity);
+    void StageBulkAdd(IEnumerable<SkillPassportSkill> entities);
+    void StageSoftDelete(SkillPassportSkill entity);
+    void StageBulkSoftDelete(IEnumerable<SkillPassportSkill> entities);
+
     Task<Dictionary<string, int>> CountDistinctPassportsBySkillNamesAsync(
         IReadOnlyCollection<string> skillNames,
         CancellationToken cancellationToken = default);

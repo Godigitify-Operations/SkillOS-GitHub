@@ -4,10 +4,13 @@ import { useState } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
+import { AccessGate } from "@/components/shared/access-gate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { Button } from "@/components/ui/button";
+import { useSession } from "@/lib/auth/use-session";
 import { getErrorMessage } from "@/services/errors";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import type { UpdatePassportSettingsRequest } from "@/services/types/skill-passport-types";
 import {
   useMySkillPassport,
@@ -40,8 +43,11 @@ function SkillPassportSkeleton() {
   );
 }
 
-export function SkillPassportClient() {
-  const [searchQuery, setSearchQuery] = useState("");
+function SkillPassportContent({ searchQuery }: { searchQuery: string }) {
+  const [removingSkillId, setRemovingSkillId] = useState<string | null>(null);
+  const { can } = useSession();
+
+  const canEdit = can(MenuType.SkillPassport, PermissionType.Edit);
 
   const {
     data: passportData,
@@ -66,11 +72,15 @@ export function SkillPassportClient() {
   };
 
   const handleRemoveSkill = async (skillId: string) => {
+    if (removingSkillId === skillId || removeSkillMutation.isPending) return;
+    setRemovingSkillId(skillId);
     try {
       await removeSkillMutation.mutateAsync(skillId);
       toast.success("Skill removed from your passport.");
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to remove skill."));
+    } finally {
+      setRemovingSkillId((current) => (current === skillId ? null : current));
     }
   };
 
@@ -84,84 +94,102 @@ export function SkillPassportClient() {
     }
   };
 
+  if (isLoading) {
+    return <SkillPassportSkeleton />;
+  }
+
+  if (isError || !passportData) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-card p-10 text-center shadow-xs">
+        <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <AlertCircle className="size-6" />
+        </div>
+        <h2 className="text-base font-bold text-foreground">
+          Unable to load your Skill Passport
+        </h2>
+        <p className="mt-1 max-w-md text-xs text-muted-foreground">
+          {error instanceof Error ? error.message : "Please try again in a moment."}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          className="mt-4 gap-2"
+        >
+          <RefreshCw className="size-3.5" />
+          <span>Retry</span>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6 pb-12">
+      {/* 1. Top Row: Profile Banner & Share Skill Passport */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-stretch">
+        <PassportProfileBanner
+          fullName={passportData.fullName}
+          educationSummary={passportData.educationSummary}
+          titleBadge={passportData.titleBadge}
+          publicHandle={passportData.publicHandle}
+          shareUrl={passportData.shareUrl}
+          isPublic={passportData.isPublic}
+          isVerified={passportData.isVerified}
+          stats={passportData.stats}
+          onUpdateSettings={canEdit ? handleUpdateSettings : undefined}
+          isUpdating={updateSettingsMutation.isPending}
+          readOnly={!canEdit}
+        />
+        <SharePassportCard
+          shareUrl={passportData.shareUrl}
+          publicHandle={passportData.publicHandle}
+          fullName={passportData.fullName}
+          isPublic={passportData.isPublic}
+        />
+      </div>
+
+      {/* 2. Certifications & Badges (System-earned) */}
+      <CertificationsBadgesCard
+        certifications={passportData.certifications}
+        searchQuery={searchQuery}
+      />
+
+      {/* 3. Skill Graph (System-calculated) */}
+      <PassportSkillGraphCard skills={passportData.skillGraph} />
+
+      {/* 4. All My Skills (Catalog Search & Role Recommendations) */}
+      <AllSkillsCard
+        categories={passportData.skillCategories}
+        searchQuery={searchQuery}
+        onSyncSkills={canEdit ? handleSyncSkills : undefined}
+        onRemoveSkill={canEdit ? handleRemoveSkill : undefined}
+        isSaving={syncSkillsMutation.isPending}
+        removingSkillId={removingSkillId}
+        readOnly={!canEdit}
+      />
+
+      {/* 5. Recent Performance & Achievements (System-calculated / earned) */}
+      <PerformanceAchievementsRow
+        performance={passportData.recentPerformance}
+        achievements={passportData.achievements}
+      />
+    </div>
+  );
+}
+
+export function SkillPassportClient() {
+  const [searchQuery, setSearchQuery] = useState("");
+
   return (
     <StudentPageLayout
       searchPlaceholder="Search skills, badges or technologies"
       searchValue={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {isLoading ? (
-        <SkillPassportSkeleton />
-      ) : isError || !passportData ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-white p-10 text-center shadow-xs">
-          <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-            <AlertCircle className="size-6" />
-          </div>
-          <h2 className="text-base font-bold text-slate-900">
-            Unable to load your Skill Passport
-          </h2>
-          <p className="mt-1 max-w-md text-xs text-slate-500">
-            {error instanceof Error
-              ? error.message
-              : "Make sure the SkillOS API is running and database migrations have been applied."}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            className="mt-4 gap-2"
-          >
-            <RefreshCw className="size-3.5" />
-            <span>Retry</span>
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-6 pb-12">
-          {/* 1. Top Row: Profile Banner & Share Skill Passport */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-stretch">
-            <PassportProfileBanner
-              fullName={passportData.fullName}
-              educationSummary={passportData.educationSummary}
-              titleBadge={passportData.titleBadge}
-              publicHandle={passportData.publicHandle}
-              shareUrl={passportData.shareUrl}
-              isPublic={passportData.isPublic}
-              isVerified={passportData.isVerified}
-              stats={passportData.stats}
-              onUpdateSettings={handleUpdateSettings}
-              isUpdating={updateSettingsMutation.isPending}
-            />
-            <SharePassportCard
-              shareUrl={passportData.shareUrl}
-              publicHandle={passportData.publicHandle}
-              fullName={passportData.fullName}
-              isPublic={passportData.isPublic}
-            />
-          </div>
-
-          {/* 2. Certifications & Badges (System-earned) */}
-          <CertificationsBadgesCard certifications={passportData.certifications} />
-
-          {/* 3. Skill Graph (System-calculated) */}
-          <PassportSkillGraphCard skills={passportData.skillGraph} />
-
-          {/* 4. All My Skills (Catalog Search & Role Recommendations) */}
-          <AllSkillsCard
-            categories={passportData.skillCategories}
-            searchQuery={searchQuery}
-            onSyncSkills={handleSyncSkills}
-            onRemoveSkill={handleRemoveSkill}
-            isSaving={syncSkillsMutation.isPending}
-          />
-
-          {/* 5. Recent Performance & Achievements (System-calculated / earned) */}
-          <PerformanceAchievementsRow
-            performance={passportData.recentPerformance}
-            achievements={passportData.achievements}
-          />
-        </div>
-      )}
+      <AccessGate menu={MenuType.SkillPassport}>
+        <SkillPassportContent searchQuery={searchQuery} />
+      </AccessGate>
     </StudentPageLayout>
   );
 }

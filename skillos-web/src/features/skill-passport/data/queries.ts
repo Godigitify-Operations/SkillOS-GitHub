@@ -37,8 +37,8 @@ export function useSyncPassportSkillsMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (skills: string[]) => api.skillPassports.syncSkills(skills),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.skillPassports.me() });
+    onSuccess: (response) => {
+      queryClient.setQueryData(queryKeys.skillPassports.me(), response);
       queryClient.invalidateQueries({ queryKey: queryKeys.skillPassports.suggestionsAll() });
       queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.profile() });
     },
@@ -62,8 +62,8 @@ export function useUpdatePassportSettingsMutation() {
   return useMutation({
     mutationFn: (payload: UpdatePassportSettingsRequest) =>
       api.skillPassports.updateSettings(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.skillPassports.me() });
+    onSuccess: (response) => {
+      queryClient.setQueryData(queryKeys.skillPassports.me(), response);
     },
   });
 }

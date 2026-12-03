@@ -133,16 +133,22 @@ public static partial class SkillPassportInitializer
                 return null;
             }
 
-            learner = new Learner
+            var displayName = !string.IsNullOrWhiteSpace(user.UserName) && !user.UserName.Contains('@')
+                ? user.UserName
+                : "Learner";
+
+            var newLearner = new Learner
             {
                 Id = Guid.CreateVersion7(),
                 UserId = userId,
-                FullName = !string.IsNullOrWhiteSpace(user.UserName) && !user.UserName.Contains('@')
-                    ? user.UserName
-                    : user.Email?.Split('@')[0] ?? "Learner",
+                FullName = displayName,
             };
 
-            await learnerRepository.AddAsync(learner, cancellationToken);
+            learner = await learnerRepository.CreateOrGetExistingByUserIdAsync(newLearner, cancellationToken);
+            if (learner == null)
+            {
+                return null;
+            }
         }
 
         return await EnsureCreatedForLearnerAsync(
@@ -163,7 +169,9 @@ public static partial class SkillPassportInitializer
         var baseHandle = BuildSlug(
             !string.IsNullOrWhiteSpace(learner.FullName)
                 ? learner.FullName
-                : user.UserName.Split('@')[0]);
+                : (!string.IsNullOrWhiteSpace(user.UserName) && !user.UserName.Contains('@')
+                    ? user.UserName
+                    : "learner"));
 
         var handle = baseHandle;
         var suffix = 1;
@@ -186,7 +194,7 @@ public static partial class SkillPassportInitializer
             publicHandle: handle,
             titleBadge: titleBadge,
             isVerified: true,
-            isPublic: true,
+            isPublic: false,
             contestsCount: 0,
             awardsCount: 0,
             instituteRank: null,
@@ -205,60 +213,51 @@ public static partial class SkillPassportInitializer
 
         if (onboardingSkills.Count > 0)
         {
-            var activeCatalog = await catalogRepository.GetAllActiveWithCanonicalAsync(cancellationToken);
-            var catalogMaps = SkillCatalogSubmissionHelper.BuildLookupMaps(activeCatalog);
-            var addedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var matchedCatalog = await catalogRepository.GetLookupItemsByNamesOrAliasesAsync(onboardingSkills, cancellationToken);
+            var catalogMaps = SkillCatalogSubmissionHelper.BuildLookupMaps(matchedCatalog);
+            var addedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var order = 1;
 
-            foreach (var rawName in onboardingSkills)
+            foreach (var rawName in onboardingSkills.Take(SkillCatalogSubmissionHelper.MaxSkillsPerPassport))
             {
-                var resolved = ResolveFromCatalogOrFallback(rawName, catalogMaps);
-                var dedupeKey = $"{resolved.Category}:{resolved.Name}";
-                if (!addedKeys.Add(dedupeKey))
+                var clean = SkillCatalogSubmissionHelper.NormalizeInputName(rawName);
+                var resolved = SkillCatalogSubmissionHelper.TryResolveFromMaps(clean, null, catalogMaps, out var match)
+                    ? (match.Name, match.Category, match.IconKey)
+                    : (clean, ResolveCategory(clean), NormalizeIconKey(clean));
+
+                if (!addedNames.Add(resolved.Item1))
                 {
                     continue;
                 }
 
                 passport.Skills.Add(SkillPassportSkill.Create(
                     passport.Id,
-                    resolved.Category,
-                    resolved.Name,
-                    iconKey: resolved.IconKey,
+                    resolved.Item2,
+                    resolved.Item1,
+                    iconKey: resolved.Item3,
                     isVerified: false,
                     source: "onboarding",
                     displayOrder: order++));
             }
         }
 
-        return await passportRepository.CreateOrGetExistingAsync(passport, cancellationToken);
-    }
-
-    private static (string Name, SkillCategory Category, string IconKey) ResolveFromCatalogOrFallback(
-        string rawName,
-        SkillCatalogSubmissionHelper.CatalogLookupMaps maps)
-    {
-        var clean = rawName.Trim();
-        if (clean.Length > 80)
+        const int maxHandleRetries = 5;
+        for (var attempt = 0; attempt < maxHandleRetries; attempt++)
         {
-            clean = clean[..80];
+            var (created, handleConflict) = await passportRepository.TryCreateOrGetExistingAsync(passport, cancellationToken);
+            if (!handleConflict && created != null)
+            {
+                return created;
+            }
+
+            // Cross-user handle collision under concurrency: mint a fresh non-colliding suffix and retry.
+            var randomSuffix = Guid.NewGuid().ToString("N")[..4];
+            var maxBaseLen = Math.Max(1, 50 - 5);
+            var truncatedBase = baseHandle.Length > maxBaseLen ? baseHandle[..maxBaseLen].TrimEnd('-') : baseHandle;
+            passport.UpdateSettings($"{truncatedBase}-{randomSuffix}", null, null);
         }
 
-        if (maps.MergedTargetByName.TryGetValue(clean, out var mergedTarget))
-        {
-            return (mergedTarget.Name, mergedTarget.Category, mergedTarget.IconKey ?? NormalizeIconKey(mergedTarget.Name));
-        }
-
-        if (maps.ActiveByName.TryGetValue(clean, out var existing))
-        {
-            return (existing.Name, existing.Category, existing.IconKey ?? NormalizeIconKey(existing.Name));
-        }
-
-        if (maps.ApprovedByAlias.TryGetValue(clean, out var aliasTarget))
-        {
-            return (aliasTarget.Name, aliasTarget.Category, aliasTarget.IconKey ?? NormalizeIconKey(aliasTarget.Name));
-        }
-
-        return (clean, ResolveCategory(clean), NormalizeIconKey(clean));
+        throw new InvalidOperationException("Failed to allocate a unique Skill Passport handle after retries.");
     }
 
     public static SkillCategory ResolveCategory(string skillName) =>

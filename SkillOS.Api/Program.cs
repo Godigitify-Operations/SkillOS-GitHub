@@ -62,7 +62,6 @@ app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 app.UseRequestLocalization();
 
 app.MigrateDatabase();
-await app.SeedSkillCatalogAsync();
 
 app.UseRouting();
 // CORS after UseRouting, before authentication.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { Code, Loader2, Plus, Sparkles, X } from "lucide-react";
 import {
   Dialog,
@@ -17,12 +17,15 @@ import type { SkillPassportSkillCategoryDto } from "@/services/types/skill-passp
 import { useSkillSuggestions } from "../data/queries";
 import { SkillChipIcon } from "./skill-chip-icon";
 
+export const MAX_PASSPORT_SKILLS = 60;
+
 interface AllSkillsCardProps {
   categories: SkillPassportSkillCategoryDto[];
   searchQuery?: string;
   onSyncSkills?: (skills: string[]) => Promise<void>;
   onRemoveSkill?: (skillId: string) => Promise<void>;
   isSaving?: boolean;
+  removingSkillId?: string | null;
   readOnly?: boolean;
 }
 
@@ -43,16 +46,22 @@ export function AllSkillsCard({
   onSyncSkills,
   onRemoveSkill,
   isSaving = false,
+  removingSkillId = null,
   readOnly = false,
 }: AllSkillsCardProps) {
+  const listboxId = useId();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [stagedSkills, setStagedSkills] = useState<Array<{ name: string; isVerified: boolean }>>([]);
   const [skillInput, setSkillInput] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
+  const comboboxRef = useRef<HTMLDivElement>(null);
 
   const debouncedQuery = useDebouncedValue(skillInput, 200);
   const trimmedDebounced = debouncedQuery.trim();
+  const trimmedInput = skillInput.trim();
+  const isDebouncing = trimmedInput !== trimmedDebounced;
 
   const { data: quickPickRaw = [] } = useSkillSuggestions(
     "",
@@ -71,6 +80,8 @@ export function AllSkillsCard({
     [stagedSkills],
   );
 
+  const atSkillLimit = stagedSkills.length >= MAX_PASSPORT_SKILLS;
+
   const filteredQuickPicks = useMemo(
     () => quickPickRaw.filter((item) => !stagedNameSet.has(item.name.toLowerCase())).slice(0, 10),
     [quickPickRaw, stagedNameSet],
@@ -81,10 +92,14 @@ export function AllSkillsCard({
     [apiSuggestions, stagedNameSet],
   );
 
-  const trimmedInput = skillInput.trim();
   const hasExactMatch = filteredDropdownItems.some(
     (s) => s.name.toLowerCase() === trimmedInput.toLowerCase()
   ) || stagedNameSet.has(trimmedInput.toLowerCase());
+
+  const showCustomOption = Boolean(trimmedInput) && !hasExactMatch && !atSkillLimit;
+  const totalOptions = filteredDropdownItems.length + (showCustomOption ? 1 : 0);
+  const showDropdown = dropdownOpen && trimmedInput.length > 0 && !atSkillLimit;
+  const effectiveActiveIndex = activeIndex >= 0 && activeIndex < totalOptions ? activeIndex : -1;
 
   const handleOpenModal = () => {
     const initial = categories.flatMap((group) =>
@@ -93,15 +108,18 @@ export function AllSkillsCard({
     setStagedSkills(initial);
     setSkillInput("");
     setDropdownOpen(false);
+    setActiveIndex(-1);
     setDialogOpen(true);
   };
 
   const handleAddStagedSkill = (name: string) => {
-    const clean = name.trim();
+    const clean = name.trim().slice(0, 80);
     if (!clean || stagedNameSet.has(clean.toLowerCase())) return;
+    if (stagedSkills.length >= MAX_PASSPORT_SKILLS) return;
     setStagedSkills((prev) => [...prev, { name: clean, isVerified: false }]);
     setSkillInput("");
     setDropdownOpen(false);
+    setActiveIndex(-1);
     inputRef.current?.focus();
   };
 
@@ -122,6 +140,18 @@ export function AllSkillsCard({
   };
 
   const normalizedPageSearch = searchQuery.trim().toLowerCase();
+  const visibleGroups = normalizedPageSearch
+    ? categories
+        .map((group) => ({
+          ...group,
+          skills: group.skills.filter(
+            (s) =>
+              s.name.toLowerCase().includes(normalizedPageSearch) ||
+              group.category.toLowerCase().includes(normalizedPageSearch),
+          ),
+        }))
+        .filter((group) => group.skills.length > 0)
+    : categories;
 
   return (
     <>
@@ -143,7 +173,7 @@ export function AllSkillsCard({
             </div>
           </div>
 
-          {!readOnly && (
+          {!readOnly && onSyncSkills && (
             <button
               type="button"
               onClick={handleOpenModal}
@@ -157,75 +187,73 @@ export function AllSkillsCard({
 
         {/* Category Rows */}
         <div className="mt-6 space-y-4">
-          {categories.map((group) => {
-            const filteredSkills = normalizedPageSearch
-              ? group.skills.filter(
-                  (s) =>
-                    s.name.toLowerCase().includes(normalizedPageSearch) ||
-                    group.category.toLowerCase().includes(normalizedPageSearch)
-                )
-              : group.skills;
+          {visibleGroups.length > 0 ? (
+            visibleGroups.map((group) => {
+              const pillStyle =
+                CATEGORY_STYLES[group.category] ??
+                "border-slate-300 bg-slate-100 text-slate-800";
 
-            if (normalizedPageSearch && filteredSkills.length === 0) {
-              return null;
-            }
-
-            const pillStyle =
-              CATEGORY_STYLES[group.category] ??
-              "border-slate-300 bg-slate-100 text-slate-800";
-
-            return (
-              <div
-                key={group.category}
-                className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5"
-              >
-                <div className="w-[172px] shrink-0">
-                  <span
-                    className={cn(
-                      "inline-flex h-8 w-full items-center justify-center rounded-lg border px-3 text-xs font-bold shadow-2xs",
-                      pillStyle
-                    )}
-                  >
-                    {group.category}
-                  </span>
-                </div>
-
-                <div className="relative flex flex-1 flex-wrap items-center gap-3 sm:gap-4">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-px -translate-y-1/2 border-t border-dashed border-slate-300/80 sm:block"
-                  />
-
-                  {filteredSkills.length > 0 ? (
-                    filteredSkills.map((skill) => (
-                      <div
-                        key={skill.id}
-                        className="group relative z-10 inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-xs font-bold text-brand-deep shadow-2xs transition-all hover:border-brand-soft-50"
-                      >
-                        <SkillChipIcon name={skill.name} iconKey={skill.iconKey} />
-                        <span>{skill.name}</span>
-
-                        {!readOnly && !skill.isVerified && onRemoveSkill && (
-                          <button
-                            type="button"
-                            onClick={() => onRemoveSkill(skill.id)}
-                            aria-label={`Remove ${skill.name}`}
-                            className="ml-0.5 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-                          >
-                            <X className="size-3" />
-                          </button>
-                        )}
-                      </div>
-                    ))
-                  ) : (
-                    <span className="relative z-10 rounded-lg bg-white/85 px-3 py-1 text-xs text-slate-400">
-                      No skills added yet
+              return (
+                <div
+                  key={group.category}
+                  className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5"
+                >
+                  <div className="w-[172px] shrink-0">
+                    <span
+                      className={cn(
+                        "inline-flex h-8 w-full items-center justify-center rounded-lg border px-3 text-xs font-bold shadow-2xs",
+                        pillStyle
+                      )}
+                    >
+                      {group.category}
                     </span>
-                  )}
+                  </div>
+
+                  <div className="relative flex flex-1 flex-wrap items-center gap-3 sm:gap-4">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-px -translate-y-1/2 border-t border-dashed border-slate-300/80 sm:block"
+                    />
+
+                    {group.skills.length > 0 ? (
+                      group.skills.map((skill) => {
+                        const isRemoving = removingSkillId === skill.id;
+                        return (
+                          <div
+                            key={skill.id}
+                            className="group relative z-10 inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-xs font-bold text-brand-deep shadow-2xs transition-all hover:border-brand-soft-50"
+                          >
+                            <SkillChipIcon name={skill.name} iconKey={skill.iconKey} />
+                            <span>{skill.name}</span>
+
+                            {!readOnly && !skill.isVerified && onRemoveSkill && (
+                              <button
+                                type="button"
+                                disabled={isRemoving}
+                                onClick={() => onRemoveSkill(skill.id)}
+                                aria-label={`Remove ${skill.name}`}
+                                className="ml-0.5 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                              >
+                                <X className="size-3" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <span className="relative z-10 rounded-lg bg-card/85 px-3 py-1 text-xs text-muted-foreground">
+                        No skills added yet
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          ) : (
+            <div className="rounded-xl border border-dashed border-border bg-card/70 p-6 text-center text-xs text-muted-foreground">
+              No skills match &quot;{searchQuery.trim()}&quot;.
+            </div>
+          )}
         </div>
       </section>
 
@@ -244,7 +272,12 @@ export function AllSkillsCard({
           <div className="space-y-5">
             {/* Staged Skills Chip List */}
             <div className="space-y-2.5">
-              <span className="text-sm font-bold text-foreground">Skills</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-foreground">Skills</span>
+                <span className={cn("text-xs font-medium", atSkillLimit ? "text-destructive" : "text-muted-foreground")}>
+                  {stagedSkills.length}/{MAX_PASSPORT_SKILLS}
+                </span>
+              </div>
               <div className="flex max-h-48 flex-wrap gap-2.5 overflow-y-auto pt-1">
                 {stagedSkills.length > 0 ? (
                   stagedSkills.map((skill) => (
@@ -274,21 +307,64 @@ export function AllSkillsCard({
             </div>
 
             {/* Autocomplete Input + Floating Suggestions Dropdown */}
-            <div className="relative">
+            <div
+              ref={comboboxRef}
+              className="relative"
+              onBlur={(e) => {
+                if (!comboboxRef.current?.contains(e.relatedTarget as Node | null)) {
+                  setDropdownOpen(false);
+                  setActiveIndex(-1);
+                }
+              }}
+            >
               <div className="relative">
                 <input
                   ref={inputRef}
                   type="text"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showDropdown}
+                  aria-controls={listboxId}
+                  aria-activedescendant={
+                    effectiveActiveIndex >= 0 ? `${listboxId}-option-${effectiveActiveIndex}` : undefined
+                  }
+                  maxLength={80}
+                  disabled={atSkillLimit}
                   value={skillInput}
                   onFocus={() => setDropdownOpen(true)}
-                  onBlur={() => setDropdownOpen(false)}
                   onChange={(e) => {
                     setSkillInput(e.target.value);
                     setDropdownOpen(true);
+                    setActiveIndex(-1);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "ArrowDown") {
+                      if (!showDropdown || totalOptions === 0) return;
                       e.preventDefault();
+                      setActiveIndex((prev) => (prev + 1) % totalOptions);
+                    } else if (e.key === "ArrowUp") {
+                      if (!showDropdown || totalOptions === 0) return;
+                      e.preventDefault();
+                      setActiveIndex((prev) => (prev <= 0 ? totalOptions - 1 : prev - 1));
+                    } else if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (atSkillLimit) return;
+
+                      if (effectiveActiveIndex >= 0) {
+                        if (effectiveActiveIndex < filteredDropdownItems.length) {
+                          handleAddStagedSkill(filteredDropdownItems[effectiveActiveIndex].name);
+                        } else if (showCustomOption && trimmedInput) {
+                          handleAddStagedSkill(trimmedInput);
+                        }
+                        return;
+                      }
+
+                      // Wait for debounced suggestions to settle so pressing Enter fast doesn't
+                      // accidentally submit partial typed text (e.g. "rea") as a custom skill.
+                      if (isDebouncing || isSearching) {
+                        return;
+                      }
+
                       if (filteredDropdownItems.length > 0) {
                         handleAddStagedSkill(filteredDropdownItems[0].name);
                       } else if (trimmedInput) {
@@ -296,29 +372,47 @@ export function AllSkillsCard({
                       }
                     } else if (e.key === "Escape") {
                       setDropdownOpen(false);
+                      setActiveIndex(-1);
                     }
                   }}
-                  placeholder="Add skills"
+                  placeholder={atSkillLimit ? `Maximum ${MAX_PASSPORT_SKILLS} skills reached` : "Add skills"}
                   autoFocus
-                  className="h-12 w-full rounded-xl border border-input bg-card px-4 pr-10 text-base sm:text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-portal-theme-blue focus:ring-2 focus:ring-portal-theme-blue/15 focus:outline-hidden"
+                  className="h-12 w-full rounded-xl border border-input bg-card px-4 pr-10 text-base sm:text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-portal-theme-blue focus:ring-2 focus:ring-portal-theme-blue/15 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
                 />
-                {isSearching && (
+                {(isSearching || isDebouncing) && trimmedInput.length > 0 && (
                   <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
                 )}
               </div>
 
+              {atSkillLimit && (
+                <p className="mt-1.5 text-xs text-destructive">
+                  You can keep up to {MAX_PASSPORT_SKILLS} skills on your Skill Passport. Remove one before adding more.
+                </p>
+              )}
+
               {/* Floating Autocomplete Dropdown (opens as you type) */}
-              {dropdownOpen && trimmedInput.length > 0 && (
-                <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-60 overflow-y-auto rounded-2xl border border-border bg-popover py-1.5 shadow-xl">
-                  {filteredDropdownItems.map((item) => (
+              {showDropdown && (
+                <div
+                  id={listboxId}
+                  role="listbox"
+                  aria-label="Skill suggestions"
+                  className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-60 overflow-y-auto rounded-2xl border border-border bg-popover py-1.5 shadow-xl"
+                >
+                  {filteredDropdownItems.map((item, idx) => (
                     <button
                       key={`${item.category}:${item.name}`}
+                      id={`${listboxId}-option-${idx}`}
+                      role="option"
+                      aria-selected={effectiveActiveIndex === idx}
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         handleAddStagedSkill(item.name);
                       }}
-                      className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted/60 cursor-pointer"
+                      className={cn(
+                        "flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted/60 cursor-pointer",
+                        effectiveActiveIndex === idx && "bg-muted",
+                      )}
                     >
                       <div className="flex items-center gap-2.5">
                         <span className="font-medium text-foreground">{item.name}</span>
@@ -333,14 +427,20 @@ export function AllSkillsCard({
                     </button>
                   ))}
 
-                  {trimmedInput && !hasExactMatch && (
+                  {showCustomOption && (
                     <button
+                      id={`${listboxId}-option-${filteredDropdownItems.length}`}
+                      role="option"
+                      aria-selected={effectiveActiveIndex === filteredDropdownItems.length}
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         handleAddStagedSkill(trimmedInput);
                       }}
-                      className="flex w-full items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-left text-sm font-semibold text-portal-theme-blue hover:bg-brand-soft/60 cursor-pointer"
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-left text-sm font-semibold text-portal-theme-blue hover:bg-brand-soft/60 cursor-pointer",
+                        effectiveActiveIndex === filteredDropdownItems.length && "bg-brand-soft/60",
+                      )}
                     >
                       <span className="flex items-center gap-2">
                         <Plus className="size-4 shrink-0" />
@@ -372,8 +472,9 @@ export function AllSkillsCard({
                     <button
                       key={`suggest:${item.name}`}
                       type="button"
+                      disabled={atSkillLimit}
                       onClick={() => handleAddStagedSkill(item.name)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-portal-theme-blue hover:bg-brand-soft/60 hover:text-portal-theme-blue cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-portal-theme-blue hover:bg-brand-soft/60 hover:text-portal-theme-blue disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
                     >
                       <span>{item.name}</span>
                       <Plus className="size-3.5 text-muted-foreground" />

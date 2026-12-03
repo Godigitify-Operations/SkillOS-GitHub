@@ -16,6 +16,7 @@ import type { SkillPassportCertificationDto } from "@/services/types/skill-passp
 
 interface CertificationsBadgesCardProps {
   certifications: SkillPassportCertificationDto[];
+  searchQuery?: string;
 }
 
 function safeExternalUrl(raw: string | null | undefined): string | null {
@@ -68,11 +69,23 @@ function BadgeGlyph({ badgeKey, className }: { badgeKey: string; className?: str
 
 export function CertificationsBadgesCard({
   certifications,
+  searchQuery = "",
 }: CertificationsBadgesCardProps) {
   const [viewAllOpen, setViewAllOpen] = useState(false);
   const [selectedCert, setSelectedCert] = useState<SkillPassportCertificationDto | null>(null);
 
-  const visibleCerts = certifications.slice(0, 7);
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredCerts = normalizedSearch
+    ? certifications.filter(
+        (cert) =>
+          cert.title.toLowerCase().includes(normalizedSearch) ||
+          cert.issuer.toLowerCase().includes(normalizedSearch) ||
+          (cert.category ?? "").toLowerCase().includes(normalizedSearch) ||
+          (cert.type ?? "").toLowerCase().includes(normalizedSearch),
+      )
+    : certifications;
+
+  const visibleCerts = filteredCerts.slice(0, 7);
   const safeSelectedCredentialUrl = safeExternalUrl(selectedCert?.credentialUrl);
 
   return (
@@ -151,6 +164,10 @@ export function CertificationsBadgesCard({
               </span>
             </Link>
           </div>
+        ) : certifications.length > 0 && normalizedSearch ? (
+          <div className="mt-5 rounded-xl border border-dashed border-border bg-muted/40 p-5 text-center text-xs text-muted-foreground">
+            No certifications or badges match &quot;{searchQuery.trim()}&quot;.
+          </div>
         ) : (
           <div className="mt-5 flex flex-col items-center justify-between gap-4 rounded-xl border border-dashed border-border bg-muted/40 p-5 sm:flex-row">
             <div>
@@ -211,6 +228,7 @@ export function CertificationsBadgesCard({
                         month: "short",
                         day: "numeric",
                         year: "numeric",
+                        timeZone: "UTC",
                       })}
                     </p>
                   </div>
@@ -261,6 +279,7 @@ export function CertificationsBadgesCard({
                       month: "long",
                       day: "numeric",
                       year: "numeric",
+                      timeZone: "UTC",
                     })}
                   </span>
                 </div>

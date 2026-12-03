@@ -2,6 +2,7 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
+using SkillOS.Api.Extensions;
 using SkillOS.Api.Features.SkillPassports.Commands.SyncPassportSkills;
 using SkillOS.Api.Features.SkillPassports.DTOs;
 using SkillOS.Api.Shared;
@@ -19,6 +20,7 @@ public class SyncPassportSkillsEndpoint : Endpoint<
     {
         Post("me/skills/sync");
         Group<SkillPassportsGroup>();
+        Options(x => x.RequireRateLimiting(HttpPolicyExtensions.SkillMutationRateLimitPolicy));
         Summary(s =>
         {
             s.Summary = "Sync my Skill Passport skills";

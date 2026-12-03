@@ -59,7 +59,7 @@ public class SkillPassport : AuditableGuidBase
             Id = Guid.CreateVersion7(),
             LearnerId = learnerId,
             UserId = userId,
-            PublicHandle = publicHandle,
+            PublicHandle = publicHandle.Trim().ToLowerInvariant(),
             TitleBadge = string.IsNullOrWhiteSpace(titleBadge) ? "Learner" : titleBadge.Trim(),
             IsVerified = isVerified,
             IsPublic = isPublic,
@@ -75,19 +75,37 @@ public class SkillPassport : AuditableGuidBase
 
     public void UpdateSettings(string? publicHandle, string? titleBadge, bool? isPublic)
     {
+        var changed = false;
+
         if (!string.IsNullOrWhiteSpace(publicHandle))
         {
-            PublicHandle = publicHandle.Trim().ToLowerInvariant();
+            var normalized = publicHandle.Trim().ToLowerInvariant();
+            if (!string.Equals(PublicHandle, normalized, StringComparison.Ordinal))
+            {
+                PublicHandle = normalized;
+                changed = true;
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(titleBadge))
         {
-            TitleBadge = titleBadge.Trim();
+            var trimmedTitle = titleBadge.Trim();
+            if (!string.Equals(TitleBadge, trimmedTitle, StringComparison.Ordinal))
+            {
+                TitleBadge = trimmedTitle;
+                changed = true;
+            }
         }
 
-        if (isPublic.HasValue)
+        if (isPublic.HasValue && IsPublic != isPublic.Value)
         {
             IsPublic = isPublic.Value;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            UpdatedAt = DateTime.UtcNow;
         }
     }
 

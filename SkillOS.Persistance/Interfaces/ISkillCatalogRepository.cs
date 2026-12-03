@@ -13,5 +13,21 @@ public interface ISkillCatalogRepository : IBaseRepository<SkillCatalogItem>
         int limit = 15,
         CancellationToken cancellationToken = default);
 
-    Task<List<SkillCatalogItem>> GetAllActiveWithCanonicalAsync(CancellationToken cancellationToken = default);
+    Task<List<SkillCatalogItem>> GetLookupItemsByNamesOrAliasesAsync(
+        IReadOnlyCollection<string> rawNames,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountPendingBySubmittedUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task EnsurePendingItemsIdempotentAsync(
+        IReadOnlyCollection<SkillCatalogItem> pendingItems,
+        CancellationToken cancellationToken = default);
+
+    Task UpdateUsageCountsAndAutoPromoteAsync(
+        IReadOnlyCollection<SkillCatalogItem> trackableItems,
+        IReadOnlyDictionary<string, int> usageCounts,
+        DateTime utcNow,
+        CancellationToken cancellationToken = default);
 }

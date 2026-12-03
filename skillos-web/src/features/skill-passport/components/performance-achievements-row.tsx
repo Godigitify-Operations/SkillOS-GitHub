@@ -171,9 +171,14 @@ export function PerformanceAchievementsRow({
                   return (
                     <g
                       key={pt.id}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${pt.label}: ${pt.score}%`}
                       onMouseEnter={() => setHoveredIdx(idx)}
                       onMouseLeave={() => setHoveredIdx(null)}
-                      className="cursor-pointer"
+                      onFocus={() => setHoveredIdx(idx)}
+                      onBlur={() => setHoveredIdx((current) => (current === idx ? null : current))}
+                      className="cursor-pointer focus:outline-hidden"
                     >
                       <rect
                         x={pt.x - 18}
@@ -213,26 +218,30 @@ export function PerformanceAchievementsRow({
                 })}
 
                 {/* Interactive Tooltip */}
-                {hoveredPoint && (
-                  <g
-                    transform={`translate(${Math.min(width - 96, Math.max(paddingLeft, hoveredPoint.x - 42))}, ${Math.max(4, hoveredPoint.y - 36)})`}
-                  >
-                    <rect
-                      width="88"
-                      height="26"
-                      rx="6"
-                      className="fill-brand-deep opacity-95"
-                    />
-                    <text
-                      x="44"
-                      y="16.5"
-                      textAnchor="middle"
-                      className="fill-white text-[9.5px] font-bold"
-                    >
-                      {`${hoveredPoint.label}: ${hoveredPoint.score}%`}
-                    </text>
-                  </g>
-                )}
+                {hoveredPoint && (() => {
+                  const tooltipText = `${hoveredPoint.label}: ${hoveredPoint.score}%`;
+                  const tooltipWidth = Math.max(82, Math.round(tooltipText.length * 6 + 18));
+                  const translateX = Math.min(width - tooltipWidth - 8, Math.max(paddingLeft, hoveredPoint.x - tooltipWidth / 2));
+                  const translateY = Math.max(4, hoveredPoint.y - 36);
+                  return (
+                    <g transform={`translate(${translateX}, ${translateY})`}>
+                      <rect
+                        width={tooltipWidth}
+                        height="26"
+                        rx="6"
+                        className="fill-brand-deep opacity-95"
+                      />
+                      <text
+                        x={tooltipWidth / 2}
+                        y="16.5"
+                        textAnchor="middle"
+                        className="fill-white text-[9.5px] font-bold"
+                      >
+                        {tooltipText}
+                      </text>
+                    </g>
+                  );
+                })()}
               </svg>
             </div>
           ) : (

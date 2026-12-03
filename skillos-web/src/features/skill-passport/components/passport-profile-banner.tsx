@@ -286,8 +286,23 @@ export function PassportProfileBanner({
                 className="h-11 rounded-xl border-input px-3.5 text-base sm:text-sm text-foreground focus-visible:border-portal-theme-blue focus-visible:ring-portal-theme-blue/15"
                 {...form.register("publicHandle", {
                   onChange: (e) => {
-                    const sanitized = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "");
-                    form.setValue("publicHandle", sanitized, { shouldValidate: true });
+                    const input = e.target as HTMLInputElement;
+                    const raw = input.value;
+                    const cursor = input.selectionStart ?? raw.length;
+                    const sanitizedBeforeCursor = raw
+                      .slice(0, cursor)
+                      .toLowerCase()
+                      .replace(/[^a-z0-9-]/g, "");
+                    const sanitized = raw.toLowerCase().replace(/[^a-z0-9-]/g, "");
+                    if (sanitized !== raw) {
+                      form.setValue("publicHandle", sanitized, { shouldValidate: true });
+                      requestAnimationFrame(() => {
+                        input.setSelectionRange(
+                          sanitizedBeforeCursor.length,
+                          sanitizedBeforeCursor.length,
+                        );
+                      });
+                    }
                   },
                 })}
               />
@@ -305,10 +320,13 @@ export function PassportProfileBanner({
 
             <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/50 px-4 py-3.5">
               <div>
-                <p className="text-sm font-semibold text-foreground">Public Passport</p>
+                <label htmlFor="passport-is-public" className="block text-sm font-semibold text-foreground cursor-pointer">
+                  Public Passport
+                </label>
                 <p className="text-xs text-muted-foreground">Allow anyone with your link or QR to view</p>
               </div>
               <Switch
+                id="passport-is-public"
                 checked={watchedIsPublic}
                 disabled={isUpdating}
                 onCheckedChange={(checked) =>

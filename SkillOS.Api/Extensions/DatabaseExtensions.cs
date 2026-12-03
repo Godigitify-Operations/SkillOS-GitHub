@@ -21,16 +21,6 @@ public static class DatabaseExtensions
         db.Database.Migrate();
     }
 
-    public static async Task SeedSkillCatalogAsync(this WebApplication app)
-    {
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var logger = scope.ServiceProvider.GetService<ILogger<Program>>();
-
-        await CatalogDatabaseSeeder.SeedSkillsCatalogAsync(db, logger);
-        await CatalogDatabaseSeeder.SeedBadgeDefinitionsAsync(db, logger);
-    }
-
     public static async Task SeedReferenceDataAsync(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();

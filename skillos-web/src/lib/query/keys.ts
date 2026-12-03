@@ -75,6 +75,5 @@ export const queryKeys = {
     suggestionsAll: () => [...queryKeys.skillPassports.all(), "suggestions"] as const,
     suggestions: (q: string, category?: string) =>
       [...queryKeys.skillPassports.suggestionsAll(), q, category ?? "all"] as const,
-    publicByHandle: (handle: string) => [...queryKeys.skillPassports.all(), "public", handle] as const,
   },
 } as const;

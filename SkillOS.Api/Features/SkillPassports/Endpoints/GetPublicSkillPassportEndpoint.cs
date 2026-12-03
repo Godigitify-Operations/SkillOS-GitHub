@@ -8,7 +8,8 @@ using SkillOS.Api.Shared.Response;
 
 namespace SkillOS.Api.Features.SkillPassports.Endpoints;
 
-public class GetPublicSkillPassportEndpoint : EndpointWithoutRequest<
+public class GetPublicSkillPassportEndpoint : Endpoint<
+    GetPublicSkillPassportQuery,
     Results<Ok<ApiResponse<SkillPassportResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     public override void Configure()
@@ -24,11 +25,11 @@ public class GetPublicSkillPassportEndpoint : EndpointWithoutRequest<
     }
 
     public override async Task<Results<Ok<ApiResponse<SkillPassportResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+        GetPublicSkillPassportQuery req,
         CancellationToken ct)
     {
-        var handle = Route<string>("handle") ?? string.Empty;
         var mediator = Resolve<IMediator>();
-        var result = await mediator.Send(new GetPublicSkillPassportQuery(handle), ct);
+        var result = await mediator.Send(req, ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

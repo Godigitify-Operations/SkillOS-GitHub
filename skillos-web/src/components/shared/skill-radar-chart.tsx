@@ -73,12 +73,14 @@ export function SkillRadarChart({
   const hoveredVertex = hoveredIdx !== null ? vertices[hoveredIdx] : null;
 
   return (
-    <div className="relative inline-flex items-center justify-center">
+    <div className="relative flex w-full items-center justify-center">
       <svg
-        width={size === "expanded" ? 310 : 250}
-        height={size === "expanded" ? 224 : 180}
-        viewBox="0 0 250 180"
-        className={cn("overflow-visible select-none", className)}
+        viewBox="-50 -16 350 212"
+        className={cn(
+          "h-auto w-full select-none",
+          size === "expanded" ? "max-w-[360px]" : "max-w-[260px]",
+          className,
+        )}
         role="img"
         aria-label="Skill proficiency radar chart"
       >

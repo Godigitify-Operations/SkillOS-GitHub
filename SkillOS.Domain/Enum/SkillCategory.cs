@@ -36,7 +36,7 @@ public static class SkillCategoryExtensions
         SkillCategory.AiAndDataScience => "AI & Data Science",
         SkillCategory.DevOpsCloudAndTools => "DevOps, Cloud & Tools",
         SkillCategory.CoreCs => "Core CS",
-        _ => "Programming Languages",
+        _ => System.Enum.IsDefined(category) ? category.ToString() : throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown skill category."),
     };
 
     public static bool TryParseCategory(string? raw, out SkillCategory category)

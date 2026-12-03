@@ -22,9 +22,23 @@ public class SkillCatalogItemConfiguration : IEntityTypeConfiguration<SkillCatal
             .HasForeignKey(x => x.CanonicalSkillId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasIndex(x => x.Name).IsUnique().HasFilter("is_deleted = false");
+        builder.HasOne<SkillOS.Domain.User.User>()
+            .WithMany()
+            .HasForeignKey(x => x.SubmittedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne<SkillOS.Domain.User.User>()
+            .WithMany()
+            .HasForeignKey(x => x.ApprovedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Case-insensitive uniqueness is enforced via functional unique index ix_tbl_skill_catalog_name_lower (lower(name))
         builder.HasIndex(x => x.Category);
         builder.HasIndex(x => new { x.Status, x.PopularityScore });
         builder.HasIndex(x => x.CanonicalSkillId);
+        builder.HasIndex(x => x.SubmittedByUserId);
+        builder.HasIndex(x => x.ApprovedByUserId);
+
+        builder.HasData(SkillCatalogSeedData.Items);
     }
 }

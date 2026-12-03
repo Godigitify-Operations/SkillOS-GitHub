@@ -19,7 +19,7 @@ public class SkillPassportSkillRepository : BaseRepository<SkillPassportSkill>, 
     {
         return await context.SkillPassportSkills
             .FirstOrDefaultAsync(
-                s => s.Id == skillId && s.SkillPassport != null && s.SkillPassport.UserId == userId,
+                s => s.Id == skillId && s.IsActive && s.SkillPassport != null && s.SkillPassport.UserId == userId,
                 cancellationToken);
     }
 
@@ -29,12 +29,44 @@ public class SkillPassportSkillRepository : BaseRepository<SkillPassportSkill>, 
         CancellationToken cancellationToken = default)
     {
         IQueryable<SkillPassportSkill> query = context.SkillPassportSkills
-            .Where(s => s.SkillPassportId == passportId && !s.IsDeleted)
+            .Where(s => s.SkillPassportId == passportId && s.IsActive)
             .OrderBy(s => s.DisplayOrder);
 
         return trackChanges
             ? await query.ToListAsync(cancellationToken)
             : await query.AsNoTracking().ToListAsync(cancellationToken);
+    }
+
+    public void StageAdd(SkillPassportSkill entity)
+    {
+        SetAuditFields(entity, isUpdate: false);
+        context.SkillPassportSkills.Add(entity);
+    }
+
+    public void StageBulkAdd(IEnumerable<SkillPassportSkill> entities)
+    {
+        foreach (var entity in entities)
+        {
+            SetAuditFields(entity, isUpdate: false);
+            context.SkillPassportSkills.Add(entity);
+        }
+    }
+
+    public void StageSoftDelete(SkillPassportSkill entity)
+    {
+        entity.IsDeleted = true;
+        SetAuditFields(entity, isUpdate: true);
+        context.SkillPassportSkills.Update(entity);
+    }
+
+    public void StageBulkSoftDelete(IEnumerable<SkillPassportSkill> entities)
+    {
+        foreach (var entity in entities)
+        {
+            entity.IsDeleted = true;
+            SetAuditFields(entity, isUpdate: true);
+            context.SkillPassportSkills.Update(entity);
+        }
     }
 
     public async Task<Dictionary<string, int>> CountDistinctPassportsBySkillNamesAsync(
@@ -52,15 +84,19 @@ public class SkillPassportSkillRepository : BaseRepository<SkillPassportSkill>, 
             return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         }
 
-        var rows = await context.SkillPassportSkills
+        return await context.SkillPassportSkills
             .AsNoTracking()
-            .Where(s => normalizedTargets.Contains(s.SkillName.ToLower()))
-            .Select(s => new { LowerName = s.SkillName.ToLower(), s.SkillPassportId })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        return rows
-            .GroupBy(r => r.LowerName)
-            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+            .Where(s => s.IsActive &&
+                        s.SkillPassport != null &&
+                        !s.SkillPassport.IsDeleted &&
+                        s.SkillPassport.IsActive &&
+                        normalizedTargets.Contains(s.SkillName.ToLower()))
+            .GroupBy(s => s.SkillName.ToLower())
+            .Select(g => new
+            {
+                Name = g.Key,
+                Count = g.Select(x => x.SkillPassportId).Distinct().Count(),
+            })
+            .ToDictionaryAsync(x => x.Name, x => x.Count, StringComparer.OrdinalIgnoreCase, cancellationToken);
     }
 }

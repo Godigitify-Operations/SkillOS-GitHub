@@ -53,28 +53,25 @@ public sealed class RemovePassportSkillHandler : IRequestHandler<RemovePassportS
 
         var removedSkillName = skill.SkillName;
         var passportId = skill.SkillPassportId;
-        var activeCatalog = await _catalogRepository.GetAllActiveWithCanonicalAsync(cancellationToken);
 
-        await using var transaction = await _skillRepository.BeginTransactionAsync(cancellationToken);
-        await _skillRepository.SoftDeleteAsync(skill, cancellationToken);
-
-        await SkillCatalogSubmissionHelper.RefreshUsageAndAutoPromoteAsync(
+        var catalogItems = await _catalogRepository.GetLookupItemsByNamesOrAliasesAsync(
             [removedSkillName],
-            activeCatalog,
-            _catalogRepository,
-            _skillRepository,
             cancellationToken);
 
-        // Keep Learner.Skills in sync if no other active skill with the same name remains
-        var remainingActiveSkills = await _skillRepository.GetActiveByPassportIdAsync(
+        var activeSkills = await _skillRepository.GetActiveByPassportIdAsync(
             passportId,
             trackChanges: false,
             cancellationToken);
 
-        var stillExists = remainingActiveSkills.Any(s =>
+        var otherActiveExists = activeSkills.Any(s =>
+            s.Id != skill.Id &&
             s.SkillName.Equals(removedSkillName, StringComparison.OrdinalIgnoreCase));
 
-        if (!stillExists)
+        await using var transaction = await _skillRepository.BeginTransactionAsync(cancellationToken);
+
+        _skillRepository.StageSoftDelete(skill);
+
+        if (!otherActiveExists)
         {
             var learnerRecord = await _learnerRepository.FindFirstAsync(l => l.UserId == userId, cancellationToken);
             if (learnerRecord?.Skills is { Count: > 0 })
@@ -86,10 +83,19 @@ public sealed class RemovePassportSkillHandler : IRequestHandler<RemovePassportS
                 if (updatedSkills.Count != learnerRecord.Skills.Count)
                 {
                     learnerRecord.Skills = updatedSkills;
-                    await _learnerRepository.UpdateAsync(learnerRecord, cancellationToken);
+                    _learnerRepository.StageUpdate(learnerRecord);
                 }
             }
         }
+
+        await _skillRepository.SaveChangesAsync(cancellationToken);
+
+        await SkillCatalogSubmissionHelper.RefreshUsageAndAutoPromoteAsync(
+            [removedSkillName],
+            catalogItems,
+            _catalogRepository,
+            _skillRepository,
+            cancellationToken);
 
         await _skillRepository.CommitTransactionAsync(transaction, cancellationToken);
         return Result.Deleted;

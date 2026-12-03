@@ -16,7 +16,6 @@ public class LearnerBadgeConfiguration : IEntityTypeConfiguration<LearnerBadge>
         builder.Property(x => x.CustomIssuer).HasMaxLength(120);
         builder.Property(x => x.CredentialId).HasMaxLength(64);
         builder.Property(x => x.CredentialUrl).HasMaxLength(500);
-        builder.Property(x => x.IsVisibleOnPassport).HasDefaultValue(true);
 
         builder.HasIndex(x => new { x.SkillPassportId, x.BadgeDefinitionId, x.AwardKey })
             .IsUnique()
