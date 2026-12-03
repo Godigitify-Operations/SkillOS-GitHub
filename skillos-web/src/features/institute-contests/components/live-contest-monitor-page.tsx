@@ -1,0 +1,838 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  Award,
+  BarChart3,
+  CheckCircle2,
+  Clock,
+  Download,
+  Flag,
+  Megaphone,
+  Play,
+  Plus,
+  Search,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Square,
+  Timer,
+  Users,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { DataTable, type ColumnDef } from "@/components/ui/data-table";
+import { DotPill } from "@/components/shared/status-pill";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { INSTITUTE_CONTESTS_PATH } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import {
+  CONTEST_STATUS_META,
+  MOCK_CONTEST_SUBMISSIONS,
+  MOCK_INTEGRITY_ALERTS,
+  MOCK_LEADERBOARD_ROWS,
+} from "../data/mock-contests";
+import {
+  extendInstituteContestDuration,
+  updateInstituteContestStatus,
+  useInstituteContestBySlug,
+} from "../hooks/use-institute-contests";
+import type {
+  ContestIntegrityAlert,
+  ContestLeaderboardRow,
+  ContestSubmissionRow,
+  ProblemCellScore,
+} from "../types/contest";
+
+type WorkspaceTab = "leaderboard" | "submissions" | "analytics" | "integrity";
+
+function formatClockMinutes(totalMinutes: number): string {
+  const hrs = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:00`;
+}
+
+function ProblemMatrixBadge({ cell }: { cell: ProblemCellScore }) {
+  if (cell.verdict === "none") {
+    return <span className="text-xs text-muted-foreground/60">—</span>;
+  }
+
+  const toneClass =
+    cell.verdict === "ac"
+      ? "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300"
+      : cell.verdict === "partial"
+        ? "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300"
+        : "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300";
+
+  const subText =
+    cell.verdict === "tle"
+      ? `TLE (${cell.attempts})`
+      : cell.verdict === "wa"
+        ? `${cell.attempts} WA`
+        : `${cell.minutesElapsed ?? 0}m • ${cell.attempts} ${cell.attempts === 1 ? "try" : "tries"}`;
+
+  return (
+    <div
+      className={cn(
+        "inline-flex min-w-[82px] flex-col items-center rounded-lg border px-2 py-1 text-center tabular-nums",
+        toneClass,
+      )}
+    >
+      <span className="text-[11px] font-bold">{cell.points ?? 0} pts</span>
+      <span className="text-[10px] opacity-85">{subText}</span>
+    </div>
+  );
+}
+
+export function LiveContestMonitorPage({ slug }: { slug: string }) {
+  const contest = useInstituteContestBySlug(slug);
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("leaderboard");
+  const [search, setSearch] = useState("");
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [alerts, setAlerts] = useState<ContestIntegrityAlert[]>(MOCK_INTEGRITY_ALERTS);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [announcementText, setAnnouncementText] = useState("");
+
+  const unresolvedAlertsCount = useMemo(
+    () => alerts.filter((a) => !a.resolved).length,
+    [alerts],
+  );
+
+  const filteredLeaderboard = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return MOCK_LEADERBOARD_ROWS.filter((row) => {
+      if (flaggedOnly && row.tabSwitches === 0) return false;
+      if (q) {
+        const matches =
+          row.studentName.toLowerCase().includes(q) ||
+          row.rollNumber.toLowerCase().includes(q) ||
+          row.section.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }, [search, flaggedOnly]);
+
+  const leaderboardColumns: ColumnDef<ContestLeaderboardRow>[] = useMemo(() => {
+    const problemHeaders = contest?.problems.slice(0, 4) ?? [];
+    const baseCols: ColumnDef<ContestLeaderboardRow>[] = [
+      {
+        accessorKey: "rank",
+        header: "Rank",
+        meta: { label: "Rank" },
+        cell: ({ row }) => {
+          const rank = row.original.rank;
+          const medalStyle =
+            rank === 1
+              ? "bg-amber-100 text-amber-800 border-amber-300"
+              : rank === 2
+                ? "bg-slate-200 text-slate-700 border-slate-300"
+                : rank === 3
+                  ? "bg-orange-100 text-orange-800 border-orange-300"
+                  : "bg-slate-50 text-muted-foreground border-border";
+          return (
+            <div className="flex items-center justify-center">
+              <span
+                className={cn(
+                  "inline-flex size-7 items-center justify-center rounded-full border font-mono text-xs font-bold tabular-nums",
+                  medalStyle,
+                )}
+              >
+                {rank}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "studentName",
+        header: "Student / Roll No",
+        meta: { label: "Student" },
+        cell: ({ row }) => {
+          const student = row.original;
+          return (
+            <div className="flex min-w-[185px] items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand">
+                {student.initials}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {student.studentName}
+                </p>
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  {student.rollNumber} • {student.section}
+                </p>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "totalScore",
+        header: "Score / Time",
+        meta: { label: "Score" },
+        cell: ({ row }) => {
+          const s = row.original;
+          return (
+            <div className="whitespace-nowrap">
+              <p className="font-mono text-sm font-bold tabular-nums text-foreground">
+                {s.totalScore}
+                <span className="text-xs font-normal text-muted-foreground"> / {s.maxScore}</span>
+              </p>
+              <p className="font-mono text-[11px] text-muted-foreground">{s.penaltyTime}</p>
+            </div>
+          );
+        },
+      },
+    ];
+
+    const problemCols: ColumnDef<ContestLeaderboardRow>[] = [0, 1, 2, 3].map((idx) => {
+      const problem = problemHeaders[idx];
+      const code = problem?.code ?? `P${idx + 1}`;
+      return {
+        id: `problem-${code}`,
+        header: () => (
+          <div className="text-center">
+            <div>{code}</div>
+            {problem && (
+              <div className="text-[10px] font-normal text-muted-foreground">
+                {problem.points} PTS
+              </div>
+            )}
+          </div>
+        ),
+        meta: { label: code },
+        cell: ({ row }) => {
+          const cell = row.original.problemCells[idx] ?? {
+            problemCode: code,
+            points: null,
+            maxPoints: 100,
+            attempts: 0,
+            verdict: "none" as const,
+          };
+          return (
+            <div className="flex justify-center">
+              <ProblemMatrixBadge cell={cell} />
+            </div>
+          );
+        },
+      };
+    });
+
+    const trailingCols: ColumnDef<ContestLeaderboardRow>[] = [
+      {
+        id: "integrity",
+        accessorFn: (row) => row.integrityNote,
+        header: "Integrity",
+        meta: { label: "Integrity" },
+        cell: ({ row }) => {
+          const s = row.original;
+          return s.tabSwitches === 0 ? (
+            <DotPill tone="positive" label="Clean" className="py-0.5 whitespace-nowrap" />
+          ) : (
+            <DotPill
+              tone={s.tabSwitches >= 3 ? "destructive" : "warning"}
+              label={s.integrityNote}
+              className="py-0.5 whitespace-nowrap"
+            />
+          );
+        },
+      },
+    ];
+
+    return [...baseCols, ...problemCols, ...trailingCols];
+  }, [contest?.problems]);
+
+  const submissionColumns: ColumnDef<ContestSubmissionRow>[] = useMemo(
+    () => [
+      {
+        accessorKey: "submittedAt",
+        header: "Time",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-muted-foreground whitespace-nowrap">
+            {row.original.submittedAt}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "studentName",
+        header: "Student",
+        cell: ({ row }) => (
+          <div>
+            <p className="text-sm font-semibold text-foreground">{row.original.studentName}</p>
+            <p className="font-mono text-[11px] text-muted-foreground">{row.original.rollNumber}</p>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "problemTitle",
+        header: "Problem",
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2">
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+              {row.original.problemCode}
+            </span>
+            <span className="text-xs font-medium text-foreground">{row.original.problemTitle}</span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "language",
+        header: "Language",
+        cell: ({ row }) => (
+          <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+            {row.original.language}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "verdict",
+        header: "Verdict",
+        cell: ({ row }) => {
+          const v = row.original.verdict;
+          const tone =
+            v === "Accepted" ? "positive" : v === "Partial" ? "warning" : "destructive";
+          return <DotPill tone={tone} label={`${v} (${row.original.score} pts)`} className="py-0.5" />;
+        },
+      },
+      {
+        accessorKey: "runtimeMs",
+        header: "Runtime",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            {row.original.runtimeMs} ms
+          </span>
+        ),
+      },
+    ],
+    [],
+  );
+
+  if (!contest) {
+    return (
+      <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center shadow-xs">
+        <TrophyPlaceholder />
+        <h2 className="mt-3 text-lg font-semibold text-foreground">Contest not found</h2>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          No contest matched slug &ldquo;{slug}&rdquo;. Return to the catalog to select a contest.
+        </p>
+        <Link href={INSTITUTE_CONTESTS_PATH} className="mt-4">
+          <Button className="rounded-xl bg-brand text-white hover:bg-brand/90">
+            Back to Contests
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const statusMeta = CONTEST_STATUS_META[contest.status];
+  const participationPct =
+    contest.enrolledCount > 0
+      ? Math.min(100, Math.round((contest.activeCount / contest.enrolledCount) * 100))
+      : 0;
+
+  const toggleAlertResolved = (alertId: string) => {
+    setAlerts((prev) =>
+      prev.map((a) => (a.id === alertId ? { ...a, resolved: !a.resolved } : a)),
+    );
+  };
+
+  const handleBroadcastAnnouncement = () => {
+    if (!announcementText.trim()) {
+      toast.error("Write an announcement message first.");
+      return;
+    }
+    toast.success(`Announcement sent to ${contest.enrolledCount} participants.`);
+    setAnnouncementText("");
+    setAnnouncementOpen(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-5 pt-2">
+      {/* Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={INSTITUTE_CONTESTS_PATH}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
+        >
+          <ArrowLeft className="size-3.5" />
+          Institute Contests / {contest.code} / Live Monitor
+        </Link>
+
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+          <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+          Proctoring Engine Online
+        </span>
+      </div>
+
+      {/* Hero Monitor Header Card */}
+      <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                {contest.title}
+              </h1>
+              <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                {contest.code}
+              </span>
+              <DotPill tone={statusMeta.tone} label={statusMeta.label} />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 font-semibold text-brand">
+                {contest.cohortName}
+              </span>
+              <span className="inline-flex items-center gap-1 font-mono font-semibold text-foreground">
+                <Timer className="size-3.5 text-brand" />
+                {contest.status === "live"
+                  ? "01:14:25 remaining"
+                  : `${formatClockMinutes(contest.durationMinutes)} duration`}
+              </span>
+              <span>•</span>
+              <span>{contest.scheduleSummary}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+              onClick={() => {
+                extendInstituteContestDuration(contest.slug, 15);
+                toast.success(`Extended ${contest.code} window by +15 minutes.`);
+              }}
+            >
+              <Plus className="size-3.5" />
+              15m Extend
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 rounded-xl text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
+              onClick={() => setAnnouncementOpen(true)}
+            >
+              <Megaphone className="size-3.5" />
+              Announcement
+            </Button>
+
+            {contest.status === "live" ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 rounded-xl border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                onClick={() => {
+                  updateInstituteContestStatus(contest.slug, "ended");
+                  toast.success(`${contest.code} ended and rankings finalized.`);
+                }}
+              >
+                <Square className="size-3 fill-current" />
+                End Contest
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                className="h-9 gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
+                onClick={() => {
+                  updateInstituteContestStatus(contest.slug, "live");
+                  toast.success(`${contest.code} is now live.`);
+                }}
+              >
+                <Play className="size-3.5" />
+                Start Contest
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4 Telemetry Strip Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>Active Participants</span>
+            <Users className="size-4 text-brand" />
+          </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
+            {contest.activeCount}{" "}
+            <span className="text-sm font-medium text-muted-foreground">
+              / {contest.enrolledCount}
+            </span>
+          </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-brand transition-all"
+              style={{ width: `${participationPct}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">{participationPct}% checked in</p>
+        </div>
+
+        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>Total Submissions</span>
+            <Activity className="size-4 text-blue-600" />
+          </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
+            {contest.submissionsCount}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">Live judging queue healthy</p>
+        </div>
+
+        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>Avg Acceptance</span>
+            <CheckCircle2 className="size-4 text-emerald-600" />
+          </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
+            {contest.acceptanceRate.toFixed(1)}%
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Across {contest.problemsCount} active problems
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("integrity")}
+          className="rounded-2xl border border-border/80 bg-card p-5 text-left shadow-2xs transition-colors hover:border-amber-300 cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>Integrity Alerts</span>
+            <ShieldAlert className="size-4 text-amber-600" />
+          </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-amber-600">
+            {unresolvedAlertsCount} Flagged
+          </p>
+          <p className="mt-2 text-xs font-medium text-brand">Click to review incidents →</p>
+        </button>
+      </div>
+
+      {/* Workspace Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-card p-1 shadow-2xs">
+          {(
+            [
+              { id: "leaderboard", label: "Live Leaderboard", icon: Award },
+              {
+                id: "submissions",
+                label: `Submissions Feed (${MOCK_CONTEST_SUBMISSIONS.length})`,
+                icon: Clock,
+              },
+              {
+                id: "analytics",
+                label: `Problem Analytics (${contest.problems.length})`,
+                icon: BarChart3,
+              },
+              {
+                id: "integrity",
+                label: `Integrity Logs (${unresolvedAlertsCount})`,
+                icon: ShieldCheck,
+              },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-all cursor-pointer",
+                  active
+                    ? "bg-brand text-white shadow-2xs"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="text-xs text-muted-foreground">
+          Max: {contest.totalPoints} pts • {contest.scoringModel.toUpperCase()} Scoring
+        </span>
+      </div>
+
+      {/* Active Tab Content */}
+      {activeTab === "leaderboard" && (
+        <DataTable
+          columns={leaderboardColumns}
+          data={filteredLeaderboard}
+          getRowId={(row) => row.id}
+          showToolbar={true}
+          showToolbarSearch={false}
+          showFilterIndicator={false}
+          showPagination={false}
+          enableColumnPinning={false}
+          enableExport={true}
+          exportVisibleOnly={true}
+          exportFilename={`${contest.slug}-leaderboard.csv`}
+          toolbarActions={
+            <div className="flex flex-1 flex-wrap items-center gap-3">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search student name or roll no..."
+                  className="h-9 rounded-xl bg-background pl-8.5 pr-8 text-xs sm:text-sm"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted"
+                    aria-label="Clear student search"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <label className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground cursor-pointer">
+                <Switch
+                  size="sm"
+                  checked={flaggedOnly}
+                  onCheckedChange={setFlaggedOnly}
+                />
+                <span>Flagged Only</span>
+              </label>
+            </div>
+          }
+          className="rounded-2xl border-border/80 shadow-xs [&_th]:!px-4 [&_td]:!px-4 [&_td]:!py-3 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
+          headerClassName="bg-slate-50/90 dark:bg-muted/40 [&_th]:!bg-transparent"
+          emptyStateEntityName="participants"
+          emptyStateHeading="No matching participants"
+          emptyStateDescription="Adjust your search filter or turn off Flagged Only."
+        />
+      )}
+
+      {activeTab === "submissions" && (
+        <DataTable
+          columns={submissionColumns}
+          data={MOCK_CONTEST_SUBMISSIONS}
+          getRowId={(row) => row.id}
+          showToolbar={true}
+          showToolbarSearch={true}
+          searchPlaceholder="Filter submissions by student or problem..."
+          showFilterIndicator={false}
+          showPagination={false}
+          enableColumnPinning={false}
+          enableExport={true}
+          exportFilename={`${contest.slug}-submissions.csv`}
+          className="rounded-2xl border-border/80 shadow-xs [&_th]:!px-4 [&_td]:!px-4 [&_td]:!py-3 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
+          headerClassName="bg-slate-50/90 dark:bg-muted/40 [&_th]:!bg-transparent"
+        />
+      )}
+
+      {activeTab === "analytics" && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {contest.problems.map((problem) => {
+            const solveRate =
+              problem.attemptsCount > 0
+                ? Math.round((problem.solvedCount / problem.attemptsCount) * 100)
+                : 0;
+            return (
+              <div
+                key={problem.id}
+                className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-2xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
+                        {problem.code}
+                      </span>
+                      <span className="text-xs font-semibold text-brand">{problem.points} PTS</span>
+                      <span className="text-xs text-muted-foreground">• {problem.difficulty}</span>
+                    </div>
+                    <h3 className="mt-1.5 text-sm font-semibold text-foreground">
+                      {problem.title}
+                    </h3>
+                  </div>
+                  <span className="font-mono text-sm font-bold tabular-nums text-foreground">
+                    {solveRate}% AC
+                  </span>
+                </div>
+
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{ width: `${solveRate}%` }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>
+                    {problem.solvedCount} solved / {problem.attemptsCount} attempted
+                  </span>
+                  <span>
+                    {problem.testCasesCount} cases ({problem.hiddenCasesCount} hidden)
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {activeTab === "integrity" && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Proctoring &amp; Integrity Event Log
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Review window-focus transitions, clipboard events, and similarity flags.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              onClick={() => toast.info("Plagiarism report exported.")}
+            >
+              <Download className="size-3.5" />
+              Export Audit Log
+            </Button>
+          </div>
+
+          {alerts.map((alert) => (
+            <div
+              key={alert.id}
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4",
+                alert.resolved
+                  ? "border-border/70 bg-muted/20 opacity-75"
+                  : alert.severity === "high"
+                    ? "border-rose-200 bg-rose-50/40"
+                    : "border-amber-200 bg-amber-50/40",
+              )}
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div
+                  className={cn(
+                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    alert.severity === "high"
+                      ? "bg-rose-100 text-rose-600"
+                      : "bg-amber-100 text-amber-600",
+                  )}
+                >
+                  {alert.severity === "high" ? (
+                    <Flag className="size-4" />
+                  ) : (
+                    <AlertTriangle className="size-4" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">
+                      {alert.studentName}
+                    </span>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {alert.rollNumber}
+                    </span>
+                    <span className="text-xs text-muted-foreground">• {alert.detectedAt}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs font-medium text-foreground">{alert.signal}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{alert.detail}</p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant={alert.resolved ? "ghost" : "outline"}
+                size="sm"
+                className="h-8 rounded-lg text-xs font-semibold cursor-pointer"
+                onClick={() => toggleAlertResolved(alert.id)}
+              >
+                {alert.resolved ? "Reviewed" : "Mark Reviewed"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Announcement Dialog */}
+      <Dialog open={announcementOpen} onOpenChange={setAnnouncementOpen}>
+        <DialogContent className="sm:max-w-[440px] rounded-[24px] border border-[#F1F5F9] bg-white p-6 shadow-[0px_0px_0px_1px_rgba(226,232,240,0.8),0px_20px_40px_-15px_rgba(67,56,202,0.12)]">
+          <DialogHeader className="gap-1.5 border-b border-[#F1F5F9] pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5]">
+                <Send className="size-4" />
+              </div>
+              <DialogTitle className="text-[15px] font-bold text-[#0F172A]">
+                Broadcast Announcement
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-[#64748B]">
+              Send a live banner notification to all {contest.enrolledCount} participants in{" "}
+              {contest.code}.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={announcementText}
+            onChange={(e) => setAnnouncementText(e.target.value)}
+            rows={4}
+            placeholder="e.g., Clarification on P2: Edge weights are strictly positive integers."
+            className="rounded-[12px] border-[#E2E8F0] bg-[#F8FAFC] text-xs"
+          />
+          <DialogFooter className="gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAnnouncementOpen(false)}
+              className="h-9 rounded-lg border-[#E2E8F0] bg-[#F8FAFC] px-4 text-xs font-semibold text-[#334155] hover:bg-slate-100 cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleBroadcastAnnouncement}
+              className="h-9 gap-1.5 rounded-lg bg-[#4F46E5] px-4 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-[#4338CA] cursor-pointer"
+            >
+              <Send className="size-3.5" />
+              Send Broadcast
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function TrophyPlaceholder() {
+  return (
+    <div className="flex size-12 items-center justify-center rounded-full bg-brand/10 text-brand">
+      <Award className="size-6" />
+    </div>
+  );
+}

@@ -868,7 +868,7 @@ export function AddLabPage({ slug, labId }: Props) {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3.5">
+            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-foreground">
                   Submission Type

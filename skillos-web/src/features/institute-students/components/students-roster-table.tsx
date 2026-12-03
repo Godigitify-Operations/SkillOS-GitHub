@@ -1,20 +1,30 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Calendar,
   CheckCircle2,
   Clock,
   GraduationCap,
+  RotateCcw,
+  Search,
   Users,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   DataTable,
   DataTableColumnHeader,
   type ColumnDef,
-  type ColumnFilterConfig,
-  type ColumnFilterOption,
 } from "@/components/ui/data-table";
 import type { InstituteStudentTableRowDto } from "@/services/institute-students-api";
 
@@ -51,6 +61,38 @@ export function StudentsRosterTable({
   isLoading,
   onOpenInviteModal,
 }: Props) {
+  const [search, setSearch] = useState("");
+  const [cohortFilter, setCohortFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const cohortNames = useMemo(() => {
+    const names = new Set<string>(cohorts.map((c) => c.name));
+    for (const s of students) {
+      names.add(s.cohortName || "General Pool");
+    }
+    return Array.from(names);
+  }, [cohorts, students]);
+
+  const filteredStudents = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return students.filter((s) => {
+      const cohort = s.cohortName || "General Pool";
+      if (cohortFilter !== "all" && cohort.toLowerCase() !== cohortFilter.toLowerCase()) {
+        return false;
+      }
+      if (statusFilter !== "all" && s.status.toLowerCase() !== statusFilter.toLowerCase()) {
+        return false;
+      }
+      if (q) {
+        const hay = `${s.fullName} ${s.email} ${s.rollNumber || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [students, search, cohortFilter, statusFilter]);
+
+  const hasActiveFilters = Boolean(search) || cohortFilter !== "all" || statusFilter !== "all";
+
   const columns = useMemo<ColumnDef<InstituteStudentTableRowDto>[]>(
     () => [
       {
@@ -196,77 +238,133 @@ export function StudentsRosterTable({
     []
   );
 
-  // Column filter configuration: Only for categorical dropdowns (Cohort and Status)
-  const columnFilterConfig: Record<string, ColumnFilterConfig> = useMemo(() => {
-    const cohortOptions: ColumnFilterOption[] = cohorts.map((c) => ({
-      label: c.name,
-      value: c.name,
-    }));
-
-    return {
-      cohortName: {
-        type: "select",
-        options: cohortOptions,
-        placeholder: "All Cohorts",
-      },
-      status: {
-        type: "multiSelect",
-        options: [
-          { label: "Enrolled", value: "Enrolled" },
-          { label: "Invited", value: "Invited" },
-          { label: "Expired", value: "Expired" },
-        ],
-        placeholder: "All Statuses",
-      },
-    };
-  }, [cohorts]);
-
   const tableHeader = (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between border-b border-border/60 pb-3.5">
       <div className="flex items-center gap-2.5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
           <Users className="size-4" />
         </div>
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-[15px] font-bold text-[#16163A]">
             Enrolled &amp; Invited Students
           </h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-            {students.length} total
+          <span className="rounded-full bg-[#F7F8FE] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#5B5F7A]">
+            {filteredStudents.length} total
           </span>
         </div>
       </div>
     </div>
   );
 
-  return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs">
-      <DataTable
-        columns={columns}
-        data={students}
-        isLoading={isLoading}
-        header={tableHeader}
-        searchPlaceholder="Search student by name, email, or roll number..."
-        searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
-        enableColumnFilters={true}
-        initialShowColumnFilters={true}
-        columnFilterConfig={columnFilterConfig}
-        showToolbar={true}
-        showToolbarSearch={true}
-        showPagination={true}
-        pageSize={10}
-        pageSizeOptions={[10, 20, 50, 100]}
-        showPageSizeSelect={true}
-        enableDensity={true}
-        defaultDensity="comfortable"
-        enableExport={true}
-        exportFilename="institute-students.csv"
-        emptyStateEntityName="students"
-        emptyStateHeading="No students found"
-        emptyStateDescription="No students match the criteria or no invitations have been accepted yet."
-        emptyStateActionLabel="Invite Students"
-        onEmptyStateAction={onOpenInviteModal}
-      />
+  const toolbarActions = (
+    <div className="flex flex-1 flex-wrap items-center gap-2.5">
+      <div className="relative min-w-[220px] flex-1 sm:max-w-[280px]">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search student, email, or roll..."
+          className="h-9 rounded-lg bg-background pl-8.5 pr-8 text-xs sm:text-sm"
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch("")}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
+
+      <Select value={cohortFilter} onValueChange={(val) => setCohortFilter(val || "all")}>
+        <SelectTrigger className="h-9 min-w-[160px] max-w-[220px] rounded-lg bg-background text-xs font-medium">
+          <SelectValue placeholder="All Cohorts">
+            {cohortFilter === "all" ? "All Cohorts" : cohortFilter}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent align="start">
+          <SelectItem value="all">All Cohorts</SelectItem>
+          {cohortNames.map((name) => (
+            <SelectItem key={name} value={name}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <div className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-muted/60 p-1">
+        {[
+          { value: "all", label: "All" },
+          { value: "enrolled", label: "Enrolled" },
+          { value: "invited", label: "Invited" },
+        ].map((tab) => {
+          const active = statusFilter === tab.value;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => setStatusFilter(tab.value)}
+              className={cn(
+                "inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium transition-all cursor-pointer",
+                active
+                  ? "bg-card font-semibold text-[#16163A] shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {hasActiveFilters && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setSearch("");
+            setCohortFilter("all");
+            setStatusFilter("all");
+          }}
+          className="h-9 gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <RotateCcw className="size-3.5" />
+          Reset
+        </Button>
+      )}
     </div>
+  );
+
+  return (
+    <DataTable
+      columns={columns}
+      data={filteredStudents}
+      isLoading={isLoading}
+      header={tableHeader}
+      showToolbar={true}
+      showToolbarSearch={false}
+      toolbarActions={toolbarActions}
+      showFilterIndicator={false}
+      enableColumnFilters={false}
+      initialShowColumnFilters={false}
+      showPagination={true}
+      pageSize={10}
+      pageSizeOptions={[10, 20, 50, 100]}
+      showPageSizeSelect={true}
+      enableDensity={true}
+      defaultDensity="comfortable"
+      enableExport={true}
+      exportFilename="institute-students.csv"
+      className="rounded-[18px] border-[#EDEBF8] shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-[#3F4670]"
+      headerClassName="bg-[#EEF2FF]/75 dark:bg-muted/40 [&_th]:!bg-transparent"
+      emptyStateEntityName="students"
+      emptyStateHeading="No students found"
+      emptyStateDescription="No students match the criteria or no invitations have been accepted yet."
+      emptyStateActionLabel="Invite Students"
+      onEmptyStateAction={onOpenInviteModal}
+    />
   );
 }

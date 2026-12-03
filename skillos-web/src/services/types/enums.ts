@@ -51,6 +51,7 @@ export const MenuType = {
   InstituteGrading: 405,
   InstituteReports: 406,
   InstituteSettings: 407,
+  InstituteContests: 408,
 } as const;
 export type MenuType = (typeof MenuType)[keyof typeof MenuType];
 

@@ -57,3 +57,12 @@ export const ADMIN_PATH = "/admin";
 export const INSTITUTE_ADMIN_PATH = "/institute-admin";
 export const INSTITUTE_COURSES_PATH = "/institute-admin/courses";
 export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
+export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
+
+export function instituteContestMonitorPath(slug: string): string {
+  return `${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(slug)}`;
+}
+
+export function instituteContestEditPath(slug: string): string {
+  return `${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(slug)}/edit`;
+}

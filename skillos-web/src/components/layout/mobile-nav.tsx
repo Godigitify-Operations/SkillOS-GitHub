@@ -40,7 +40,7 @@ export function MobileNav({
       >
         <Menu className="size-5" />
       </Button>
-      <SheetContent side="left" className="w-[17rem] gap-0 p-0 sm:max-w-[17rem]">
+      <SheetContent side="left" className="w-[17rem] gap-0 p-0 sm:max-w-[17rem] [&>button]:text-white/80 [&>button]:hover:bg-white/10 [&>button]:hover:text-white">
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <Sidebar onNavigate={() => setOpen(false)} />
       </SheetContent>

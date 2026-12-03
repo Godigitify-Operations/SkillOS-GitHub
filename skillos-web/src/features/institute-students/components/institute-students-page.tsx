@@ -64,7 +64,16 @@ export function InstituteStudentsPage() {
 
   const batches = batchData?.batches || [];
   const students = studentsData?.items || [];
-  const totalEnrolled = batches.reduce((acc, b) => acc + b.studentCount, 0);
+  const totalEnrolled = Math.max(
+    batches.reduce((acc, b) => acc + b.studentCount, 0),
+    students.filter((s) => s.status.toLowerCase() === "enrolled").length,
+  );
+  const totalCohorts = Math.max(
+    batches.length,
+    students.length > 0
+      ? new Set(students.map((s) => s.cohortName || "General Pool")).size
+      : 0,
+  );
   const totalPending = students.filter(
     (s) => s.status.toLowerCase() === "pending" || s.status.toLowerCase() === "invited"
   ).length;
@@ -75,19 +84,19 @@ export function InstituteStudentsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-8 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-5 pt-2">
       {/* 1. Header with Onboard & Invite Students Button */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[#16163A] sm:text-[28px]">
               Students &amp; Cohorts
             </h1>
-            <span className="rounded-full bg-brand-soft/50 px-2.5 py-0.5 text-xs font-semibold text-brand">
+            <span className="rounded-full border border-[#DCE3FD] bg-[#ECF1FE] px-2.5 py-0.5 text-xs font-semibold text-[#3346C9]">
               {batchData?.universityName || "Institute"}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-sm text-[#5B5F7A]">
             Manage your enrolled students, academic cohorts, and dispatch invitations.
           </p>
         </div>
@@ -96,7 +105,7 @@ export function InstituteStudentsPage() {
         <Button
           type="button"
           onClick={() => setIsInviteModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand/90 cursor-pointer"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-[#3346C9] px-4.5 text-sm font-semibold text-white shadow-xs hover:bg-[#2838A6] cursor-pointer"
         >
           <UserPlus className="size-4" />
           <span>Onboard &amp; Invite Students</span>
@@ -105,57 +114,60 @@ export function InstituteStudentsPage() {
 
       {/* 2. Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <Users className="size-6" />
-          </div>
+        <div className="flex items-center justify-between gap-4 rounded-[18px] border border-[#DCE3FD] bg-gradient-to-br from-[#EEF2FF] via-[#F7F9FF] to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)]">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#3346C9]">
               Total Cohorts
             </span>
             {isBatchesLoading ? (
-              <Skeleton className="h-7 w-12 rounded-md mt-1" />
+              <Skeleton className="mt-2 h-7 w-12 rounded-md" />
             ) : (
-              <span className="text-xl sm:text-2xl font-bold text-slate-900">
-                {batches.length}
+              <span className="mt-1.5 text-2xl font-bold tabular-nums text-[#16163A]">
+                {totalCohorts}
               </span>
             )}
+            <span className="mt-1 text-xs text-[#5B5F7A]">Active academic batches</span>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#3346C9] text-white shadow-xs">
+            <Users className="size-5" />
           </div>
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <UserCheck className="size-6" />
-          </div>
+        <div className="flex items-center justify-between gap-4 rounded-[18px] border border-[#A7F3D0] bg-gradient-to-br from-[#ECFDF5] via-[#F4FDF9] to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)]">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
               Enrolled Students
             </span>
-            {isBatchesLoading ? (
-              <Skeleton className="h-7 w-16 rounded-md mt-1" />
+            {isBatchesLoading || isStudentsLoading ? (
+              <Skeleton className="mt-2 h-7 w-16 rounded-md" />
             ) : (
-              <span className="text-xl sm:text-2xl font-bold text-slate-900">
+              <span className="mt-1.5 text-2xl font-bold tabular-nums text-[#16163A]">
                 {totalEnrolled}
               </span>
             )}
+            <span className="mt-1 text-xs text-[#047857]/80">Verified portal accounts</span>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#10B981] text-white shadow-xs">
+            <UserCheck className="size-5" />
           </div>
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <Mail className="size-6" />
-          </div>
+        <div className="flex items-center justify-between gap-4 rounded-[18px] border border-[#FDE68A] bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF5] to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)]">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
               Pending Invitations
             </span>
             {isStudentsLoading ? (
-              <Skeleton className="h-7 w-12 rounded-md mt-1" />
+              <Skeleton className="mt-2 h-7 w-12 rounded-md" />
             ) : (
-              <span className="text-xl sm:text-2xl font-bold text-slate-900">
+              <span className="mt-1.5 text-2xl font-bold tabular-nums text-[#16163A]">
                 {totalPending}
               </span>
             )}
+            <span className="mt-1 text-xs text-[#5B5F7A]">Awaiting student activation</span>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#F59E0B] text-white shadow-xs">
+            <Mail className="size-5" />
           </div>
         </div>
       </div>
@@ -169,10 +181,10 @@ export function InstituteStudentsPage() {
       />
 
       {/* 4. Configured Cohorts & Batches (Section 3) */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-          <h2 className="text-base font-bold text-slate-900">Configured Cohorts &amp; Batches</h2>
-          <span className="text-xs text-slate-500 font-medium">
+      <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-6 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F0FA] pb-4">
+          <h2 className="text-base font-bold text-[#16163A]">Configured Cohorts &amp; Batches</h2>
+          <span className="text-xs font-medium text-[#5B5F7A]">
             Active in {batchData?.universityName || "Institution"}
           </span>
         </div>
