@@ -69,4 +69,12 @@ export const queryKeys = {
   invitation: {
     validate: (token: string) => ["invitation", "validate", token] as const,
   },
+  skillPassports: {
+    all: () => ["skill-passports"] as const,
+    me: () => [...queryKeys.skillPassports.all(), "me"] as const,
+    suggestionsAll: () => [...queryKeys.skillPassports.all(), "suggestions"] as const,
+    suggestions: (q: string, category?: string) =>
+      [...queryKeys.skillPassports.suggestionsAll(), q, category ?? "all"] as const,
+    publicByHandle: (handle: string) => [...queryKeys.skillPassports.all(), "public", handle] as const,
+  },
 } as const;

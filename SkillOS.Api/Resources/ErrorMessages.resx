@@ -313,4 +313,24 @@
   <data name="INVITE_004" xml:space="preserve">
     <value>This invitation link has expired. Please ask your institution administrator to resend it.</value>
   </data>
+
+  <!-- Skill Passport Errors -->
+  <data name="PASSPORT_001" xml:space="preserve">
+    <value>Skill Passport was not found.</value>
+  </data>
+  <data name="PASSPORT_002" xml:space="preserve">
+    <value>This Skill Passport handle is already in use.</value>
+  </data>
+  <data name="PASSPORT_003" xml:space="preserve">
+    <value>This skill already exists in the selected category.</value>
+  </data>
+  <data name="PASSPORT_004" xml:space="preserve">
+    <value>This Skill Passport is set to private.</value>
+  </data>
+  <data name="PASSPORT_005" xml:space="preserve">
+    <value>Skill entry was not found.</value>
+  </data>
+  <data name="PASSPORT_006" xml:space="preserve">
+    <value>Verified skills cannot be removed manually.</value>
+  </data>
 </root>

@@ -11,6 +11,7 @@ using SkillOS.Domain.Notification;
 using SkillOS.Domain.User;
 using SkillOS.Domain.Catalog;
 using SkillOS.Domain.Courses;
+using SkillOS.Domain.SkillPassport;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.ModelBuilderExtensions;
 using UserModule = SkillOS.Domain.User.Module;
@@ -303,6 +304,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Institution> Institutions { get; set; } = null!;
     public DbSet<Course> Courses { get; set; } = null!;
     public DbSet<TechRole> TechRoles { get; set; } = null!;
+    public DbSet<SkillCatalogItem> SkillCatalogItems { get; set; } = null!;
+    public DbSet<BadgeDefinition> BadgeDefinitions { get; set; } = null!;
 
     public DbSet<CourseDetail> CourseDetails { get; set; } = null!;
     public DbSet<University> Universities { get; set; } = null!;
@@ -326,4 +329,11 @@ public class ApplicationDbContext : DbContext
     public DbSet<CourseResource> CourseResources { get; set; } = null!;
     public DbSet<StudentInvitation> StudentInvitations { get; set; } = null!;
     public DbSet<Cohort> Cohorts { get; set; } = null!;
+
+    public DbSet<SkillPassport> SkillPassports { get; set; } = null!;
+    public DbSet<LearnerBadge> LearnerBadges { get; set; } = null!;
+    public DbSet<SkillPassportProficiency> SkillPassportProficiencies { get; set; } = null!;
+    public DbSet<SkillPassportSkill> SkillPassportSkills { get; set; } = null!;
+    public DbSet<SkillPassportPerformancePoint> SkillPassportPerformancePoints { get; set; } = null!;
+    public DbSet<SkillPassportAchievement> SkillPassportAchievements { get; set; } = null!;
 }

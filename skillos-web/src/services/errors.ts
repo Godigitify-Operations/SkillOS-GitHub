@@ -183,6 +183,14 @@ export const ErrorCode = {
   CourseInvalidFileType: "COURSE_013",
   CourseCodeAlreadyExists: "COURSE_014",
   DepartmentNotFound: "COURSE_015",
+
+  /** Skill Passport errors */
+  PassportNotFound: "PASSPORT_001",
+  PassportHandleAlreadyExists: "PASSPORT_002",
+  PassportSkillAlreadyExists: "PASSPORT_003",
+  PassportPrivateProfile: "PASSPORT_004",
+  PassportSkillNotFound: "PASSPORT_005",
+  PassportVerifiedSkillProtected: "PASSPORT_006",
 } as const;
 
 /** True for the DOMException a fetch raises when its AbortSignal fires. */
