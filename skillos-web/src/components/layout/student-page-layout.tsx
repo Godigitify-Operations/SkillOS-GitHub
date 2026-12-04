@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import { Search, Bell, Menu, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { StudentSidebarNav } from "./student-sidebar-nav";
@@ -64,15 +64,7 @@ export function StudentPageLayout({
             className="flex items-center transition-opacity hover:opacity-90"
             aria-label="techlearns™ — home"
           >
-            <Image
-              src="/courses/techlearns-logo.svg"
-              alt="techlearns™ Corporate Experience Learning"
-              width={180}
-              height={36}
-              priority
-              className="h-9 w-auto"
-              style={{ width: "auto" }}
-            />
+            <TechlearnsLogo className="h-12" />
           </Link>
 
           {/* Close button on mobile */}

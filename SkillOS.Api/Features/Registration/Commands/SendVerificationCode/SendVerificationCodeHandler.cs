@@ -19,8 +19,7 @@ namespace SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
 
 /// <summary>
 /// Issues and sends a one-time code. Anonymous, so rate limits are keyed on the destination.
-/// Returns Conflict (USER_002) for already-registered addresses during registration and NotFound
-/// (USER_015) for unknown addresses during password reset.
+/// Returns NotFound (USER_015) without sending an OTP for unregistered emails during password reset.
 /// </summary>
 public class SendVerificationCodeHandler
     : IRequestHandler<SendVerificationCodeCommand, ErrorOr<SendVerificationCodeResponse>>
@@ -80,40 +79,6 @@ public class SendVerificationCodeHandler
 
         try
         {
-            if (request.Channel == VerificationChannel.Email)
-            {
-                // Password reset for an unknown account: return AccountNotFound error so the user is informed.
-                if (request.Purpose == VerificationPurpose.PasswordReset)
-                {
-                    var userExists = await _users.Get()
-                        .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken);
-
-                    if (!userExists)
-                    {
-                        _logger.LogInformation("Password reset code requested for non-existent account: {Destination}", destination);
-                        return Error.NotFound(
-                            ErrorCodes.User.AccountNotFound,
-                            _localizer[ErrorCodes.User.AccountNotFound]);
-                    }
-                }
-
-                // Registration for an already registered account: return Conflict error immediately so no OTP is sent.
-                if (request.Purpose == VerificationPurpose.Registration)
-                {
-                    var isTaken = await _users.Get()
-                        .IgnoreQueryFilters([ApplicationDbContext.SoftDeleteQueryFilter])
-                        .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken);
-
-                    if (isTaken)
-                    {
-                        _logger.LogInformation("Registration code requested for existing account: {Destination}", destination);
-                        return Error.Conflict(
-                            ErrorCodes.User.EmailAlreadyExists,
-                            _localizer[ErrorCodes.User.EmailAlreadyExists, destination]);
-                    }
-                }
-            }
-
             var now = DateTime.UtcNow;
 
             // Postgres advisory lock, so concurrent sends across instances are serialized.
@@ -154,6 +119,21 @@ public class SendVerificationCodeHandler
                 return Error.Validation(
                     ErrorCodes.Verification.ResendTooSoon,
                     _localizer[ErrorCodes.Verification.ResendTooSoon]);
+            }
+
+            // For password reset on an unregistered email, do not send an OTP and return NotFound.
+            if (request.Channel == VerificationChannel.Email && request.Purpose == VerificationPurpose.PasswordReset)
+            {
+                var userExists = await _users.Get()
+                    .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken);
+
+                if (!userExists)
+                {
+                    _logger.LogInformation("Password reset code requested for unregistered email; returning NotFound.");
+                    return Error.NotFound(
+                        ErrorCodes.User.AccountNotFound,
+                        _localizer[ErrorCodes.User.AccountNotFound]);
+                }
             }
 
             var code = VerificationDestination.GenerateCode();

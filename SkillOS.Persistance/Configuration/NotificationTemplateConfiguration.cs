@@ -90,7 +90,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                   <td align="center" style="padding:32px 32px 0 32px;">
                     <!-- Sized in the tag as well as the style: Outlook ignores CSS width on an image,
                          and an unsized 598px logo would blow the 480px card apart. -->
-                    <img src="{{ brandAssetsUrl }}/techlearns-logo.webp" alt="Techlearns" width="168" height="30"
+                    <img src="{{ brandAssetsUrl }}/techlearns-logo.png" alt="Techlearns" width="168" height="42"
                          style="display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;" />
                   </td>
                 </tr>
@@ -156,7 +156,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 </tr>
                 <tr>
                   <td align="center" style="padding:32px 32px 0 32px;">
-                    <img src="{{ brandAssetsUrl }}/techlearns-logo.webp" alt="Techlearns" width="168" height="30"
+                    <img src="{{ brandAssetsUrl }}/techlearns-logo.png" alt="Techlearns" width="168" height="42"
                          style="display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;" />
                   </td>
                 </tr>

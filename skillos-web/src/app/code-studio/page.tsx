@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Direct Student Code Studio Route (/students/code-studio):
+ * Code Studio Route (/code-studio):
  * Dedicated view matching Figma Frame #452:1252 ("code flow university student").
  */
 export default function StudentCodeStudioPage() {

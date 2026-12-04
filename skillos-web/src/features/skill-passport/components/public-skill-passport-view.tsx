@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import Link from "next/link";
 import { AlertCircle, Link2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -41,14 +41,7 @@ export function PublicSkillPassportView({
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href={LANDING_PATH} className="flex items-center gap-2.5">
-            <Image
-              src="/brand/techlearns-logo.svg"
-              alt="Techlearns"
-              width={144}
-              height={34}
-              priority
-              className="h-8 w-auto object-contain"
-            />
+            <TechlearnsLogo alt="Techlearns" className="h-10" />
           </Link>
 
           <div className="flex items-center gap-2.5">

@@ -34,7 +34,7 @@ export function StudentProfileError({ onRetry, isRetrying = false }: StudentProf
         type="button"
         onClick={onRetry}
         disabled={isRetrying}
-        className="mt-5 gap-2 rounded-lg bg-[#364DD2] text-white hover:bg-[#2838A6]"
+        className="mt-5 gap-2 rounded-lg"
       >
         <RefreshCw className={`size-4 ${isRetrying ? "animate-spin" : ""}`} />
         <span>{isRetrying ? "Retrying..." : "Try again"}</span>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bookmark, ChevronRight, ArrowRight } from "lucide-react";
 import type { BookmarkedCourse } from "../../types/professional-dashboard";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 
 interface Props {
   courses: BookmarkedCourse[];
@@ -26,7 +26,7 @@ export function SavedCoursesCard({ courses }: Props) {
         </div>
 
         <Link
-          href={STUDENT_COURSES_PATH}
+          href={COURSES_PATH}
           className="inline-flex items-center gap-1 text-xs font-bold text-[#3749E8] hover:underline"
         >
           <span>View All</span>

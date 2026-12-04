@@ -16,8 +16,8 @@ import { INITIAL_COLLABORATORS } from "@/features/code-studio/data/mock-collabor
 import type { Collaborator } from "@/features/code-studio/types/collaborator";
 import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import {
-  STUDENT_CODE_STUDIO_PATH,
-  STUDENT_PROBLEM_SOLVING_PATH,
+  CODE_STUDIO_PATH,
+  CODE_STUDIO_PROBLEM_SOLVING_PATH,
 } from "@/lib/routes";
 
 /**
@@ -33,7 +33,7 @@ export function CollaboratorScreen() {
   const headerLeftContent = (
     <div className="flex items-center gap-2">
       <Link
-        href={STUDENT_PROBLEM_SOLVING_PATH}
+        href={CODE_STUDIO_PROBLEM_SOLVING_PATH}
         className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
       >
         <ChevronLeft className="size-4" />
@@ -47,11 +47,11 @@ export function CollaboratorScreen() {
       <div className="space-y-6">
         {/* Breadcrumb Bar */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href={STUDENT_CODE_STUDIO_PATH} className="hover:text-slate-800 transition-colors">
+          <Link href={CODE_STUDIO_PATH} className="hover:text-slate-800 transition-colors">
             Code Studio
           </Link>
           <ChevronRight className="size-3 text-slate-400" />
-          <Link href={STUDENT_PROBLEM_SOLVING_PATH} className="hover:text-slate-800 transition-colors">
+          <Link href={CODE_STUDIO_PROBLEM_SOLVING_PATH} className="hover:text-slate-800 transition-colors">
             1. Two Sum
           </Link>
           <ChevronRight className="size-3 text-slate-400" />
@@ -181,7 +181,7 @@ export function CollaboratorScreen() {
               </div>
               <div className="space-y-2">
                 <Link
-                  href={STUDENT_PROBLEM_SOLVING_PATH}
+                  href={CODE_STUDIO_PROBLEM_SOLVING_PATH}
                   className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
                 >
                   <span>Open in Code Editor</span>

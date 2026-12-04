@@ -16,7 +16,6 @@ export const DASHBOARD_PATH = "/dashboard";
 export const HOME_PATH = DASHBOARD_PATH;
 
 /** Legacy alias preserved for backwards compatibility */
-export const STUDENT_DASHBOARD_PATH = DASHBOARD_PATH;
 export const LEGACY_STUDENT_DASHBOARD_PATH = "/students/dashboard";
 export const LEGACY_STUDENTS_PREFIX = "/students";
 
@@ -64,13 +63,6 @@ export function problemSolvingPath(params?: Record<string, string | undefined>):
   const query = search.toString();
   return query ? `${CODE_STUDIO_PROBLEM_SOLVING_PATH}?${query}` : CODE_STUDIO_PROBLEM_SOLVING_PATH;
 }
-
-/** Legacy route aliases preserved for backwards compatibility */
-export const STUDENT_COURSES_PATH = COURSES_PATH;
-export const STUDENT_CODE_STUDIO_PATH = CODE_STUDIO_PATH;
-export const STUDENT_PROBLEM_SOLVING_PATH = CODE_STUDIO_PROBLEM_SOLVING_PATH;
-export const STUDENT_COLLABORATE_PATH = COLLABORATE_PATH;
-export const STUDENT_COLLABORATORS_PATH = CODE_STUDIO_COLLABORATORS_PATH;
 
 /** Dedicated Password Recovery Routes */
 export const FORGOT_PASSWORD_PATH = "/forgot-password";

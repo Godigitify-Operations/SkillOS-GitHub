@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import Link from "next/link";
 import { Search, Bell, ChevronLeft } from "lucide-react";
 import { useEffect, Suspense } from "react";
@@ -53,14 +53,9 @@ export function StudentProblemSolvingClient() {
             className="flex items-center transition-opacity hover:opacity-90"
             aria-label="Techlearns™ — home"
           >
-            <Image
-              src="/courses/techlearns-logo.svg"
+            <TechlearnsLogo
               alt="Techlearns™ Corporate Experience Learning"
-              width={140}
-              height={28}
-              priority
-              className="h-7 w-auto"
-              style={{ width: "auto" }}
+              className="h-9"
             />
           </Link>
         </div>

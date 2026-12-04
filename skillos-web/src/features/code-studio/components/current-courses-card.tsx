@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight, Layers } from "lucide-react";
 import type { CurrentCourse } from "../types/code-studio";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 
 interface Props {
   courses: CurrentCourse[];
@@ -24,7 +24,7 @@ export function CurrentCoursesCard({ courses }: Props) {
           Current Courses
         </h2>
         <Link
-          href={STUDENT_COURSES_PATH}
+          href={COURSES_PATH}
           className="text-xs font-semibold text-[#2F49E2] transition-colors hover:text-blue-800 hover:underline"
         >
           View All &rarr;

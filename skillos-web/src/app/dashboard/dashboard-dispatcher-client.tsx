@@ -149,7 +149,7 @@ export function DashboardDispatcherClient() {
     isFetching: isProfileFetching,
     refetch: refetchProfile,
   } = useOnboardingProfile({ enabled: isLearner });
-  const { data: myProfile, isLoading: isMyProfileLoading } = useMyProfile();
+  const { data: myProfile, isLoading: isMyProfileLoading } = useMyProfile({ enabled: isLearner });
 
   const isWaitingForProfile = isLearner && (isProfileLoading || (profile === undefined && !isProfileError));
   const isUniversityStudent = isUniversityStudentProfile(profile);
