@@ -15,9 +15,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { SIGN_IN_PATH, STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { AUTH_ACTIVATE_API_PATH, SIGN_IN_PATH, DASHBOARD_PATH } from "@/lib/routes";
+import { getErrorMessage } from "@/services/errors";
 
 import type { ValidateInvitationResponseDto } from "@/services/institute-students-api";
+
+const ACTIVATION_FAILED_MESSAGE =
+  "Failed to activate account. The invitation link may have expired.";
 
 interface Props {
   token: string;
@@ -103,7 +107,7 @@ export function ActivateAccountCard({ token, invitationData }: Props) {
     setIsSubmitting(true);
     try {
       // Post to Next.js route so session cookie (skillos_session) is written for the student
-      const res = await fetch("/api/auth/activate", {
+      const res = await fetch(AUTH_ACTIVATE_API_PATH, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -116,13 +120,13 @@ export function ActivateAccountCard({ token, invitationData }: Props) {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.message || "Failed to activate account. The invitation link may have expired.");
+        throw new Error(data.message || ACTIVATION_FAILED_MESSAGE);
       }
 
       // Hard redirect ensures full session cookie reload into the student dashboard
-      window.location.href = STUDENT_DASHBOARD_PATH;
+      window.location.href = DASHBOARD_PATH;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to activate account. The invitation link may have expired.";
+      const message = getErrorMessage(err, ACTIVATION_FAILED_MESSAGE);
       setError(message);
       setIsSubmitting(false);
     }

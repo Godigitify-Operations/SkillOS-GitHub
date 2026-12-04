@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SkillRadarChart, orderRadarSkills } from "@/components/shared/skill-radar-chart";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 import type { SkillPassportProficiencyDto } from "@/services/types/skill-passport-types";
 
 interface PassportSkillGraphCardProps {
@@ -78,7 +78,7 @@ export function PassportSkillGraphCard({ skills }: PassportSkillGraphCardProps) 
 
           <div className="pt-3 text-right">
             <Link
-              href={STUDENT_COURSES_PATH}
+              href={COURSES_PATH}
               className="text-xs font-semibold text-portal-theme-blue underline underline-offset-4 transition-colors hover:text-portal-theme-blue-hover"
             >
               Explore Courses &amp; Upskill

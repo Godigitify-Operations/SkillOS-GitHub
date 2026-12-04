@@ -1,6 +1,7 @@
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Notification;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Notifications.Interfaces;
 using SkillOS.Services.Notifications.Models;
 using Microsoft.EntityFrameworkCore;
@@ -13,15 +14,18 @@ public class NotificationTemplateService : INotificationTemplateService
 {
     private readonly INotificationTemplateRepository _templates;
     private readonly ILiquidRenderer _renderer;
+    private readonly AppConfiguration _configuration;
     private readonly ILogger<NotificationTemplateService> _logger;
 
     public NotificationTemplateService(
         INotificationTemplateRepository templates,
         ILiquidRenderer renderer,
+        AppConfiguration configuration,
         ILogger<NotificationTemplateService> logger)
     {
         _templates = templates;
         _renderer = renderer;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -41,9 +45,24 @@ public class NotificationTemplateService : INotificationTemplateService
             return rendered;
         }
 
+        var mergedValues = new Dictionary<string, object>(values);
+        if (!mergedValues.ContainsKey("brandAssetsUrl"))
+        {
+            var brandAssetsUrl = _configuration.Email.BrandAssetsUrl?.TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(brandAssetsUrl) && !string.IsNullOrWhiteSpace(_configuration.SiteUrl))
+            {
+                brandAssetsUrl = $"{_configuration.SiteUrl.TrimEnd('/')}/brand";
+            }
+
+            if (!string.IsNullOrWhiteSpace(brandAssetsUrl))
+            {
+                mergedValues["brandAssetsUrl"] = brandAssetsUrl;
+            }
+        }
+
         foreach (var channel in Expand(channels))
         {
-            var result = await RenderOneAsync(template, channel, values, cancellationToken);
+            var result = await RenderOneAsync(template, channel, mergedValues, cancellationToken);
 
             // Absent = the template has no body for this channel (skip); present-and-failed = broken (failure).
             if (result is not null)

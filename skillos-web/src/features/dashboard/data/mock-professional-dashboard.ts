@@ -1,5 +1,5 @@
 import type { WorkingProfessionalDashboardData } from "../types/professional-dashboard";
-import { STUDENT_CODE_STUDIO_PATH, STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COLLABORATE_PATH, COURSES_PATH, courseDetailsPath, problemSolvingPath } from "@/lib/routes";
 
 export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
   learnerName: "Rohit",
@@ -25,7 +25,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
       type: "lesson",
       progressPercent: 62,
       ctaLabel: "Continue",
-      ctaHref: `${STUDENT_COURSES_PATH}/dsa-graphs`,
+      ctaHref: courseDetailsPath("dsa-graphs"),
     },
     {
       id: "task-2",
@@ -37,7 +37,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
         variant: "orange",
       },
       ctaLabel: "Submit",
-      ctaHref: `${STUDENT_CODE_STUDIO_PATH}/problem-solving?topic=api-auth`,
+      ctaHref: problemSolvingPath({ topic: "api-auth" }),
     },
     {
       id: "task-3",
@@ -49,7 +49,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
         variant: "amber",
       },
       ctaLabel: "Solve Now",
-      ctaHref: `${STUDENT_CODE_STUDIO_PATH}/problem-solving`,
+      ctaHref: problemSolvingPath(),
     },
   ],
   aiCoach: {
@@ -58,7 +58,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
     recommendedProblemsCount: 3,
     targetTopic: "Graph Traversal",
     ctaLabel: "Try Now",
-    ctaHref: `${STUDENT_CODE_STUDIO_PATH}/problem-solving`,
+    ctaHref: problemSolvingPath(),
   },
   skillGraph: [
     { skill: "DSA", percentage: 76 },
@@ -92,7 +92,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
     title: "Number of Connected Components",
     difficulty: "Medium",
     category: "Graphs & Disjoint Set",
-    solveHref: `${STUDENT_CODE_STUDIO_PATH}/problem-solving`,
+    solveHref: problemSolvingPath(),
   },
   portfolioProjects: [
     {
@@ -133,7 +133,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
       lessonsCount: 12,
       durationHours: 6.5,
       thumbnailUrl: "/courses/course-dsa-thumb.webp",
-      href: `${STUDENT_COURSES_PATH}/system-design-advanced`,
+      href: courseDetailsPath("system-design-advanced"),
     },
   ],
   certificates: {
@@ -151,21 +151,21 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
       title: "Best approach for LRU Cache?",
       repliesCount: 12,
       timeAgo: "3h ago",
-      href: "/students/collaborate",
+      href: COLLABORATE_PATH,
     },
     {
       id: "comm-2",
       title: "System Design resources for backend roles",
       repliesCount: 12,
       timeAgo: "3h ago",
-      href: "/students/collaborate",
+      href: COLLABORATE_PATH,
     },
     {
       id: "comm-3",
       title: "Switching to Backend Engineering — tips?",
       repliesCount: 12,
       timeAgo: "3h ago",
-      href: "/students/collaborate",
+      href: COLLABORATE_PATH,
     },
   ],
   upcomingEvents: [
@@ -175,7 +175,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
       title: "System Design Masterclass",
       typeLabel: "Live workshop",
       timeLabel: "7:00 PM",
-      href: "/students/courses",
+      href: COURSES_PATH,
     },
     {
       id: "event-2",
@@ -183,7 +183,7 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
       title: "Building Scalable APIs (Workshop)",
       typeLabel: "Live workshop",
       timeLabel: "7:00 PM",
-      href: "/students/courses",
+      href: COURSES_PATH,
     },
   ],
   learningStats: {

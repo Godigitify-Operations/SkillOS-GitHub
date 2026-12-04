@@ -4,7 +4,7 @@ import { useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthLayout } from "./auth-layout";
 import { AuthCard, type AuthMode } from "./signin-card";
-import { FORGOT_PASSWORD_PATH, CREATE_PASSWORD_PATH } from "@/lib/routes";
+import { authModePath, FORGOT_PASSWORD_PATH, CREATE_PASSWORD_PATH } from "@/lib/routes";
 
 /**
  * Unified Authentication Container coordinating:
@@ -45,7 +45,7 @@ export function AuthContainer() {
 
   const handleModeChange = useCallback(
     (nextMode: AuthMode) => {
-      router.replace(`/auth?mode=${nextMode}`, { scroll: false });
+      router.replace(authModePath(nextMode), { scroll: false });
     },
     [router],
   );

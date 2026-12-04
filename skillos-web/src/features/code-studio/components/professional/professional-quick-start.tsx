@@ -8,6 +8,11 @@ import {
   Code2,
   ChevronRight,
 } from "lucide-react";
+import {
+  CODE_STUDIO_COLLABORATORS_PATH,
+  CODE_STUDIO_PROBLEM_SOLVING_PATH,
+  problemSolvingPath,
+} from "@/lib/routes";
 
 interface ProfessionalQuickStartProps {
   onImportGithub?: () => void;
@@ -25,14 +30,14 @@ export function ProfessionalQuickStart({
       id: "template",
       title: "Start from a Template",
       description: "Kickstart your project with ready-to-use code templates.",
-      href: "/students/code-studio/problem-solving?mode=template",
+      href: problemSolvingPath({ mode: "template" }),
       icon: LayoutTemplate,
     },
     {
       id: "invite",
       title: "Join via Invite Link",
       description: "Collaborate on projects with your team in real time.",
-      href: "/students/code-studio/collaborators",
+      href: CODE_STUDIO_COLLABORATORS_PATH,
       icon: UserPlus,
     },
     {
@@ -50,7 +55,7 @@ export function ProfessionalQuickStart({
       id: "practice",
       title: "Try a Practice Problem",
       description: "Sharpen your coding skills with hands-on challenges.",
-      href: "/students/code-studio/problem-solving",
+      href: CODE_STUDIO_PROBLEM_SOLVING_PATH,
       icon: Code2,
     },
   ];

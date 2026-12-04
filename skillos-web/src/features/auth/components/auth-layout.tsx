@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import { cn } from "@/lib/utils";
 import { AuthHero } from "./auth-hero";
 
@@ -141,14 +141,7 @@ export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps
             aria-label="Techlearns — Home"
             className="inline-flex items-center transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3148D0] rounded-md"
           >
-            <Image
-              src="/brand/techlearns-logo.svg"
-              alt="Techlearns"
-              width={180}
-              height={32}
-              priority
-              className="h-8 w-auto object-contain"
-            />
+            <TechlearnsLogo alt="Techlearns" className="h-10" />
           </Link>
         </div>
 

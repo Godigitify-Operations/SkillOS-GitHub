@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { SkillPassportCertificationDto } from "@/services/types/skill-passport-types";
 
@@ -153,7 +153,7 @@ export function CertificationsBadgesCard({
             })}
 
             <Link
-              href={STUDENT_COURSES_PATH}
+              href={COURSES_PATH}
               className="flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-soft-50 bg-brand-soft/60 px-3 py-4 text-center transition-colors hover:bg-brand-soft"
             >
               <div className="mb-2.5 flex size-9 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-2xs">
@@ -179,7 +179,7 @@ export function CertificationsBadgesCard({
               </p>
             </div>
             <Link
-              href={STUDENT_COURSES_PATH}
+              href={COURSES_PATH}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-portal-theme-blue px-4 text-xs font-semibold text-white transition-colors hover:bg-portal-theme-blue-hover"
             >
               <span>Earn Certificate</span>

@@ -13,7 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { ProblemDetail } from "@/features/code-studio/types/problem-solving";
-import { STUDENT_CODE_STUDIO_PATH } from "@/lib/routes";
+import { CODE_STUDIO_PATH } from "@/lib/routes";
 
 interface Props {
   problem: ProblemDetail;
@@ -114,7 +114,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
         {/* Left: Back button & Breadcrumb path */}
         <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
           <Link
-            href={STUDENT_CODE_STUDIO_PATH}
+            href={CODE_STUDIO_PATH}
             className="inline-flex h-7 items-center gap-1.5 rounded-md border border-studio-control-border bg-studio-control px-2.5 text-xs font-medium text-slate-300 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer shrink-0 shadow-2xs"
             title="Back to Code Studio"
             aria-label="Back to Code Studio"
@@ -128,7 +128,7 @@ export function ProblemDescriptionPanel({ problem }: Props) {
           {/* Breadcrumb path */}
           <div className="flex items-center gap-1.5 truncate">
             <Link
-              href={STUDENT_CODE_STUDIO_PATH}
+              href={CODE_STUDIO_PATH}
               className="text-slate-400 hover:text-slate-200 transition-colors"
               title="All Problems"
             >

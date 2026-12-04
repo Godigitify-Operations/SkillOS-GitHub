@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FileCode2, Target, Bot } from "lucide-react";
+import { CODE_STUDIO_PROBLEM_SOLVING_PATH, problemSolvingPath } from "@/lib/routes";
 
 /**
  * Working Professional 3 Top Feature Cards
@@ -13,7 +14,7 @@ export function ProfessionalCodeStudioFeatures() {
       id: "editor",
       title: "Code Editor",
       subtitle: "Write and run code in 50+ languages",
-      href: "/students/code-studio/problem-solving?mode=editor",
+      href: problemSolvingPath({ mode: "editor" }),
       icon: FileCode2,
       iconColor: "text-[#4F46E5]",
     },
@@ -21,7 +22,7 @@ export function ProfessionalCodeStudioFeatures() {
       id: "practice",
       title: "Practice Problems",
       subtitle: "Sharpen your coding skills hands-on practice",
-      href: "/students/code-studio/problem-solving",
+      href: CODE_STUDIO_PROBLEM_SOLVING_PATH,
       icon: Target,
       iconColor: "text-[#4F46E5]",
     },
@@ -29,7 +30,7 @@ export function ProfessionalCodeStudioFeatures() {
       id: "ai",
       title: "AI Assistant",
       subtitle: "Get AI help, explain, debug & optimize",
-      href: "/students/code-studio/problem-solving?ai=true",
+      href: problemSolvingPath({ ai: "true" }),
       icon: Bot,
       iconColor: "text-[#4F46E5]",
     },

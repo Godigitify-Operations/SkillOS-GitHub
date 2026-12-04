@@ -43,6 +43,9 @@
   <data name="USER_014" xml:space="preserve">
     <value>Password rotation is required before accessing your account.</value>
   </data>
+  <data name="USER_015" xml:space="preserve">
+    <value>No account found with this email address.</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">
@@ -191,7 +194,7 @@
 
   <!-- Federated sign-in (Google) Errors -->
   <data name="EXT_001" xml:space="preserve">
-    <value>Signing in with Google is not available right now</value>
+    <value>Signing in with Google is not available right now.</value>
   </data>
   <data name="EXT_002" xml:space="preserve">
     <value>That Google sign-in could not be verified. Please start again.</value>
@@ -205,7 +208,7 @@
 
   <!-- Federated sign-in (GitHub) Errors -->
   <data name="EXT_005" xml:space="preserve">
-    <value>Signing in with GitHub is not available right now</value>
+    <value>Signing in with GitHub is not available right now.</value>
   </data>
   <data name="EXT_006" xml:space="preserve">
     <value>That GitHub sign-in could not be verified. Please start again.</value>

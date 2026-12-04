@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Star } from "lucide-react";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 import type { CourseDetailsDto } from "@/services/courses-api";
 
 interface CourseHeroSectionProps {
@@ -28,7 +28,7 @@ export function CourseHeroSection({ course }: CourseHeroSectionProps) {
           className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground"
         >
           <Link
-            href={STUDENT_COURSES_PATH}
+            href={COURSES_PATH}
             className="transition-colors hover:text-brand-hover"
           >
             Courses

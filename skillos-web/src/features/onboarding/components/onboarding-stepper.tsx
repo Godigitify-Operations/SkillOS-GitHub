@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import { Check, HelpCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -53,14 +53,7 @@ export function OnboardingStepper({
       <div className="mx-auto flex max-w-[1040px] xl:max-w-[1120px] 2xl:max-w-[1180px] items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Brand Logo on Left */}
         <div className="flex shrink-0 items-center">
-          <Image
-            src="/brand/techlearns-logo.svg"
-            alt="SkillOS Techlearns"
-            width={180}
-            height={36}
-            priority
-            className="h-7 sm:h-8 w-auto object-contain"
-          />
+          <TechlearnsLogo alt="SkillOS Techlearns" className="h-9 sm:h-10" />
         </div>
 
         {/* Steps List Centered (rendered when hideStepper is false) */}

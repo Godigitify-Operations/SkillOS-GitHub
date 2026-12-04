@@ -18,10 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { MenuType } from "@/services/types/enums";
 import {
-  STUDENT_DASHBOARD_PATH,
-  STUDENT_COURSES_PATH,
-  STUDENT_CODE_STUDIO_PATH,
-  STUDENT_COLLABORATE_PATH,
+  DASHBOARD_PATH,
+  LEGACY_STUDENT_DASHBOARD_PATH,
+  COURSES_PATH,
+  CODE_STUDIO_PATH,
+  COLLABORATE_PATH,
   STUDENT_SKILL_PASSPORT_PATH,
 } from "@/lib/routes";
 
@@ -43,25 +44,25 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
   {
     id: "dashboard",
     label: "Dashboard",
-    route: STUDENT_DASHBOARD_PATH,
+    route: DASHBOARD_PATH,
     icon: LayoutGrid,
   },
   {
     id: "courses",
     label: "Courses",
-    route: STUDENT_COURSES_PATH,
+    route: COURSES_PATH,
     icon: FileText,
   },
   {
     id: "code-studio",
     label: "Code Studio",
-    route: STUDENT_CODE_STUDIO_PATH,
+    route: CODE_STUDIO_PATH,
     icon: Code2,
   },
   {
     id: "collaborate",
     label: "Collaborate",
-    route: STUDENT_COLLABORATE_PATH,
+    route: COLLABORATE_PATH,
     icon: Users,
   },
   {
@@ -85,23 +86,23 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
   const { navigation, canSeeMenu, isLoading } = useSession();
 
   const isRouteActive = (route: string) => {
-    if (route === "/dashboard" || route === STUDENT_DASHBOARD_PATH) {
+    if (route === DASHBOARD_PATH || route === LEGACY_STUDENT_DASHBOARD_PATH) {
       return (
-        (pathname === "/dashboard" || pathname === "/students/dashboard" || pathname.endsWith("/dashboard")) &&
-        !pathname.includes("/courses") &&
-        !pathname.includes("/code-studio") &&
-        !pathname.includes("/collaborate") &&
-        !pathname.includes("/skill-passport")
+        (pathname === DASHBOARD_PATH || pathname === LEGACY_STUDENT_DASHBOARD_PATH || pathname.endsWith(DASHBOARD_PATH)) &&
+        !pathname.includes(COURSES_PATH) &&
+        !pathname.includes(CODE_STUDIO_PATH) &&
+        !pathname.includes(COLLABORATE_PATH) &&
+        !pathname.includes(STUDENT_SKILL_PASSPORT_PATH)
       );
     }
-    if (route.includes("/courses")) {
-      return pathname.includes("/courses");
+    if (route.includes(COURSES_PATH)) {
+      return pathname.includes(COURSES_PATH);
     }
-    if (route.includes("/code-studio")) {
-      return pathname.includes("/code-studio");
+    if (route.includes(CODE_STUDIO_PATH)) {
+      return pathname.includes(CODE_STUDIO_PATH);
     }
-    if (route.includes("/collaborate")) {
-      return pathname.includes("/collaborate");
+    if (route.includes(COLLABORATE_PATH)) {
+      return pathname.includes(COLLABORATE_PATH);
     }
     if (route.includes("/skill-passport")) {
       return pathname.includes("/skill-passport");

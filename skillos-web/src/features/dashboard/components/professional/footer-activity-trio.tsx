@@ -7,7 +7,7 @@ import type {
   ScheduledEvent,
   LearningStatSummary,
 } from "../../types/professional-dashboard";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COLLABORATE_PATH, COURSES_PATH } from "@/lib/routes";
 
 interface Props {
   communityTopics: CommunityTopic[];
@@ -84,7 +84,7 @@ export function FooterActivityTrio({
         {/* Centered Link */}
         <div className="text-center pt-1">
           <Link
-            href="/students/collaborate"
+            href={COLLABORATE_PATH}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline"
           >
             View Community →
@@ -147,7 +147,7 @@ export function FooterActivityTrio({
         {/* Centered Link */}
         <div className="text-center pt-1">
           <Link
-            href="/students/courses"
+            href={COURSES_PATH}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline"
           >
             View All Events →
@@ -244,7 +244,7 @@ export function FooterActivityTrio({
         {/* Centered Link */}
         <div className="text-center pt-1">
           <Link
-            href={STUDENT_COURSES_PATH}
+            href={COURSES_PATH}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline"
           >
             View My Learning →
