@@ -39,6 +39,8 @@ export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
   semester?: number;
+  sortBy?: string;
+  sortDirection?: "asc" | "desc";
   page?: number;
   pageSize?: number;
 }
@@ -448,6 +450,8 @@ export function createInstituteCoursesApi(http: Http) {
           search: params.search,
           fieldOfStudyId: params.fieldOfStudyId,
           semester: params.semester,
+          sortBy: params.sortBy,
+          sortDirection: params.sortDirection,
           page: params.page,
           pageSize: params.pageSize,
         },

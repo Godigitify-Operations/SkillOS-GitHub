@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { publicEnv } from "@/env.public";
+import { resolveMediaUrl } from "../lib/media-url";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { toEmbedUrl } from "@/lib/video-embed";
 import { getErrorMessage } from "@/services/errors";
@@ -60,20 +60,6 @@ import {
   useUpdateCourseLecture,
   useUploadMedia,
 } from "../hooks/use-institute-courses";
-
-function resolveMediaUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("blob:") ||
-    url.startsWith("data:")
-  ) {
-    return url;
-  }
-  const base = publicEnv.apiBaseUrl;
-  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
-}
 
 const lectureSchema = z.object({
   moduleId: z.string().min(1, "Please select a target module"),

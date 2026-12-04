@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
-import { publicEnv } from "@/env.public";
+import { toSafeResourceUrl } from "../lib/media-url";
 import { getErrorMessage } from "@/services/errors";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import type {
@@ -48,22 +48,6 @@ function formatBytes(bytes?: number | null): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function toSafeResourceUrl(rawUrl?: string | null): string | null {
-  if (!rawUrl) return null;
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return null;
-  try {
-    if (trimmed.startsWith("/")) {
-      const base = publicEnv.apiBaseUrl;
-      return `${base}${trimmed}`;
-    }
-    const parsed = new URL(trimmed);
-    return ["https:", "http:"].includes(parsed.protocol) ? trimmed : null;
-  } catch {
-    return null;
-  }
 }
 
 function toSafeEmbedUrl(rawUrl?: string | null): string | null {

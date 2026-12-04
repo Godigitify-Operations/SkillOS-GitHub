@@ -35,7 +35,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { publicEnv } from "@/env.public";
+import { toSafeResourceUrl } from "../lib/media-url";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import {
   DropdownMenu,
@@ -63,21 +63,6 @@ import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface Props {
   slug: string;
-}
-
-function toSafeResourceUrl(rawUrl?: string | null): string | null {
-  if (!rawUrl) return null;
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return null;
-  try {
-    if (trimmed.startsWith("/")) {
-      return `${publicEnv.apiBaseUrl}${trimmed}`;
-    }
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? trimmed : null;
-  } catch {
-    return null;
-  }
 }
 
 export function CourseContentManagerPage({ slug }: Props) {

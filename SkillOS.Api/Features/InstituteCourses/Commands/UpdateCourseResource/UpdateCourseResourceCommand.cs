@@ -15,5 +15,5 @@ public class UpdateCourseResourceCommand : IRequest<ErrorOr<CourseResourceDetail
     public AttachmentType ResourceType { get; set; } = AttachmentType.File;
     public string ResourceUrl { get; set; } = string.Empty;
     public long? FileSizeBytes { get; set; }
-    public int OrderIndex { get; set; } = 1;
+    public int? OrderIndex { get; set; }
 }

@@ -42,7 +42,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
-import { publicEnv } from "@/env.public";
+import { resolveMediaUrl } from "../lib/media-url";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { toEmbedUrl } from "@/lib/video-embed";
 import {
@@ -58,20 +58,6 @@ import {
 interface Props {
   slug: string;
   lectureId: string;
-}
-
-function resolveMediaUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("blob:") ||
-    url.startsWith("data:")
-  ) {
-    return url;
-  }
-  const base = publicEnv.apiBaseUrl;
-  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
 export function LectureDetailPage({ slug, lectureId }: Props) {
@@ -149,7 +135,9 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const [videoUrlInput, setVideoUrlInput] = useState("");
   const [durationInput, setDurationInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [failedVideoUrl, setFailedVideoUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const hasVideoError = Boolean(resolvedVideoUrl) && failedVideoUrl === resolvedVideoUrl;
 
   const targetLectureId = currentLecture
     ? String(currentLecture.lectureId || currentLecture.lessonId || lectureId)
@@ -434,7 +422,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                     className="absolute inset-0 size-full border-0"
                   />
                 </div>
-              ) : isDirectVideo ? (
+              ) : isDirectVideo && !hasVideoError ? (
                 <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black shadow-inner flex items-center justify-center">
                   <video
                     key={resolvedVideoUrl}
@@ -443,9 +431,37 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                     preload="metadata"
                     className="size-full object-contain"
                     src={resolvedVideoUrl}
+                    onError={() => setFailedVideoUrl(resolvedVideoUrl)}
                   >
                     Your browser does not support HTML5 video streaming.
                   </video>
+                </div>
+              ) : isDirectVideo && hasVideoError ? (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 flex flex-col items-center justify-center text-center gap-2 py-10">
+                  <Video className="size-9 text-destructive" />
+                  <h4 className="text-base font-semibold text-foreground">Unable to load video</h4>
+                  <p className="text-sm text-muted-foreground max-w-md">
+                    The video could not be streamed. The media link may have expired, lack read permissions, or use an unsupported codec.
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setFailedVideoUrl(null)}
+                      className="h-8 rounded-lg px-3 text-xs font-semibold"
+                    >
+                      Retry
+                    </Button>
+                    <a
+                      href={resolvedVideoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline px-2"
+                    >
+                      Open Media URL <ExternalLink className="size-3.5" />
+                    </a>
+                  </div>
                 </div>
               ) : currentLecture.videoBlob ? (
                 <div className="rounded-xl border border-border p-5 bg-muted/10 flex flex-col items-center justify-center text-center gap-2 py-10">

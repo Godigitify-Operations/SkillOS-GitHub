@@ -8,7 +8,10 @@ using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Shared.Sanitizer;
+using SkillOS.Services.Configuration;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLab;
 
@@ -16,15 +19,21 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
 {
     private readonly ICourseDetailRepository _courses;
     private readonly ICourseLabRepository _labs;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public CreateCourseLabHandler(
         ICourseDetailRepository courses,
         ICourseLabRepository labs,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _courses = courses;
         _labs = labs;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -100,7 +109,7 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
                 {
                     Title = a.Title.Trim(),
                     Type = a.Type,
-                    Url = a.Url.Trim(),
+                    Url = CourseBlobUrlHelper.StripBlobSasQuery(_blobStorage, _publicContainer, a.Url.Trim(), a.Type),
                     FileSizeBytes = a.FileSizeBytes,
                     OrderIndex = order++,
                     CreatedAt = now,

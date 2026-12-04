@@ -12,7 +12,7 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
 import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { Badge } from "@/components/ui/badge";
@@ -50,18 +50,22 @@ export function InstituteCoursesTablePage() {
   const [semester, setSemester] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
   const effectiveSearch = debouncedSearch.length >= MIN_SEARCH_LENGTH ? debouncedSearch : undefined;
+  const activeSort = sorting[0];
 
-  // Paging is server-side: the API returns one page plus the total, so every course is reachable.
+  // Paging and sorting are server-side: the API orders across the full catalogue before slicing the page.
   const queryParams = useMemo(() => ({
     search: effectiveSearch,
     fieldOfStudyId: departmentId !== "all" ? Number(departmentId) : undefined,
     semester: semester !== "all" ? Number(semester) : undefined,
+    sortBy: activeSort?.id,
+    sortDirection: activeSort ? (activeSort.desc ? ("desc" as const) : ("asc" as const)) : undefined,
     page,
     pageSize,
-  }), [effectiveSearch, departmentId, semester, page, pageSize]);
+  }), [effectiveSearch, departmentId, semester, activeSort, page, pageSize]);
 
   const { data, isLoading, isError, isFetching, error } = useInstituteCoursesTable(queryParams);
   const { data: departments = [] } = useInstituteDepartments();
@@ -71,6 +75,11 @@ export function InstituteCoursesTablePage() {
   const changeDepartment = (value: string) => { setDepartmentId(value); setPage(1); };
   const changeSemester = (value: string) => { setSemester(value); setPage(1); };
   const changePageSize = (value: number) => { setPageSize(value); setPage(1); };
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const next = typeof updater === "function" ? updater(sorting) : updater;
+    setSorting(next);
+    setPage(1);
+  };
 
   const resetFilters = () => {
     setSearch("");
@@ -356,6 +365,9 @@ export function InstituteCoursesTablePage() {
           toolbarActions={toolbarActions}
           showPagination={false}
           pageSize={pageSize}
+          manualSorting={true}
+          state={{ sorting }}
+          onSortingChange={handleSortingChange}
           enableDensity={true}
           defaultDensity="comfortable"
           enableExport={true}

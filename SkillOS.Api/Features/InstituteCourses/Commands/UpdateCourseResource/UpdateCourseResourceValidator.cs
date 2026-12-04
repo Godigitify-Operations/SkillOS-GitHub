@@ -44,6 +44,7 @@ public class UpdateCourseResourceValidator : LocalizedValidatorBase<UpdateCourse
 
         RuleFor(x => x.OrderIndex)
             .GreaterThanOrEqualTo(0)
+            .When(x => x.OrderIndex.HasValue)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
     }
 }

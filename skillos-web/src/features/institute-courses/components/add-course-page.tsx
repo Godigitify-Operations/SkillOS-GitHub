@@ -40,6 +40,16 @@ const courseSchema = z.object({
   departmentId: z.number().int().positive("Please select a department"),
   semester: z.number().int().min(1).max(8, "Semester must be between 1 and 8"),
   credits: z.number().positive("Credits must be greater than 0"),
+  durationWeeks: z
+    .number()
+    .int("Duration must be a whole number")
+    .min(1, "Duration must be between 1 and 52 weeks")
+    .max(52, "Duration must be between 1 and 52 weeks"),
+  totalHours: z
+    .number()
+    .int("Total hours must be a whole number")
+    .min(1, "Total hours must be between 1 and 500")
+    .max(500, "Total hours must be between 1 and 500"),
 });
 
 export function AddCoursePage() {
@@ -105,6 +115,8 @@ export function AddCoursePage() {
       departmentId: Number(departmentId) || 0,
       semester: Number(semester) || 1,
       credits: Number(credits) || 0,
+      durationWeeks: Number(durationWeeks) || 0,
+      totalHours: Number(totalHours) || 0,
     });
 
     if (!parsed.success) {
@@ -124,16 +136,16 @@ export function AddCoursePage() {
 
     try {
       const res = await createMutation.mutateAsync({
-        title: title.trim(),
-        courseCode: courseCode.trim().toUpperCase(),
-        departmentId: Number(departmentId),
-        semester: Number(semester),
-        credits: Number(credits),
+        title: parsed.data.title,
+        courseCode: parsed.data.courseCode.toUpperCase(),
+        departmentId: parsed.data.departmentId,
+        semester: parsed.data.semester,
+        credits: parsed.data.credits,
         subtitle: subtitle.trim() || undefined,
         category: Number(category),
         difficultyLevel: Number(difficulty),
-        durationWeeks: Number(durationWeeks) || 16,
-        totalHours: Number(totalHours) || 60,
+        durationWeeks: parsed.data.durationWeeks,
+        totalHours: parsed.data.totalHours,
         initialModuleName: initialModule.trim() || undefined,
       });
 
@@ -391,7 +403,7 @@ export function AddCoursePage() {
             {/* Duration Weeks */}
             <div className="md:col-span-4 flex flex-col gap-1.5">
               <Label htmlFor="course-duration" className="text-xs font-semibold text-foreground">
-                Duration (Weeks)
+                Duration (Weeks) <span className="text-rose-500">*</span>
               </Label>
               <Input
                 id="course-duration"
@@ -401,14 +413,15 @@ export function AddCoursePage() {
                 value={durationWeeks}
                 placeholder="e.g. 16"
                 onChange={(e) => setDurationWeeks(e.target.value)}
-                className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs"
+                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.durationWeeks ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
+              {errors.durationWeeks && <span className="text-[11px] text-destructive">{errors.durationWeeks}</span>}
             </div>
 
             {/* Total Hours */}
             <div className="md:col-span-4 flex flex-col gap-1.5">
               <Label htmlFor="course-hours" className="text-xs font-semibold text-foreground">
-                Total Teaching Hours
+                Total Teaching Hours <span className="text-rose-500">*</span>
               </Label>
               <Input
                 id="course-hours"
@@ -418,8 +431,9 @@ export function AddCoursePage() {
                 value={totalHours}
                 placeholder="e.g. 60"
                 onChange={(e) => setTotalHours(e.target.value)}
-                className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs"
+                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.totalHours ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
+              {errors.totalHours && <span className="text-[11px] text-destructive">{errors.totalHours}</span>}
             </div>
           </div>
         </Card>

@@ -10,6 +10,7 @@ internal static class CourseBlobUrlHelper
     public static (string Container, string BlobKey)? TryExtractBlobLocation(
         IBlobStorageService blobStorage,
         string publicContainer,
+        string privateContainer,
         string rawUrl)
     {
         var trimmed = rawUrl.Trim();
@@ -20,7 +21,7 @@ internal static class CourseBlobUrlHelper
                 return null;
 
             var accountPrefix = GetAccountPrefix(probeUri.AbsolutePath, publicContainer);
-            foreach (var container in new[] { publicContainer, LegacyPrivateContainer })
+            foreach (var container in new[] { privateContainer, LegacyPrivateContainer, publicContainer })
             {
                 var prefix = $"{accountPrefix}{container}/";
                 if (uri.AbsolutePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
@@ -37,12 +38,13 @@ internal static class CourseBlobUrlHelper
         if (trimmed.StartsWith("/", StringComparison.Ordinal))
             return null;
 
-        return (publicContainer, trimmed);
+        return (privateContainer, trimmed);
     }
 
     public static string? ResolveMediaUrl(
         IBlobStorageService blobStorage,
         string publicContainer,
+        string privateContainer,
         string? rawUrl)
     {
         if (string.IsNullOrWhiteSpace(rawUrl))
@@ -54,17 +56,21 @@ internal static class CourseBlobUrlHelper
 
         if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
         {
-            // Backwards-compatibility: earlier uploads wrote to the private "courses" container.
-            // Sign those reads with a short-lived read SAS so preview/playback/download works.
+            // Sign reads for both the configured private container and legacy "courses" uploads
+            // so preview/playback/download works without exposing course media publicly.
             var probeUri = blobStorage.GetPublicUrl(publicContainer, "probe");
-            var accountPrefix = GetAccountPrefix(probeUri.AbsolutePath, publicContainer);
-            var legacyPrivatePrefix = $"{accountPrefix}{LegacyPrivateContainer}/";
-
-            if (string.Equals(uri.Host, probeUri.Host, StringComparison.OrdinalIgnoreCase) &&
-                uri.AbsolutePath.StartsWith(legacyPrivatePrefix, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(uri.Host, probeUri.Host, StringComparison.OrdinalIgnoreCase))
             {
-                var blobKey = Uri.UnescapeDataString(uri.AbsolutePath[legacyPrivatePrefix.Length..]);
-                return blobStorage.GenerateReadSasUrl(LegacyPrivateContainer, blobKey).Url.ToString();
+                var accountPrefix = GetAccountPrefix(probeUri.AbsolutePath, publicContainer);
+                foreach (var container in new[] { privateContainer, LegacyPrivateContainer, publicContainer })
+                {
+                    var containerPrefix = $"{accountPrefix}{container}/";
+                    if (uri.AbsolutePath.StartsWith(containerPrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var blobKey = Uri.UnescapeDataString(uri.AbsolutePath[containerPrefix.Length..]);
+                        return blobStorage.GenerateReadSasUrl(container, blobKey).Url.ToString();
+                    }
+                }
             }
 
             return trimmed;
@@ -73,12 +79,13 @@ internal static class CourseBlobUrlHelper
         if (trimmed.StartsWith("/", StringComparison.Ordinal))
             return trimmed;
 
-        return blobStorage.GetPublicUrl(publicContainer, trimmed).ToString();
+        return blobStorage.GenerateReadSasUrl(privateContainer, trimmed).Url.ToString();
     }
 
     public static string? ResolveDownloadUrl(
         IBlobStorageService blobStorage,
         string publicContainer,
+        string privateContainer,
         string? rawUrl,
         AttachmentType resourceType,
         string? preferredTitle)
@@ -86,7 +93,7 @@ internal static class CourseBlobUrlHelper
         if (string.IsNullOrWhiteSpace(rawUrl) || resourceType == AttachmentType.ExternalUrl || !blobStorage.IsConfigured)
             return null;
 
-        var location = TryExtractBlobLocation(blobStorage, publicContainer, rawUrl);
+        var location = TryExtractBlobLocation(blobStorage, publicContainer, privateContainer, rawUrl);
         if (location is null)
             return null;
 
@@ -104,15 +111,24 @@ internal static class CourseBlobUrlHelper
             .ToString();
     }
 
-    /// <summary>Strips transient SAS query parameters from Azure Blob URLs before storing in the database.</summary>
-    public static string StripBlobSasQuery(string url)
+    /// <summary>Strips transient SAS query parameters from our own Azure Blob URLs before storing in the database.</summary>
+    public static string StripBlobSasQuery(
+        IBlobStorageService blobStorage,
+        string publicContainer,
+        string url,
+        AttachmentType? resourceType = null)
     {
+        if (resourceType == AttachmentType.ExternalUrl || !blobStorage.IsConfigured)
+            return url;
+
         if (Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-            !string.IsNullOrEmpty(uri.Query) &&
-            (uri.Host.EndsWith(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase) ||
-             uri.Query.Contains("sig=", StringComparison.OrdinalIgnoreCase) && uri.Query.Contains("sv=", StringComparison.OrdinalIgnoreCase)))
+            !string.IsNullOrEmpty(uri.Query))
         {
-            return uri.GetLeftPart(UriPartial.Path);
+            var probeHost = blobStorage.GetPublicUrl(publicContainer, "probe").Host;
+            if (string.Equals(uri.Host, probeHost, StringComparison.OrdinalIgnoreCase))
+            {
+                return uri.GetLeftPart(UriPartial.Path);
+            }
         }
 
         return url;

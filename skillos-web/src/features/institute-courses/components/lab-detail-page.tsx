@@ -14,7 +14,6 @@ import {
   Copy,
   Download,
   Edit3,
-  ExternalLink,
   FileCode,
   FileText,
   Folder,
@@ -34,7 +33,8 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getErrorMessage } from "@/services/errors";
-import { publicEnv } from "@/env.public";
+import { resolveMediaUrl } from "../lib/media-url";
+import { comingSoon } from "@/lib/coming-soon";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import {
   ContentVisibility,
@@ -57,20 +57,6 @@ import {
 interface Props {
   slug: string;
   labId: string;
-}
-
-function resolveMediaUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("blob:") ||
-    url.startsWith("data:")
-  ) {
-    return url;
-  }
-  const base = publicEnv.apiBaseUrl;
-  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
 const RUNTIME_LANGUAGE_NAMES: Record<number, string> = {
@@ -679,12 +665,14 @@ export function LabDetailPage({ slug, labId }: Props) {
                 </div>
               </div>
 
-              <Link href="/institute-admin/submissions" className="mt-2 block">
-                <Button variant="outline" className="w-full h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold">
-                  <span>Review Student Submissions</span>
-                  <ExternalLink className="size-3.5" />
-                </Button>
-              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => comingSoon("Student submissions")}
+                className="mt-2 w-full h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold"
+              >
+                <span>Review Student Submissions</span>
+              </Button>
             </div>
           </Card>
 

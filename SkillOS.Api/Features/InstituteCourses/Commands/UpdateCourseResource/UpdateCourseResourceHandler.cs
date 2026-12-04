@@ -5,7 +5,9 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseResource;
 
@@ -13,15 +15,21 @@ public class UpdateCourseResourceHandler : IRequestHandler<UpdateCourseResourceC
 {
     private readonly ICourseDetailRepository _courses;
     private readonly ICourseResourceRepository _resources;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public UpdateCourseResourceHandler(
         ICourseDetailRepository courses,
         ICourseResourceRepository resources,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _courses = courses;
         _resources = resources;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -38,27 +46,18 @@ public class UpdateCourseResourceHandler : IRequestHandler<UpdateCourseResourceC
         if (courseId is null)
             return Error.NotFound(ErrorCodes.Course.NotFound, _localizer[ErrorCodes.Course.NotFound, request.CourseSlug]);
 
-        var belongsToCourse = await _resources.Get()
-            .AsNoTracking()
-            .AnyAsync(r => r.Id == request.ResourceId &&
-                           !r.IsDeleted &&
-                           r.Lecture != null &&
-                           r.Lecture.Module != null &&
-                           r.Lecture.Module.CourseId == courseId.Value,
-                      cancellationToken);
-
-        if (!belongsToCourse)
-            return Error.NotFound(ErrorCodes.Course.ResourceNotFound, _localizer[ErrorCodes.Course.ResourceNotFound]);
-
         var resource = await _resources.FindFirstAsync(
-            r => r.Id == request.ResourceId && !r.IsDeleted,
+            r => r.Id == request.ResourceId &&
+                 !r.IsDeleted &&
+                 r.Lecture != null &&
+                 r.Lecture.Module != null &&
+                 r.Lecture.Module.CourseId == courseId.Value,
             cancellationToken);
 
         if (resource is null)
             return Error.NotFound(ErrorCodes.Course.ResourceNotFound, _localizer[ErrorCodes.Course.ResourceNotFound]);
 
-        if (!request.LectureId.HasValue || request.LectureId.Value == Guid.Empty)
-            return Error.Validation(ErrorCodes.Validation.Required, _localizer[ErrorCodes.Validation.Required]);
+        var lectureId = request.LectureId!.Value;
 
         var targetModule = await _courses.Get()
             .AsNoTracking()
@@ -69,7 +68,7 @@ public class UpdateCourseResourceHandler : IRequestHandler<UpdateCourseResourceC
                 m.Id,
                 m.Title,
                 Lecture = m.Lectures
-                    .Where(l => l.Id == request.LectureId.Value && !l.IsDeleted)
+                    .Where(l => l.Id == lectureId && !l.IsDeleted)
                     .Select(l => new { l.Id, l.Title })
                     .FirstOrDefault()
             })
@@ -84,10 +83,14 @@ public class UpdateCourseResourceHandler : IRequestHandler<UpdateCourseResourceC
         resource.LectureId = targetModule.Lecture.Id;
         resource.Title = request.Title.Trim();
         resource.ResourceType = request.ResourceType;
-        resource.ResourceUrl = CourseBlobUrlHelper.StripBlobSasQuery(request.ResourceUrl.Trim());
+        resource.ResourceUrl = CourseBlobUrlHelper.StripBlobSasQuery(
+            _blobStorage,
+            _publicContainer,
+            request.ResourceUrl.Trim(),
+            request.ResourceType);
         resource.FileSizeBytes = request.FileSizeBytes;
-        if (request.OrderIndex > 0)
-            resource.OrderIndex = request.OrderIndex;
+        if (request.OrderIndex is > 0)
+            resource.OrderIndex = request.OrderIndex.Value;
         resource.UpdatedAt = DateTime.UtcNow;
 
         await _resources.UpdateAsync(resource, cancellationToken);

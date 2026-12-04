@@ -18,6 +18,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
     private readonly ICourseDetailRepository _courses;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _publicContainer;
+    private readonly string _privateContainer;
     private readonly IStringLocalizer _localizer;
 
     public GetInstituteCourseHandler(
@@ -29,6 +30,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         _courses = courses;
         _blobStorage = blobStorage;
         _publicContainer = configuration.Storage.PublicContainer;
+        _privateContainer = configuration.Storage.PrivateContainer;
         _localizer = localizer;
     }
 
@@ -105,7 +107,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     ? $"{mod.OrderIndex}.{lecture.OrderIndex}"
                     : lecture.LectureNumber;
 
-                var resolvedVideoBlob = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, lecture.VideoBlob);
+                var resolvedVideoBlob = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, _privateContainer, lecture.VideoBlob);
 
                 var lectureDto = new ModuleLectureOptionDto
                 {
@@ -148,8 +150,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                         ModuleTitle = mod.Title,
                         Title = res.Title,
                         Type = res.ResourceType.ToString(),
-                        Url = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, res.ResourceUrl) ?? string.Empty,
-                        DownloadUrl = CourseBlobUrlHelper.ResolveDownloadUrl(_blobStorage, _publicContainer, res.ResourceUrl, res.ResourceType, res.Title),
+                        Url = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, _privateContainer, res.ResourceUrl) ?? string.Empty,
+                        DownloadUrl = CourseBlobUrlHelper.ResolveDownloadUrl(_blobStorage, _publicContainer, _privateContainer, res.ResourceUrl, res.ResourceType, res.Title),
                         FileSizeBytes = res.FileSizeBytes,
                         OrderIndex = res.OrderIndex
                     });
@@ -165,7 +167,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                 var attachmentsDto = lab.Attachments.OrderBy(a => a.OrderIndex).Adapt<List<LabAttachmentDto>>();
                 foreach (var att in attachmentsDto)
                 {
-                    att.Url = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, att.Url) ?? att.Url;
+                    att.Url = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, _privateContainer, att.Url) ?? att.Url;
                 }
 
                 moduleDto.Labs.Add(new LessonLabItemDto

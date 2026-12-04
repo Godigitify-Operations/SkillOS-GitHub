@@ -5,20 +5,28 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLecture;
 
 public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCommand, ErrorOr<CreatedLectureDto>>
 {
     private readonly ICourseCurriculumLectureRepository _lectures;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public UpdateCourseLectureHandler(
         ICourseCurriculumLectureRepository lectures,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _lectures = lectures;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -44,7 +52,7 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
         {
             lecture.VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob)
                 ? null
-                : CourseBlobUrlHelper.StripBlobSasQuery(request.VideoBlob.Trim());
+                : CourseBlobUrlHelper.StripBlobSasQuery(_blobStorage, _publicContainer, request.VideoBlob.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(request.Title))
