@@ -36,6 +36,7 @@ export const MenuType = {
   // Learner (2)
   LearnerDashboard: 201,
   MyProfile: 202,
+  SkillPassport: 203,
 
   // Settings (3)
   Settings: 301,
@@ -113,4 +114,17 @@ export type ContentVisibility = (typeof ContentVisibility)[keyof typeof ContentV
 
 export const AttachmentType = { File: 1, Video: 2, ExternalUrl: 3 } as const;
 export type AttachmentType = (typeof AttachmentType)[keyof typeof AttachmentType];
+
+// ── Skill Passport — mirror SkillOS.Domain/Enum/SkillCategory.cs ──
+export const SkillCategory = {
+  ProgrammingLanguages: 1,
+  FrontendAndWeb: 2,
+  BackendAndApis: 3,
+  Mobile: 4,
+  DataAndDatabases: 5,
+  AiAndDataScience: 6,
+  DevOpsCloudAndTools: 7,
+  CoreCs: 8,
+} as const;
+export type SkillCategory = (typeof SkillCategory)[keyof typeof SkillCategory];
 

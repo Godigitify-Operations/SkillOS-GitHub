@@ -49,7 +49,10 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         (SeedData.InstituteAdminRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
         (SeedData.InstituteAdminRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
 
-        // ids 29-30: appended to avoid renumbering existing rows
+        // id 29: Learner — Skill Passport (appended so existing grant ids stay unchanged)
+        (SeedData.LearnerRoleId, MenuTypes.SkillPassport,               PermissionTypeExtensions.ViewAddEdit),
+
+        // ids 30-31: InstituteContests (appended after SkillPassport)
         (SeedData.InstituteAdminRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
         (SeedData.AdminRoleId,          MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
     ];

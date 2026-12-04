@@ -139,4 +139,13 @@ export const API_PATH = {
     VALIDATE: "auth/invitation/validate",
     ACTIVATE: "auth/invitation/activate",
   },
+
+  SKILL_PASSPORTS: {
+    ME: "skill-passports/me",
+    ME_SKILLS_SYNC: "skill-passports/me/skills/sync",
+    ME_SKILL_BY_ID: "skill-passports/me/skills/{id}",
+    SKILL_SUGGESTIONS: "skill-passports/skills/suggestions",
+    ME_SETTINGS: "skill-passports/me/settings",
+    PUBLIC_BY_HANDLE: "skill-passports/public/{handle}",
+  },
 } as const;

@@ -18,6 +18,7 @@ public enum MenuTypes
     // Learner Module (2)
     LearnerDashboard = 201,
     MyProfile = 202,
+    SkillPassport = 203,
 
     // Settings Module (3)
     Settings = 301,

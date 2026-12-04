@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import {
+  Award,
   BarChart3,
   BellRing,
   BookOpen,
@@ -37,6 +38,7 @@ import {
  * rows. Adding an icon here is the one code change a new menu needs.
  */
 const NAV_ICONS: Record<string, LucideIcon> = {
+  Award,
   BarChart3,
   BellRing,
   BookOpen,

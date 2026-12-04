@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using SkillOS.Services.Configuration;
 
@@ -7,6 +8,7 @@ public static class HttpPolicyExtensions
 {
     public const string FrontendCorsPolicy = "AllowFrontend";
     public const string AuthLoginRateLimitPolicy = "auth-login";
+    public const string SkillMutationRateLimitPolicy = "skill-mutation";
 
     private static readonly string[] DevelopmentOrigins = ["http://localhost:3000", "http://127.0.0.1:3000"];
 
@@ -43,6 +45,18 @@ public static class HttpPolicyExtensions
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(SkillMutationRateLimitPolicy, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                                  ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                                  ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));
