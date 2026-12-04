@@ -517,7 +517,7 @@ export function createInstituteCoursesApi(http: Http) {
       http.post<CourseResourceDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.RESOURCES, slug), payload),
 
     updateResource: (slug: string, resourceId: string, payload: UpdateCourseResourceRequest) =>
-      http.put(
+      http.putById(
         bySlug(API_PATH.INSTITUTE_COURSES.RESOURCE_BY_ID, slug) as PathWithId,
         resourceId,
         payload,
