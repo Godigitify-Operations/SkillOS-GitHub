@@ -14,6 +14,7 @@ import type {
   UpdateCourseAssignmentRequest,
   UpdateCourseLabRequest,
   UpdateCourseLectureRequest,
+  UpdateCourseResourceRequest,
   UpdateInstituteCourseRequest,
 } from "@/services/institute-courses-api";
 
@@ -155,6 +156,16 @@ export function useCreateCourseResource(slug: string) {
 
   return useMutation({
     mutationFn: (payload: CreateCourseResourceRequest) => api.instituteCourses.createResource(slug, payload),
+    onSuccess: () => invalidateAfterResourceWrite(queryClient, slug),
+  });
+}
+
+export function useUpdateCourseResource(slug: string, resourceId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateCourseResourceRequest) =>
+      api.instituteCourses.updateResource(slug, resourceId, payload),
     onSuccess: () => invalidateAfterResourceWrite(queryClient, slug),
   });
 }

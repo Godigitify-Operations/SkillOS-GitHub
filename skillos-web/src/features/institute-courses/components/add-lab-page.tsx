@@ -162,8 +162,14 @@ export function AddLabPage({ slug, labId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") || undefined;
+  const returnFrom = searchParams.get("from");
 
   const isEditing = Boolean(labId);
+  const labsTabHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=labs`;
+  const backHref =
+    isEditing && labId && returnFrom !== "labs"
+      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(labId)}`
+      : labsTabHref;
 
   const { data: courseDetail, isLoading: isDetailLoading } = useCourseContentManagerDetail(slug);
   const modules = courseDetail?.modules ?? [];
@@ -202,8 +208,8 @@ export function AddLabPage({ slug, labId }: Props) {
 
   // Submission & Grading
   const [submissionType, setSubmissionType] = useState<LabSubmissionType>(LabSubmissionType.Code);
-  const [totalPoints, setTotalPoints] = useState<number>(100);
-  const [passPoints, setPassPoints] = useState<number>(Math.round(100 * DEFAULT_PASS_RATIO));
+  const [totalPoints, setTotalPoints] = useState<string>("");
+  const [passPoints, setPassPoints] = useState<string>("");
 
   // Not editable on this screen, but carried through an edit so saving does not erase them.
   const [maxAttempts, setMaxAttempts] = useState<number | null>(null);
@@ -243,8 +249,8 @@ export function AddLabPage({ slug, labId }: Props) {
           if (lab.runtimeLanguage !== null) setRuntimeLanguage(lab.runtimeLanguage);
           if (lab.submissionType !== null) setSubmissionType(lab.submissionType);
           if (lab.visibility !== null) setVisibility(lab.visibility);
-          setTotalPoints(lab.points);
-          setPassPoints(lab.passPoints ?? Math.round(lab.points * DEFAULT_PASS_RATIO));
+          setTotalPoints(String(lab.points));
+          setPassPoints(String(lab.passPoints ?? Math.round(lab.points * DEFAULT_PASS_RATIO)));
           setMaxAttempts(lab.maxAttempts);
           setTimeLimitMinutes(lab.timeLimitMinutes);
           setAvailableFrom(lab.availableFrom ? new Date(lab.availableFrom) : undefined);
@@ -324,12 +330,22 @@ export function AddLabPage({ slug, labId }: Props) {
    * and then reading it here would still see the old value.
    */
   const handleSave = async (redirectBack = true, visibilityOverride?: ContentVisibility) => {
+    if (totalPoints.trim() === "") {
+      toast.error("Please enter total points.");
+      return;
+    }
+    if (passPoints.trim() === "") {
+      toast.error("Please enter pass points.");
+      return;
+    }
+    const parsedTotalPoints = Number(totalPoints);
+    const parsedPassPoints = Number(passPoints);
     const parsed = labFormSchema.safeParse({
       labCode,
       title,
       shortDescription,
-      totalPoints,
-      passPoints,
+      totalPoints: parsedTotalPoints,
+      passPoints: parsedPassPoints,
       availableFrom: isScheduled ? availableFrom : undefined,
       availableUntil: isScheduled ? availableUntil : undefined,
     });
@@ -352,8 +368,8 @@ export function AddLabPage({ slug, labId }: Props) {
       labContent: labContent.trim(),
       submissionType,
       runtimeLanguage: category === LabCategory.Guided ? null : runtimeLanguage,
-      totalPoints,
-      passPoints,
+      totalPoints: parsedTotalPoints,
+      passPoints: parsedPassPoints,
       maxAttempts,
       timeLimitMinutes,
       visibility: visibilityOverride ?? visibility,
@@ -391,7 +407,7 @@ export function AddLabPage({ slug, labId }: Props) {
       toast.success("Lab saved successfully!");
       const courseHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`;
       if (redirectBack) {
-        router.push(courseHref);
+        router.push(backHref);
       } else if (createdLabId) {
         // "Save & Continue" on a new lab: continue on its edit route, so the next save updates it
         // instead of trying to create a second lab on the same lesson.
@@ -408,7 +424,7 @@ export function AddLabPage({ slug, labId }: Props) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Link
-            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}
+            href={backHref}
             className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
@@ -417,10 +433,10 @@ export function AddLabPage({ slug, labId }: Props) {
             <Code2 className="size-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {isEditing ? "Edit Lab" : "Add Lab"}
             </h1>
-            <p className="text-xs text-muted-foreground sm:text-sm">
+            <p className="text-sm text-muted-foreground">
               {isEditing
                 ? "Update coding lab learning content, instructions, and submission settings."
                 : "Create a coding lab with learning content, instructions, and submission settings."}
@@ -429,7 +445,7 @@ export function AddLabPage({ slug, labId }: Props) {
         </div>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             <Check className="size-3.5 text-emerald-600" />
             Auto-saved 2s ago
@@ -437,44 +453,42 @@ export function AddLabPage({ slug, labId }: Props) {
 
           <Button
             variant="outline"
-            size="sm"
             onClick={() => toast.info("Opening student preview...")}
-            className="h-9 gap-1.5 rounded-xl border-border bg-card text-xs font-semibold text-foreground hover:bg-muted/60"
+            className="h-9 gap-1.5 rounded-xl border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted/60 cursor-pointer"
           >
-            <Eye className="size-3.5 text-muted-foreground" />
+            <Eye className="size-4 text-muted-foreground" />
             Preview
           </Button>
 
           <DropdownMenu>
             <div className="inline-flex rounded-xl shadow-2xs">
               <Button
-                size="sm"
                 disabled={isSaving}
                 onClick={() => handleSave(true)}
-                className="h-9 gap-1.5 rounded-l-xl rounded-r-none bg-brand px-4 text-xs font-semibold text-white hover:bg-brand/90"
+                className="h-9 gap-1.5 rounded-l-xl rounded-r-none bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light cursor-pointer"
               >
                 {isSaving ? "Saving..." : "Save & Close"}
               </Button>
               <DropdownMenuTrigger
                 aria-label="Save options"
-                className="inline-flex h-9 items-center justify-center rounded-r-xl rounded-l-none border-l border-white/20 bg-brand px-2 text-white hover:bg-brand/90 cursor-pointer"
+                className="inline-flex h-9 items-center justify-center rounded-r-xl rounded-l-none border-l border-white/20 bg-brand px-2.5 text-white hover:bg-brand-light cursor-pointer"
               >
-                <ChevronDown className="size-3.5" />
+                <ChevronDown className="size-4" />
               </DropdownMenuTrigger>
             </div>
             <DropdownMenuContent align="end" className="w-48 rounded-xl p-1.5">
               <DropdownMenuItem
                 onClick={() => handleSave(false)}
-                className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
+                className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
-                <Check className="size-3.5 text-brand" />
-                <span>Save & Continue</span>
+                <Check className="size-4 text-brand" />
+                <span>Save &amp; Continue</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => handleSave(true, ContentVisibility.Draft)}
-                className="gap-2 rounded-lg text-xs font-medium cursor-pointer"
+                className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
-                <Clock className="size-3.5 text-muted-foreground" />
+                <Clock className="size-4 text-muted-foreground" />
                 <span>Save as Draft</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -495,7 +509,7 @@ export function AddLabPage({ slug, labId }: Props) {
                   <FileText className="size-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">Basic Details</h3>
+                  <h3 className="text-base font-semibold text-foreground">Basic Details</h3>
                   <p className="text-xs text-muted-foreground">
                     Set the lab title, type and a short description.
                   </p>
@@ -511,11 +525,11 @@ export function AddLabPage({ slug, labId }: Props) {
             <div className="mt-4 flex flex-col gap-4">
               {/* Module Selection */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Target Curriculum Module <span className="text-rose-500">*</span>
                 </label>
                 {isDetailLoading ? (
-                  <Skeleton className="h-9 w-full rounded-xl" />
+                  <Skeleton className="h-10 w-full rounded-xl" />
                 ) : (
                   <Select
                     value={activeModuleId || "default"}
@@ -524,7 +538,7 @@ export function AddLabPage({ slug, labId }: Props) {
                       setSelectedModuleId(val || "");
                     }}
                   >
-                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                    <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
                       <SelectValue placeholder="Select Module">
                         {activeModuleTitle}
                       </SelectValue>
@@ -546,7 +560,7 @@ export function AddLabPage({ slug, labId }: Props) {
               {/* Lab Code & Lab Title */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="flex flex-col gap-1.5 sm:col-span-1">
-                  <label className="text-xs font-semibold text-foreground">
+                  <label className="text-sm font-medium text-foreground">
                     Lab Code <span className="text-rose-500">*</span>
                   </label>
                   <Input
@@ -554,11 +568,11 @@ export function AddLabPage({ slug, labId }: Props) {
                     maxLength={50}
                     onChange={(e) => setLabCode(e.target.value)}
                     placeholder="e.g. LAB-101"
-                    className="h-9 rounded-xl text-xs font-mono font-medium"
+                    className="h-10 rounded-xl text-sm font-mono font-medium"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
-                  <label className="text-xs font-semibold text-foreground">
+                  <label className="text-sm font-medium text-foreground">
                     Lab Title <span className="text-rose-500">*</span>
                   </label>
                   <Input
@@ -566,53 +580,53 @@ export function AddLabPage({ slug, labId }: Props) {
                     maxLength={300}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Build a Responsive Landing Page"
-                    className="h-9 rounded-xl text-xs font-medium"
+                    className="h-10 rounded-xl text-sm font-medium"
                   />
                 </div>
               </div>
 
               {/* Lab Type */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Lab Type <span className="text-rose-500">*</span>
                 </label>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setCategory(LabCategory.Guided)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
                       category === LabCategory.Guided
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                     }`}
                   >
-                    <BookOpen className="size-3.5" />
+                    <BookOpen className="size-4" />
                     Guided
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setCategory(LabCategory.Practice)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
                       category === LabCategory.Practice
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                     }`}
                   >
-                    <Code2 className="size-3.5" />
+                    <Code2 className="size-4" />
                     Practice
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setCategory(LabCategory.Project)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
                       category === LabCategory.Project
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                     }`}
                   >
-                    <Trophy className="size-3.5" />
+                    <Trophy className="size-4" />
                     Project
                   </button>
                 </div>
@@ -620,7 +634,7 @@ export function AddLabPage({ slug, labId }: Props) {
 
               {/* Short Description */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Short Description
                 </label>
                 <Textarea
@@ -629,9 +643,9 @@ export function AddLabPage({ slug, labId }: Props) {
                   rows={2}
                   onChange={(e) => setShortDescription(e.target.value)}
                   placeholder="Provide a brief one-line overview of this lab..."
-                  className="rounded-xl text-xs resize-none"
+                  className="rounded-xl text-sm resize-none"
                 />
-                <span className="text-right text-[11px] text-muted-foreground">
+                <span className="text-right text-xs text-muted-foreground">
                   {shortDescription.length} / 200
                 </span>
               </div>
@@ -646,7 +660,7 @@ export function AddLabPage({ slug, labId }: Props) {
                 <FileText className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Lab Content</h3>
+                <h3 className="text-base font-semibold text-foreground">Lab Content</h3>
                 <p className="text-xs text-muted-foreground">
                   Add structured learning content for this lab.
                 </p>
@@ -668,18 +682,18 @@ export function AddLabPage({ slug, labId }: Props) {
             {/* Attachments & References */}
             <div className="mt-5 pt-4 border-t border-border/60 flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                  <Paperclip className="size-3.5 text-muted-foreground" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Paperclip className="size-4 text-muted-foreground" />
                   <span>Attachments &amp; References</span>
                 </div>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Links to documentation or videos
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
                 {attachments.length === 0 && (
-                  <span className="text-xs text-muted-foreground italic mr-2">
+                  <span className="text-sm text-muted-foreground italic mr-2">
                     No attachments added yet.
                   </span>
                 )}
@@ -693,7 +707,7 @@ export function AddLabPage({ slug, labId }: Props) {
                       className="inline-flex items-center gap-2.5 rounded-xl border border-border/80 bg-card px-3 py-1.5 text-xs font-medium shadow-2xs hover:bg-muted/30 transition-colors"
                     >
                       {isPdf ? (
-                        <div className="flex size-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 font-bold text-[10px]">
+                        <div className="flex size-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 font-bold text-xs">
                           PDF
                         </div>
                       ) : isVideo ? (
@@ -711,7 +725,7 @@ export function AddLabPage({ slug, labId }: Props) {
                           {att.title}
                         </span>
                         {att.url && (
-                          <span className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">
+                          <span className="text-xs text-muted-foreground line-clamp-1 max-w-[180px]">
                             {att.url}
                           </span>
                         )}
@@ -737,7 +751,7 @@ export function AddLabPage({ slug, labId }: Props) {
                     setNewAttType(AttachmentType.ExternalUrl);
                     setIsAttachmentDialogOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-brand/60 px-3.5 py-1.5 text-xs font-semibold text-brand hover:border-brand hover:bg-brand/5 cursor-pointer transition-colors shadow-2xs"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-dashed border-brand/60 px-3.5 text-xs font-semibold text-brand hover:border-brand hover:bg-brand/5 cursor-pointer transition-colors shadow-2xs"
                 >
                   <Plus className="size-3.5" />
                   Add More
@@ -756,8 +770,8 @@ export function AddLabPage({ slug, labId }: Props) {
                 <Code2 className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Code Workspace</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <h3 className="text-base font-semibold text-foreground">Code Workspace</h3>
+                <p className="text-xs text-muted-foreground">
                   (Optional) Provide starter code or setup for the lab.
                 </p>
               </div>
@@ -768,10 +782,10 @@ export function AddLabPage({ slug, labId }: Props) {
               {category !== LabCategory.Guided && (
                 <div className="flex flex-col gap-1.5 pb-3 border-b border-border/60">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-foreground">
+                    <label className="text-sm font-medium text-foreground">
                       Runtime Language
                     </label>
-                    <span className="text-[10px] text-brand bg-brand/10 px-2 py-0.5 rounded-full font-semibold">
+                    <span className="text-xs text-brand bg-brand/10 px-2 py-0.5 rounded-full font-semibold">
                       {category === LabCategory.Practice ? "Practice" : "Project"}
                     </span>
                   </div>
@@ -779,7 +793,7 @@ export function AddLabPage({ slug, labId }: Props) {
                     value={String(runtimeLanguage)}
                     onValueChange={(val) => setRuntimeLanguage(pickEnum(val, RUNTIME_OPTIONS, LabRuntimeLanguage.JavaScript))}
                   >
-                    <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                    <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
                       <SelectValue>
                         {RUNTIME_OPTIONS.find((o) => o.value === runtimeLanguage)?.label}
                       </SelectValue>
@@ -797,7 +811,7 @@ export function AddLabPage({ slug, labId }: Props) {
 
               {/* Toggle Row */}
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-sm font-medium text-foreground">
                   Include Starter Code
                 </span>
                 <Switch
@@ -828,14 +842,14 @@ export function AddLabPage({ slug, labId }: Props) {
                           onClick={() => toast.info(`Viewing code for ${file.fileName}`)}
                           className="p-1 hover:text-foreground cursor-pointer"
                         >
-                          <Pencil className="size-3" />
+                          <Pencil className="size-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveStarterFile(file.id)}
                           className="p-1 hover:text-destructive cursor-pointer"
                         >
-                          <Trash2 className="size-3" />
+                          <Trash2 className="size-3.5" />
                         </button>
                       </div>
                     </div>
@@ -844,7 +858,7 @@ export function AddLabPage({ slug, labId }: Props) {
                   <button
                     type="button"
                     onClick={() => setIsFileDialogOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-2 text-xs font-semibold text-brand hover:border-brand/60 hover:bg-brand/5 cursor-pointer transition-colors"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-xs font-semibold text-brand hover:border-brand/60 hover:bg-brand/5 cursor-pointer transition-colors"
                   >
                     <Plus className="size-3.5" />
                     Add Another File
@@ -861,8 +875,8 @@ export function AddLabPage({ slug, labId }: Props) {
                 <Trophy className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Submission & Grading</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <h3 className="text-base font-semibold text-foreground">Submission &amp; Grading</h3>
+                <p className="text-xs text-muted-foreground">
                   How students will submit and get graded.
                 </p>
               </div>
@@ -870,14 +884,14 @@ export function AddLabPage({ slug, labId }: Props) {
 
             <div className="mt-4 grid grid-cols-2 gap-3.5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Submission Type
                 </label>
                 <Select
                   value={String(submissionType)}
                   onValueChange={(val) => setSubmissionType(pickEnum(val, SUBMISSION_OPTIONS, LabSubmissionType.Code))}
                 >
-                  <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                  <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
                     <SelectValue>
                       {SUBMISSION_OPTIONS.find((o) => o.value === submissionType)?.label}
                     </SelectValue>
@@ -893,20 +907,21 @@ export function AddLabPage({ slug, labId }: Props) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Total Points
                 </label>
                 <Input
                   type="number"
                   value={totalPoints}
                   min={1}
-                  onChange={(e) => setTotalPoints(Number(e.target.value) || 0)}
-                  className="h-9 rounded-xl text-xs font-medium"
+                  placeholder="e.g. 100"
+                  onChange={(e) => setTotalPoints(e.target.value)}
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
               </div>
 
               <div className="col-span-2 flex flex-col gap-1.5">
-                <label htmlFor="pass-points" className="text-xs font-semibold text-foreground">
+                <label htmlFor="pass-points" className="text-sm font-medium text-foreground">
                   Pass Points
                 </label>
                 <Input
@@ -914,23 +929,24 @@ export function AddLabPage({ slug, labId }: Props) {
                   type="number"
                   value={passPoints}
                   min={0}
-                  max={totalPoints}
-                  onChange={(e) => setPassPoints(Number(e.target.value) || 0)}
-                  className="h-9 rounded-xl text-xs font-medium"
+                  max={Number(totalPoints) > 0 ? Number(totalPoints) : undefined}
+                  placeholder="e.g. 70"
+                  onChange={(e) => setPassPoints(e.target.value)}
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
-                <span className="text-[11px] text-muted-foreground">
-                  Students need at least this many of the {totalPoints} points to pass.
+                <span className="text-xs text-muted-foreground">
+                  Students need at least this many{totalPoints ? ` of the ${totalPoints} points` : " points"} to pass.
                 </span>
               </div>
 
               {/* Allowed Attempts */}
               <div className="col-span-2 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="max-attempts" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <label htmlFor="max-attempts" className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     <RotateCcw className="size-3.5 text-muted-foreground" />
                     Allowed Attempts
                   </label>
-                  <span className="text-[11px] text-muted-foreground font-normal">
+                  <span className="text-xs text-muted-foreground font-normal">
                     Optional
                   </span>
                 </div>
@@ -945,9 +961,9 @@ export function AddLabPage({ slug, labId }: Props) {
                     const val = e.target.value.trim();
                     setMaxAttempts(val === "" ? null : Math.max(1, parseInt(val, 10) || 1));
                   }}
-                  className="h-9 rounded-xl text-xs font-medium"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Leave empty for unlimited student submissions.
                 </span>
               </div>
@@ -955,11 +971,11 @@ export function AddLabPage({ slug, labId }: Props) {
               {/* Time Allowance (Minutes) */}
               <div className="col-span-2 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="time-limit" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <label htmlFor="time-limit" className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     <Clock className="size-3.5 text-muted-foreground" />
                     Time Allowance (Minutes)
                   </label>
-                  <span className="text-[11px] text-muted-foreground font-normal">
+                  <span className="text-xs text-muted-foreground font-normal">
                     Optional
                   </span>
                 </div>
@@ -974,9 +990,9 @@ export function AddLabPage({ slug, labId }: Props) {
                     const val = e.target.value.trim();
                     setTimeLimitMinutes(val === "" ? null : Math.max(1, parseInt(val, 10) || 1));
                   }}
-                  className="h-9 rounded-xl text-xs font-medium"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Countdown limit once student opens the lab workspace.
                 </span>
               </div>
@@ -990,8 +1006,8 @@ export function AddLabPage({ slug, labId }: Props) {
                 <Calendar className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Visibility & Schedule</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <h3 className="text-base font-semibold text-foreground">Visibility &amp; Schedule</h3>
+                <p className="text-xs text-muted-foreground">
                   Control when and to whom this lab is visible.
                 </p>
               </div>
@@ -1000,12 +1016,12 @@ export function AddLabPage({ slug, labId }: Props) {
             <div className="mt-4 flex flex-col gap-3.5">
               {/* Visibility Select */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">Visibility</label>
+                <label className="text-sm font-medium text-foreground">Visibility</label>
                 <Select
                   value={String(visibility)}
                   onValueChange={(val) => setVisibility(pickEnum(val, VISIBILITY_OPTIONS, ContentVisibility.VisibleToStudents))}
                 >
-                  <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium">
+                  <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
                     <SelectValue>
                       <span className="flex items-center gap-1.5">
                         {visibility === ContentVisibility.VisibleToStudents && <Eye className="size-3.5 text-brand" />}
@@ -1035,7 +1051,7 @@ export function AddLabPage({ slug, labId }: Props) {
                 />
                 <label
                   htmlFor="schedule-check"
-                  className="text-xs font-semibold text-foreground cursor-pointer"
+                  className="text-sm font-medium text-foreground cursor-pointer"
                 >
                   Schedule Availability
                 </label>
@@ -1045,24 +1061,24 @@ export function AddLabPage({ slug, labId }: Props) {
               {isScheduled && (
                 <div className="flex flex-col gap-2.5 pt-1">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[11px] text-muted-foreground font-medium">From</span>
+                    <span className="text-xs text-muted-foreground font-medium">From</span>
                     <DatePicker
                       date={availableFrom}
                       onDateChange={setAvailableFrom}
                       placeholder="Select start date"
-                      className="h-9 rounded-xl text-xs font-medium"
+                      className="h-10 rounded-xl text-sm font-medium"
                       clearable
                     />
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <span className="text-[11px] text-muted-foreground font-medium">To</span>
+                    <span className="text-xs text-muted-foreground font-medium">To</span>
                     <DatePicker
                       date={availableUntil}
                       onDateChange={setAvailableUntil}
                       minDate={availableFrom}
                       placeholder="Select end date"
-                      className="h-9 rounded-xl text-xs font-medium"
+                      className="h-10 rounded-xl text-sm font-medium"
                       clearable
                     />
                   </div>
@@ -1083,14 +1099,14 @@ export function AddLabPage({ slug, labId }: Props) {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-3 py-1 text-xs">
+          <div className="flex flex-col gap-3 py-1 text-sm">
             {/* Direct Media Upload Box */}
             <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-3.5 bg-muted/20">
-              <span className="font-semibold text-foreground flex items-center gap-1.5 text-xs">
+              <span className="font-semibold text-foreground flex items-center gap-1.5 text-sm">
                 <UploadCloud className="size-4 text-brand" />
                 Upload Media / Video / Document
               </span>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Upload video (.mp4, .webm) or reference documents (.pdf, .zip).
               </p>
               <input
@@ -1117,7 +1133,7 @@ export function AddLabPage({ slug, labId }: Props) {
                     setIsUploadingMedia(false);
                   }
                 }}
-                className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand file:text-white hover:file:bg-brand/90 cursor-pointer"
+                className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand file:text-white hover:file:bg-brand-light cursor-pointer"
               />
               {isUploadingMedia && (
                 <div className="flex items-center gap-2 text-xs text-brand font-medium">
@@ -1127,15 +1143,15 @@ export function AddLabPage({ slug, labId }: Props) {
               )}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Type</label>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium">Type</label>
               <Select
                 value={String(newAttType)}
                 onValueChange={(val) =>
                   setNewAttType(val === String(AttachmentType.Video) ? AttachmentType.Video : AttachmentType.ExternalUrl)
                 }
               >
-                <SelectTrigger className="h-9 w-full rounded-xl text-xs">
+                <SelectTrigger className="h-10 w-full rounded-xl text-sm">
                   <SelectValue>
                     {newAttType === AttachmentType.Video ? "Video Attachment" : "External Documentation Link"}
                   </SelectValue>
@@ -1146,42 +1162,40 @@ export function AddLabPage({ slug, labId }: Props) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Title</label>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium">Title</label>
               <Input
                 value={newAttTitle}
                 maxLength={300}
                 onChange={(e) => setNewAttTitle(e.target.value)}
                 placeholder="e.g. Lab Introduction Video or MDN Docs"
-                className="h-9 rounded-xl text-xs"
+                className="h-10 rounded-xl text-sm"
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Media URL or Upload Path</label>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium">Media URL or Upload Path</label>
               <Input
                 type="text"
                 value={newAttUrl}
                 maxLength={2000}
                 onChange={(e) => setNewAttUrl(e.target.value)}
                 placeholder="https://... or uploaded file path"
-                className="h-9 rounded-xl text-xs font-mono"
+                className="h-10 rounded-xl text-sm font-mono"
               />
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="gap-2.5">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setIsAttachmentDialogOpen(false)}
-              className="rounded-xl text-xs"
+              className="h-9 rounded-xl px-4 text-sm font-medium"
             >
               Cancel
             </Button>
             <Button
-              size="sm"
               onClick={handleAddAttachment}
-              className="rounded-xl bg-brand text-white hover:bg-brand/90 text-xs font-semibold"
+              className="h-9 rounded-xl bg-brand px-4 text-white hover:bg-brand-light text-sm font-semibold"
             >
               Add Attachment
             </Button>
@@ -1198,41 +1212,39 @@ export function AddLabPage({ slug, labId }: Props) {
               Provide a filename and optional boilerplate code.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3 py-2 text-xs">
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">File Name</label>
+          <div className="flex flex-col gap-3 py-2 text-sm">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium">File Name</label>
               <Input
                 value={newFileName}
                 maxLength={255}
                 onChange={(e) => setNewFileName(e.target.value)}
                 placeholder="e.g. styles.css or script.js"
-                className="h-9 rounded-xl text-xs font-mono"
+                className="h-10 rounded-xl text-sm font-mono"
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Boilerplate Code (Optional)</label>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium">Boilerplate Code (Optional)</label>
               <Textarea
                 value={newFileContent}
                 rows={5}
                 onChange={(e) => setNewFileContent(e.target.value)}
                 placeholder="/* Starter code here */"
-                className="rounded-xl text-xs font-mono resize-none"
+                className="rounded-xl text-sm font-mono resize-none"
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="gap-2.5">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setIsFileDialogOpen(false)}
-              className="rounded-xl text-xs"
+              className="h-9 rounded-xl px-4 text-sm font-medium"
             >
               Cancel
             </Button>
             <Button
-              size="sm"
               onClick={handleAddStarterFile}
-              className="rounded-xl bg-brand text-white hover:bg-brand/90 text-xs font-semibold"
+              className="h-9 rounded-xl bg-brand px-4 text-white hover:bg-brand-light text-sm font-semibold"
             >
               Add File
             </Button>

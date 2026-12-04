@@ -72,10 +72,32 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var pagedRows = await query
-            .OrderBy(pc => pc.Semester)
-            .ThenBy(pc => pc.DisplayOrder)
-            .ThenBy(pc => pc.CourseCode)
+        var descending = string.Equals(request.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
+        var sortedQuery = request.SortBy?.Trim().ToLowerInvariant() switch
+        {
+            "coursecode" => descending
+                ? query.OrderByDescending(pc => pc.CourseCode).ThenBy(pc => pc.Id)
+                : query.OrderBy(pc => pc.CourseCode).ThenBy(pc => pc.Id),
+            "title" => descending
+                ? query.OrderByDescending(pc => pc.Course!.Title).ThenBy(pc => pc.Id)
+                : query.OrderBy(pc => pc.Course!.Title).ThenBy(pc => pc.Id),
+            "semester" => descending
+                ? query.OrderByDescending(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder).ThenBy(pc => pc.CourseCode)
+                : query.OrderBy(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder).ThenBy(pc => pc.CourseCode),
+            "isactive" => descending
+                ? query.OrderByDescending(pc => pc.IsActive && (pc.Course == null || pc.Course.IsActive))
+                    .ThenBy(pc => pc.Semester)
+                    .ThenBy(pc => pc.CourseCode)
+                : query.OrderBy(pc => pc.IsActive && (pc.Course == null || pc.Course.IsActive))
+                    .ThenBy(pc => pc.Semester)
+                    .ThenBy(pc => pc.CourseCode),
+            _ => query
+                .OrderBy(pc => pc.Semester)
+                .ThenBy(pc => pc.DisplayOrder)
+                .ThenBy(pc => pc.CourseCode),
+        };
+
+        var pagedRows = await sortedQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(pc => new

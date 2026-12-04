@@ -50,7 +50,7 @@ interface LectureDraft {
   id: string;
   title: string;
   lectureNumber: string;
-  durationMinutes: number;
+  durationMinutes: string;
   videoBlob?: string;
   videoFileName?: string;
   isUploading?: boolean;
@@ -65,8 +65,7 @@ export function AddModulePage({ slug }: Props) {
   // Module state
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [customOrderIndex, setCustomOrderIndex] = useState<number | null>(null);
-  const [isOrderCustomized, setIsOrderCustomized] = useState(false);
+  const [customOrderIndex, setCustomOrderIndex] = useState<string>("");
 
   // Compute next order index after the last module
   const nextOrderIndex = useMemo(() => {
@@ -81,9 +80,8 @@ export function AddModulePage({ slug }: Props) {
     return (courseDetail.totalModules || 0) + 1;
   }, [courseDetail]);
 
-  const effectiveOrderIndex = isOrderCustomized && customOrderIndex && customOrderIndex > 0
-    ? customOrderIndex
-    : nextOrderIndex;
+  const parsedCustomOrder = parseInt(customOrderIndex, 10);
+  const effectiveOrderIndex = parsedCustomOrder > 0 ? parsedCustomOrder : nextOrderIndex;
 
   // Lectures draft state
   const [lectures, setLectures] = useState<LectureDraft[]>([
@@ -91,18 +89,16 @@ export function AddModulePage({ slug }: Props) {
       id: "lecture-1",
       title: "",
       lectureNumber: "",
-      durationMinutes: 30,
+      durationMinutes: "",
     },
   ]);
 
   const handleAddLecture = () => {
-    const nextIdx = lectures.length + 1;
-    const currentModNum = effectiveOrderIndex;
     const newLecture: LectureDraft = {
       id: `lecture-${Date.now()}`,
       title: "",
-      lectureNumber: `${currentModNum}.${nextIdx}`,
-      durationMinutes: 30,
+      lectureNumber: "",
+      durationMinutes: "",
     };
     setLectures((prev) => [...prev, newLecture]);
   };
@@ -177,19 +173,22 @@ export function AddModulePage({ slug }: Props) {
       return;
     }
 
-    const payloadLectures: CreateLectureItemDto[] = lectures.map((l, idx) => ({
-      title: l.title.trim(),
-      lectureNumber: l.lectureNumber.trim() || `${effectiveOrderIndex}.${idx + 1}`,
-      durationMinutes: l.durationMinutes > 0 ? l.durationMinutes : null,
-      videoBlob: l.videoBlob || null,
-      orderIndex: idx + 1,
-    }));
+    const payloadLectures: CreateLectureItemDto[] = lectures.map((l, idx) => {
+      const parsedDuration = parseInt(l.durationMinutes, 10);
+      return {
+        title: l.title.trim(),
+        lectureNumber: l.lectureNumber.trim() || `${effectiveOrderIndex}.${idx + 1}`,
+        durationMinutes: parsedDuration > 0 ? parsedDuration : null,
+        videoBlob: l.videoBlob || null,
+        orderIndex: idx + 1,
+      };
+    });
 
     try {
       await createModuleMutation.mutateAsync({
         title: trimmedTitle,
         summary: summary.trim() || null,
-        orderIndex: isOrderCustomized && customOrderIndex && customOrderIndex > 0 ? customOrderIndex : undefined,
+        orderIndex: parsedCustomOrder > 0 ? parsedCustomOrder : undefined,
         lectures: payloadLectures,
       });
 
@@ -307,12 +306,9 @@ export function AddModulePage({ slug }: Props) {
                 <Input
                   type="number"
                   min={1}
-                  value={isOrderCustomized ? (customOrderIndex ?? "") : nextOrderIndex}
-                  onChange={(e) => {
-                    setIsOrderCustomized(true);
-                    const val = parseInt(e.target.value, 10);
-                    setCustomOrderIndex(isNaN(val) ? null : val);
-                  }}
+                  value={customOrderIndex}
+                  onChange={(e) => setCustomOrderIndex(e.target.value)}
+                  placeholder={String(nextOrderIndex)}
                   className="h-9 rounded-xl text-xs font-medium"
                 />
                 <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -450,14 +446,14 @@ export function AddModulePage({ slug }: Props) {
                     </label>
                     <Input
                       type="number"
-                      min={0}
+                      min={1}
                       value={lecture.durationMinutes}
                       onChange={(e) =>
                         handleLectureChange(lecture.id, {
-                          durationMinutes: parseInt(e.target.value, 10) || 0,
+                          durationMinutes: e.target.value,
                         })
                       }
-                      placeholder="30"
+                      placeholder="e.g. 30"
                       className="h-8 rounded-lg text-xs font-medium"
                     />
                   </div>

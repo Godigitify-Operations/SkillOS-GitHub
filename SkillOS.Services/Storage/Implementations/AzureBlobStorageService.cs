@@ -57,11 +57,32 @@ public class AzureBlobStorageService : IBlobStorageService
         return new BlobSasResult(url, expiresAt);
     }
 
-    public BlobSasResult GenerateReadSasUrl(string container, string blobKey)
+    public BlobSasResult GenerateReadSasUrl(string container, string blobKey, string? downloadFileName = null)
     {
         var expiresAt = DateTimeOffset.UtcNow.AddMinutes(_options.DownloadSasTtlMinutes);
         var sasBuilder = NewSasBuilder(container, blobKey, expiresAt);
         sasBuilder.SetPermissions(BlobSasPermissions.Read);
+
+        if (!string.IsNullOrWhiteSpace(downloadFileName))
+        {
+            var rawName = Path.GetFileName(downloadFileName).Trim();
+            var asciiSafe = new string(rawName
+                .Where(c => c >= 0x20 && c < 0x7F && c != '"' && c != ';' && c != '\\')
+                .ToArray())
+                .Trim();
+            var utf8Safe = new string(rawName
+                .Where(c => !char.IsControl(c) && c != '"' && c != ';' && c != '\\')
+                .ToArray())
+                .Trim();
+
+            if (!string.IsNullOrEmpty(utf8Safe))
+            {
+                var fallback = string.IsNullOrEmpty(asciiSafe) ? "download" : asciiSafe;
+                sasBuilder.ContentDisposition = asciiSafe == utf8Safe
+                    ? $"attachment; filename=\"{fallback}\""
+                    : $"attachment; filename=\"{fallback}\"; filename*=UTF-8''{Uri.EscapeDataString(utf8Safe)}";
+            }
+        }
 
         var url = GetBlobClient(container, blobKey).GenerateSasUri(sasBuilder);
         return new BlobSasResult(url, expiresAt);

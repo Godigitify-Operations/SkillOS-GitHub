@@ -39,6 +39,8 @@ export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
   semester?: number;
+  sortBy?: string;
+  sortDirection?: "asc" | "desc";
   page?: number;
   pageSize?: number;
 }
@@ -133,6 +135,7 @@ export interface ResourceItemDto {
   title: string;
   type: string;
   url: string;
+  downloadUrl?: string | null;
   fileSizeBytes?: number | null;
   orderIndex?: number;
 }
@@ -146,6 +149,8 @@ export interface CreateCourseResourceRequest {
   fileSizeBytes?: number | null;
   orderIndex?: number;
 }
+
+export type UpdateCourseResourceRequest = CreateCourseResourceRequest;
 
 export interface CourseResourceDetailDto {
   id: string;
@@ -445,6 +450,8 @@ export function createInstituteCoursesApi(http: Http) {
           search: params.search,
           fieldOfStudyId: params.fieldOfStudyId,
           semester: params.semester,
+          sortBy: params.sortBy,
+          sortDirection: params.sortDirection,
           page: params.page,
           pageSize: params.pageSize,
         },
@@ -508,6 +515,13 @@ export function createInstituteCoursesApi(http: Http) {
 
     createResource: (slug: string, payload: CreateCourseResourceRequest) =>
       http.post<CourseResourceDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.RESOURCES, slug), payload),
+
+    updateResource: (slug: string, resourceId: string, payload: UpdateCourseResourceRequest) =>
+      http.put(
+        bySlug(API_PATH.INSTITUTE_COURSES.RESOURCE_BY_ID, slug) as PathWithId,
+        resourceId,
+        payload,
+      ),
 
     deleteResource: (slug: string, resourceId: string) =>
       http.del(

@@ -15,6 +15,16 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -84,6 +94,10 @@ export function RichTextEditor({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mediaDialogMode, setMediaDialogMode] = useState<"link" | "image" | "video" | null>(null);
+  const [mediaUrlInput, setMediaUrlInput] = useState("");
+  const [mediaDialogError, setMediaDialogError] = useState<string | null>(null);
+  const [hasActiveLink, setHasActiveLink] = useState(false);
 
   useEffect(() => { onChangeRef.current = onChange; });
 
@@ -91,7 +105,7 @@ export function RichTextEditor({
     if (!isFullscreen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !mediaDialogMode) {
         setIsFullscreen(false);
       }
     };
@@ -104,7 +118,7 @@ export function RichTextEditor({
       document.body.style.overflow = originalOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isFullscreen]);
+  }, [isFullscreen, mediaDialogMode]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -154,29 +168,81 @@ export function RichTextEditor({
     if (current !== value) editor.commands.setContent(value, { emitUpdate: false });
   }, [editor, value]);
 
+  function openMediaDialog(mode: "link" | "image" | "video", initialValue = "", hasExistingLink = false) {
+    setMediaDialogMode(mode);
+    setMediaUrlInput(initialValue);
+    setMediaDialogError(null);
+    setHasActiveLink(hasExistingLink);
+  }
+
+  function closeMediaDialog() {
+    setMediaDialogMode(null);
+    setMediaUrlInput("");
+    setMediaDialogError(null);
+    setHasActiveLink(false);
+  }
+
   function insertLink() {
     if (!editor) return;
-    const current = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Link URL (https://)", current ?? "https://");
-    if (url === null) return;
-    if (!url) { editor.chain().focus().unsetLink().run(); return; }
-    if (/^https?:\/\//i.test(url)) editor.chain().focus().setLink({ href: url }).run();
+    const current = (editor.getAttributes("link").href as string | undefined) ?? "";
+    openMediaDialog("link", current, Boolean(current));
   }
 
   function insertImage() {
     if (!editor) return;
     if (uploadImage) { imageInput.current?.click(); return; }
-    const url = window.prompt("Image URL (https://)");
-    if (url && /^https?:\/\//i.test(url)) editor.chain().focus().setImage({ src: url }).run();
+    openMediaDialog("image");
   }
 
   function insertVideo() {
     if (!editor) return;
-    const url = window.prompt("YouTube or Vimeo link");
-    if (!url) return;
-    const embed = toEmbedUrl(url.trim());
-    if (!embed) { window.alert("Paste a YouTube or Vimeo link. Other video sites can't be embedded."); return; }
-    editor.chain().focus().insertContent({ type: "videoEmbed", attrs: { src: embed } }).run();
+    openMediaDialog("video");
+  }
+
+  function handleMediaDialogSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editor || !mediaDialogMode) return;
+
+    const trimmed = mediaUrlInput.trim();
+
+    if (mediaDialogMode === "link") {
+      if (!trimmed) {
+        editor.chain().focus().unsetLink().run();
+        closeMediaDialog();
+        return;
+      }
+      if (!/^https?:\/\//i.test(trimmed)) {
+        setMediaDialogError("Please enter a valid URL starting with http:// or https://.");
+        return;
+      }
+      editor.chain().focus().setLink({ href: trimmed }).run();
+      closeMediaDialog();
+      return;
+    }
+
+    if (mediaDialogMode === "image") {
+      if (!trimmed || !/^https?:\/\//i.test(trimmed)) {
+        setMediaDialogError("Please enter a valid image URL starting with http:// or https://.");
+        return;
+      }
+      editor.chain().focus().setImage({ src: trimmed }).run();
+      closeMediaDialog();
+      return;
+    }
+
+    if (mediaDialogMode === "video") {
+      if (!trimmed) {
+        setMediaDialogError("Please paste a YouTube or Vimeo link.");
+        return;
+      }
+      const embed = toEmbedUrl(trimmed);
+      if (!embed) {
+        setMediaDialogError("Paste a valid YouTube or Vimeo link. Other video sites can't be embedded.");
+        return;
+      }
+      editor.chain().focus().insertContent({ type: "videoEmbed", attrs: { src: embed } }).run();
+      closeMediaDialog();
+    }
   }
 
   async function handleImage(file: File) {
@@ -343,6 +409,90 @@ export function RichTextEditor({
           )}
         </div>
       </div>
+
+      <Dialog open={mediaDialogMode !== null} onOpenChange={(open) => !open && closeMediaDialog()}>
+        <DialogContent className="sm:max-w-md z-[60]">
+          <form onSubmit={handleMediaDialogSubmit} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>
+                {mediaDialogMode === "link"
+                  ? hasActiveLink
+                    ? "Edit Link"
+                    : "Insert Link"
+                  : mediaDialogMode === "image"
+                  ? "Insert Image"
+                  : "Embed Video"}
+              </DialogTitle>
+              <DialogDescription>
+                {mediaDialogMode === "link"
+                  ? "Enter a web address (https://...) to link the selected text."
+                  : mediaDialogMode === "image"
+                  ? "Paste a direct image URL (https://...) to insert into the editor."
+                  : "Paste a YouTube or Vimeo link to embed the video player."}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rich-text-media-url" className="text-xs font-semibold text-foreground">
+                {mediaDialogMode === "link"
+                  ? "Link URL"
+                  : mediaDialogMode === "image"
+                  ? "Image URL"
+                  : "YouTube or Vimeo URL"}
+              </Label>
+              <Input
+                id="rich-text-media-url"
+                type="text"
+                autoFocus
+                value={mediaUrlInput}
+                onChange={(e) => {
+                  setMediaUrlInput(e.target.value);
+                  if (mediaDialogError) setMediaDialogError(null);
+                }}
+                placeholder={
+                  mediaDialogMode === "link"
+                    ? "https://example.com"
+                    : mediaDialogMode === "image"
+                    ? "https://example.com/image.png"
+                    : "https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                }
+                className="h-10 rounded-xl text-sm"
+              />
+              {mediaDialogError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {mediaDialogError}
+                </p>
+              )}
+            </div>
+
+            <DialogFooter>
+              {mediaDialogMode === "link" && hasActiveLink && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mr-auto text-destructive hover:text-destructive"
+                  onClick={() => {
+                    editor?.chain().focus().unsetLink().run();
+                    closeMediaDialog();
+                  }}
+                >
+                  Remove Link
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={closeMediaDialog}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                {mediaDialogMode === "link"
+                  ? "Apply Link"
+                  : mediaDialogMode === "image"
+                  ? "Insert Image"
+                  : "Embed Video"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
