@@ -173,10 +173,10 @@ public static class SkillCatalogSubmissionHelper
     }
 
     /// <summary>
-    /// Recomputes distinct learner usage counts in SQL for non-seed / pending skills and promotes
-    /// any Pending skill to Approved once it reaches <see cref="SkillCatalogItem.AutoPromotionThreshold"/>.
+    /// Recomputes distinct learner usage counts in SQL for non-seed / pending skills.
+    /// Pending skills remain out of shared suggestions until explicitly approved by an admin.
     /// </summary>
-    public static async Task RefreshUsageAndAutoPromoteAsync(
+    public static async Task RefreshUsageCountsAsync(
         IReadOnlyCollection<string> affectedNames,
         List<SkillCatalogItem> catalogItems,
         ISkillCatalogRepository catalogRepository,
@@ -218,7 +218,7 @@ public static class SkillCatalogSubmissionHelper
             trackableNames,
             cancellationToken);
 
-        await catalogRepository.UpdateUsageCountsAndAutoPromoteAsync(
+        await catalogRepository.UpdateUsageCountsAsync(
             trackableItems,
             usageCounts,
             DateTime.UtcNow,

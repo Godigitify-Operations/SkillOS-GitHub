@@ -188,7 +188,6 @@ export const ErrorCode = {
   PassportNotFound: "PASSPORT_001",
   PassportHandleAlreadyExists: "PASSPORT_002",
   PassportSkillAlreadyExists: "PASSPORT_003",
-  PassportPrivateProfile: "PASSPORT_004",
   PassportSkillNotFound: "PASSPORT_005",
   PassportVerifiedSkillProtected: "PASSPORT_006",
 } as const;

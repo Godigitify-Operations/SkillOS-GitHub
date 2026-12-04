@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-const RESERVED_HANDLES = new Set(["me", "skills"]);
-
 export const passportSettingsSchema = z.object({
   titleBadge: z
     .string()
@@ -14,10 +12,10 @@ export const passportSettingsSchema = z.object({
     .toLowerCase()
     .min(1, "Public handle is required")
     .max(80, "Public handle must be at most 80 characters")
-    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens only")
-    .refine((val) => !RESERVED_HANDLES.has(val), {
-      message: "This handle is reserved and cannot be used",
-    }),
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Use lowercase letters and numbers, separated by single hyphens",
+    ),
   isPublic: z.boolean(),
 });
 

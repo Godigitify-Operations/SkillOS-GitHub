@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using FluentValidation;
-using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
 
@@ -21,8 +20,7 @@ public sealed partial class UpdatePassportSettingsValidator : LocalizedValidator
             {
                 var normalized = h!.Trim().ToLowerInvariant();
                 return !string.IsNullOrEmpty(normalized) &&
-                       HandleRegex().IsMatch(normalized) &&
-                       !SkillPassportInitializer.IsReservedHandle(normalized);
+                       HandleRegex().IsMatch(normalized);
             })
             .When(x => x.PublicHandle != null)
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat);

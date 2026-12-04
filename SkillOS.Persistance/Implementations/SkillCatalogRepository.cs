@@ -214,7 +214,7 @@ public class SkillCatalogRepository : BaseRepository<SkillCatalogItem>, ISkillCa
         }
     }
 
-    public async Task UpdateUsageCountsAndAutoPromoteAsync(
+    public async Task UpdateUsageCountsAsync(
         IReadOnlyCollection<SkillCatalogItem> trackableItems,
         IReadOnlyDictionary<string, int> usageCounts,
         DateTime utcNow,
@@ -223,7 +223,8 @@ public class SkillCatalogRepository : BaseRepository<SkillCatalogItem>, ISkillCa
         foreach (var item in trackableItems)
         {
             // Skip Rejected, inactive, or already-Approved seeded skills to avoid row lock contention
-            // and audit-log floods on popular curated skills.
+            // and audit-log floods on popular curated skills. Pending custom skills stay Pending
+            // until explicitly approved by an admin; DistinctUserCount tracks demand for moderation.
             if (!item.IsActive ||
                 item.Status == SkillCatalogStatus.Rejected ||
                 (item.Source == SkillCatalogSource.Seed && item.Status == SkillCatalogStatus.Approved))
@@ -232,38 +233,20 @@ public class SkillCatalogRepository : BaseRepository<SkillCatalogItem>, ISkillCa
             }
 
             var newCount = usageCounts.TryGetValue(item.Name.ToLowerInvariant(), out var count) ? count : 0;
-            var shouldPromote = item.Status == SkillCatalogStatus.Pending &&
-                                newCount >= SkillCatalogItem.AutoPromotionThreshold;
-
-            if (item.DistinctUserCount == newCount && !shouldPromote)
+            if (item.DistinctUserCount == newCount)
             {
                 continue;
             }
 
-            if (shouldPromote)
-            {
-                await context.SkillCatalogItems
-                    .Where(s => s.Id == item.Id && s.IsActive && s.Status == SkillCatalogStatus.Pending)
-                    .ExecuteUpdateAsync(setters => setters
-                        .SetProperty(s => s.DistinctUserCount, newCount)
-                        .SetProperty(s => s.Status, SkillCatalogStatus.Approved)
-                        .SetProperty(s => s.ApprovedAt, item.ApprovedAt ?? utcNow)
-                        .SetProperty(s => s.PopularityScore, Math.Max(item.PopularityScore, 40))
-                        .SetProperty(s => s.UpdatedAt, utcNow),
-                        cancellationToken);
-            }
-            else
-            {
-                await context.SkillCatalogItems
-                    .Where(s => s.Id == item.Id &&
-                                s.IsActive &&
-                                s.Status != SkillCatalogStatus.Rejected &&
-                                s.DistinctUserCount != newCount)
-                    .ExecuteUpdateAsync(setters => setters
-                        .SetProperty(s => s.DistinctUserCount, newCount)
-                        .SetProperty(s => s.UpdatedAt, utcNow),
-                        cancellationToken);
-            }
+            await context.SkillCatalogItems
+                .Where(s => s.Id == item.Id &&
+                            s.IsActive &&
+                            s.Status != SkillCatalogStatus.Rejected &&
+                            s.DistinctUserCount != newCount)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(s => s.DistinctUserCount, newCount)
+                    .SetProperty(s => s.UpdatedAt, utcNow),
+                    cancellationToken);
         }
     }
 

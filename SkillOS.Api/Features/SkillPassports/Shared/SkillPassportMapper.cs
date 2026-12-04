@@ -65,7 +65,7 @@ public static class SkillPassportMapper
 
         var educationSummary = educationParts.Length > 0
             ? string.Join(" \u2022 ", educationParts)
-            : "Techlearns Verified Learner";
+            : "Learner on Techlearns";
 
         var activeSkills = passport.Skills
             .Where(s => !s.IsDeleted)
@@ -141,7 +141,7 @@ public static class SkillPassportMapper
                         CredentialId = lb.CredentialId,
                         CredentialUrl = lb.CredentialUrl,
                         EarnedAt = lb.EarnedAt,
-                        IsVerified = true,
+                        IsVerified = def.TriggerType != BadgeTriggerType.Manual,
                     };
                 })
                 .ToList(),

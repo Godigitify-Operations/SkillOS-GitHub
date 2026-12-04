@@ -7,9 +7,6 @@ namespace SkillOS.Domain.Catalog;
 [Table("tbl_skill_catalog")]
 public class SkillCatalogItem : AuditableGuidBase
 {
-    /// <summary>Minimum distinct learners required to auto-promote a Pending custom skill to Approved.</summary>
-    public const int AutoPromotionThreshold = 20;
-
     public string Name { get; set; } = string.Empty;
 
     public SkillCategory Category { get; set; } = SkillCategory.ProgrammingLanguages;

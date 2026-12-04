@@ -1,5 +1,3 @@
-import type { SkillCategory } from "./enums";
-
 export interface SkillPassportStatsDto {
   contestsCount: number;
   awardsCount: number;
@@ -84,11 +82,6 @@ export interface SkillSuggestionDto {
   category: string;
   iconKey: string | null;
   isRecommended: boolean;
-}
-
-export interface AddPassportSkillRequest {
-  category: SkillCategory;
-  skillName: string;
 }
 
 export interface UpdatePassportSettingsRequest {

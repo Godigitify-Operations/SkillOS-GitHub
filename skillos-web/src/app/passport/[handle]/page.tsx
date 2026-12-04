@@ -14,7 +14,6 @@ interface PublicPassportPageProps {
 }
 
 const VALID_HANDLE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
-const RESERVED_HANDLES = new Set(["me", "skills"]);
 
 function safeDecodeHandle(raw: string): string {
   try {
@@ -28,14 +27,13 @@ function isValidPassportHandle(handle: string): boolean {
   return (
     handle.length > 0 &&
     handle.length <= 80 &&
-    VALID_HANDLE_REGEX.test(handle) &&
-    !RESERVED_HANDLES.has(handle.toLowerCase())
+    VALID_HANDLE_REGEX.test(handle)
   );
 }
 
 type PassportLoadResult =
   | { status: "ok"; passport: SkillPassportResponse }
-  | { status: "private" | "not_found" | "error"; passport: null };
+  | { status: "not_found" | "error"; passport: null };
 
 const loadPublicPassport = cache(async (handle: string): Promise<PassportLoadResult> => {
   if (!isValidPassportHandle(handle)) {
@@ -49,13 +47,9 @@ const loadPublicPassport = cache(async (handle: string): Promise<PassportLoadRes
     }
     return { status: "not_found", passport: null };
   } catch (error) {
-    if (error instanceof ApiError) {
-      if (error.isForbidden) {
-        return { status: "private", passport: null };
-      }
-      if (error.isNotFound || error.status === 400) {
-        return { status: "not_found", passport: null };
-      }
+    // Private and missing passports deliberately both return 404 from the API so handle existence isn't leaked.
+    if (error instanceof ApiError && (error.isNotFound || error.status === 400)) {
+      return { status: "not_found", passport: null };
     }
     return { status: "error", passport: null };
   }
@@ -67,15 +61,18 @@ export async function generateMetadata({ params }: PublicPassportPageProps): Pro
   const result = await loadPublicPassport(handle);
 
   if (result.status === "ok") {
+    const label = result.passport.isVerified
+      ? "Verified Techlearns Skill Passport™"
+      : "Techlearns Skill Passport™";
     return {
       title: `${result.passport.fullName} — Skill Passport`,
-      description: `${result.passport.fullName} (${result.passport.titleBadge}) — Verified Techlearns Skill Passport™.`,
+      description: `${result.passport.fullName} (${result.passport.titleBadge}) — ${label}.`,
     };
   }
 
   return {
     title: "Skill Passport",
-    description: "Verified Techlearns Skill Passport™ profile, certifications, skills, and performance.",
+    description: "Techlearns Skill Passport™ profile, certifications, skills, and performance.",
     robots: { index: false, follow: false },
   };
 }
@@ -89,5 +86,5 @@ export default async function PublicSkillPassportPage({ params }: PublicPassport
     notFound();
   }
 
-  return <PublicSkillPassportView handle={handle} status={result.status} passport={result.passport} />;
+  return <PublicSkillPassportView status={result.status} passport={result.passport} />;
 }

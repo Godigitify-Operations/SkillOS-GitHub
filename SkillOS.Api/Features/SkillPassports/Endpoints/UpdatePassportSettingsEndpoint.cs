@@ -17,7 +17,7 @@ public class UpdatePassportSettingsEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Post("me/settings");
+        Put("me/settings");
         Group<SkillPassportsGroup>();
         Summary(s =>
         {

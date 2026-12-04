@@ -12,12 +12,6 @@ public static partial class SkillPassportInitializer
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonSlugRegex();
 
-    private static readonly HashSet<string> ReservedHandles = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "me",
-        "skills",
-    };
-
     private static readonly Dictionary<string, SkillCategory> KnownCategories = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Python"] = SkillCategory.ProgrammingLanguages,
@@ -93,9 +87,6 @@ public static partial class SkillPassportInitializer
         ["DBMS"] = SkillCategory.CoreCs,
         ["MVC Architecture"] = SkillCategory.CoreCs,
     };
-
-    public static bool IsReservedHandle(string? handle) =>
-        !string.IsNullOrWhiteSpace(handle) && ReservedHandles.Contains(handle.Trim());
 
     public static async Task<SkillPassport?> GetOrCreateForUserAsync(
         ISkillPassportRepository passportRepository,
@@ -175,8 +166,7 @@ public static partial class SkillPassportInitializer
 
         var handle = baseHandle;
         var suffix = 1;
-        while (IsReservedHandle(handle) ||
-               await passportRepository.HandleExistsAsync(handle, null, cancellationToken))
+        while (await passportRepository.HandleExistsAsync(handle, null, cancellationToken))
         {
             suffix++;
             handle = $"{baseHandle}-{suffix}";
@@ -193,7 +183,7 @@ public static partial class SkillPassportInitializer
             userId: user.Id,
             publicHandle: handle,
             titleBadge: titleBadge,
-            isVerified: true,
+            isVerified: false,
             isPublic: false,
             contestsCount: 0,
             awardsCount: 0,
@@ -270,7 +260,7 @@ public static partial class SkillPassportInitializer
     {
         var lower = raw.Trim().ToLowerInvariant();
         var slug = NonSlugRegex().Replace(lower, "-").Trim('-');
-        if (string.IsNullOrWhiteSpace(slug) || IsReservedHandle(slug))
+        if (string.IsNullOrWhiteSpace(slug))
         {
             return "learner";
         }

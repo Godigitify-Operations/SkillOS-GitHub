@@ -201,7 +201,7 @@ public sealed class SyncPassportSkillsHandler
                 affectedNames,
                 cancellationToken);
 
-            await SkillCatalogSubmissionHelper.RefreshUsageAndAutoPromoteAsync(
+            await SkillCatalogSubmissionHelper.RefreshUsageCountsAsync(
                 affectedNames,
                 refreshItems,
                 _catalogRepository,

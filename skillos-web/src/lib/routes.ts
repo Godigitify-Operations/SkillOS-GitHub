@@ -28,7 +28,7 @@ export const STUDENT_CODE_STUDIO_PATH = "/students/code-studio";
 export const STUDENT_PROBLEM_SOLVING_PATH = "/students/code-studio/problem-solving";
 export const STUDENT_COLLABORATE_PATH = "/students/collaborate";
 export const STUDENT_COLLABORATORS_PATH = "/students/code-studio/collaborators";
-export const STUDENT_SKILL_PASSPORT_PATH = "/students/skill-passport";
+export const STUDENT_SKILL_PASSPORT_PATH = "/skill-passport";
 export const PUBLIC_PASSPORT_BASE_PATH = "/passport";
 
 /** Dedicated Password Recovery Routes */

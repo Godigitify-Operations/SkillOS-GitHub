@@ -25,7 +25,7 @@ public interface ISkillCatalogRepository : IBaseRepository<SkillCatalogItem>
         IReadOnlyCollection<SkillCatalogItem> pendingItems,
         CancellationToken cancellationToken = default);
 
-    Task UpdateUsageCountsAndAutoPromoteAsync(
+    Task UpdateUsageCountsAsync(
         IReadOnlyCollection<SkillCatalogItem> trackableItems,
         IReadOnlyDictionary<string, int> usageCounts,
         DateTime utcNow,

@@ -14,7 +14,7 @@ public class GetPublicSkillPassportEndpoint : Endpoint<
 {
     public override void Configure()
     {
-        Get("{handle}");
+        Get("public/{handle}");
         Group<SkillPassportsGroup>();
         AllowAnonymous();
         Summary(s =>

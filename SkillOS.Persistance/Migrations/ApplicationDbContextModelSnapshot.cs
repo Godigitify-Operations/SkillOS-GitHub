@@ -11279,7 +11279,7 @@ namespace SkillOS.Persistance.Migrations
                             Name = "Skill Passport",
                             NavSection = 1,
                             PermissionsSupported = new[] { 1, 2, 3 },
-                            Route = "/students/skill-passport"
+                            Route = "/skill-passport"
                         },
                         new
                         {

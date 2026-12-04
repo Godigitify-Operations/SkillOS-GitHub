@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Code, Loader2, Plus, Sparkles, X } from "lucide-react";
 import {
   Dialog,
@@ -10,7 +10,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxSeparator,
+  useComboboxAnchor,
+} from "@/components/ui/combobox";
 import { Button } from "@/components/ui/button";
+import { InputGroupAddon } from "@/components/ui/input-group";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 import type { SkillPassportSkillCategoryDto } from "@/services/types/skill-passport-types";
@@ -40,6 +51,13 @@ const CATEGORY_STYLES: Record<string, string> = {
   "Core CS": "border-indigo-300 bg-indigo-50 text-indigo-800",
 };
 
+interface SkillComboboxOption {
+  kind: "catalog" | "custom";
+  name: string;
+  category: string;
+  isRecommended: boolean;
+}
+
 export function AllSkillsCard({
   categories,
   searchQuery = "",
@@ -49,14 +67,12 @@ export function AllSkillsCard({
   removingSkillId = null,
   readOnly = false,
 }: AllSkillsCardProps) {
-  const listboxId = useId();
+  const comboboxAnchorRef = useComboboxAnchor();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [stagedSkills, setStagedSkills] = useState<Array<{ name: string; isVerified: boolean }>>([]);
   const [skillInput, setSkillInput] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
-  const comboboxRef = useRef<HTMLDivElement>(null);
 
   const debouncedQuery = useDebouncedValue(skillInput, 200);
   const trimmedDebounced = debouncedQuery.trim();
@@ -97,9 +113,25 @@ export function AllSkillsCard({
   ) || stagedNameSet.has(trimmedInput.toLowerCase());
 
   const showCustomOption = Boolean(trimmedInput) && !hasExactMatch && !atSkillLimit;
-  const totalOptions = filteredDropdownItems.length + (showCustomOption ? 1 : 0);
   const showDropdown = dropdownOpen && trimmedInput.length > 0 && !atSkillLimit;
-  const effectiveActiveIndex = activeIndex >= 0 && activeIndex < totalOptions ? activeIndex : -1;
+
+  const comboboxOptions = useMemo<SkillComboboxOption[]>(() => {
+    const items: SkillComboboxOption[] = filteredDropdownItems.map((item) => ({
+      kind: "catalog",
+      name: item.name,
+      category: item.category,
+      isRecommended: item.isRecommended,
+    }));
+    if (showCustomOption) {
+      items.push({
+        kind: "custom",
+        name: trimmedInput,
+        category: "Custom skill (unverified)",
+        isRecommended: false,
+      });
+    }
+    return items;
+  }, [filteredDropdownItems, showCustomOption, trimmedInput]);
 
   const handleOpenModal = () => {
     const initial = categories.flatMap((group) =>
@@ -108,7 +140,6 @@ export function AllSkillsCard({
     setStagedSkills(initial);
     setSkillInput("");
     setDropdownOpen(false);
-    setActiveIndex(-1);
     setDialogOpen(true);
   };
 
@@ -119,7 +150,6 @@ export function AllSkillsCard({
     setStagedSkills((prev) => [...prev, { name: clean, isVerified: false }]);
     setSkillInput("");
     setDropdownOpen(false);
-    setActiveIndex(-1);
     inputRef.current?.focus();
   };
 
@@ -306,158 +336,125 @@ export function AllSkillsCard({
               </div>
             </div>
 
-            {/* Autocomplete Input + Floating Suggestions Dropdown */}
-            <div
-              ref={comboboxRef}
-              className="relative"
-              onBlur={(e) => {
-                if (!comboboxRef.current?.contains(e.relatedTarget as Node | null)) {
-                  setDropdownOpen(false);
-                  setActiveIndex(-1);
-                }
-              }}
-            >
-              <div className="relative">
-                <input
-                  ref={inputRef}
-                  type="text"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded={showDropdown}
-                  aria-controls={listboxId}
-                  aria-activedescendant={
-                    effectiveActiveIndex >= 0 ? `${listboxId}-option-${effectiveActiveIndex}` : undefined
+            {/* Autocomplete Combobox + Floating Suggestions Dropdown */}
+            <div ref={comboboxAnchorRef}>
+              <Combobox<SkillComboboxOption>
+                items={comboboxOptions}
+                value={null}
+                inputValue={skillInput}
+                open={showDropdown}
+                onOpenChange={(open) => setDropdownOpen(open)}
+                onInputValueChange={(nextValue, details) => {
+                  if (details.reason === "item-press") return;
+                  setSkillInput(nextValue);
+                  setDropdownOpen(nextValue.trim().length > 0);
+                }}
+                onValueChange={(selected) => {
+                  if (selected) {
+                    handleAddStagedSkill(selected.name);
                   }
+                }}
+                filter={null}
+                autoHighlight={!isDebouncing && !isSearching}
+                itemToStringLabel={(item) => item.name}
+                isItemEqualToValue={(a, b) => a.kind === b.kind && a.name.toLowerCase() === b.name.toLowerCase()}
+              >
+                <ComboboxInput
+                  ref={inputRef}
+                  showTrigger={false}
                   maxLength={80}
                   disabled={atSkillLimit}
-                  value={skillInput}
-                  onFocus={() => setDropdownOpen(true)}
-                  onChange={(e) => {
-                    setSkillInput(e.target.value);
-                    setDropdownOpen(true);
-                    setActiveIndex(-1);
-                  }}
+                  autoFocus
+                  placeholder={atSkillLimit ? `Maximum ${MAX_PASSPORT_SKILLS} skills reached` : "Add skills"}
                   onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      if (!showDropdown || totalOptions === 0) return;
+                    // Prevent submitting partial typed text while debounced suggestions are still settling.
+                    if (e.key === "Enter" && (isDebouncing || isSearching)) {
                       e.preventDefault();
-                      setActiveIndex((prev) => (prev + 1) % totalOptions);
-                    } else if (e.key === "ArrowUp") {
-                      if (!showDropdown || totalOptions === 0) return;
-                      e.preventDefault();
-                      setActiveIndex((prev) => (prev <= 0 ? totalOptions - 1 : prev - 1));
-                    } else if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (atSkillLimit) return;
-
-                      if (effectiveActiveIndex >= 0) {
-                        if (effectiveActiveIndex < filteredDropdownItems.length) {
-                          handleAddStagedSkill(filteredDropdownItems[effectiveActiveIndex].name);
-                        } else if (showCustomOption && trimmedInput) {
-                          handleAddStagedSkill(trimmedInput);
-                        }
-                        return;
-                      }
-
-                      // Wait for debounced suggestions to settle so pressing Enter fast doesn't
-                      // accidentally submit partial typed text (e.g. "rea") as a custom skill.
-                      if (isDebouncing || isSearching) {
-                        return;
-                      }
-
-                      if (filteredDropdownItems.length > 0) {
-                        handleAddStagedSkill(filteredDropdownItems[0].name);
-                      } else if (trimmedInput) {
-                        handleAddStagedSkill(trimmedInput);
-                      }
-                    } else if (e.key === "Escape") {
-                      setDropdownOpen(false);
-                      setActiveIndex(-1);
+                      e.stopPropagation();
                     }
                   }}
-                  placeholder={atSkillLimit ? `Maximum ${MAX_PASSPORT_SKILLS} skills reached` : "Add skills"}
-                  autoFocus
-                  className="h-12 w-full rounded-xl border border-input bg-card px-4 pr-10 text-base sm:text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-portal-theme-blue focus:ring-2 focus:ring-portal-theme-blue/15 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
-                />
-                {(isSearching || isDebouncing) && trimmedInput.length > 0 && (
-                  <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-                )}
-              </div>
+                  className="h-12 w-full rounded-xl border-input bg-card px-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground has-[[data-slot=input-group-control]:focus-visible]:border-portal-theme-blue has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-portal-theme-blue/15"
+                >
+                  {(isSearching || isDebouncing) && trimmedInput.length > 0 && (
+                    <InputGroupAddon align="inline-end">
+                      <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    </InputGroupAddon>
+                  )}
+                </ComboboxInput>
+
+                <ComboboxContent
+                  anchor={comboboxAnchorRef}
+                  className="rounded-2xl border border-border bg-popover py-1.5 shadow-xl ring-0"
+                >
+                  <ComboboxList className="max-h-60 p-0">
+                    {filteredDropdownItems.map((item) => {
+                      const option: SkillComboboxOption = {
+                        kind: "catalog",
+                        name: item.name,
+                        category: item.category,
+                        isRecommended: item.isRecommended,
+                      };
+                      return (
+                        <ComboboxItem
+                          key={`${item.category}:${item.name}`}
+                          value={option}
+                          className="justify-between rounded-none px-4 py-2.5 pr-8 text-sm text-foreground data-highlighted:bg-muted/80 data-highlighted:text-foreground cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-medium text-foreground">{item.name}</span>
+                            {item.isRecommended && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                                <Sparkles className="size-3" />
+                                Recommended
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs text-muted-foreground">{item.category}</span>
+                        </ComboboxItem>
+                      );
+                    })}
+
+                    {showCustomOption && (
+                      <>
+                        {filteredDropdownItems.length > 0 && <ComboboxSeparator className="my-0" />}
+                        <ComboboxItem
+                          key={`custom:${trimmedInput}`}
+                          value={{
+                            kind: "custom",
+                            name: trimmedInput,
+                            category: "Custom skill (unverified)",
+                            isRecommended: false,
+                          }}
+                          className="justify-between gap-2 rounded-none px-4 py-2.5 pr-8 text-sm font-semibold text-portal-theme-blue data-highlighted:bg-brand-soft/60 data-highlighted:text-portal-theme-blue cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Plus className="size-4 shrink-0" />
+                            <span>Add &quot;{trimmedInput}&quot;</span>
+                          </span>
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Custom skill (unverified)
+                          </span>
+                        </ComboboxItem>
+                      </>
+                    )}
+                  </ComboboxList>
+
+                  {isSuggestionsError ? (
+                    <div className="px-4 py-2 text-xs text-destructive">
+                      Unable to load catalog suggestions right now.
+                    </div>
+                  ) : (
+                    <ComboboxEmpty className="px-4 py-2 text-xs text-muted-foreground">
+                      No matching skills found.
+                    </ComboboxEmpty>
+                  )}
+                </ComboboxContent>
+              </Combobox>
 
               {atSkillLimit && (
                 <p className="mt-1.5 text-xs text-destructive">
                   You can keep up to {MAX_PASSPORT_SKILLS} skills on your Skill Passport. Remove one before adding more.
                 </p>
-              )}
-
-              {/* Floating Autocomplete Dropdown (opens as you type) */}
-              {showDropdown && (
-                <div
-                  id={listboxId}
-                  role="listbox"
-                  aria-label="Skill suggestions"
-                  className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-60 overflow-y-auto rounded-2xl border border-border bg-popover py-1.5 shadow-xl"
-                >
-                  {filteredDropdownItems.map((item, idx) => (
-                    <button
-                      key={`${item.category}:${item.name}`}
-                      id={`${listboxId}-option-${idx}`}
-                      role="option"
-                      aria-selected={effectiveActiveIndex === idx}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleAddStagedSkill(item.name);
-                      }}
-                      className={cn(
-                        "flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted/60 cursor-pointer",
-                        effectiveActiveIndex === idx && "bg-muted",
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-medium text-foreground">{item.name}</span>
-                        {item.isRecommended && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                            <Sparkles className="size-3" />
-                            Recommended
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs text-muted-foreground">{item.category}</span>
-                    </button>
-                  ))}
-
-                  {showCustomOption && (
-                    <button
-                      id={`${listboxId}-option-${filteredDropdownItems.length}`}
-                      role="option"
-                      aria-selected={effectiveActiveIndex === filteredDropdownItems.length}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleAddStagedSkill(trimmedInput);
-                      }}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-left text-sm font-semibold text-portal-theme-blue hover:bg-brand-soft/60 cursor-pointer",
-                        effectiveActiveIndex === filteredDropdownItems.length && "bg-brand-soft/60",
-                      )}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="size-4 shrink-0" />
-                        <span>Add &quot;{trimmedInput}&quot;</span>
-                      </span>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Custom skill (unverified)
-                      </span>
-                    </button>
-                  )}
-
-                  {isSuggestionsError && (
-                    <div className="px-4 py-2 text-xs text-destructive">
-                      Unable to load catalog suggestions right now.
-                    </div>
-                  )}
-                </div>
               )}
             </div>
 

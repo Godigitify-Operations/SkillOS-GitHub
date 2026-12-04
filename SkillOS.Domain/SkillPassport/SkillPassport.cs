@@ -15,7 +15,7 @@ public class SkillPassport : AuditableGuidBase
 
     public string PublicHandle { get; private set; } = string.Empty;
     public string TitleBadge { get; private set; } = "Learner";
-    public bool IsVerified { get; private set; } = true;
+    public bool IsVerified { get; private set; } = false;
     public bool IsPublic { get; private set; } = true;
 
     public int ContestsCount { get; private set; }
@@ -46,7 +46,7 @@ public class SkillPassport : AuditableGuidBase
         Guid userId,
         string publicHandle,
         string titleBadge,
-        bool isVerified = true,
+        bool isVerified = false,
         bool isPublic = true,
         int contestsCount = 0,
         int awardsCount = 0,

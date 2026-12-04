@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, Link2, Lock, ShieldCheck } from "lucide-react";
+import { AlertCircle, Link2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { LANDING_PATH } from "@/lib/routes";
 import type { SkillPassportResponse } from "@/services/types/skill-passport-types";
@@ -14,14 +14,12 @@ import { PerformanceAchievementsRow } from "./performance-achievements-row";
 
 interface PublicSkillPassportViewProps {
   passport?: SkillPassportResponse | null;
-  status: "ok" | "private" | "not_found" | "error";
-  handle: string;
+  status: "ok" | "not_found" | "error";
 }
 
 export function PublicSkillPassportView({
   passport,
   status,
-  handle,
 }: PublicSkillPassportViewProps) {
   const handleCopyCurrentLink = async () => {
     const url =
@@ -54,10 +52,12 @@ export function PublicSkillPassportView({
           </Link>
 
           <div className="flex items-center gap-2.5">
-            <span className="hidden items-center gap-1.5 rounded-full border border-course-green-border bg-status-success-soft px-3 py-1 text-xs font-semibold text-course-green-btn sm:inline-flex">
-              <ShieldCheck className="size-3.5" />
-              Verified Skill Passport™
-            </span>
+            {status === "ok" && passport?.isVerified && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-course-green-border bg-status-success-soft px-3 py-1 text-xs font-semibold text-course-green-btn sm:inline-flex">
+                <ShieldCheck className="size-3.5" />
+                Verified Skill Passport™
+              </span>
+            )}
 
             {status === "ok" && (
               <button
@@ -74,25 +74,7 @@ export function PublicSkillPassportView({
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-8">
-        {status === "private" ? (
-          <div className="mx-auto max-w-lg rounded-2xl border border-amber-200 bg-card p-10 text-center shadow-xs">
-            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-status-warning-soft text-amber-600">
-              <Lock className="size-6" />
-            </div>
-            <h1 className="text-lg font-bold text-brand-deep">
-              This Skill Passport is Private
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              The owner of <span className="font-semibold text-foreground">@{handle}</span> has set their Skill Passport visibility to private.
-            </p>
-            <Link
-              href={LANDING_PATH}
-              className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-portal-theme-blue px-6 text-xs font-semibold text-white transition-colors hover:bg-portal-theme-blue-hover"
-            >
-              Visit Techlearns
-            </Link>
-          </div>
-        ) : status !== "ok" || !passport ? (
+        {status !== "ok" || !passport ? (
           <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-10 text-center shadow-xs">
             <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <AlertCircle className="size-6" />

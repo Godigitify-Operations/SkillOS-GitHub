@@ -134,8 +134,11 @@ export function createHttp(transport: Transport) {
     postForm: <TData = void>(path: string, body: FormData): Promise<ApiOkResponse<TData>> =>
       request<TData>("POST", path, { body }),
 
-    /** Every PUT in this API answers 204 — there is no payload to read. */
-    put: <TBody = unknown>(path: PathWithId, id: string, body?: TBody): Promise<ApiNoContentResponse> =>
+    put: <TData = void, TBody = unknown>(path: string, body?: TBody): Promise<ApiOkResponse<TData>> =>
+      request<TData>("PUT", path, { body }),
+
+    /** Every PUT-by-id in this API answers 204 — there is no payload to read. */
+    putById: <TBody = unknown>(path: PathWithId, id: string, body?: TBody): Promise<ApiNoContentResponse> =>
       request<undefined>("PUT", withId(path, id), { body }),
 
     patch: <TBody = unknown>(path: PathWithId, id: string, body?: TBody): Promise<ApiNoContentResponse> =>

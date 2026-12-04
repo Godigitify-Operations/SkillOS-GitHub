@@ -324,9 +324,6 @@
   <data name="PASSPORT_003" xml:space="preserve">
     <value>This skill already exists in the selected category.</value>
   </data>
-  <data name="PASSPORT_004" xml:space="preserve">
-    <value>This Skill Passport is set to private.</value>
-  </data>
   <data name="PASSPORT_005" xml:space="preserve">
     <value>Skill entry was not found.</value>
   </data>

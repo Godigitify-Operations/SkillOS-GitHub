@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using FluentValidation;
-using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
 
@@ -19,11 +18,7 @@ public sealed partial class GetPublicSkillPassportValidator : LocalizedValidator
             .WithErrorCode(ErrorCodes.Validation.Required)
             .MaximumLength(80)
             .WithErrorCode(ErrorCodes.Validation.MaxLength)
-            .Must(h =>
-            {
-                var trimmed = h.Trim();
-                return HandleRegex().IsMatch(trimmed) && !SkillPassportInitializer.IsReservedHandle(trimmed);
-            })
+            .Must(h => HandleRegex().IsMatch(h.Trim()))
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
     }
 }

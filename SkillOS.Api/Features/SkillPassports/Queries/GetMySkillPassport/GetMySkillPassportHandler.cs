@@ -48,18 +48,19 @@ public sealed class GetMySkillPassportHandler : IRequestHandler<GetMySkillPasspo
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
+        // Keep Learner creation in registration/onboarding; only initialize the passport for an existing learner.
         var passport = await SkillPassportInitializer.GetOrCreateForUserAsync(
             _passportRepository,
             _catalogRepository,
             _userRepository,
             _learnerRepository,
             userId,
-            createLearnerIfMissing: true,
+            createLearnerIfMissing: false,
             cancellationToken);
 
         if (passport == null)
         {
-            return Error.NotFound(ErrorCodes.User.NotFound, _localizer[ErrorCodes.User.NotFound, userId]);
+            return Error.NotFound(ErrorCodes.SkillPassport.NotFound, _localizer[ErrorCodes.SkillPassport.NotFound]);
         }
 
         var shareBaseUrl = SkillPassportMapper.ResolveShareBaseUrl(_appConfig);

@@ -90,7 +90,7 @@ public sealed class RemovePassportSkillHandler : IRequestHandler<RemovePassportS
 
         await _skillRepository.SaveChangesAsync(cancellationToken);
 
-        await SkillCatalogSubmissionHelper.RefreshUsageAndAutoPromoteAsync(
+        await SkillCatalogSubmissionHelper.RefreshUsageCountsAsync(
             [removedSkillName],
             catalogItems,
             _catalogRepository,

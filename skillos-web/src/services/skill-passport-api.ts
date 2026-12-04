@@ -42,7 +42,7 @@ export function createSkillPassportApi(http: Http) {
       http.del(API_PATH.SKILL_PASSPORTS.ME_SKILL_BY_ID, skillId),
 
     updateSettings: (body: UpdatePassportSettingsRequest) =>
-      http.post<SkillPassportResponse, UpdatePassportSettingsRequest>(
+      http.put<SkillPassportResponse, UpdatePassportSettingsRequest>(
         API_PATH.SKILL_PASSPORTS.ME_SETTINGS,
         body,
       ),

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import Image from "next/image";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Award, BarChart3, BadgeCheck, ClipboardCheck, Pencil, Trophy } from "lucide-react";
@@ -29,6 +28,14 @@ import {
 } from "../schemas/passport-settings";
 
 const subscribeNoop = () => () => {};
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return (parts[0]?.slice(0, 2) || "US").toUpperCase();
+}
 
 interface PassportProfileBannerProps {
   fullName: string;
@@ -144,14 +151,11 @@ export function PassportProfileBanner({
         <div className="flex flex-col items-start gap-4 pr-14 sm:flex-row sm:items-center sm:gap-5">
           <div className="relative shrink-0">
             <div className="flex size-24 sm:size-[104px] items-center justify-center rounded-full bg-brand-soft-50/35 p-2">
-              <div className="relative size-full overflow-hidden rounded-full bg-brand-soft">
-                <Image
-                  src="/dashboard/hero-learner-avatar.webp"
-                  alt={fullName}
-                  fill
-                  priority
-                  className="object-cover"
-                />
+              <div
+                aria-hidden="true"
+                className="flex size-full items-center justify-center rounded-full bg-brand-soft text-2xl sm:text-3xl font-bold tracking-tight text-brand-deep select-none"
+              >
+                {getInitials(fullName)}
               </div>
             </div>
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -404,7 +404,7 @@ namespace SkillOS.Persistance.Migrations
             migrationBuilder.InsertData(
                 table: "tbl_menus",
                 columns: new[] { "id", "created_at", "description", "display_order", "icon", "is_deleted", "module_id", "name", "nav_section", "parent_menu_id", "permissions_supported", "route", "updated_at" },
-                values: new object[] { 203, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Verified skill passport, certifications and skill graph", 3, "Award", false, 2, "Skill Passport", 1, null, new[] { 1, 2, 3 }, "/students/skill-passport", null });
+                values: new object[] { 203, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Verified skill passport, certifications and skill graph", 3, "Award", false, 2, "Skill Passport", 1, null, new[] { 1, 2, 3 }, "/skill-passport", null });
 
             migrationBuilder.InsertData(
                 table: "tbl_skill_catalog",
@@ -1001,33 +1001,11 @@ namespace SkillOS.Persistance.Migrations
                 column: "user_id",
                 unique: true,
                 filter: "is_deleted = false");
-
-            migrationBuilder.Sql(@"
-                CREATE UNIQUE INDEX ix_tbl_skill_catalog_name_lower
-                ON tbl_skill_catalog (lower(name))
-                WHERE is_deleted = false;
-            ");
-
-            migrationBuilder.Sql(@"
-                CREATE UNIQUE INDEX ix_tbl_skill_passport_skills_passport_cat_name_lower
-                ON tbl_skill_passport_skills (skill_passport_id, category, lower(skill_name))
-                WHERE is_deleted = false;
-            ");
-
-            migrationBuilder.Sql(@"
-                CREATE UNIQUE INDEX ix_tbl_skill_passport_proficiencies_passport_domain_lower
-                ON tbl_skill_passport_proficiencies (skill_passport_id, lower(domain_name))
-                WHERE is_deleted = false;
-            ");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("DROP INDEX IF EXISTS ix_tbl_skill_catalog_name_lower;");
-            migrationBuilder.Sql("DROP INDEX IF EXISTS ix_tbl_skill_passport_skills_passport_cat_name_lower;");
-            migrationBuilder.Sql("DROP INDEX IF EXISTS ix_tbl_skill_passport_proficiencies_passport_domain_lower;");
-
             migrationBuilder.DropTable(
                 name: "tbl_learner_badges");
 

@@ -16,7 +16,7 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261203130833_AddSkillPassportAndCatalog")]
+    [Migration("20261204084751_AddSkillPassportAndCatalog")]
     partial class AddSkillPassportAndCatalog
     {
         /// <inheritdoc />
@@ -11282,7 +11282,7 @@ namespace SkillOS.Persistance.Migrations
                             Name = "Skill Passport",
                             NavSection = 1,
                             PermissionsSupported = new[] { 1, 2, 3 },
-                            Route = "/students/skill-passport"
+                            Route = "/skill-passport"
                         },
                         new
                         {
