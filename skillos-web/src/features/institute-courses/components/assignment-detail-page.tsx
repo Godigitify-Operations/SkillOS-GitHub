@@ -6,13 +6,9 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Edit3,
-  ExternalLink,
-  Eye,
   FileText,
   Folder,
   Globe,
@@ -144,14 +140,14 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
         <div className="flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-4">
           <FileText className="size-7" />
         </div>
-        <h3 className="text-base font-bold text-foreground">Assignment Not Found</h3>
-        <p className="mt-1 text-xs text-muted-foreground max-w-md">
+        <h3 className="text-base font-semibold text-foreground">Assignment Not Found</h3>
+        <p className="mt-1 text-sm text-muted-foreground max-w-md">
           The requested assignment could not be found or may have been deleted from this course.
         </p>
         <div className="mt-5">
-          <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}>
-            <Button size="sm" className="rounded-xl text-xs font-semibold gap-1.5">
-              <ArrowLeft className="size-3.5" />
+          <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=assignments`}>
+            <Button className="h-9 rounded-xl px-4 text-sm font-semibold gap-1.5">
+              <ArrowLeft className="size-4" />
               Back to Course
             </Button>
           </Link>
@@ -194,45 +190,19 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Edit Button */}
-          <Link
-            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 rounded-xl text-xs font-semibold border-border bg-card hover:bg-brand-tint hover:text-brand hover:border-brand/40"
-            >
-              <Edit3 className="size-3.5" />
-              Edit Assignment
-            </Button>
-          </Link>
-
-          {/* Delete Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={deleteAssignmentMutation.isPending}
-            onClick={() => setIsDeleteDialogOpen(true)}
-            className="h-8 gap-1.5 rounded-xl text-xs font-semibold border-border bg-card hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300"
-          >
-            <Trash2 className="size-3.5" />
-            Delete Assignment
-          </Button>
-
+        <div className="flex flex-wrap items-center gap-2">
           {/* Sibling navigation */}
           {prevAssignment ? (
             <Link
               href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(prevAssignment.id)}`}
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-xl text-xs font-medium">
+              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
                 Previous
               </Button>
             </Link>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-xl text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
               <ChevronLeft className="size-3.5" />
               Previous
             </Button>
@@ -242,13 +212,13 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
             <Link
               href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(nextAssignment.id)}`}
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-xl text-xs font-medium">
+              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
                 <ChevronRight className="size-3.5" />
               </Button>
             </Link>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-xl text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
               Next
               <ChevronRight className="size-3.5" />
             </Button>
@@ -258,76 +228,102 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
 
       {/* Assignment Header Card */}
       <Card className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
-        <div className="flex items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
-            <FileText className="size-6" />
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
+          <div className="flex items-start gap-4 flex-1 min-w-0">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+              <FileText className="size-6" />
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-md border-amber-500/20 bg-amber-500/10 text-xs font-semibold text-amber-700 dark:text-amber-300 px-2 py-0.5"
+                >
+                  <Folder className="size-3" />
+                  {currentModule?.title || "Module Assignment"}
+                </Badge>
+
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "gap-1 rounded-md text-xs font-semibold px-2 py-0.5",
+                    isPublished
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      : "border-border bg-muted/60 text-muted-foreground"
+                  )}
+                >
+                  {isPublished ? (
+                    <>
+                      <Globe className="size-3" />
+                      Published
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="size-3" />
+                      Draft
+                    </>
+                  )}
+                </Badge>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground truncate">
+                {currentAssignment.title}
+              </h1>
+
+              {/* Quick meta pills */}
+              <div className="flex items-center gap-3 sm:gap-4 flex-wrap mt-3 text-xs text-muted-foreground font-medium">
+                <span className="font-mono bg-muted/60 px-2 py-0.5 rounded-md font-semibold text-foreground">
+                  {currentAssignment.assignmentCode || "A-01"}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <Trophy className="size-3.5 text-amber-500" />
+                  <span>{currentAssignment.totalPoints} Points</span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="size-3.5 text-brand" />
+                  <span>{formattedDueDate ? `Due: ${formattedDueDate}` : "No due date"}</span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Users className="size-3.5 text-sky-500" />
+                  <span>
+                    {currentAssignment.totalStudentsCount > 0
+                      ? `${currentAssignment.submittedCount} / ${currentAssignment.totalStudentsCount} Submissions`
+                      : "No submissions yet"}
+                  </span>
+                </div>
+
+                <span>•</span>
+                <span>Course: {course.title}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1.5">
-              <Badge
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start">
+            <Link
+              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
+            >
+              <Button
                 variant="outline"
-                className="gap-1 rounded-md border-amber-500/20 bg-amber-500/10 text-[11px] font-semibold text-amber-700 dark:text-amber-300 px-2 py-0.5"
+                className="h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold border-border bg-card hover:bg-brand-tint/30 hover:text-brand hover:border-brand/40 cursor-pointer shadow-2xs"
               >
-                <Folder className="size-3" />
-                {currentModule?.title || "Module Assignment"}
-              </Badge>
+                <Edit3 className="size-4" />
+                Edit Assignment
+              </Button>
+            </Link>
 
-              <Badge
-                variant="outline"
-                className={cn(
-                  "gap-1 rounded-md text-[11px] font-semibold px-2 py-0.5",
-                  isPublished
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "border-border bg-muted/60 text-muted-foreground"
-                )}
-              >
-                {isPublished ? (
-                  <>
-                    <Globe className="size-3" />
-                    Published
-                  </>
-                ) : (
-                  <>
-                    <Lock className="size-3" />
-                    Draft
-                  </>
-                )}
-              </Badge>
-            </div>
-
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate">
-              {currentAssignment.title}
-            </h1>
-
-            {/* Quick meta pills */}
-            <div className="flex items-center gap-3 sm:gap-4 flex-wrap mt-3 text-xs text-muted-foreground font-medium">
-              <span className="font-mono bg-muted/60 px-2 py-0.5 rounded-md font-semibold text-foreground">
-                {currentAssignment.assignmentCode || "A-01"}
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <Trophy className="size-3.5 text-amber-500" />
-                <span>{currentAssignment.totalPoints} Points</span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <Calendar className="size-3.5 text-brand" />
-                <span>{formattedDueDate ? `Due: ${formattedDueDate}` : "No due date"}</span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <Users className="size-3.5 text-sky-500" />
-                <span>
-                  {currentAssignment.totalStudentsCount > 0
-                    ? `${currentAssignment.submittedCount} / ${currentAssignment.totalStudentsCount} Submissions`
-                    : "No submissions yet"}
-                </span>
-              </div>
-
-              <span>•</span>
-              <span>Course: {course.title}</span>
-            </div>
+            <Button
+              variant="destructive"
+              disabled={deleteAssignmentMutation.isPending}
+              onClick={() => setIsDeleteDialogOpen(true)}
+              className="h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold cursor-pointer"
+            >
+              <Trash2 className="size-4" />
+              Delete Assignment
+            </Button>
           </div>
         </div>
       </Card>
@@ -340,28 +336,27 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
           <Card className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
             <div className="flex items-center gap-2.5 pb-4 border-b border-border/60 mb-5">
               <FileText className="size-4 text-brand" />
-              <h2 className="text-sm font-bold text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 Assignment Instructions &amp; Problem Statement
               </h2>
             </div>
 
             {currentAssignment.description ? (
               <div
-                className="prose prose-sm max-w-none text-foreground dark:prose-invert leading-relaxed"
+                className="prose prose-sm max-w-none text-sm text-foreground dark:prose-invert leading-relaxed"
                 dangerouslySetInnerHTML={{ __html: currentAssignment.description }}
               />
             ) : (
-              <div className="flex flex-col items-center justify-center p-8 rounded-xl border border-dashed border-border text-center bg-muted/20">
-                <FileText className="size-8 text-muted-foreground/60 mb-2" />
-                <p className="text-xs text-muted-foreground">
+              <div className="flex flex-col items-center justify-center p-8 rounded-xl border border-dashed border-border text-center bg-muted/20 gap-3">
+                <FileText className="size-8 text-muted-foreground/60" />
+                <p className="text-sm text-muted-foreground">
                   No detailed description or problem statement provided for this assignment.
                 </p>
                 <Link
                   href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
-                  className="mt-3"
                 >
-                  <Button variant="outline" size="sm" className="h-8 text-xs font-semibold rounded-xl">
-                    <Edit3 className="size-3.5 mr-1" />
+                  <Button variant="outline" className="h-9 gap-1.5 px-4 text-sm font-semibold rounded-xl">
+                    <Edit3 className="size-4" />
                     Add Instructions
                   </Button>
                 </Link>
@@ -374,7 +369,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
             <div className="flex items-center justify-between pb-4 border-b border-border/60 mb-5">
               <div className="flex items-center gap-2.5">
                 <Users className="size-4 text-brand" />
-                <h2 className="text-sm font-bold text-foreground">Student Submissions Overview</h2>
+                <h2 className="text-base font-semibold text-foreground">Student Submissions Overview</h2>
               </div>
               <Badge variant="outline" className="text-xs font-semibold px-2.5 py-0.5 rounded-full">
                 {submissionRate}% Submission Rate
@@ -383,7 +378,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               <div className="rounded-xl border border-border bg-muted/20 p-4">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Enrolled Students
                 </span>
                 <p className="text-2xl font-bold text-foreground mt-1">
@@ -392,7 +387,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
               </div>
 
               <div className="rounded-xl border border-border bg-muted/20 p-4">
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                   Submitted
                 </span>
                 <p className="text-2xl font-bold text-foreground mt-1">
@@ -401,7 +396,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
               </div>
 
               <div className="rounded-xl border border-border bg-muted/20 p-4">
-                <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
                   Pending
                 </span>
                 <p className="text-2xl font-bold text-foreground mt-1">
@@ -426,36 +421,36 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
           <Card className="rounded-2xl border border-border bg-card p-5 shadow-2xs flex flex-col gap-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
               <Sparkles className="size-4 text-amber-500" />
-              <h3 className="text-sm font-bold text-foreground">Assignment Details</h3>
+              <h3 className="text-base font-semibold text-foreground">Assignment Details</h3>
             </div>
 
-            <div className="flex flex-col gap-3 text-xs">
+            <div className="flex flex-col gap-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Due Date</span>
+                <span className="text-xs text-muted-foreground">Due Date</span>
                 <span className="font-semibold text-foreground">
                   {formattedDueDate ?? "No Due Date"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total Points</span>
+                <span className="text-xs text-muted-foreground">Total Points</span>
                 <span className="font-semibold text-foreground">
                   {currentAssignment.totalPoints} pts
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Module Placement</span>
+                <span className="text-xs text-muted-foreground">Module Placement</span>
                 <span className="font-semibold text-foreground truncate max-w-[150px]">
                   {currentModule?.title || "Course"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Visibility Status</span>
+                <span className="text-xs text-muted-foreground">Visibility Status</span>
                 <span className="font-semibold text-foreground">
                   {isPublished ? "Visible to Students" : "Draft (Hidden)"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Assignment Code</span>
+                <span className="text-xs text-muted-foreground">Assignment Code</span>
                 <span className="font-mono font-semibold text-foreground">
                   {currentAssignment.assignmentCode || "A-01"}
                 </span>
@@ -469,9 +464,9 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
               <div className="flex items-center justify-between pb-2 border-b border-border/60">
                 <div className="flex items-center gap-2">
                   <Folder className="size-4 text-brand" />
-                  <h3 className="text-sm font-bold text-foreground">Module Assignments</h3>
+                  <h3 className="text-base font-semibold text-foreground">Module Assignments</h3>
                 </div>
-                <Badge variant="secondary" className="rounded-full text-[10px] px-2 py-0.5">
+                <Badge variant="secondary" className="rounded-full text-xs px-2 py-0.5">
                   {allAssignmentsInModule.length} Items
                 </Badge>
               </div>
@@ -484,19 +479,19 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
                       key={item.id}
                       href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(item.id)}`}
                       className={cn(
-                        "flex items-center justify-between p-2.5 rounded-xl text-xs transition-colors",
+                        "flex items-center justify-between p-2.5 rounded-xl text-sm transition-colors",
                         isCurrent
                           ? "bg-brand/10 border border-brand/30 text-brand font-semibold"
                           : "hover:bg-muted/50 text-foreground"
                       )}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <span className="font-mono text-[11px] opacity-70">
+                        <span className="font-mono text-xs opacity-70">
                           {idx + 1}.
                         </span>
                         <span className="truncate">{item.title}</span>
                       </div>
-                      <span className="text-[11px] opacity-70 shrink-0 font-medium ml-2">
+                      <span className="text-xs opacity-70 shrink-0 font-medium ml-2">
                         {item.totalPoints} pts
                       </span>
                     </Link>

@@ -2,22 +2,31 @@ using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Shared.Sanitizer;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLab;
 
 public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, ErrorOr<Success>>
 {
     private readonly ICourseLabRepository _labs;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public UpdateCourseLabHandler(
         ICourseLabRepository labs,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _labs = labs;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -72,7 +81,7 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
             {
                 Title = a.Title.Trim(),
                 Type = a.Type,
-                Url = a.Url.Trim(),
+                Url = CourseBlobUrlHelper.StripBlobSasQuery(_blobStorage, _publicContainer, a.Url.Trim(), a.Type),
                 FileSizeBytes = a.FileSizeBytes,
             }).ToList();
         }

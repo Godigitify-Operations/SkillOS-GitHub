@@ -7,6 +7,7 @@ using SkillOS.Api.Attributes;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 using SkillOS.Domain.Enum;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
 using SkillOS.Services.Storage.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
@@ -20,6 +21,7 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
 {
     private readonly IBlobStorageService _blobStorage;
     private readonly IStringLocalizer _localizer;
+    private readonly string _privateContainer;
 
     public const long MaxFileSizeBytes = 100 * 1024 * 1024; // 100 MB
     private static readonly Dictionary<string, string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -40,9 +42,13 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
         [".jpeg"] = "image/jpeg"
     };
 
-    public UploadCourseMediaEndpoint(IBlobStorageService blobStorage, IStringLocalizer localizer)
+    public UploadCourseMediaEndpoint(
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
+        IStringLocalizer localizer)
     {
         _blobStorage = blobStorage;
+        _privateContainer = configuration.Storage.PrivateContainer;
         _localizer = localizer;
     }
 
@@ -116,12 +122,13 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
         var blobKey = $"courses/media/{uniqueId}_{sanitizedOriginalName}{fileExt}";
 
         await using var stream = file.OpenReadStream();
-        var uri = await _blobStorage.UploadAsync("courses", blobKey, stream, safeContentType, ct);
+        await _blobStorage.UploadAsync(_privateContainer, blobKey, stream, safeContentType, ct);
+        var signedUrl = _blobStorage.GenerateReadSasUrl(_privateContainer, blobKey).Url.ToString();
 
         var response = new UploadCourseMediaResponseDto
         {
             BlobKey = blobKey,
-            Url = uri.ToString(),
+            Url = signedUrl,
             FileName = file.FileName,
             FileSizeBytes = file.Length,
             ContentType = safeContentType
