@@ -35,7 +35,7 @@ export function Toaster({ className, ...props }: ToasterProps) {
           icon: "mt-0.5 shrink-0 self-start",
           content: "flex flex-col gap-0.5 flex-1 min-w-0 pr-1",
           title: "text-[13.5px] font-semibold text-slate-900 leading-snug",
-          description: "text-[12.5px] text-slate-600 font-normal leading-relaxed mt-0.5",
+          description: "text-[12.5px] !text-slate-600 font-normal leading-relaxed mt-0.5",
           actionButton:
             "shrink-0 whitespace-nowrap self-center rounded-lg bg-[#3148D5] text-white text-xs font-semibold px-3 py-1.5 shadow-sm hover:bg-[#2539B8] active:scale-[0.98] transition-all ml-auto focus:outline-none focus:ring-2 focus:ring-[#3148D5]/30",
           cancelButton:

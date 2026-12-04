@@ -33,7 +33,7 @@ export function Topbar() {
         ariaLabel="Search"
       />
 
-      <div className="flex shrink-0 items-center gap-3 sm:gap-4 lg:gap-6">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-4 lg:gap-6">
         <NotificationsButton />
         <AccountMenu />
       </div>
@@ -68,7 +68,7 @@ function AccountMenu() {
 
   if (isPending) {
     return (
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <Skeleton className="size-12 rounded-full" />
         <div className="hidden sm:flex flex-col gap-1">
           <Skeleton className="h-3.5 w-20" />
@@ -88,10 +88,10 @@ function AccountMenu() {
         delay={150}
         closeDelay={250}
         aria-label="Your account"
-        className="group flex items-center gap-3.5 rounded-xl py-1 px-1.5 text-left transition-colors hover:bg-slate-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F49E2]/40 cursor-pointer"
+        className="group flex items-center gap-2 sm:gap-3.5 rounded-xl py-1 px-1 sm:px-1.5 text-left transition-colors hover:bg-slate-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F49E2]/40 cursor-pointer"
       >
         {/* 48x48 Avatar matching Figma node #338:5875 */}
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#D2DAFE] text-sm font-bold text-[#2F49E2] ring-2 ring-white/80 shadow-2xs">
+        <div className="flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-full bg-[#D2DAFE] text-xs sm:text-sm font-bold text-[#2F49E2] ring-2 ring-white/80 shadow-2xs">
           {initials(name)}
         </div>
 

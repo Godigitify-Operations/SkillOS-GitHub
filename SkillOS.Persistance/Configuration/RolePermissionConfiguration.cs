@@ -51,6 +51,10 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // id 29: Learner — Skill Passport (appended so existing grant ids stay unchanged)
         (SeedData.LearnerRoleId, MenuTypes.SkillPassport,               PermissionTypeExtensions.ViewAddEdit),
+
+        // ids 30-31: InstituteContests (appended after SkillPassport)
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+        (SeedData.AdminRoleId,          MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

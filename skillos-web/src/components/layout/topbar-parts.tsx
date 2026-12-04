@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Search } from "lucide-react";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { comingSoon } from "@/lib/coming-soon";
 
@@ -19,8 +20,9 @@ import { comingSoon } from "@/lib/coming-soon";
 export function TopbarShell({ children }: { children: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-30 bg-portal-canvas">
-      <div className="w-full px-4 md:px-6 lg:px-8">
-        <div className="mx-auto flex h-[72px] w-full max-w-[1120px] items-center justify-between gap-4 lg:h-[84px] lg:gap-8">
+      <SidebarTrigger className="hidden lg:inline-flex absolute left-3 top-1/2 z-40 -translate-y-1/2 size-9 cursor-pointer rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-2xs hover:bg-slate-100 hover:text-slate-900" />
+      <div className="w-full px-3 sm:px-4 md:px-6 lg:pl-14 lg:pr-8">
+        <div className="mx-auto flex h-[64px] w-full max-w-[1240px] items-center justify-between gap-2.5 sm:h-[72px] sm:gap-4 lg:h-[84px] lg:gap-8">
           {children}
         </div>
       </div>
@@ -33,7 +35,7 @@ export function TopbarShell({ children }: { children: React.ReactNode }) {
 /**
  * The search field matching Figma node #338:5858 (705x50, #EEF1F8, 12px radius).
  */
-const noopSubscribe = () => () => {};
+const noopSubscribe = () => () => { };
 
 const readModifier = () => (/mac|iphone|ipad|ipod/i.test(navigator.userAgent) ? "⌘" : "Ctrl");
 
@@ -70,10 +72,10 @@ export function TopbarSearch({ placeholder = "Search", ariaLabel = "Search", wha
       }}
     >
       <div
-        className="pointer-events-none absolute left-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
+        className="pointer-events-none absolute left-1.5 top-1/2 flex size-7 sm:size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
         aria-hidden="true"
       >
-        <Search className="size-4 text-white" strokeWidth={2.2} />
+        <Search className="size-3.5 sm:size-4 text-white" strokeWidth={2.2} />
       </div>
       <input
         ref={input}
@@ -81,7 +83,7 @@ export function TopbarSearch({ placeholder = "Search", ariaLabel = "Search", wha
         name="q"
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className="h-11 w-full rounded-full bg-portal-search-bg border border-slate-300 pr-14 pl-12 text-xs lg:text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400 focus:border-portal-theme-blue focus:bg-white focus:ring-2 focus:ring-portal-theme-blue/20 transition-all font-sans"
+        className="h-10 sm:h-11 w-full rounded-full bg-portal-search-bg border border-slate-300 pr-3 sm:pr-4 lg:pr-14 pl-10 sm:pl-12 text-xs lg:text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400 focus:border-portal-theme-blue focus:bg-white focus:ring-2 focus:ring-portal-theme-blue/20 transition-all font-sans"
       />
 
       {modifier && (
@@ -120,15 +122,15 @@ export function TopbarIconButton({
       aria-label={unread > 0 ? `${label}, ${unread} unread` : label}
       onClick={onClick}
       className={cn(
-        "relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:ring-2 focus-visible:ring-portal-theme-blue/40 focus-visible:outline-none cursor-pointer",
+        "relative flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:ring-2 focus-visible:ring-portal-theme-blue/40 focus-visible:outline-none cursor-pointer",
         className
       )}
     >
-      <Icon className="size-5 text-slate-700" strokeWidth={1.75} />
+      <Icon className="size-4.5 sm:size-5 text-slate-700" strokeWidth={1.75} />
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-3.5 right-3.5 size-2 rounded-full bg-red-500 ring-2 ring-slate-100"
+          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 size-2 rounded-full bg-red-500 ring-2 ring-slate-100"
         />
       )}
     </button>
