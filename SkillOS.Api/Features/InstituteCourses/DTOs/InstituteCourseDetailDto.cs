@@ -127,6 +127,7 @@ public class ResourceItemDto
     public string Title { get; set; } = string.Empty;
     public string Type { get; set; } = "File";
     public string Url { get; set; } = string.Empty;
+    public string? DownloadUrl { get; set; }
     public long? FileSizeBytes { get; set; }
     public int OrderIndex { get; set; }
 }
