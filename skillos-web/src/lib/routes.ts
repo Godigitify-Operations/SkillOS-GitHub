@@ -44,6 +44,8 @@ export const CODE_STUDIO_PATH = "/code-studio";
 export const CODE_STUDIO_PROBLEM_SOLVING_PATH = "/code-studio/problem-solving";
 export const CODE_STUDIO_COLLABORATORS_PATH = "/code-studio/collaborators";
 export const COLLABORATE_PATH = "/collaborate";
+export const STUDENT_SKILL_PASSPORT_PATH = "/skill-passport";
+export const PUBLIC_PASSPORT_BASE_PATH = "/passport";
 
 /** Builds `/courses/{slug}` when a course slug is provided, otherwise `/courses`. */
 export function courseDetailsPath(slug?: string | null): string {
@@ -98,3 +100,8 @@ export const ADMIN_PATH = "/admin";
 export const INSTITUTE_ADMIN_PATH = "/institute-admin";
 export const INSTITUTE_COURSES_PATH = "/institute-admin/courses";
 export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
+export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
+
+export function instituteContestMonitorPath(slug: string): string {
+  return `${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(slug)}`;
+}

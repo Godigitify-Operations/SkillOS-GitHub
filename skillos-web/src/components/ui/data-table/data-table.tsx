@@ -1520,7 +1520,7 @@ export function DataTable<TData, TValue>({
       <div className={cn("flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden", className)}>
         {header && <div className="px-4 pt-4 pb-3">{header}</div>}
         {showToolbar && (
-          <div className="flex items-center justify-between gap-2 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <div className="flex items-center gap-2">
               <Skeleton className={cn("h-8 w-[250px]", searchClassName)} />
             </div>
@@ -1597,7 +1597,7 @@ export function DataTable<TData, TValue>({
 
         {/* Toolbar */}
         {showToolbar && (
-          <div className="flex items-center justify-between gap-2 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <DataTableToolbar
               table={table}
               searchPlaceholder={searchPlaceholder}

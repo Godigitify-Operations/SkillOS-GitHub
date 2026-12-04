@@ -5,21 +5,32 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Storage.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourse;
 
 public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery, ErrorOr<InstituteCourseDetailDto>>
 {
     private readonly ICourseDetailRepository _courses;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
+    private readonly string _privateContainer;
     private readonly IStringLocalizer _localizer;
 
     public GetInstituteCourseHandler(
         ICourseDetailRepository courses,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _courses = courses;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
+        _privateContainer = configuration.Storage.PrivateContainer;
         _localizer = localizer;
     }
 
@@ -96,6 +107,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     ? $"{mod.OrderIndex}.{lecture.OrderIndex}"
                     : lecture.LectureNumber;
 
+                var resolvedVideoBlob = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, _privateContainer, lecture.VideoBlob);
+
                 var lectureDto = new ModuleLectureOptionDto
                 {
                     LectureId = lecture.Id,
@@ -104,7 +117,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     LectureNumber = lectureNumber,
                     LessonNumber = lectureNumber,
                     DurationFormatted = lecture.DurationFormatted,
-                    VideoBlob = lecture.VideoBlob,
+                    VideoBlob = resolvedVideoBlob,
                     IsFreePreview = lecture.IsFreePreview,
                     OrderIndex = lecture.OrderIndex,
                     HasLab = false
@@ -119,7 +132,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     LectureNumber = lectureNumber,
                     LessonNumber = lectureNumber,
                     DurationFormatted = lecture.DurationFormatted,
-                    VideoBlob = lecture.VideoBlob,
+                    VideoBlob = resolvedVideoBlob,
                     IsFreePreview = lecture.IsFreePreview,
                     OrderIndex = lecture.OrderIndex,
                     HasLab = false
@@ -137,7 +150,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                         ModuleTitle = mod.Title,
                         Title = res.Title,
                         Type = res.ResourceType.ToString(),
-                        Url = res.ResourceUrl,
+                        Url = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, _privateContainer, res.ResourceUrl) ?? string.Empty,
+                        DownloadUrl = CourseBlobUrlHelper.ResolveDownloadUrl(_blobStorage, _publicContainer, _privateContainer, res.ResourceUrl, res.ResourceType, res.Title),
                         FileSizeBytes = res.FileSizeBytes,
                         OrderIndex = res.OrderIndex
                     });
@@ -149,6 +163,12 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             {
                 totalLabs++;
                 moduleTotalPoints += lab.TotalPoints;
+
+                var attachmentsDto = lab.Attachments.OrderBy(a => a.OrderIndex).Adapt<List<LabAttachmentDto>>();
+                foreach (var att in attachmentsDto)
+                {
+                    att.Url = CourseBlobUrlHelper.ResolveMediaUrl(_blobStorage, _publicContainer, _privateContainer, att.Url) ?? att.Url;
+                }
 
                 moduleDto.Labs.Add(new LessonLabItemDto
                 {
@@ -172,7 +192,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     SubmittedCount = 0,
                     TotalStudentsCount = 0,
                     StarterFiles = lab.StarterFiles.OrderBy(f => f.OrderIndex).Adapt<List<LabStarterFileDto>>(),
-                    Attachments = lab.Attachments.OrderBy(a => a.OrderIndex).Adapt<List<LabAttachmentDto>>(),
+                    Attachments = attachmentsDto,
                     TestCases = lab.TestCases.OrderBy(t => t.OrderIndex).Adapt<List<LabTestCaseDto>>()
                 });
             }

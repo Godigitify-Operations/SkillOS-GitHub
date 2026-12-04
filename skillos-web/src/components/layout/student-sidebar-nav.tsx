@@ -7,6 +7,7 @@ import {
   FileText,
   Code2,
   Users,
+  Award,
 } from "lucide-react";
 import { useSession } from "@/lib/auth/use-session";
 import type { NavRow } from "@/lib/auth/navigation";
@@ -15,12 +16,14 @@ import { hasPage } from "./implemented-routes";
 import { comingSoon } from "@/lib/coming-soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { MenuType } from "@/services/types/enums";
 import {
   DASHBOARD_PATH,
   LEGACY_STUDENT_DASHBOARD_PATH,
   COURSES_PATH,
   CODE_STUDIO_PATH,
   COLLABORATE_PATH,
+  STUDENT_SKILL_PASSPORT_PATH,
 } from "@/lib/routes";
 
 interface Props {
@@ -33,6 +36,7 @@ interface StudentNavItem {
   label: string;
   route: string;
   icon: React.ComponentType<{ className?: string }>;
+  menuType?: MenuType;
 }
 
 /** Core navigation items for the Student Portal */
@@ -61,6 +65,13 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
     route: COLLABORATE_PATH,
     icon: Users,
   },
+  {
+    id: "skill-passport",
+    label: "Skill Passport",
+    route: STUDENT_SKILL_PASSPORT_PATH,
+    icon: Award,
+    menuType: MenuType.SkillPassport,
+  },
 ];
 
 /**
@@ -72,7 +83,7 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
  */
 export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
   const pathname = usePathname();
-  const { navigation, isLoading } = useSession();
+  const { navigation, canSeeMenu, isLoading } = useSession();
 
   const isRouteActive = (route: string) => {
     if (route === DASHBOARD_PATH || route === LEGACY_STUDENT_DASHBOARD_PATH) {
@@ -80,7 +91,8 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
         (pathname === DASHBOARD_PATH || pathname === LEGACY_STUDENT_DASHBOARD_PATH || pathname.endsWith(DASHBOARD_PATH)) &&
         !pathname.includes(COURSES_PATH) &&
         !pathname.includes(CODE_STUDIO_PATH) &&
-        !pathname.includes(COLLABORATE_PATH)
+        !pathname.includes(COLLABORATE_PATH) &&
+        !pathname.includes(STUDENT_SKILL_PASSPORT_PATH)
       );
     }
     if (route.includes(COURSES_PATH)) {
@@ -91,6 +103,9 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
     }
     if (route.includes(COLLABORATE_PATH)) {
       return pathname.includes(COLLABORATE_PATH);
+    }
+    if (route.includes("/skill-passport")) {
+      return pathname.includes("/skill-passport");
     }
     return pathname === route || pathname.startsWith(`${route}/`);
   };
@@ -126,10 +141,11 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
     if (r.includes("/profile") || l.includes("profile")) {
       return false;
     }
-    // Exclude duplicates of Courses, Code Studio, Collaborate
+    // Exclude duplicates of Courses, Code Studio, Collaborate, Skill Passport
     if (r.includes("/courses") || l.includes("course")) return false;
     if (r.includes("/code-studio") || l.includes("code studio")) return false;
     if (r.includes("/collaborate") || l.includes("collaborat")) return false;
+    if (r.includes("/skill-passport") || l.includes("skill passport")) return false;
     return true;
   });
 
@@ -150,7 +166,9 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
           </span>
         )}
 
-        {CORE_STUDENT_ITEMS.map((item) => {
+        {CORE_STUDENT_ITEMS.filter(
+          (item) => item.menuType === undefined || canSeeMenu(item.menuType),
+        ).map((item) => {
           const Icon = item.icon;
           const active = isRouteActive(item.route);
 

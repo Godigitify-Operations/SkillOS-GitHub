@@ -18,7 +18,7 @@ public interface IBlobStorageService
     /// <summary>Short-lived write/create SAS for one blob key, for a direct browser PUT.</summary>
     BlobSasResult GenerateUploadSasUrl(string container, string blobKey);
 
-    BlobSasResult GenerateReadSasUrl(string container, string blobKey);
+    BlobSasResult GenerateReadSasUrl(string container, string blobKey, string? downloadFileName = null);
 
     /// <summary>Null when the blob doesn't exist.</summary>
     Task<BlobPropertiesResult?> GetPropertiesAsync(string container, string blobKey, CancellationToken cancellationToken = default);

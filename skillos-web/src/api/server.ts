@@ -7,6 +7,7 @@ import { createGoogleApi } from "@/services/google-api";
 import { createGitHubApi } from "@/services/github-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
+import { createSkillPassportApi } from "@/services/skill-passport-api";
 import { createInvitationApi } from "@/services/institute-students-api";
 import { ApiError } from "@/services/errors";
 import type { LoginResponse } from "@/services/types/auth-types";
@@ -37,6 +38,7 @@ export async function serverApi() {
   return {
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
+    skillPassports: createSkillPassportApi(http),
   };
 }
 
@@ -52,6 +54,7 @@ export function apiAs(token: string) {
   return {
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
+    skillPassports: createSkillPassportApi(http),
   };
 }
 
@@ -70,6 +73,10 @@ export const anonymousApi = {
   github: createGitHubApi(anonymousHttp()),
   courses: createCoursesApi(anonymousHttp()),
   invitation: createInvitationApi(anonymousHttp()),
+  skillPassports: (() => {
+    const { getPublicByHandle } = createSkillPassportApi(anonymousHttp());
+    return { getPublicByHandle };
+  })(),
 };
 
 // ---------------------------------------------------------------------------

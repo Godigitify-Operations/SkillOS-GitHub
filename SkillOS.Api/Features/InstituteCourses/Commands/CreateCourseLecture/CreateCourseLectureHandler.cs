@@ -3,9 +3,12 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseLecture;
 
@@ -14,17 +17,23 @@ public class CreateCourseLectureHandler : IRequestHandler<CreateCourseLectureCom
     private readonly ICourseDetailRepository _courses;
     private readonly ICourseCurriculumModuleRepository _modules;
     private readonly ICourseCurriculumLectureRepository _lectures;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public CreateCourseLectureHandler(
         ICourseDetailRepository courses,
         ICourseCurriculumModuleRepository modules,
         ICourseCurriculumLectureRepository lectures,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _courses = courses;
         _modules = modules;
         _lectures = lectures;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -59,7 +68,9 @@ public class CreateCourseLectureHandler : IRequestHandler<CreateCourseLectureCom
             LectureNumber = lectureNumber,
             Title = request.Title.Trim(),
             DurationFormatted = string.IsNullOrWhiteSpace(request.DurationFormatted) ? "30 mins" : request.DurationFormatted.Trim(),
-            VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob) ? null : request.VideoBlob.Trim(),
+            VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob)
+                ? null
+                : CourseBlobUrlHelper.StripBlobSasQuery(_blobStorage, _publicContainer, request.VideoBlob.Trim()),
             IsFreePreview = request.IsFreePreview,
             OrderIndex = resolvedOrder,
             CreatedAt = now,

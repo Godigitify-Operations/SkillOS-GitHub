@@ -61,11 +61,11 @@ export const MOCK_PROFESSIONAL_DASHBOARD: WorkingProfessionalDashboardData = {
     ctaHref: problemSolvingPath(),
   },
   skillGraph: [
-    { skill: "Backend", percentage: 82 },
     { skill: "DSA", percentage: 76 },
-    { skill: "APIs", percentage: 84 },
+    { skill: "Web & APIs", percentage: 84 },
     { skill: "Databases", percentage: 80 },
-    { skill: "Cloud", percentage: 60 },
+    { skill: "AI & Data", percentage: 72 },
+    { skill: "Cloud & DevOps", percentage: 60 },
     { skill: "System Design", percentage: 72 },
   ],
   skillPassport: {

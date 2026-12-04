@@ -316,4 +316,21 @@
   <data name="INVITE_004" xml:space="preserve">
     <value>यह निमंत्रण लिंक समाप्त हो गया है। कृपया अपने संस्थान प्रशासक से इसे पुनः भेजने का अनुरोध करें।</value>
   </data>
+
+  <!-- Skill Passport Errors -->
+  <data name="PASSPORT_001" xml:space="preserve">
+    <value>स्किल पासपोर्ट नहीं मिला।</value>
+  </data>
+  <data name="PASSPORT_002" xml:space="preserve">
+    <value>यह स्किल पासपोर्ट हैंडल पहले से उपयोग में है।</value>
+  </data>
+  <data name="PASSPORT_003" xml:space="preserve">
+    <value>यह कौशल चयनित श्रेणी में पहले से मौजूद है।</value>
+  </data>
+  <data name="PASSPORT_005" xml:space="preserve">
+    <value>कौशल प्रविष्टि नहीं मिली।</value>
+  </data>
+  <data name="PASSPORT_006" xml:space="preserve">
+    <value>सत्यापित कौशल को मैन्युअल रूप से हटाया नहीं जा सकता।</value>
+  </data>
 </root>

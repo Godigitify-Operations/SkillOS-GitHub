@@ -41,6 +41,7 @@ const assignmentSchema = z.object({
   moduleId: z.string().min(1, "Please select a target module"),
   assignmentCode: z.string().trim().min(1, "Assignment code is required").max(50, "Max 50 characters"),
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(300, "Max 300 characters"),
+  totalPoints: z.number().int().positive("Total points must be greater than zero"),
 });
 
 interface Props {
@@ -52,8 +53,14 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") ?? undefined;
+  const returnFrom = searchParams.get("from");
 
   const isEditing = Boolean(assignmentId);
+  const assignmentsTabHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=assignments`;
+  const backHref =
+    isEditing && assignmentId && returnFrom !== "assignments"
+      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assignmentId)}`
+      : assignmentsTabHref;
 
   const { data: courseDetail } = useCourseContentManagerDetail(slug);
   const createMutation = useCreateCourseAssignment(slug);
@@ -64,7 +71,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
   const [assignmentCode, setAssignmentCode] = useState<string>("");
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
-  const [totalPoints, setTotalPoints] = useState<number>(100);
+  const [totalPoints, setTotalPoints] = useState<string>("");
   const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [visibility, setVisibility] = useState<ContentVisibility>(ContentVisibility.VisibleToStudents);
 
@@ -93,7 +100,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
             setAssignmentCode(found.assignmentCode || "");
             setTitle(found.title);
             setDescription(found.description || "");
-            setTotalPoints(found.totalPoints || 100);
+            setTotalPoints(found.totalPoints != null ? String(found.totalPoints) : "");
             if (found.dueDateIso) {
               setDueDate(new Date(found.dueDateIso));
             } else if (found.dueDate) {
@@ -114,25 +121,17 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
             setSelectedModuleId(targetMod.moduleId);
           }
         }
-
-        // Default course prefix for code
-        const cleanPrefix = (courseDetail.courseCode || slug).replace("-", "").toUpperCase().slice(0, 8);
-        const assignNumber = (courseDetail.totalAssignments ?? 0) + 1;
-        setAssignmentCode(`${cleanPrefix}-A${assignNumber}`);
-
-        // Default due date: 14 days from now
-        const defaultDue = new Date();
-        defaultDue.setDate(defaultDue.getDate() + 14);
-        setDueDate(defaultDue);
       }
     });
-  }, [courseDetail, isEditing, assignmentId, initialModuleId, modules, slug]);
+  }, [courseDetail, isEditing, assignmentId, initialModuleId, modules]);
 
   const handleSave = async (overrideVisibility?: ContentVisibility) => {
+    const parsedTotalPoints = totalPoints.trim() === "" ? 0 : Number(totalPoints);
     const parsed = assignmentSchema.safeParse({
       moduleId: selectedModuleId,
       assignmentCode,
       title,
+      totalPoints: parsedTotalPoints,
     });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Please complete required fields");
@@ -144,7 +143,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       assignmentCode: parsed.data.assignmentCode,
       title: parsed.data.title,
       description: description.trim() || null,
-      totalPoints: Number(totalPoints) || 100,
+      totalPoints: parsed.data.totalPoints,
       dueDate: dueDate ? dueDate.toISOString() : null,
       visibility: overrideVisibility ?? visibility,
       moduleId: parsed.data.moduleId,
@@ -158,7 +157,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
         await createMutation.mutateAsync(payload);
         toast.success("Assignment created successfully");
       }
-      router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`);
+      router.push(backHref);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "Failed to save assignment"));
     }
@@ -167,15 +166,15 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="flex flex-col gap-6 pb-12">
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col gap-3">
         <Link
-          href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
-          <span>Back to Manage Course</span>
+          <span>{isEditing && returnFrom !== "assignments" ? "Back to Assignment Details" : "Back to Assignments"}</span>
         </Link>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
@@ -184,28 +183,37 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
               <FileText className="size-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {isEditing ? "Edit Assignment" : "Add New Assignment"}
                 </h1>
-                <Badge variant="outline" className="text-[11px] font-semibold border-brand/30 text-brand bg-brand/5">
+                <Badge variant="outline" className="text-xs font-semibold border-brand/30 text-brand bg-brand/5">
                   {courseDetail?.courseCode ?? "Course"}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 {courseDetail?.title ?? "Course Assignment Setup"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSaving}
+              onClick={() => router.push(backHref)}
+              className="h-9 rounded-xl px-4 text-sm font-semibold cursor-pointer"
+            >
+              Cancel
+            </Button>
             {!isEditing && (
               <Button
                 type="button"
                 variant="outline"
                 disabled={isSaving}
                 onClick={() => handleSave(ContentVisibility.Draft)}
-                className="h-9 rounded-xl text-xs font-semibold border-border shadow-2xs hover:bg-muted cursor-pointer"
+                className="h-9 rounded-xl px-4 text-sm font-semibold border-border shadow-2xs hover:bg-muted cursor-pointer"
               >
                 Save as Draft
               </Button>
@@ -214,9 +222,9 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
               type="button"
               disabled={isSaving}
               onClick={() => handleSave(isEditing ? visibility : ContentVisibility.VisibleToStudents)}
-              className="h-9 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-2xs hover:bg-brand/90 cursor-pointer"
+              className="h-9 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light gap-1.5 cursor-pointer"
             >
-              <Check className="size-3.5 mr-1.5" />
+              <Check className="size-4" />
               {isEditing ? "Update Assignment" : "Publish Assignment"}
             </Button>
           </div>
@@ -234,8 +242,8 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 <FileText className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Assignment Details</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <h3 className="text-base font-semibold text-foreground">Assignment Details</h3>
+                <p className="text-xs text-muted-foreground">
                   Set the assignment code, title, and target curriculum module.
                 </p>
               </div>
@@ -244,39 +252,39 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Assignment Code */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Assignment Code <span className="text-destructive">*</span>
                 </label>
                 <Input
                   value={assignmentCode}
                   onChange={(e) => setAssignmentCode(e.target.value.toUpperCase())}
                   placeholder="e.g. ASN-101"
-                  className="h-9 rounded-xl text-xs font-mono font-semibold"
+                  className="h-10 rounded-xl text-sm font-mono font-semibold"
                 />
-                <span className="text-[11px] text-muted-foreground">Unique identifier</span>
+                <span className="text-xs text-muted-foreground">Unique identifier</span>
               </div>
 
               {/* Assignment Title */}
               <div className="sm:col-span-2 flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Assignment Title <span className="text-destructive">*</span>
                 </label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Problem Set 1: Theoretical Analysis"
-                  className="h-9 rounded-xl text-xs font-medium"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
               </div>
             </div>
 
             {/* Target Module Selector */}
             <div className="flex flex-col gap-1.5 pt-2">
-              <label className="text-xs font-semibold text-foreground">
+              <label className="text-sm font-medium text-foreground">
                 Target Curriculum Module
               </label>
               <Select value={selectedModuleId} onValueChange={(val) => setSelectedModuleId(val ?? "")}>
-                <SelectTrigger className="h-9 w-full rounded-xl text-xs font-medium justify-between">
+                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium justify-between">
                   <SelectValue placeholder="Select Module">
                     <span className={!selectedModuleId ? "text-muted-foreground font-normal" : "text-foreground font-medium truncate"}>
                       {selectedModuleTitle}
@@ -301,8 +309,8 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 <Sparkles className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Instructions &amp; Problem Statement</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <h3 className="text-base font-semibold text-foreground">Instructions &amp; Problem Statement</h3>
+                <p className="text-xs text-muted-foreground">
                   Provide detailed guidelines, formulas, questions, or submission formats for learners.
                 </p>
               </div>
@@ -330,14 +338,14 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 <Trophy className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Scoring &amp; Deadline</h3>
-                <p className="text-[11px] text-muted-foreground">Define points and submission due date.</p>
+                <h3 className="text-base font-semibold text-foreground">Scoring &amp; Deadline</h3>
+                <p className="text-xs text-muted-foreground">Define points and submission due date.</p>
               </div>
             </div>
 
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Total Points
                 </label>
                 <div className="relative">
@@ -346,24 +354,25 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                     min={1}
                     max={1000}
                     value={totalPoints}
-                    onChange={(e) => setTotalPoints(Number(e.target.value) || 0)}
-                    className="h-9 rounded-xl text-xs font-semibold pr-12"
+                    placeholder="e.g. 100"
+                    onChange={(e) => setTotalPoints(e.target.value)}
+                    className="h-10 rounded-xl text-sm font-semibold pr-12"
                   />
-                  <span className="absolute right-3 top-2.5 text-[11px] text-muted-foreground font-medium">
+                  <span className="absolute right-3 top-2.5 text-xs text-muted-foreground font-medium">
                     pts
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label className="text-sm font-medium text-foreground">
                   Submission Due Date
                 </label>
                 <DatePicker
                   date={dueDate}
                   onDateChange={setDueDate}
                   placeholder="Select due date"
-                  className="h-9 rounded-xl text-xs font-medium"
+                  className="h-10 rounded-xl text-sm font-medium"
                   clearable
                 />
               </div>
@@ -377,15 +386,15 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 <GraduationCap className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Visibility &amp; Access</h3>
-                <p className="text-[11px] text-muted-foreground">Control student access.</p>
+                <h3 className="text-base font-semibold text-foreground">Visibility &amp; Access</h3>
+                <p className="text-xs text-muted-foreground">Control student access.</p>
               </div>
             </div>
 
             <div className="flex items-center justify-between py-1">
               <div>
-                <p className="text-xs font-semibold text-foreground">Visible to Students</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-sm font-medium text-foreground">Visible to Students</p>
+                <p className="text-xs text-muted-foreground">
                   {visibility === ContentVisibility.VisibleToStudents ? "Published immediately" : "Hidden in Draft mode"}
                 </p>
               </div>

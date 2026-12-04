@@ -4,12 +4,23 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from "@/components/ui/sidebar";
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
 import type { NavRow } from "@/lib/auth/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_ICON, NAV_ROW, NAV_ROW_ACTIVE, NAV_ROW_IDLE } from "./nav-row";
+import { NAV_ICON } from "./nav-row";
 import { hasPage } from "./implemented-routes";
 import { NavIcon } from "./nav-icons";
 
@@ -56,57 +67,69 @@ function Row({
   isActive,
   onNavigate,
   nested = false,
-  collapsed = false,
 }: {
   row: NavRow;
   isActive: (route: string) => boolean;
   onNavigate?: () => void;
   nested?: boolean;
-  collapsed?: boolean;
 }) {
   const active = hasPage(row.route) && isActive(row.route);
-  const className = cn(
-    NAV_ROW,
-    active ? NAV_ROW_ACTIVE : NAV_ROW_IDLE,
-    nested && "pl-11 text-[0.8125rem]",
-    collapsed && "justify-center px-0 size-10"
-  );
 
-  const content = (
-    <>
-      <NavIcon name={row.icon} className={NAV_ICON} />
-      {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
-    </>
-  );
-
-  // A row whose screen this build does not have is a <button>: a <Link> to a route with no page is
-  // a 404 that reads as a broken app rather than an unfinished one.
-  if (!hasPage(row.route)) {
+  if (nested) {
     return (
-      <button
-        type="button"
-        className={className}
-        title={collapsed ? row.label : undefined}
-        onClick={() => {
-          comingSoon(row.label);
-          onNavigate?.();
-        }}
-      >
-        {content}
-      </button>
+      <SidebarMenuSubItem>
+        {!hasPage(row.route) ? (
+          <SidebarMenuSubButton
+            isActive={active}
+            render={<button type="button" />}
+            onClick={() => {
+              comingSoon(row.label);
+              onNavigate?.();
+            }}
+          >
+            <NavIcon name={row.icon} className={NAV_ICON} />
+            <span>{row.label}</span>
+          </SidebarMenuSubButton>
+        ) : (
+          <SidebarMenuSubButton
+            isActive={active}
+            render={<Link href={row.route} onClick={onNavigate} />}
+            aria-current={active ? "page" : undefined}
+          >
+            <NavIcon name={row.icon} className={NAV_ICON} />
+            <span>{row.label}</span>
+          </SidebarMenuSubButton>
+        )}
+      </SidebarMenuSubItem>
     );
   }
 
   return (
-    <Link
-      href={row.route}
-      onClick={onNavigate}
-      title={collapsed ? row.label : undefined}
-      aria-current={active ? "page" : undefined}
-      className={className}
-    >
-      {content}
-    </Link>
+    <SidebarMenuItem>
+      {!hasPage(row.route) ? (
+        <SidebarMenuButton
+          isActive={active}
+          tooltip={row.label}
+          onClick={() => {
+            comingSoon(row.label);
+            onNavigate?.();
+          }}
+        >
+          <NavIcon name={row.icon} className={NAV_ICON} />
+          <span>{row.label}</span>
+        </SidebarMenuButton>
+      ) : (
+        <SidebarMenuButton
+          isActive={active}
+          tooltip={row.label}
+          render={<Link href={row.route} onClick={onNavigate} />}
+          aria-current={active ? "page" : undefined}
+        >
+          <NavIcon name={row.icon} className={NAV_ICON} />
+          <span>{row.label}</span>
+        </SidebarMenuButton>
+      )}
+    </SidebarMenuItem>
   );
 }
 
@@ -114,37 +137,29 @@ function ExpandableRow({
   row,
   isActive,
   onNavigate,
-  collapsed = false,
 }: {
   row: NavRow;
   isActive: (route: string) => boolean;
   onNavigate?: () => void;
-  collapsed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const panelId = `nav-group-${row.menuId}`;
 
   return (
-    <div className="flex flex-col">
-      <button
-        type="button"
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip={row.label}
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-controls={panelId}
-        title={collapsed ? row.label : undefined}
-        className={cn(NAV_ROW, NAV_ROW_IDLE, collapsed && "justify-center px-0 size-10")}
       >
         <NavIcon name={row.icon} className={NAV_ICON} />
-        {!collapsed && <span className="flex-1 text-left truncate">{row.label}</span>}
-        {!collapsed && (
-          <ChevronDown
-            className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
-            aria-hidden="true"
-          />
-        )}
-      </button>
-      {!collapsed && (
-        <div id={panelId} hidden={!open} className="mt-1 flex flex-col gap-1">
+        <span className="flex-1 text-left truncate">{row.label}</span>
+        <ChevronDown
+          className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
+          aria-hidden="true"
+        />
+      </SidebarMenuButton>
+      {open && (
+        <SidebarMenuSub>
           {row.children.map((child) => (
             <Row
               key={child.menuId}
@@ -154,30 +169,28 @@ function ExpandableRow({
               nested
             />
           ))}
-        </div>
+        </SidebarMenuSub>
       )}
-    </div>
+    </SidebarMenuItem>
   );
 }
 
 /** Ten rows — the shape a learner's answer has. Sized to the rows so nothing moves when it lands. */
-function NavSkeleton({ collapsed = false }: { collapsed?: boolean }) {
+function NavSkeleton() {
   return (
-    <div
-      className={cn("flex min-h-0 flex-1 flex-col gap-1 pb-4", collapsed ? "px-1" : "px-3")}
-      aria-hidden="true"
-    >
-      {Array.from({ length: 8 }, (_, row) => (
-        <Skeleton
-          key={row}
-          className={cn(collapsed ? "size-10 rounded-xl" : "h-10 rounded-lg")}
-        />
-      ))}
-    </div>
+    <SidebarGroup aria-hidden="true">
+      <SidebarMenu>
+        {Array.from({ length: 8 }, (_, row) => (
+          <SidebarMenuItem key={row}>
+            <SidebarMenuSkeleton showIcon />
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
   );
 }
 
-export function SidebarNav({ onNavigate, collapsed = false }: Props) {
+export function SidebarNav({ onNavigate }: Props) {
   const { navigation, isLoading } = useSession();
 
   const allRows = [
@@ -191,7 +204,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
     .filter((route): route is string => route !== null);
   const isActive = useIsActive(routes);
 
-  if (isLoading) return <NavSkeleton collapsed={collapsed} />;
+  if (isLoading) return <NavSkeleton />;
 
   const renderRow = (row: NavRow) =>
     row.children.length > 0 ? (
@@ -200,7 +213,6 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
         row={row}
         isActive={isActive}
         onNavigate={onNavigate}
-        collapsed={collapsed}
       />
     ) : (
       <Row
@@ -208,51 +220,55 @@ export function SidebarNav({ onNavigate, collapsed = false }: Props) {
         row={row}
         isActive={isActive}
         onNavigate={onNavigate}
-        collapsed={collapsed}
       />
     );
 
   return (
-    <nav
-      aria-label="Main"
-      className={cn(
-        "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4",
-        collapsed ? "items-center px-1" : "px-3"
-      )}
-    >
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
       {navigation.portal.length > 0 && (
-        <div className="flex flex-col gap-1 w-full">{navigation.portal.map(renderRow)}</div>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>{navigation.portal.map(renderRow)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       )}
 
-      {navigation.console.map((group) => (
-        <div
-          key={group.moduleId}
-          role="group"
-          aria-labelledby={`nav-heading-${group.moduleId}`}
-          className="flex flex-col gap-1 w-full"
-        >
-          {!collapsed && (
-            <h2
-              id={`nav-heading-${group.moduleId}`}
-              className="px-3 pt-1 pb-1 text-[0.6875rem] font-bold tracking-[0.06em] text-muted-foreground uppercase"
+      {navigation.console.map((group) => {
+        const headingId = `nav-group-${group.moduleId}`;
+        return (
+          <SidebarGroup
+            key={group.moduleId}
+            role="group"
+            aria-labelledby={headingId}
+          >
+            <SidebarGroupLabel
+              id={headingId}
+              className="gap-2.5 px-3 text-[11px] font-bold tracking-[0.08em] text-white/60 uppercase"
             >
-              {group.label}
-            </h2>
-          )}
-          {group.rows.map(renderRow)}
-        </div>
-      ))}
+              <span className="shrink-0">{group.label}</span>
+              <span className="h-px flex-1 bg-white/15" aria-hidden="true" />
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{group.rows.map(renderRow)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        );
+      })}
 
       {navigation.pinned.length > 0 && (
-        <div className="mt-auto flex flex-col gap-1 border-t border-border/70 pt-4 w-full">
-          {navigation.pinned.map(renderRow)}
-        </div>
+        <SidebarGroup className="mt-auto border-t border-white/15 bg-black/10 pt-3">
+          <SidebarGroupContent>
+            <SidebarMenu>{navigation.pinned.map(renderRow)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       )}
 
-      {allRows.length === 0 && !collapsed && (
-        <p className="mt-2 rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-balance text-muted-foreground">
-          You don&rsquo;t have access to any screens yet.
-        </p>
+      {allRows.length === 0 && (
+        <SidebarGroup>
+          <p className="mt-2 rounded-xl border border-dashed border-white/25 px-4 py-6 text-center text-xs text-balance text-white/75">
+            You don&rsquo;t have access to any screens yet.
+          </p>
+        </SidebarGroup>
       )}
     </nav>
   );

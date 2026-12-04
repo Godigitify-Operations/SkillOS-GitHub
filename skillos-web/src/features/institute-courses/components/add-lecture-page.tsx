@@ -44,13 +44,15 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { publicEnv } from "@/env.public";
+import { resolveMediaUrl } from "../lib/media-url";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { toEmbedUrl } from "@/lib/video-embed";
 import { getErrorMessage } from "@/services/errors";
-import type {
-  InstituteCourseDetailDto,
-  ModuleLectureOptionDto,
+import {
+  ALLOWED_LECTURE_VIDEO_EXTENSIONS,
+  MAX_COURSE_MEDIA_SIZE_BYTES,
+  type InstituteCourseDetailDto,
+  type ModuleLectureOptionDto,
 } from "@/services/institute-courses-api";
 import {
   useCourseContentManagerDetail,
@@ -58,20 +60,6 @@ import {
   useUpdateCourseLecture,
   useUploadMedia,
 } from "../hooks/use-institute-courses";
-
-function resolveMediaUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("blob:") ||
-    url.startsWith("data:")
-  ) {
-    return url;
-  }
-  const base = publicEnv.apiBaseUrl;
-  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
-}
 
 const lectureSchema = z.object({
   moduleId: z.string().min(1, "Please select a target module"),
@@ -87,6 +75,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
   const isEditing = Boolean(lectureId);
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") ?? "";
+  const returnFrom = searchParams.get("from");
 
   const { data: courseDetail, isLoading, isError } = useCourseContentManagerDetail(slug);
 
@@ -111,7 +100,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6 p-6 lg:p-8 max-w-6xl mx-auto pb-16">
+      <div className="flex flex-col gap-6 pb-16">
         <Skeleton className="h-8 w-48 rounded-xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
@@ -125,13 +114,13 @@ export function AddLecturePage({ slug, lectureId }: Props) {
         <h3 className="text-base font-semibold text-foreground">
           {isEditing ? "Lecture not found" : "Course not found"}
         </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           {isEditing
             ? "The requested lecture could not be loaded."
             : "The course could not be loaded."}
         </p>
         <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`} className="mt-4">
-          <Button variant="outline" size="sm">Back to Course</Button>
+          <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">Back to Course</Button>
         </Link>
       </div>
     );
@@ -144,6 +133,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
       lectureId={lectureId}
       courseDetail={courseDetail}
       initialModuleId={initialModuleId}
+      returnFrom={returnFrom}
       initialLectureData={initialLectureData}
     />
   );
@@ -154,6 +144,7 @@ interface LectureFormProps {
   lectureId?: string;
   courseDetail: InstituteCourseDetailDto;
   initialModuleId: string;
+  returnFrom?: string | null;
   initialLectureData?: {
     lecture: ModuleLectureOptionDto;
     moduleId: string;
@@ -165,6 +156,7 @@ function LectureForm({
   lectureId,
   courseDetail,
   initialModuleId,
+  returnFrom,
   initialLectureData,
 }: LectureFormProps) {
   const isEditing = Boolean(lectureId && initialLectureData);
@@ -182,12 +174,12 @@ function LectureForm({
   const [lectureNumber, setLectureNumber] = useState<string>(
     initialLectureData?.lecture.lectureNumber || initialLectureData?.lecture.lessonNumber || ""
   );
-  const [durationMinutes, setDurationMinutes] = useState<number>(() => {
+  const [durationMinutes, setDurationMinutes] = useState<string>(() => {
     if (initialLectureData?.lecture.durationFormatted) {
       const match = initialLectureData.lecture.durationFormatted.match(/\d+/);
-      if (match) return parseInt(match[0], 10);
+      if (match) return match[0];
     }
-    return 30;
+    return "";
   });
   const [videoBlob, setVideoBlob] = useState<string>(initialLectureData?.lecture.videoBlob || "");
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -213,16 +205,20 @@ function LectureForm({
   // Video resolution and preview helpers
   const resolvedVideoUrl = useMemo(() => resolveMediaUrl(videoBlob), [videoBlob]);
   const youtubeUrl = useMemo(() => (videoBlob ? toEmbedUrl(videoBlob) : null), [videoBlob]);
-  const isDirectVideo = useMemo(
-    () =>
-      Boolean(resolvedVideoUrl) &&
-      (resolvedVideoUrl.endsWith(".mp4") ||
-        resolvedVideoUrl.endsWith(".webm") ||
-        resolvedVideoUrl.endsWith(".mov") ||
-        resolvedVideoUrl.includes("/uploads/courses/media/") ||
-        resolvedVideoUrl.includes("/courses/media/")),
-    [resolvedVideoUrl]
-  );
+  const isDirectVideo = useMemo(() => {
+    if (!resolvedVideoUrl) return false;
+    const cleanUrl = resolvedVideoUrl.split("?")[0].toLowerCase();
+    return (
+      cleanUrl.endsWith(".mp4") ||
+      cleanUrl.endsWith(".webm") ||
+      cleanUrl.endsWith(".ogg") ||
+      cleanUrl.endsWith(".mov") ||
+      cleanUrl.endsWith(".mkv") ||
+      cleanUrl.includes("/uploads/courses/media/") ||
+      cleanUrl.includes("/courses/media/") ||
+      cleanUrl.includes("blob.core.windows.net")
+    );
+  }, [resolvedVideoUrl]);
 
   // Set default selected module if none
   const activeModuleId = selectedModuleId || selectedModule?.moduleId || "";
@@ -236,6 +232,16 @@ function LectureForm({
   }, [selectedModule, modules]);
 
   const handleFileUpload = async (file: File) => {
+    if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
+      toast.error("Video file size exceeds the 100 MB limit.");
+      return;
+    }
+    const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    if (!ALLOWED_LECTURE_VIDEO_EXTENSIONS.includes(ext)) {
+      toast.error(`Video format "${ext}" is not permitted. Please upload MP4, WebM, MOV, or MKV.`);
+      return;
+    }
+
     try {
       setIsUploading(true);
       const res = await uploadMediaMutation.mutateAsync(file);
@@ -252,7 +258,7 @@ function LectureForm({
   };
 
   const handleOpenReplaceModal = () => {
-    setReplaceUrlInput(videoBlob);
+    setReplaceUrlInput("");
     setReplaceMode("url");
     setIsReplaceModalOpen(true);
   };
@@ -288,24 +294,27 @@ function LectureForm({
       return;
     }
 
+    const parsedDuration = parseInt(durationMinutes, 10);
+    const formattedDuration = parsedDuration > 0 ? `${parsedDuration} mins` : undefined;
+
     try {
       if (isEditing) {
         await updateLectureMutation.mutateAsync({
           title: title.trim(),
           lectureNumber: lectureNumber.trim() || undefined,
-          durationFormatted: `${durationMinutes} mins`,
+          durationFormatted: formattedDuration,
           videoBlob: videoBlob.trim(),
           isFreePreview,
         });
 
         toast.success("Lecture updated successfully!");
-        router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId!)}`);
+        router.push(backLink);
       } else {
         const res = await createLectureMutation.mutateAsync({
           moduleId: activeModuleId,
           title: title.trim(),
           lectureNumber: lectureNumber.trim() || suggestedLectureNumber,
-          durationFormatted: `${durationMinutes} mins`,
+          durationFormatted: formattedDuration,
           videoBlob: videoBlob.trim() || null,
           isFreePreview,
         });
@@ -323,12 +332,16 @@ function LectureForm({
     }
   };
 
-  const backLink = isEditing
-    ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId!)}`
-    : `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`;
+  const fromModules = returnFrom === "modules";
+  const backLink =
+    isEditing && !fromModules
+      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId!)}`
+      : `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=modules`;
+  const backLabel =
+    isEditing && !fromModules ? "Back to Lecture Details" : "Back to Modules";
 
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8 max-w-6xl mx-auto pb-16">
+    <div className="flex flex-col gap-6 pb-16">
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col gap-3">
         <Link
@@ -336,7 +349,7 @@ function LectureForm({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
-          <span>{isEditing ? "Back to Lecture Details" : "Back to Manage Course"}</span>
+          <span>{backLabel}</span>
         </Link>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
@@ -345,15 +358,15 @@ function LectureForm({
               <Video className="size-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {isEditing ? "Edit Lecture" : "Add New Lecture"}
                 </h1>
-                <Badge variant="outline" className="text-[11px] font-semibold text-brand border-brand/20 bg-brand/5">
+                <Badge variant="outline" className="text-xs font-semibold text-brand border-brand/20 bg-brand/5">
                   {courseDetail?.courseCode ?? "Course"}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 {isEditing
                   ? `Update lecture recording, title, duration, and preview settings in ${courseDetail?.title ?? "your course"}.`
                   : `Add a lecture recording or lesson to an existing module in ${courseDetail?.title ?? "your course"}.`}
@@ -361,31 +374,29 @@ function LectureForm({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => router.push(backLink)}
-              className="rounded-xl text-xs font-semibold h-9"
+              className="h-9 rounded-xl px-4 text-sm font-semibold cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="button"
-              size="sm"
               disabled={createLectureMutation.isPending || updateLectureMutation.isPending || isUploading}
               onClick={handleSubmit}
-              className="rounded-xl text-xs font-semibold h-9 bg-brand text-white shadow-2xs hover:bg-brand/90 gap-1.5"
+              className="h-9 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light gap-1.5 cursor-pointer"
             >
               {createLectureMutation.isPending || updateLectureMutation.isPending ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" />
                   {isEditing ? "Saving Changes..." : "Creating Lecture..."}
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="size-3.5" />
+                  <CheckCircle2 className="size-4" />
                   {isEditing ? "Save Changes" : "Create Lecture"}
                 </>
               )}
@@ -405,8 +416,8 @@ function LectureForm({
                 <Folder className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Lecture Details</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <h3 className="text-base font-semibold text-foreground">Lecture Details</h3>
+                <p className="text-xs text-muted-foreground">
                   Select target module and define lecture name.
                 </p>
               </div>
@@ -415,7 +426,7 @@ function LectureForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Module Selection */}
               <div className="sm:col-span-2 flex flex-col gap-1.5">
-                <Label className="text-xs font-semibold text-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   Target Curriculum Module <span className="text-destructive">*</span>
                 </Label>
                 <Select
@@ -425,7 +436,7 @@ function LectureForm({
                     if (val) setSelectedModuleId(val);
                   }}
                 >
-                  <SelectTrigger className="h-10 rounded-xl text-xs">
+                  <SelectTrigger className="h-10 rounded-xl text-sm">
                     <SelectValue placeholder="Select target module">
                       {selectedModule?.title || "Choose a module"}
                     </SelectValue>
@@ -442,24 +453,24 @@ function LectureForm({
 
               {/* Lecture Title */}
               <div className="sm:col-span-2 flex flex-col gap-1.5">
-                <Label className="text-xs font-semibold text-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   Lecture Title <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Asymptotic Analysis & Big-O Notation"
-                  className="h-10 rounded-xl text-xs font-medium"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
               </div>
 
               {/* Lecture Number */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-foreground">
+                  <Label className="text-sm font-medium text-foreground">
                     Lecture Number
                   </Label>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     Auto-formatted
                   </span>
                 </div>
@@ -467,18 +478,18 @@ function LectureForm({
                   value={lectureNumber}
                   onChange={(e) => setLectureNumber(e.target.value)}
                   placeholder={suggestedLectureNumber}
-                  className="h-10 rounded-xl text-xs font-mono font-medium"
+                  className="h-10 rounded-xl text-sm font-mono font-medium"
                 />
               </div>
 
               {/* Duration Minutes */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     <Clock className="size-3.5 text-muted-foreground" />
                     Duration (Minutes)
                   </Label>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     Approximate
                   </span>
                 </div>
@@ -487,8 +498,9 @@ function LectureForm({
                   min={1}
                   max={600}
                   value={durationMinutes}
-                  onChange={(e) => setDurationMinutes(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  className="h-10 rounded-xl text-xs font-medium"
+                  onChange={(e) => setDurationMinutes(e.target.value)}
+                  placeholder="e.g. 30"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
               </div>
             </div>
@@ -502,8 +514,8 @@ function LectureForm({
                   <FileVideo className="size-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">Video Stream & Media</h3>
-                  <p className="text-[11px] text-muted-foreground">
+                  <h3 className="text-base font-semibold text-foreground">Video Stream &amp; Media</h3>
+                  <p className="text-xs text-muted-foreground">
                     Provide an external video URL (YouTube, Vimeo, HLS) or upload a local MP4 recording.
                   </p>
                 </div>
@@ -515,9 +527,9 @@ function LectureForm({
                     variant="ghost"
                     size="sm"
                     onClick={handleOpenReplaceModal}
-                    className="h-7 px-2 text-xs text-brand hover:text-brand hover:bg-brand-tint gap-1 font-medium"
+                    className="h-8 px-3 rounded-lg text-xs text-brand hover:text-brand hover:bg-brand-tint gap-1.5 font-medium"
                   >
-                    <Edit3 className="size-3" />
+                    <Edit3 className="size-3.5" />
                     Replace Video
                   </Button>
                   <Button
@@ -527,9 +539,9 @@ function LectureForm({
                     onClick={() => {
                       setVideoBlob("");
                     }}
-                    className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 font-medium"
+                    className="h-8 px-3 rounded-lg text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 font-medium"
                   >
-                    <Trash2 className="size-3" />
+                    <Trash2 className="size-3.5" />
                     Remove Video
                   </Button>
                 </div>
@@ -556,14 +568,13 @@ function LectureForm({
                     className="size-full object-contain"
                     src={resolvedVideoUrl}
                   >
-                    <source src={resolvedVideoUrl} type="video/mp4" />
                     Your browser does not support HTML5 video streaming.
                   </video>
                 ) : (
                   <div className="p-6 bg-card flex flex-col items-center justify-center text-center gap-2 size-full">
                     <PlayCircle className="size-8 text-brand" />
-                    <h4 className="text-xs font-semibold text-foreground">External Media Source</h4>
-                    <p className="text-[11px] text-muted-foreground max-w-md truncate">
+                    <h4 className="text-sm font-semibold text-foreground">External Media Source</h4>
+                    <p className="text-xs text-muted-foreground max-w-md truncate">
                       {videoBlob}
                     </p>
                     <a
@@ -581,7 +592,7 @@ function LectureForm({
               <>
                 {/* Video Link Input */}
                 <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
+                  <Label className="text-sm font-medium text-foreground">
                     Video Stream URL (YouTube or Direct Link)
                   </Label>
                   <Input
@@ -590,26 +601,27 @@ function LectureForm({
                       setVideoBlob(e.target.value);
                     }}
                     placeholder="https://www.youtube.com/watch?v=... or https://cdn.example.com/lecture.mp4"
-                    className="h-10 rounded-xl text-xs font-mono"
+                    className="h-10 rounded-xl text-sm font-mono"
                   />
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     Paste a YouTube URL or direct link. Alternatively, upload an MP4/WebM video below.
                   </span>
                 </div>
 
                 {/* Upload Area */}
                 <div className="flex flex-col gap-2">
-                  <Label className="text-xs font-semibold text-foreground">
+                  <Label className="text-sm font-medium text-foreground">
                     Or Upload Video File
                   </Label>
                   <div className="relative border-2 border-dashed border-border/80 hover:border-brand/40 rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-2 bg-muted/10 transition-colors">
                     <input
                       type="file"
-                      accept="video/mp4,video/webm,video/quicktime,video/x-matroska"
+                      accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
                       className="absolute inset-0 opacity-0 cursor-pointer"
                       disabled={isUploading}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) handleFileUpload(file);
                       }}
                     />
@@ -621,11 +633,11 @@ function LectureForm({
                       )}
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-xs font-semibold text-foreground">
+                      <span className="text-sm font-semibold text-foreground">
                         {isUploading ? "Uploading video recording..." : "Click or drag video file here"}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        MP4, WebM, or MOV up to 500 MB
+                      <span className="text-xs text-muted-foreground">
+                        MP4, WebM, MOV, or MKV up to 100 MB
                       </span>
                     </div>
                   </div>
@@ -638,17 +650,17 @@ function LectureForm({
         {/* Right Column (1 Col): Settings */}
         <div className="flex flex-col gap-6">
           <Card className="rounded-2xl border border-border p-5 shadow-2xs flex flex-col gap-4">
-            <h3 className="text-sm font-bold text-foreground border-b border-border/60 pb-3">
-              Access & Visibility
+            <h3 className="text-base font-semibold text-foreground border-b border-border/60 pb-3">
+              Access &amp; Visibility
             </h3>
 
             {/* Free Preview Toggle */}
             <div className="flex items-start justify-between gap-3 p-3 rounded-xl border border-border bg-muted/10">
               <div className="flex flex-col gap-0.5">
-                <Label htmlFor="free-preview" className="text-xs font-semibold text-foreground cursor-pointer">
+                <Label htmlFor="free-preview" className="text-sm font-medium text-foreground cursor-pointer">
                   Free Preview
                 </Label>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Allow potential students to watch this lecture without enrollment.
                 </span>
               </div>
@@ -682,7 +694,7 @@ function LectureForm({
             <button
               type="button"
               onClick={() => setReplaceMode("url")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
                 replaceMode === "url"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
@@ -694,7 +706,7 @@ function LectureForm({
             <button
               type="button"
               onClick={() => setReplaceMode("file")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
                 replaceMode === "file"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
@@ -708,7 +720,7 @@ function LectureForm({
           <div className="space-y-4 py-2">
             {replaceMode === "url" ? (
               <div className="space-y-2">
-                <Label htmlFor="replace-video-url" className="text-xs font-semibold text-foreground">
+                <Label htmlFor="replace-video-url" className="text-sm font-medium text-foreground">
                   Video URL / Stream Link
                 </Label>
                 <Input
@@ -716,15 +728,15 @@ function LectureForm({
                   placeholder="https://www.youtube.com/watch?v=... or https://.../video.mp4"
                   value={replaceUrlInput}
                   onChange={(e) => setReplaceUrlInput(e.target.value)}
-                  className="h-9 text-xs"
+                  className="h-10 rounded-xl text-sm"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Supports YouTube, Vimeo, or direct cloud MP4 streaming links.
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-foreground">
+                <Label className="text-sm font-medium text-foreground">
                   Upload MP4 / WebM File
                 </Label>
                 <div
@@ -734,21 +746,21 @@ function LectureForm({
                   <input
                     ref={replaceFileInputRef}
                     type="file"
-                    accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                    accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
                     className="hidden"
                     onChange={handleReplaceFileUpload}
                   />
                   {isUploading ? (
                     <>
                       <Loader2 className="size-6 text-brand animate-spin" />
-                      <span className="text-xs font-medium text-foreground">Uploading video file...</span>
-                      <span className="text-[11px] text-muted-foreground">Please wait while the media is being uploaded</span>
+                      <span className="text-sm font-medium text-foreground">Uploading video file...</span>
+                      <span className="text-xs text-muted-foreground">Please wait while the media is being uploaded</span>
                     </>
                   ) : (
                     <>
                       <Upload className="size-6 text-brand" />
-                      <span className="text-xs font-medium text-foreground">Click to browse or drop video file</span>
-                      <span className="text-[11px] text-muted-foreground">Supported: MP4, WebM, MOV</span>
+                      <span className="text-sm font-medium text-foreground">Click to browse or drop video file</span>
+                      <span className="text-xs text-muted-foreground">Supported: MP4, WebM, MOV</span>
                     </>
                   )}
                 </div>
@@ -756,24 +768,22 @@ function LectureForm({
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2.5">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsReplaceModalOpen(false)}
               disabled={isUploading}
-              className="text-xs h-9 rounded-xl"
+              className="h-9 rounded-xl px-4 text-sm font-medium"
             >
               Cancel
             </Button>
             {replaceMode === "url" && (
               <Button
                 type="button"
-                size="sm"
                 onClick={handleSaveReplaceUrl}
                 disabled={isUploading}
-                className="text-xs h-9 rounded-xl bg-brand text-white hover:bg-brand/90"
+                className="h-9 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light"
               >
                 Apply Video URL
               </Button>

@@ -29,13 +29,13 @@ export function Toaster({ className, ...props }: ToasterProps) {
         unstyled: true,
         classNames: {
           toast: cn(
-            "group/toast flex items-center has-[[data-description]]:items-start gap-3 w-full sm:w-[420px] max-w-[460px] rounded-xl border bg-white px-4 py-3.5 shadow-[0_12px_32px_-6px_rgba(15,23,42,0.12),0_2px_8px_rgba(0,0,0,0.04)] transition-all font-sans text-[13.5px]",
+            "flex min-h-[56px] items-start gap-3 w-full sm:w-[420px] max-w-[460px] rounded-xl border bg-white p-4 shadow-[0_12px_32px_-6px_rgba(15,23,42,0.12),0_2px_8px_rgba(0,0,0,0.04)] transition-all font-sans text-[13.5px]",
             "border-slate-200/90 text-slate-800"
           ),
-          icon: "flex shrink-0 items-center justify-center group-has-[[data-description]]/toast:mt-0.5",
+          icon: "mt-0.5 shrink-0 self-start",
           content: "flex flex-col gap-0.5 flex-1 min-w-0 pr-1",
           title: "text-[13.5px] font-semibold text-slate-900 leading-snug",
-          description: "text-[12.5px] text-slate-600 font-normal leading-relaxed",
+          description: "text-[12.5px] !text-slate-600 font-normal leading-relaxed mt-0.5",
           actionButton:
             "shrink-0 whitespace-nowrap self-center rounded-lg bg-[#3148D5] text-white text-xs font-semibold px-3 py-1.5 shadow-sm hover:bg-[#2539B8] active:scale-[0.98] transition-all ml-auto focus:outline-none focus:ring-2 focus:ring-[#3148D5]/30",
           cancelButton:

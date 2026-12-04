@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SkillOS.Domain.Catalog;
+using SkillOS.Domain.Enum;
 
 namespace SkillOS.Persistance.Seeding;
 

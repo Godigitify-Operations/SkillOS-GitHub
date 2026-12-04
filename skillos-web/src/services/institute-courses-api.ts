@@ -39,6 +39,8 @@ export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
   semester?: number;
+  sortBy?: string;
+  sortDirection?: "asc" | "desc";
   page?: number;
   pageSize?: number;
 }
@@ -133,6 +135,7 @@ export interface ResourceItemDto {
   title: string;
   type: string;
   url: string;
+  downloadUrl?: string | null;
   fileSizeBytes?: number | null;
   orderIndex?: number;
 }
@@ -146,6 +149,8 @@ export interface CreateCourseResourceRequest {
   fileSizeBytes?: number | null;
   orderIndex?: number;
 }
+
+export type UpdateCourseResourceRequest = CreateCourseResourceRequest;
 
 export interface CourseResourceDetailDto {
   id: string;
@@ -445,6 +450,8 @@ export function createInstituteCoursesApi(http: Http) {
           search: params.search,
           fieldOfStudyId: params.fieldOfStudyId,
           semester: params.semester,
+          sortBy: params.sortBy,
+          sortDirection: params.sortDirection,
           page: params.page,
           pageSize: params.pageSize,
         },
@@ -477,8 +484,8 @@ export function createInstituteCoursesApi(http: Http) {
       http.post<CourseLabDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.LABS, slug), payload),
 
     updateLab: (slug: string, labId: string, payload: UpdateCourseLabRequest) =>
-      http.put(
-        // Still carries `{id}` after the slug is filled in — `put` substitutes the lab id.
+      http.putById(
+        // Still carries `{id}` after the slug is filled in — `putById` substitutes the lab id.
         bySlug(API_PATH.INSTITUTE_COURSES.LAB_BY_ID, slug) as PathWithId,
         labId,
         payload,
@@ -494,7 +501,7 @@ export function createInstituteCoursesApi(http: Http) {
       http.post<CourseAssignmentDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.ASSIGNMENTS, slug), payload),
 
     updateAssignment: (slug: string, assignmentId: string, payload: UpdateCourseAssignmentRequest) =>
-      http.put(
+      http.putById(
         bySlug(API_PATH.INSTITUTE_COURSES.ASSIGNMENT_BY_ID, slug) as PathWithId,
         assignmentId,
         payload,
@@ -509,6 +516,13 @@ export function createInstituteCoursesApi(http: Http) {
     createResource: (slug: string, payload: CreateCourseResourceRequest) =>
       http.post<CourseResourceDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.RESOURCES, slug), payload),
 
+    updateResource: (slug: string, resourceId: string, payload: UpdateCourseResourceRequest) =>
+      http.putById(
+        bySlug(API_PATH.INSTITUTE_COURSES.RESOURCE_BY_ID, slug) as PathWithId,
+        resourceId,
+        payload,
+      ),
+
     deleteResource: (slug: string, resourceId: string) =>
       http.del(
         bySlug(API_PATH.INSTITUTE_COURSES.RESOURCE_BY_ID, slug) as PathWithId,
@@ -519,7 +533,7 @@ export function createInstituteCoursesApi(http: Http) {
       http.post<CreatedLectureDto>(bySlug(API_PATH.INSTITUTE_COURSES.LECTURES, slug), payload),
 
     updateLecture: (slug: string, lectureId: string, payload: UpdateCourseLectureRequest) =>
-      http.put(
+      http.putById(
         bySlug(API_PATH.INSTITUTE_COURSES.LECTURE_BY_ID, slug) as PathWithId,
         lectureId,
         payload,
@@ -529,7 +543,7 @@ export function createInstituteCoursesApi(http: Http) {
       http.post<CreatedInstituteCourseDto>(API_PATH.INSTITUTE_COURSES.LIST, payload),
 
     updateCourse: (slug: string, payload: UpdateInstituteCourseRequest) =>
-      http.put(
+      http.putById(
         API_PATH.INSTITUTE_COURSES.BY_ID,
         slug,
         payload,

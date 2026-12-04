@@ -3,9 +3,12 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseResource;
 
@@ -13,15 +16,21 @@ public class CreateCourseResourceHandler : IRequestHandler<CreateCourseResourceC
 {
     private readonly ICourseDetailRepository _courses;
     private readonly ICourseResourceRepository _resources;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public CreateCourseResourceHandler(
         ICourseDetailRepository courses,
         ICourseResourceRepository resources,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _courses = courses;
         _resources = resources;
+        _blobStorage = blobStorage;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -66,7 +75,11 @@ public class CreateCourseResourceHandler : IRequestHandler<CreateCourseResourceC
             LectureId = targetLectureId,
             Title = request.Title.Trim(),
             ResourceType = request.ResourceType,
-            ResourceUrl = request.ResourceUrl.Trim(),
+            ResourceUrl = CourseBlobUrlHelper.StripBlobSasQuery(
+                _blobStorage,
+                _publicContainer,
+                request.ResourceUrl.Trim(),
+                request.ResourceType),
             FileSizeBytes = request.FileSizeBytes,
             OrderIndex = nextOrderIndex,
             IsActive = true

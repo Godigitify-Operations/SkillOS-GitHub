@@ -1,4 +1,4 @@
-﻿using SkillOS.Persistance;
+using SkillOS.Persistance;
 using SkillOS.Domain.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -500,7 +500,7 @@ namespace SkillOS.Persistance.Implementations
 
         #region Private Helper Methods
 
-        private void SetAuditFields(T entity,bool isUpdate)
+        protected void SetAuditFields(T entity,bool isUpdate)
         {
             if (entity is AuditableBase auditableEntity)
             {
