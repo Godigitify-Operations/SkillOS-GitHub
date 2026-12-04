@@ -184,4 +184,14 @@ public static class ErrorCodes
     {
         public const string NotConfigured = "STORAGE_001";
     }
+
+    // Skill Passport errors (PASSPORT_xxx)
+    public static class SkillPassport
+    {
+        public const string NotFound = "PASSPORT_001";
+        public const string HandleAlreadyExists = "PASSPORT_002";
+        public const string SkillAlreadyExists = "PASSPORT_003";
+        public const string SkillNotFound = "PASSPORT_005";
+        public const string VerifiedSkillProtected = "PASSPORT_006";
+    }
 }

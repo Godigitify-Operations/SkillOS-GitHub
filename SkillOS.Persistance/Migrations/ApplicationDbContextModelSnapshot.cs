@@ -108,6 +108,241 @@ namespace SkillOS.Persistance.Migrations
                     b.ToTable("tbl_activity_logs");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Catalog.BadgeDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BadgeKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("badge_key");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("ColorTheme")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("color_theme");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsRepeatable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_repeatable");
+
+                    b.Property<string>("Issuer")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("issuer");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("RuleJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rule_json");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("TriggerType")
+                        .HasColumnType("integer")
+                        .HasColumnName("trigger_type");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasFilter("is_deleted = false");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("Type", "DisplayOrder");
+
+                    b.ToTable("tbl_badge_definitions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000001"),
+                            BadgeKey = "trophy",
+                            Category = "Contests",
+                            ColorTheme = "amber",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Finished in the top 5 of a rated SkillOS coding contest.",
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = true,
+                            Issuer = "Techlearns",
+                            Key = "elite_champion",
+                            Title = "Elite Champion",
+                            TriggerType = 1,
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000002"),
+                            BadgeKey = "code",
+                            Category = "Web & APIs",
+                            ColorTheme = "purple",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Completed graded Web & APIs labs with at least 80% accuracy.",
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = false,
+                            Issuer = "Techlearns",
+                            Key = "api_specialist",
+                            Title = "API Specialist",
+                            TriggerType = 1,
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000003"),
+                            BadgeKey = "layers",
+                            Category = "Databases",
+                            ColorTheme = "blue",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Completed SQL, indexing, and data modeling labs with mastery.",
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = false,
+                            Issuer = "Techlearns",
+                            Key = "database_pro",
+                            Title = "Database Pro",
+                            TriggerType = 1,
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000004"),
+                            BadgeKey = "cloud",
+                            Category = "Cloud & DevOps",
+                            ColorTheme = "green",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Completed Cloud & DevOps deployment and containerization labs.",
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = false,
+                            Issuer = "Techlearns",
+                            Key = "cloud_ready",
+                            Title = "Cloud Ready",
+                            TriggerType = 1,
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000005"),
+                            BadgeKey = "trophy",
+                            Category = "DSA",
+                            ColorTheme = "amber",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Solved 25+ algorithmic challenges across core DSA patterns.",
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = false,
+                            Issuer = "Techlearns",
+                            Key = "dsa_solver",
+                            Title = "DSA Problem Solver",
+                            TriggerType = 1,
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000006"),
+                            BadgeKey = "layers",
+                            Category = "System Design",
+                            ColorTheme = "purple",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Completed System Design evaluations with >= 75% proficiency.",
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = false,
+                            Issuer = "Techlearns",
+                            Key = "system_architect",
+                            Title = "System Architect",
+                            TriggerType = 1,
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("b0000000-0000-0000-0000-000000000007"),
+                            BadgeKey = "shield",
+                            Category = "Courses",
+                            ColorTheme = "green",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Successfully completed all modules, labs, and assessments in a Techlearns course.",
+                            DisplayOrder = 7,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsRepeatable = true,
+                            Issuer = "Techlearns",
+                            Key = "course_completed",
+                            Title = "Course Completion Certificate",
+                            TriggerType = 1,
+                            Type = 2
+                        });
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Catalog.Course", b =>
                 {
                     b.Property<Guid>("Id")
@@ -261,6 +496,7361 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UpdatedBy");
 
                     b.ToTable("tbl_institutions");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Catalog.SkillCatalogItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Aliases")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("aliases");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid?>("CanonicalSkillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("canonical_skill_id");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<int>("DistinctUserCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("distinct_user_count");
+
+                    b.Property<string>("IconKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("icon_key");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PopularityScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("popularity_score");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<string>("RelatedRoles")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("related_roles");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SubmittedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by_user_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("CanonicalSkillId")
+                        .HasDatabaseName("ix_tbl_skill_catalog_canonical_skill_id");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("SubmittedByUserId");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("Status", "PopularityScore");
+
+                    b.ToTable("tbl_skill_catalog", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000001"),
+                            Aliases = "py,python3",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            DistinctUserCount = 0,
+                            IconKey = "python",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Python",
+                            PopularityScore = 98,
+                            RelatedRoles = "Backend,AI,Machine Learning,Data,Full-Stack,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000002"),
+                            Aliases = "js,ecmascript,es6",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            DistinctUserCount = 0,
+                            IconKey = "javascript",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "JavaScript",
+                            PopularityScore = 97,
+                            RelatedRoles = "Frontend,Full-Stack,Backend,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000003"),
+                            Aliases = "ts",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            DistinctUserCount = 0,
+                            IconKey = "typescript",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TypeScript",
+                            PopularityScore = 95,
+                            RelatedRoles = "Frontend,Full-Stack,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000004"),
+                            Aliases = "jdk,jvm,core java",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            DistinctUserCount = 0,
+                            IconKey = "java",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Java",
+                            PopularityScore = 94,
+                            RelatedRoles = "Backend,Enterprise,Android,Full-Stack,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000005"),
+                            Aliases = "cpp,c plus plus",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 5,
+                            DistinctUserCount = 0,
+                            IconKey = "cplusplus",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "C++",
+                            PopularityScore = 92,
+                            RelatedRoles = "SDE,Competitive,Embedded,Systems",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000006"),
+                            Aliases = "csharp,dotnet",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 6,
+                            DistinctUserCount = 0,
+                            IconKey = "csharp",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "C#",
+                            PopularityScore = 88,
+                            RelatedRoles = "Backend,Enterprise,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000007"),
+                            Aliases = "golang",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 7,
+                            DistinctUserCount = 0,
+                            IconKey = "go",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Go",
+                            PopularityScore = 86,
+                            RelatedRoles = "Backend,Cloud,DevOps,SRE,Microservices",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000008"),
+                            Aliases = "rustlang",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 8,
+                            DistinctUserCount = 0,
+                            IconKey = "rust",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Rust",
+                            PopularityScore = 80,
+                            RelatedRoles = "Systems,Backend,Blockchain,Embedded",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000009"),
+                            Aliases = "clang,ansi c",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 9,
+                            DistinctUserCount = 0,
+                            IconKey = "c",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "C",
+                            PopularityScore = 84,
+                            RelatedRoles = "Embedded,Systems,IoT,SDE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000010"),
+                            Aliases = "kt",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 10,
+                            DistinctUserCount = 0,
+                            IconKey = "kotlin",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Kotlin",
+                            PopularityScore = 82,
+                            RelatedRoles = "Android,Mobile,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000011"),
+                            Aliases = "swiftui",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 11,
+                            DistinctUserCount = 0,
+                            IconKey = "swift",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Swift",
+                            PopularityScore = 79,
+                            RelatedRoles = "iOS,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000012"),
+                            Aliases = "rb,rails",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 12,
+                            DistinctUserCount = 0,
+                            IconKey = "ruby",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ruby",
+                            PopularityScore = 70,
+                            RelatedRoles = "Full-Stack,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000013"),
+                            Aliases = "php8",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 13,
+                            DistinctUserCount = 0,
+                            IconKey = "php",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PHP",
+                            PopularityScore = 72,
+                            RelatedRoles = "Backend,Full-Stack,Web",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000014"),
+                            Aliases = "jvm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 14,
+                            DistinctUserCount = 0,
+                            IconKey = "scala",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Scala",
+                            PopularityScore = 68,
+                            RelatedRoles = "Data Engineer,Backend,Big Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000015"),
+                            Aliases = "rlang,rstudio",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 15,
+                            DistinctUserCount = 0,
+                            IconKey = "r",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "R",
+                            PopularityScore = 66,
+                            RelatedRoles = "Data Science,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000016"),
+                            Aliases = "shell,zsh,sh",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 16,
+                            DistinctUserCount = 0,
+                            IconKey = "bash",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Bash",
+                            PopularityScore = 81,
+                            RelatedRoles = "DevOps,SRE,Cloud,Linux,Cyber Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000017"),
+                            Aliases = "pwsh,ps1",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 17,
+                            DistinctUserCount = 0,
+                            IconKey = "powershell",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PowerShell",
+                            PopularityScore = 68,
+                            RelatedRoles = "DevOps,Cloud,Windows,Automation",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000018"),
+                            Aliases = "jenkinsfile,jvm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 18,
+                            DistinctUserCount = 0,
+                            IconKey = "groovy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Groovy",
+                            PopularityScore = 60,
+                            RelatedRoles = "DevOps,Backend,Automation",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000019"),
+                            Aliases = "phoenix,beam,erlang",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 19,
+                            DistinctUserCount = 0,
+                            IconKey = "elixir",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Elixir",
+                            PopularityScore = 62,
+                            RelatedRoles = "Backend,Distributed",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000020"),
+                            Aliases = "functional programming,ghc",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 20,
+                            DistinctUserCount = 0,
+                            IconKey = "haskell",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Haskell",
+                            PopularityScore = 58,
+                            RelatedRoles = "SDE,Systems,Research",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000021"),
+                            Aliases = "luajit",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 21,
+                            DistinctUserCount = 0,
+                            IconKey = "lua",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Lua",
+                            PopularityScore = 60,
+                            RelatedRoles = "Embedded,Game,Scripting",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000022"),
+                            Aliases = "perl5",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 22,
+                            DistinctUserCount = 0,
+                            IconKey = "perl",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Perl",
+                            PopularityScore = 55,
+                            RelatedRoles = "Automation,Systems,Linux",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000023"),
+                            Aliases = "simulink,octave",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 23,
+                            DistinctUserCount = 0,
+                            IconKey = "matlab",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MATLAB",
+                            PopularityScore = 70,
+                            RelatedRoles = "Data Science,Research,Embedded",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000024"),
+                            Aliases = "smart contracts,evm,ethereum",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 24,
+                            DistinctUserCount = 0,
+                            IconKey = "solidity",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Solidity",
+                            PopularityScore = 72,
+                            RelatedRoles = "Blockchain,Web3",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000025"),
+                            Aliases = "modular,ai kernel",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 25,
+                            DistinctUserCount = 0,
+                            IconKey = "mojo",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Mojo",
+                            PopularityScore = 64,
+                            RelatedRoles = "AI,Machine Learning,Systems",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000026"),
+                            Aliases = "ziglang",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 26,
+                            DistinctUserCount = 0,
+                            IconKey = "zig",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Zig",
+                            PopularityScore = 58,
+                            RelatedRoles = "Systems,Embedded",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000027"),
+                            Aliases = "objc,cocoa",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 27,
+                            DistinctUserCount = 0,
+                            IconKey = "objectivec",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Objective-C",
+                            PopularityScore = 60,
+                            RelatedRoles = "iOS,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000028"),
+                            Aliases = "julialang",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 28,
+                            DistinctUserCount = 0,
+                            IconKey = "julia",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Julia",
+                            PopularityScore = 63,
+                            RelatedRoles = "Data Science,Research,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000029"),
+                            Aliases = "fsharp,dotnet",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 29,
+                            DistinctUserCount = 0,
+                            IconKey = "fsharp",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "F#",
+                            PopularityScore = 56,
+                            RelatedRoles = "Backend,.NET,Functional",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000030"),
+                            Aliases = "clojurescript,lisp",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 30,
+                            DistinctUserCount = 0,
+                            IconKey = "clojure",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Clojure",
+                            PopularityScore = 55,
+                            RelatedRoles = "Backend,Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000031"),
+                            Aliases = "vb.net,vba",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 31,
+                            DistinctUserCount = 0,
+                            IconKey = "vb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Visual Basic",
+                            PopularityScore = 58,
+                            RelatedRoles = "Enterprise,.NET,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000032"),
+                            Aliases = "mainframe",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 32,
+                            DistinctUserCount = 0,
+                            IconKey = "cobol",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "COBOL",
+                            PopularityScore = 52,
+                            RelatedRoles = "Enterprise,Banking",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000033"),
+                            Aliases = "x86,arm64,asm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 33,
+                            DistinctUserCount = 0,
+                            IconKey = "assembly",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Assembly",
+                            PopularityScore = 67,
+                            RelatedRoles = "Systems,Embedded,Cyber Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000034"),
+                            Aliases = "systemverilog,hdl,fpga",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 34,
+                            DistinctUserCount = 0,
+                            IconKey = "verilog",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Verilog",
+                            PopularityScore = 66,
+                            RelatedRoles = "Embedded,Hardware,VLSI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000035"),
+                            Aliases = "fpga,hdl",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 35,
+                            DistinctUserCount = 0,
+                            IconKey = "vhdl",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "VHDL",
+                            PopularityScore = 62,
+                            RelatedRoles = "Embedded,Hardware,VLSI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000036"),
+                            Aliases = "salesforce apex",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 36,
+                            DistinctUserCount = 0,
+                            IconKey = "apex",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apex",
+                            PopularityScore = 61,
+                            RelatedRoles = "Enterprise,CRM,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000037"),
+                            Aliases = "oracle plsql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 37,
+                            DistinctUserCount = 0,
+                            IconKey = "plsql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PL/SQL",
+                            PopularityScore = 69,
+                            RelatedRoles = "Backend,Databases,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000038"),
+                            Aliases = "mssql,transact sql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 38,
+                            DistinctUserCount = 0,
+                            IconKey = "tsql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "T-SQL",
+                            PopularityScore = 68,
+                            RelatedRoles = "Backend,Databases,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000039"),
+                            Aliases = "schema definition",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 39,
+                            DistinctUserCount = 0,
+                            IconKey = "graphql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GraphQL SDL",
+                            PopularityScore = 60,
+                            RelatedRoles = "Backend,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000040"),
+                            Aliases = "regular expressions",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 40,
+                            DistinctUserCount = 0,
+                            IconKey = "regex",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Regex",
+                            PopularityScore = 76,
+                            RelatedRoles = "Backend,Frontend,Data,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000041"),
+                            Aliases = "yml",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 41,
+                            DistinctUserCount = 0,
+                            IconKey = "yaml",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "YAML",
+                            PopularityScore = 78,
+                            RelatedRoles = "DevOps,Cloud,Kubernetes",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000042"),
+                            Aliases = "json schema",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 42,
+                            DistinctUserCount = 0,
+                            IconKey = "json",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "JSON",
+                            PopularityScore = 85,
+                            RelatedRoles = "Backend,Frontend,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000043"),
+                            Aliases = "xslt,xsd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 1,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 43,
+                            DistinctUserCount = 0,
+                            IconKey = "xml",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "XML",
+                            PopularityScore = 68,
+                            RelatedRoles = "Enterprise,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000044"),
+                            Aliases = "reactjs,react.js",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 44,
+                            DistinctUserCount = 0,
+                            IconKey = "react",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "React",
+                            PopularityScore = 97,
+                            RelatedRoles = "Frontend,Full-Stack,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000045"),
+                            Aliases = "next,nextjs",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 45,
+                            DistinctUserCount = 0,
+                            IconKey = "nextjs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Next.js",
+                            PopularityScore = 93,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000046"),
+                            Aliases = "html5",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 46,
+                            DistinctUserCount = 0,
+                            IconKey = "html",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "HTML",
+                            PopularityScore = 96,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000047"),
+                            Aliases = "css3,flexbox,grid",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 47,
+                            DistinctUserCount = 0,
+                            IconKey = "css",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CSS",
+                            PopularityScore = 95,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000048"),
+                            Aliases = "tailwind,tw",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 48,
+                            DistinctUserCount = 0,
+                            IconKey = "tailwindcss",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Tailwind CSS",
+                            PopularityScore = 91,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000049"),
+                            Aliases = "angularjs,ng",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 49,
+                            DistinctUserCount = 0,
+                            IconKey = "angular",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Angular",
+                            PopularityScore = 83,
+                            RelatedRoles = "Frontend,Full-Stack,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000050"),
+                            Aliases = "vue,vue3,nuxt",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 50,
+                            DistinctUserCount = 0,
+                            IconKey = "vuejs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Vue.js",
+                            PopularityScore = 80,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000051"),
+                            Aliases = "rtk,redux toolkit",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 51,
+                            DistinctUserCount = 0,
+                            IconKey = "redux",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Redux",
+                            PopularityScore = 84,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000052"),
+                            Aliases = "vitejs",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 52,
+                            DistinctUserCount = 0,
+                            IconKey = "vite",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Vite",
+                            PopularityScore = 78,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000053"),
+                            Aliases = "sveltekit",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 53,
+                            DistinctUserCount = 0,
+                            IconKey = "svelte",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Svelte",
+                            PopularityScore = 71,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000054"),
+                            Aliases = "bundler",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 54,
+                            DistinctUserCount = 0,
+                            IconKey = "webpack",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Webpack",
+                            PopularityScore = 72,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000055"),
+                            Aliases = "scss",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 55,
+                            DistinctUserCount = 0,
+                            IconKey = "sass",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Sass",
+                            PopularityScore = 75,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000056"),
+                            Aliases = "nuxt,nuxt3",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 56,
+                            DistinctUserCount = 0,
+                            IconKey = "nuxtjs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Nuxt.js",
+                            PopularityScore = 73,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000057"),
+                            Aliases = "svelte kit",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 57,
+                            DistinctUserCount = 0,
+                            IconKey = "svelte",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SvelteKit",
+                            PopularityScore = 69,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000058"),
+                            Aliases = "bs5,twitter bootstrap",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 58,
+                            DistinctUserCount = 0,
+                            IconKey = "bootstrap",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Bootstrap",
+                            PopularityScore = 82,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000059"),
+                            Aliases = "mui,material design",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 59,
+                            DistinctUserCount = 0,
+                            IconKey = "mui",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Material UI",
+                            PopularityScore = 81,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000060"),
+                            Aliases = "shadcn ui,radix",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 60,
+                            DistinctUserCount = 0,
+                            IconKey = "shadcn",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "shadcn/ui",
+                            PopularityScore = 83,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000061"),
+                            Aliases = "chakra",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 61,
+                            DistinctUserCount = 0,
+                            IconKey = "chakraui",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Chakra UI",
+                            PopularityScore = 72,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000062"),
+                            Aliases = "antd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 62,
+                            DistinctUserCount = 0,
+                            IconKey = "antdesign",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ant Design",
+                            PopularityScore = 71,
+                            RelatedRoles = "Frontend,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000063"),
+                            Aliases = "react query,tanstack",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 63,
+                            DistinctUserCount = 0,
+                            IconKey = "reactquery",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TanStack Query",
+                            PopularityScore = 82,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000064"),
+                            Aliases = "state management",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 64,
+                            DistinctUserCount = 0,
+                            IconKey = "zustand",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Zustand",
+                            PopularityScore = 77,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000065"),
+                            Aliases = "atomic state",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 65,
+                            DistinctUserCount = 0,
+                            IconKey = "jotai",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Jotai",
+                            PopularityScore = 64,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000066"),
+                            Aliases = "react state",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 66,
+                            DistinctUserCount = 0,
+                            IconKey = "recoil",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Recoil",
+                            PopularityScore = 62,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000067"),
+                            Aliases = "observable state",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 67,
+                            DistinctUserCount = 0,
+                            IconKey = "mobx",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MobX",
+                            PopularityScore = 65,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000068"),
+                            Aliases = "rhf,forms",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 68,
+                            DistinctUserCount = 0,
+                            IconKey = "reacthookform",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "React Hook Form",
+                            PopularityScore = 79,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000069"),
+                            Aliases = "schema validation",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 69,
+                            DistinctUserCount = 0,
+                            IconKey = "zod",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Zod",
+                            PopularityScore = 78,
+                            RelatedRoles = "Frontend,Full-Stack,TypeScript",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000070"),
+                            Aliases = "motion,animations",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 70,
+                            DistinctUserCount = 0,
+                            IconKey = "framermotion",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Framer Motion",
+                            PopularityScore = 74,
+                            RelatedRoles = "Frontend,UI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000071"),
+                            Aliases = "3d web,webgl",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 71,
+                            DistinctUserCount = 0,
+                            IconKey = "threejs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Three.js",
+                            PopularityScore = 71,
+                            RelatedRoles = "Frontend,Graphics",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000072"),
+                            Aliases = "shaders,glsl,canvas",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 72,
+                            DistinctUserCount = 0,
+                            IconKey = "webgl",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "WebGL",
+                            PopularityScore = 66,
+                            RelatedRoles = "Frontend,Graphics",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000073"),
+                            Aliases = "data visualization,svg",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 73,
+                            DistinctUserCount = 0,
+                            IconKey = "d3",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "D3.js",
+                            PopularityScore = 73,
+                            RelatedRoles = "Frontend,Data Visualization",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000074"),
+                            Aliases = "charts",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 74,
+                            DistinctUserCount = 0,
+                            IconKey = "chartjs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Chart.js",
+                            PopularityScore = 74,
+                            RelatedRoles = "Frontend,Data Visualization",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000075"),
+                            Aliases = "react charts",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 75,
+                            DistinctUserCount = 0,
+                            IconKey = "recharts",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Recharts",
+                            PopularityScore = 73,
+                            RelatedRoles = "Frontend,Data Visualization",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000076"),
+                            Aliases = "dom",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 76,
+                            DistinctUserCount = 0,
+                            IconKey = "jquery",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "jQuery",
+                            PopularityScore = 74,
+                            RelatedRoles = "Frontend,Web",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000077"),
+                            Aliases = "astro build",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 77,
+                            DistinctUserCount = 0,
+                            IconKey = "astro",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Astro",
+                            PopularityScore = 67,
+                            RelatedRoles = "Frontend,Static Site",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000078"),
+                            Aliases = "react router,remix run",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 78,
+                            DistinctUserCount = 0,
+                            IconKey = "remix",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Remix",
+                            PopularityScore = 70,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000079"),
+                            Aliases = "static react",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 79,
+                            DistinctUserCount = 0,
+                            IconKey = "gatsby",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Gatsby",
+                            PopularityScore = 63,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000080"),
+                            Aliases = "design system,ui components",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 80,
+                            DistinctUserCount = 0,
+                            IconKey = "storybook",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Storybook",
+                            PopularityScore = 74,
+                            RelatedRoles = "Frontend,UI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000081"),
+                            Aliases = "unit testing,js test",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 81,
+                            DistinctUserCount = 0,
+                            IconKey = "jest",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Jest",
+                            PopularityScore = 81,
+                            RelatedRoles = "Frontend,Full-Stack,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000082"),
+                            Aliases = "vite test",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 82,
+                            DistinctUserCount = 0,
+                            IconKey = "vitest",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Vitest",
+                            PopularityScore = 76,
+                            RelatedRoles = "Frontend,Full-Stack,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000083"),
+                            Aliases = "rtl",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 83,
+                            DistinctUserCount = 0,
+                            IconKey = "testinglibrary",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "React Testing Library",
+                            PopularityScore = 75,
+                            RelatedRoles = "Frontend,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000084"),
+                            Aliases = "e2e testing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 84,
+                            DistinctUserCount = 0,
+                            IconKey = "cypress",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Cypress",
+                            PopularityScore = 79,
+                            RelatedRoles = "Frontend,SDET,QA",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000085"),
+                            Aliases = "ws,socket.io,realtime",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 85,
+                            DistinctUserCount = 0,
+                            IconKey = "websockets",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "WebSockets",
+                            PopularityScore = 80,
+                            RelatedRoles = "Frontend,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000086"),
+                            Aliases = "realtime,websockets",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 86,
+                            DistinctUserCount = 0,
+                            IconKey = "socketio",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Socket.IO",
+                            PopularityScore = 77,
+                            RelatedRoles = "Frontend,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000087"),
+                            Aliases = "service worker,offline web",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 87,
+                            DistinctUserCount = 0,
+                            IconKey = "pwa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Progressive Web Apps",
+                            PopularityScore = 70,
+                            RelatedRoles = "Frontend,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000088"),
+                            Aliases = "wasm,rust wasm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 88,
+                            DistinctUserCount = 0,
+                            IconKey = "wasm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "WebAssembly",
+                            PopularityScore = 64,
+                            RelatedRoles = "Frontend,Systems",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000089"),
+                            Aliases = "aria,wcag,accessibility",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 89,
+                            DistinctUserCount = 0,
+                            IconKey = "a11y",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Web Accessibility",
+                            PopularityScore = 72,
+                            RelatedRoles = "Frontend,UI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000090"),
+                            Aliases = "technical seo,meta tags,core web vitals",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 90,
+                            DistinctUserCount = 0,
+                            IconKey = "seo",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SEO",
+                            PopularityScore = 73,
+                            RelatedRoles = "Frontend,Web",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000091"),
+                            Aliases = "http client",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 91,
+                            DistinctUserCount = 0,
+                            IconKey = "axios",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Axios",
+                            PopularityScore = 80,
+                            RelatedRoles = "Frontend,JavaScript",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000092"),
+                            Aliases = "observables,reactive",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 92,
+                            DistinctUserCount = 0,
+                            IconKey = "rxjs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "RxJS",
+                            PopularityScore = 72,
+                            RelatedRoles = "Frontend,Angular",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000093"),
+                            Aliases = "css in js,emotion",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 93,
+                            DistinctUserCount = 0,
+                            IconKey = "styledcomponents",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Styled Components",
+                            PopularityScore = 71,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000094"),
+                            Aliases = "css tooling",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 94,
+                            DistinctUserCount = 0,
+                            IconKey = "postcss",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PostCSS",
+                            PopularityScore = 68,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000095"),
+                            Aliases = "bundler",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 95,
+                            DistinctUserCount = 0,
+                            IconKey = "parcel",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Parcel",
+                            PopularityScore = 61,
+                            RelatedRoles = "Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000096"),
+                            Aliases = "monorepo,turbopack",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 96,
+                            DistinctUserCount = 0,
+                            IconKey = "turborepo",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Turborepo",
+                            PopularityScore = 69,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000097"),
+                            Aliases = "monorepo",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 97,
+                            DistinctUserCount = 0,
+                            IconKey = "nx",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "nx",
+                            PopularityScore = 67,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000098"),
+                            Aliases = "linting,code quality",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 98,
+                            DistinctUserCount = 0,
+                            IconKey = "eslint",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ESLint",
+                            PopularityScore = 78,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000099"),
+                            Aliases = "formatting",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 99,
+                            DistinctUserCount = 0,
+                            IconKey = "prettier",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Prettier",
+                            PopularityScore = 77,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000100"),
+                            Aliases = "video call,p2p",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 2,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 100,
+                            DistinctUserCount = 0,
+                            IconKey = "webrtc",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "WebRTC",
+                            PopularityScore = 70,
+                            RelatedRoles = "Frontend,Backend,Streaming",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000101"),
+                            Aliases = "node,nodejs",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 101,
+                            DistinctUserCount = 0,
+                            IconKey = "nodejs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Node.js",
+                            PopularityScore = 95,
+                            RelatedRoles = "Backend,Full-Stack,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000102"),
+                            Aliases = "express",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 102,
+                            DistinctUserCount = 0,
+                            IconKey = "express",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Express.js",
+                            PopularityScore = 90,
+                            RelatedRoles = "Backend,Full-Stack,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000103"),
+                            Aliases = "spring,java spring",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 103,
+                            DistinctUserCount = 0,
+                            IconKey = "springboot",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Spring Boot",
+                            PopularityScore = 91,
+                            RelatedRoles = "Backend,Enterprise,API,Microservices",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000104"),
+                            Aliases = "python api",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 104,
+                            DistinctUserCount = 0,
+                            IconKey = "fastapi",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "FastAPI",
+                            PopularityScore = 87,
+                            RelatedRoles = "Backend,AI,API,Python",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000105"),
+                            Aliases = "drf,python web",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 105,
+                            DistinctUserCount = 0,
+                            IconKey = "django",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Django",
+                            PopularityScore = 85,
+                            RelatedRoles = "Backend,Full-Stack,Python",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000106"),
+                            Aliases = "asp.net,dotnet core,aspnet",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 106,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = ".NET",
+                            PopularityScore = 86,
+                            RelatedRoles = "Backend,Enterprise,.NET,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000107"),
+                            Aliases = "asp,asp.net core,aspnet,web api",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 107,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ASP.NET",
+                            PopularityScore = 88,
+                            RelatedRoles = "Backend,Enterprise,.NET,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000108"),
+                            Aliases = "asp.net,mvc,aspnet mvc",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 108,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ASP.NET MVC",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,Enterprise,.NET,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000109"),
+                            Aliases = "asp.net,web api,rest,.net api",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 109,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ASP.NET Web API",
+                            PopularityScore = 84,
+                            RelatedRoles = "Backend,Enterprise,.NET,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000110"),
+                            Aliases = "php laravel",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 110,
+                            DistinctUserCount = 0,
+                            IconKey = "laravel",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Laravel",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,Full-Stack,PHP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000111"),
+                            Aliases = "nest",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 111,
+                            DistinctUserCount = 0,
+                            IconKey = "nestjs",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "NestJS",
+                            PopularityScore = 81,
+                            RelatedRoles = "Backend,API,TypeScript",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000112"),
+                            Aliases = "restful,http,openapi,swagger",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 112,
+                            DistinctUserCount = 0,
+                            IconKey = "rest",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "REST APIs",
+                            PopularityScore = 94,
+                            RelatedRoles = "Backend,Full-Stack,API,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000113"),
+                            Aliases = "gql,apollo",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 113,
+                            DistinctUserCount = 0,
+                            IconKey = "graphql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GraphQL",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,Frontend,Full-Stack,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000114"),
+                            Aliases = "protobuf",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 114,
+                            DistinctUserCount = 0,
+                            IconKey = "grpc",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "gRPC",
+                            PopularityScore = 76,
+                            RelatedRoles = "Backend,Microservices,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000115"),
+                            Aliases = "distributed services",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 115,
+                            DistinctUserCount = 0,
+                            IconKey = "microservices",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Microservices",
+                            PopularityScore = 88,
+                            RelatedRoles = "Backend,Architect,API,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000116"),
+                            Aliases = "apache kafka,event streaming",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 116,
+                            DistinctUserCount = 0,
+                            IconKey = "kafka",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Kafka",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,Data Engineer,Microservices",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000117"),
+                            Aliases = "amqp,message queue",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 117,
+                            DistinctUserCount = 0,
+                            IconKey = "rabbitmq",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "RabbitMQ",
+                            PopularityScore = 74,
+                            RelatedRoles = "Backend,Microservices",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000118"),
+                            Aliases = "python flask",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 118,
+                            DistinctUserCount = 0,
+                            IconKey = "flask",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Flask",
+                            PopularityScore = 79,
+                            RelatedRoles = "Backend,Python,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000119"),
+                            Aliases = "aspnet core,dotnet core",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 119,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ASP.NET Core",
+                            PopularityScore = 85,
+                            RelatedRoles = "Backend,Enterprise,.NET,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000120"),
+                            Aliases = "ef core,efcore,orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 120,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Entity Framework Core",
+                            PopularityScore = 80,
+                            RelatedRoles = "Backend,.NET,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000121"),
+                            Aliases = "realtime dotnet,websockets",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 121,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SignalR",
+                            PopularityScore = 70,
+                            RelatedRoles = "Backend,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000122"),
+                            Aliases = "dotnet web,wasm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 122,
+                            DistinctUserCount = 0,
+                            IconKey = "blazor",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Blazor",
+                            PopularityScore = 69,
+                            RelatedRoles = "Full-Stack,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000123"),
+                            Aliases = "spring core,spring mvc,di",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 123,
+                            DistinctUserCount = 0,
+                            IconKey = "spring",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Spring Framework",
+                            PopularityScore = 85,
+                            RelatedRoles = "Backend,Java,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000124"),
+                            Aliases = "oauth,jwt spring",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 124,
+                            DistinctUserCount = 0,
+                            IconKey = "spring",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Spring Security",
+                            PopularityScore = 79,
+                            RelatedRoles = "Backend,Java,Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000125"),
+                            Aliases = "jpa,java orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 125,
+                            DistinctUserCount = 0,
+                            IconKey = "hibernate",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Hibernate",
+                            PopularityScore = 81,
+                            RelatedRoles = "Backend,Java,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000126"),
+                            Aliases = "pom.xml,java build",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 126,
+                            DistinctUserCount = 0,
+                            IconKey = "maven",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Maven",
+                            PopularityScore = 79,
+                            RelatedRoles = "Backend,Java,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000127"),
+                            Aliases = "build tool,groovy dsl",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 127,
+                            DistinctUserCount = 0,
+                            IconKey = "gradle",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Gradle",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,Java,Android",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000128"),
+                            Aliases = "drf,django api",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 128,
+                            DistinctUserCount = 0,
+                            IconKey = "django",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Django REST Framework",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,Python,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000129"),
+                            Aliases = "python orm,alembic",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 129,
+                            DistinctUserCount = 0,
+                            IconKey = "sqlalchemy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SQLAlchemy",
+                            PopularityScore = 76,
+                            RelatedRoles = "Backend,Python,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000130"),
+                            Aliases = "task queue,async python",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 130,
+                            DistinctUserCount = 0,
+                            IconKey = "celery",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Celery",
+                            PopularityScore = 74,
+                            RelatedRoles = "Backend,Python,Distributed",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000131"),
+                            Aliases = "data validation,fastapi",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 131,
+                            DistinctUserCount = 0,
+                            IconKey = "pydantic",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Pydantic",
+                            PopularityScore = 75,
+                            RelatedRoles = "Backend,Python",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000132"),
+                            Aliases = "node framework",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 132,
+                            DistinctUserCount = 0,
+                            IconKey = "fastify",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Fastify",
+                            PopularityScore = 71,
+                            RelatedRoles = "Backend,Node.js,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000133"),
+                            Aliases = "prisma client,typescript orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 133,
+                            DistinctUserCount = 0,
+                            IconKey = "prisma",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Prisma ORM",
+                            PopularityScore = 77,
+                            RelatedRoles = "Backend,Full-Stack,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000134"),
+                            Aliases = "node orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 134,
+                            DistinctUserCount = 0,
+                            IconKey = "sequelize",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Sequelize",
+                            PopularityScore = 72,
+                            RelatedRoles = "Backend,Node.js,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000135"),
+                            Aliases = "nestjs orm,typescript orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 135,
+                            DistinctUserCount = 0,
+                            IconKey = "typeorm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TypeORM",
+                            PopularityScore = 73,
+                            RelatedRoles = "Backend,Node.js,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000136"),
+                            Aliases = "typescript sql orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 136,
+                            DistinctUserCount = 0,
+                            IconKey = "drizzle",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Drizzle ORM",
+                            PopularityScore = 72,
+                            RelatedRoles = "Backend,Full-Stack,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000137"),
+                            Aliases = "php framework",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 137,
+                            DistinctUserCount = 0,
+                            IconKey = "symfony",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Symfony",
+                            PopularityScore = 67,
+                            RelatedRoles = "Backend,PHP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000138"),
+                            Aliases = "php mvc",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 138,
+                            DistinctUserCount = 0,
+                            IconKey = "codeigniter",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CodeIgniter",
+                            PopularityScore = 65,
+                            RelatedRoles = "Backend,PHP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000139"),
+                            Aliases = "ror,active record",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 139,
+                            DistinctUserCount = 0,
+                            IconKey = "rails",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ruby on Rails",
+                            PopularityScore = 74,
+                            RelatedRoles = "Backend,Full-Stack,Ruby",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000140"),
+                            Aliases = "gin gonic,golang web",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 140,
+                            DistinctUserCount = 0,
+                            IconKey = "go",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Gin",
+                            PopularityScore = 75,
+                            RelatedRoles = "Backend,Go,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000141"),
+                            Aliases = "gofiber,golang web",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 141,
+                            DistinctUserCount = 0,
+                            IconKey = "go",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Fiber",
+                            PopularityScore = 69,
+                            RelatedRoles = "Backend,Go,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000142"),
+                            Aliases = "labstack echo,golang",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 142,
+                            DistinctUserCount = 0,
+                            IconKey = "go",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Echo",
+                            PopularityScore = 67,
+                            RelatedRoles = "Backend,Go",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000143"),
+                            Aliases = "actix,rust web",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 143,
+                            DistinctUserCount = 0,
+                            IconKey = "rust",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Actix Web",
+                            PopularityScore = 64,
+                            RelatedRoles = "Backend,Rust",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000144"),
+                            Aliases = "tokio axum,rust web",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 144,
+                            DistinctUserCount = 0,
+                            IconKey = "rust",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Axum",
+                            PopularityScore = 64,
+                            RelatedRoles = "Backend,Rust",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000145"),
+                            Aliases = "graphql server",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 145,
+                            DistinctUserCount = 0,
+                            IconKey = "apollo",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apollo Server",
+                            PopularityScore = 72,
+                            RelatedRoles = "Backend,API,GraphQL",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000146"),
+                            Aliases = "typescript rpc",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 146,
+                            DistinctUserCount = 0,
+                            IconKey = "trpc",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "tRPC",
+                            PopularityScore = 71,
+                            RelatedRoles = "Full-Stack,TypeScript,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000147"),
+                            Aliases = "oidc,openid connect,sso",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 147,
+                            DistinctUserCount = 0,
+                            IconKey = "oauth",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OAuth 2.0",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,Security,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000148"),
+                            Aliases = "json web token,auth",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 148,
+                            DistinctUserCount = 0,
+                            IconKey = "jwt",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "JWT",
+                            PopularityScore = 85,
+                            RelatedRoles = "Backend,Full-Stack,Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000149"),
+                            Aliases = "iam,sso,identity",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 149,
+                            DistinctUserCount = 0,
+                            IconKey = "keycloak",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Keycloak",
+                            PopularityScore = 69,
+                            RelatedRoles = "Backend,Security,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000150"),
+                            Aliases = "openapi,api docs,redoc",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 150,
+                            DistinctUserCount = 0,
+                            IconKey = "swagger",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Swagger / OpenAPI",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,API,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000151"),
+                            Aliases = "kong,aws api gateway,envoy",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 151,
+                            DistinctUserCount = 0,
+                            IconKey = "apigateway",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "API Gateway",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,Cloud,Microservices",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000152"),
+                            Aliases = "enterprise integration",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 152,
+                            DistinctUserCount = 0,
+                            IconKey = "apache",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Camel",
+                            PopularityScore = 60,
+                            RelatedRoles = "Backend,Enterprise,Java",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000153"),
+                            Aliases = "job queue,node queue",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 153,
+                            DistinctUserCount = 0,
+                            IconKey = "redis",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "BullMQ",
+                            PopularityScore = 68,
+                            RelatedRoles = "Backend,Node.js,Redis",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000154"),
+                            Aliases = "aws lambda,faas,edge functions",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 154,
+                            DistinctUserCount = 0,
+                            IconKey = "serverless",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Serverless",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000155"),
+                            Aliases = "event driven,callbacks",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 155,
+                            DistinctUserCount = 0,
+                            IconKey = "webhooks",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Webhooks",
+                            PopularityScore = 77,
+                            RelatedRoles = "Backend,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000156"),
+                            Aliases = "throttling,token bucket",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 156,
+                            DistinctUserCount = 0,
+                            IconKey = "ratelimit",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Rate Limiting",
+                            PopularityScore = 74,
+                            RelatedRoles = "Backend,System Design",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000157"),
+                            Aliases = "redis cache,memcached,cdn",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 157,
+                            DistinctUserCount = 0,
+                            IconKey = "caching",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Caching",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,System Design",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000158"),
+                            Aliases = "in-memory cache",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 158,
+                            DistinctUserCount = 0,
+                            IconKey = "memcached",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Memcached",
+                            PopularityScore = 66,
+                            RelatedRoles = "Backend,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000159"),
+                            Aliases = "kotlin backend",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 159,
+                            DistinctUserCount = 0,
+                            IconKey = "kotlin",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ktor",
+                            PopularityScore = 65,
+                            RelatedRoles = "Backend,Kotlin",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000160"),
+                            Aliases = "java cloud native",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 160,
+                            DistinctUserCount = 0,
+                            IconKey = "quarkus",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Quarkus",
+                            PopularityScore = 64,
+                            RelatedRoles = "Backend,Java,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000161"),
+                            Aliases = "java microservices",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 3,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 161,
+                            DistinctUserCount = 0,
+                            IconKey = "micronaut",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Micronaut",
+                            PopularityScore = 61,
+                            RelatedRoles = "Backend,Java",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000162"),
+                            Aliases = "rn,expo",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 162,
+                            DistinctUserCount = 0,
+                            IconKey = "react",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "React Native",
+                            PopularityScore = 88,
+                            RelatedRoles = "Mobile,Cross-Platform,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000163"),
+                            Aliases = "dart,flutter",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 163,
+                            DistinctUserCount = 0,
+                            IconKey = "flutter",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Flutter",
+                            PopularityScore = 87,
+                            RelatedRoles = "Mobile,Cross-Platform",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000164"),
+                            Aliases = "android,jetpack compose",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 164,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Android SDK",
+                            PopularityScore = 85,
+                            RelatedRoles = "Android,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000165"),
+                            Aliases = "ios,uikit,xcode",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 165,
+                            DistinctUserCount = 0,
+                            IconKey = "swift",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SwiftUI",
+                            PopularityScore = 80,
+                            RelatedRoles = "iOS,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000166"),
+                            Aliases = "flutter dart",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 166,
+                            DistinctUserCount = 0,
+                            IconKey = "dart",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Dart",
+                            PopularityScore = 78,
+                            RelatedRoles = "Mobile,Cross-Platform",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000167"),
+                            Aliases = "compose",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 167,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Jetpack Compose",
+                            PopularityScore = 77,
+                            RelatedRoles = "Android,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000168"),
+                            Aliases = "android development,apk,aab",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 168,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Android",
+                            PopularityScore = 87,
+                            RelatedRoles = "Mobile,Android",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000169"),
+                            Aliases = "ios,iphone,ipad",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 169,
+                            DistinctUserCount = 0,
+                            IconKey = "apple",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "iOS Development",
+                            PopularityScore = 82,
+                            RelatedRoles = "Mobile,iOS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000170"),
+                            Aliases = "expo router,react native expo",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 170,
+                            DistinctUserCount = 0,
+                            IconKey = "expo",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Expo",
+                            PopularityScore = 80,
+                            RelatedRoles = "Mobile,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000171"),
+                            Aliases = "storyboard,auto layout",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 171,
+                            DistinctUserCount = 0,
+                            IconKey = "apple",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "UIKit",
+                            PopularityScore = 72,
+                            RelatedRoles = "Mobile,iOS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000172"),
+                            Aliases = "ios ide,instruments",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 172,
+                            DistinctUserCount = 0,
+                            IconKey = "xcode",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Xcode",
+                            PopularityScore = 76,
+                            RelatedRoles = "Mobile,iOS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000173"),
+                            Aliases = "gradle android,adb",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 173,
+                            DistinctUserCount = 0,
+                            IconKey = "androidstudio",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Android Studio",
+                            PopularityScore = 81,
+                            RelatedRoles = "Mobile,Android",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000174"),
+                            Aliases = "kmp,kmm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 174,
+                            DistinctUserCount = 0,
+                            IconKey = "kotlin",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Kotlin Multiplatform",
+                            PopularityScore = 71,
+                            RelatedRoles = "Mobile,Cross-Platform",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000175"),
+                            Aliases = "room db,android sqlite",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 175,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Room Database",
+                            PopularityScore = 72,
+                            RelatedRoles = "Mobile,Android,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000176"),
+                            Aliases = "okhttp,android rest",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 176,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Retrofit",
+                            PopularityScore = 74,
+                            RelatedRoles = "Mobile,Android",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000177"),
+                            Aliases = "dependency injection android",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 177,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Dagger / Hilt",
+                            PopularityScore = 70,
+                            RelatedRoles = "Mobile,Android",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000178"),
+                            Aliases = "swiftdata,ios persistence",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 178,
+                            DistinctUserCount = 0,
+                            IconKey = "apple",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Core Data",
+                            PopularityScore = 68,
+                            RelatedRoles = "Mobile,iOS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000179"),
+                            Aliases = "swift combine,reactive ios",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 179,
+                            DistinctUserCount = 0,
+                            IconKey = "apple",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Combine",
+                            PopularityScore = 66,
+                            RelatedRoles = "Mobile,iOS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000180"),
+                            Aliases = "capacitor,hybrid mobile",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 180,
+                            DistinctUserCount = 0,
+                            IconKey = "ionic",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ionic",
+                            PopularityScore = 68,
+                            RelatedRoles = "Mobile,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000181"),
+                            Aliases = "hybrid web mobile",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 181,
+                            DistinctUserCount = 0,
+                            IconKey = "capacitor",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Capacitor",
+                            PopularityScore = 66,
+                            RelatedRoles = "Mobile,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000182"),
+                            Aliases = "xamarin,cross platform",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 182,
+                            DistinctUserCount = 0,
+                            IconKey = "dotnet",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = ".NET MAUI",
+                            PopularityScore = 68,
+                            RelatedRoles = "Mobile,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000183"),
+                            Aliases = "flutter state management,provider",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 183,
+                            DistinctUserCount = 0,
+                            IconKey = "flutter",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Bloc / Riverpod",
+                            PopularityScore = 73,
+                            RelatedRoles = "Mobile,Flutter",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000184"),
+                            Aliases = "flutter getx",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 184,
+                            DistinctUserCount = 0,
+                            IconKey = "flutter",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GetX",
+                            PopularityScore = 67,
+                            RelatedRoles = "Mobile,Flutter",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000185"),
+                            Aliases = "fcm,apns,onesignal",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 185,
+                            DistinctUserCount = 0,
+                            IconKey = "firebase",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Push Notifications",
+                            PopularityScore = 72,
+                            RelatedRoles = "Mobile,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000186"),
+                            Aliases = "ssl pinning,keystore,keychain",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 186,
+                            DistinctUserCount = 0,
+                            IconKey = "security",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Mobile App Security",
+                            PopularityScore = 67,
+                            RelatedRoles = "Mobile,Cyber Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000187"),
+                            Aliases = "testflight,app store connect",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 187,
+                            DistinctUserCount = 0,
+                            IconKey = "apple",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "App Store Deployment",
+                            PopularityScore = 66,
+                            RelatedRoles = "Mobile,iOS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000188"),
+                            Aliases = "play store release",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 188,
+                            DistinctUserCount = 0,
+                            IconKey = "android",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Google Play Console",
+                            PopularityScore = 67,
+                            RelatedRoles = "Mobile,Android",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000189"),
+                            Aliases = "augmented reality mobile",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 189,
+                            DistinctUserCount = 0,
+                            IconKey = "ar",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ARCore / ARKit",
+                            PopularityScore = 62,
+                            RelatedRoles = "Mobile,Graphics",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000190"),
+                            Aliases = "react native tailwind",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 4,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 190,
+                            DistinctUserCount = 0,
+                            IconKey = "tailwindcss",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "NativeWind",
+                            PopularityScore = 68,
+                            RelatedRoles = "Mobile,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000191"),
+                            Aliases = "tsql,plsql,rdbms",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 191,
+                            DistinctUserCount = 0,
+                            IconKey = "sql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SQL",
+                            PopularityScore = 97,
+                            RelatedRoles = "Backend,Full-Stack,Data,Analyst,SDE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000192"),
+                            Aliases = "postgres,pg,psql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 192,
+                            DistinctUserCount = 0,
+                            IconKey = "postgresql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PostgreSQL",
+                            PopularityScore = 94,
+                            RelatedRoles = "Backend,Full-Stack,Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000193"),
+                            Aliases = "mariadb",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 193,
+                            DistinctUserCount = 0,
+                            IconKey = "mysql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MySQL",
+                            PopularityScore = 92,
+                            RelatedRoles = "Backend,Full-Stack,Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000194"),
+                            Aliases = "mongo,nosql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 194,
+                            DistinctUserCount = 0,
+                            IconKey = "mongodb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MongoDB",
+                            PopularityScore = 91,
+                            RelatedRoles = "Full-Stack,Backend,MERN",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000195"),
+                            Aliases = "cache,in-memory",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 195,
+                            DistinctUserCount = 0,
+                            IconKey = "redis",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Redis",
+                            PopularityScore = 88,
+                            RelatedRoles = "Backend,System Design,Cloud,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000196"),
+                            Aliases = "embedded db",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 196,
+                            DistinctUserCount = 0,
+                            IconKey = "sqlite",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SQLite",
+                            PopularityScore = 79,
+                            RelatedRoles = "Mobile,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000197"),
+                            Aliases = "elk,opensearch",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 197,
+                            DistinctUserCount = 0,
+                            IconKey = "elasticsearch",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Elasticsearch",
+                            PopularityScore = 77,
+                            RelatedRoles = "Backend,Data,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000198"),
+                            Aliases = "pyspark,spark",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 198,
+                            DistinctUserCount = 0,
+                            IconKey = "spark",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Spark",
+                            PopularityScore = 82,
+                            RelatedRoles = "Data Engineer,Big Data,Data Science",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000199"),
+                            Aliases = "bi,dax",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 199,
+                            DistinctUserCount = 0,
+                            IconKey = "powerbi",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Power BI",
+                            PopularityScore = 80,
+                            RelatedRoles = "Data Analyst,Business Intelligence",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000200"),
+                            Aliases = "bi,visualization",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 200,
+                            DistinctUserCount = 0,
+                            IconKey = "tableau",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Tableau",
+                            PopularityScore = 76,
+                            RelatedRoles = "Data Analyst,Business Intelligence",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000201"),
+                            Aliases = "data warehouse",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 201,
+                            DistinctUserCount = 0,
+                            IconKey = "snowflake",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Snowflake",
+                            PopularityScore = 75,
+                            RelatedRoles = "Data Engineer,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000202"),
+                            Aliases = "orm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 202,
+                            DistinctUserCount = 0,
+                            IconKey = "prisma",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Prisma",
+                            PopularityScore = 78,
+                            RelatedRoles = "Full-Stack,Backend,TypeScript",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000203"),
+                            Aliases = "mssql,sql server,ssms",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 203,
+                            DistinctUserCount = 0,
+                            IconKey = "mssql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Microsoft SQL Server",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,Databases,Enterprise,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000204"),
+                            Aliases = "oracle db,rdbms",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 204,
+                            DistinctUserCount = 0,
+                            IconKey = "oracle",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Oracle Database",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,Databases,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000205"),
+                            Aliases = "mysql fork",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 205,
+                            DistinctUserCount = 0,
+                            IconKey = "mariadb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MariaDB",
+                            PopularityScore = 75,
+                            RelatedRoles = "Backend,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000206"),
+                            Aliases = "aws dynamodb,nosql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 206,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "DynamoDB",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,Cloud,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000207"),
+                            Aliases = "wide column nosql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 207,
+                            DistinctUserCount = 0,
+                            IconKey = "cassandra",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Cassandra",
+                            PopularityScore = 72,
+                            RelatedRoles = "Data Engineer,Backend,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000208"),
+                            Aliases = "graph database,cypher",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 208,
+                            DistinctUserCount = 0,
+                            IconKey = "neo4j",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Neo4j",
+                            PopularityScore = 71,
+                            RelatedRoles = "Databases,Backend,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000209"),
+                            Aliases = "cloud firestore,nosql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 209,
+                            DistinctUserCount = 0,
+                            IconKey = "firebase",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Firestore",
+                            PopularityScore = 76,
+                            RelatedRoles = "Mobile,Frontend,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000210"),
+                            Aliases = "postgres baas,auth",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 210,
+                            DistinctUserCount = 0,
+                            IconKey = "supabase",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Supabase",
+                            PopularityScore = 79,
+                            RelatedRoles = "Full-Stack,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000211"),
+                            Aliases = "distributed sql",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 211,
+                            DistinctUserCount = 0,
+                            IconKey = "cockroachdb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CockroachDB",
+                            PopularityScore = 66,
+                            RelatedRoles = "Backend,Databases,Distributed",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000212"),
+                            Aliases = "olap,columnar analytics",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 212,
+                            DistinctUserCount = 0,
+                            IconKey = "clickhouse",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ClickHouse",
+                            PopularityScore = 69,
+                            RelatedRoles = "Data Engineer,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000213"),
+                            Aliases = "embedded analytics",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 213,
+                            DistinctUserCount = 0,
+                            IconKey = "duckdb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "DuckDB",
+                            PopularityScore = 68,
+                            RelatedRoles = "Data Science,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000214"),
+                            Aliases = "time series db",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 214,
+                            DistinctUserCount = 0,
+                            IconKey = "influxdb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "InfluxDB",
+                            PopularityScore = 65,
+                            RelatedRoles = "DevOps,IoT,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000215"),
+                            Aliases = "time series postgres",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 215,
+                            DistinctUserCount = 0,
+                            IconKey = "postgresql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TimescaleDB",
+                            PopularityScore = 64,
+                            RelatedRoles = "Databases,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000216"),
+                            Aliases = "google bigquery,data warehouse",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 216,
+                            DistinctUserCount = 0,
+                            IconKey = "gcp",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "BigQuery",
+                            PopularityScore = 76,
+                            RelatedRoles = "Data Engineer,Data Analyst,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000217"),
+                            Aliases = "aws redshift,warehouse",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 217,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Amazon Redshift",
+                            PopularityScore = 72,
+                            RelatedRoles = "Data Engineer,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000218"),
+                            Aliases = "delta lake,lakehouse,spark",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 218,
+                            DistinctUserCount = 0,
+                            IconKey = "databricks",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Databricks",
+                            PopularityScore = 77,
+                            RelatedRoles = "Data Engineer,Data Science,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000219"),
+                            Aliases = "hdfs,mapreduce,hive",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 219,
+                            DistinctUserCount = 0,
+                            IconKey = "hadoop",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Hadoop",
+                            PopularityScore = 73,
+                            RelatedRoles = "Data Engineer,Big Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000220"),
+                            Aliases = "hiveql,big data",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 220,
+                            DistinctUserCount = 0,
+                            IconKey = "hive",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Hive",
+                            PopularityScore = 68,
+                            RelatedRoles = "Data Engineer,Big Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000221"),
+                            Aliases = "workflow orchestration,dags",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 221,
+                            DistinctUserCount = 0,
+                            IconKey = "airflow",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Airflow",
+                            PopularityScore = 77,
+                            RelatedRoles = "Data Engineer,MLOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000222"),
+                            Aliases = "data build tool,analytics engineering",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 222,
+                            DistinctUserCount = 0,
+                            IconKey = "dbt",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "dbt",
+                            PopularityScore = 74,
+                            RelatedRoles = "Data Engineer,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000223"),
+                            Aliases = "stream processing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 223,
+                            DistinctUserCount = 0,
+                            IconKey = "flink",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Flink",
+                            PopularityScore = 66,
+                            RelatedRoles = "Data Engineer,Streaming",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000224"),
+                            Aliases = "event streaming",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 224,
+                            DistinctUserCount = 0,
+                            IconKey = "kafka",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Kafka Streams",
+                            PopularityScore = 70,
+                            RelatedRoles = "Data Engineer,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000225"),
+                            Aliases = "data pipelines,data ingestion",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 225,
+                            DistinctUserCount = 0,
+                            IconKey = "etl",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ETL / ELT Pipelines",
+                            PopularityScore = 80,
+                            RelatedRoles = "Data Engineer,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000226"),
+                            Aliases = "star schema,olap,oltp",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 226,
+                            DistinctUserCount = 0,
+                            IconKey = "datawarehouse",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Data Warehousing",
+                            PopularityScore = 78,
+                            RelatedRoles = "Data Engineer,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000227"),
+                            Aliases = "erd,schema design,normalization",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 227,
+                            DistinctUserCount = 0,
+                            IconKey = "datamodeling",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Data Modeling",
+                            PopularityScore = 80,
+                            RelatedRoles = "Backend,Databases,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000228"),
+                            Aliases = "query optimization,explain analyze,btree",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 228,
+                            DistinctUserCount = 0,
+                            IconKey = "postgresql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Database Indexing & Optimization",
+                            PopularityScore = 79,
+                            RelatedRoles = "Backend,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000229"),
+                            Aliases = "mongodb odm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 229,
+                            DistinctUserCount = 0,
+                            IconKey = "mongodb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Mongoose",
+                            PopularityScore = 77,
+                            RelatedRoles = "Backend,Node.js,MongoDB",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000230"),
+                            Aliases = "lookml,bi",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 230,
+                            DistinctUserCount = 0,
+                            IconKey = "looker",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Looker",
+                            PopularityScore = 67,
+                            RelatedRoles = "Data Analyst,BI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000231"),
+                            Aliases = "bi dashboard",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 231,
+                            DistinctUserCount = 0,
+                            IconKey = "superset",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache Superset",
+                            PopularityScore = 66,
+                            RelatedRoles = "Data Analyst,BI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000232"),
+                            Aliases = "pivot tables,vlookup,power query",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 232,
+                            DistinctUserCount = 0,
+                            IconKey = "excel",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Excel (Advanced)",
+                            PopularityScore = 84,
+                            RelatedRoles = "Data Analyst,Business",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000233"),
+                            Aliases = "formulas,apps script",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 233,
+                            DistinctUserCount = 0,
+                            IconKey = "sheets",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Google Sheets",
+                            PopularityScore = 75,
+                            RelatedRoles = "Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000234"),
+                            Aliases = "db migrations",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 234,
+                            DistinctUserCount = 0,
+                            IconKey = "flyway",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Liquibase / Flyway",
+                            PopularityScore = 69,
+                            RelatedRoles = "Backend,DevOps,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000235"),
+                            Aliases = "object storage,s3 compatible",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 235,
+                            DistinctUserCount = 0,
+                            IconKey = "minio",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MinIO",
+                            PopularityScore = 66,
+                            RelatedRoles = "Cloud,DevOps,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000236"),
+                            Aliases = "s3,object storage",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 5,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 236,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Amazon S3",
+                            PopularityScore = 84,
+                            RelatedRoles = "Cloud,Backend,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000237"),
+                            Aliases = "ml,supervised learning",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 237,
+                            DistinctUserCount = 0,
+                            IconKey = "ml",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Machine Learning",
+                            PopularityScore = 93,
+                            RelatedRoles = "AI,Machine Learning,Data Scientist",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000238"),
+                            Aliases = "neural networks,cnn,rnn",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 238,
+                            DistinctUserCount = 0,
+                            IconKey = "dl",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Deep Learning",
+                            PopularityScore = 88,
+                            RelatedRoles = "AI,Computer Vision,NLP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000239"),
+                            Aliases = "torch",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 239,
+                            DistinctUserCount = 0,
+                            IconKey = "pytorch",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PyTorch",
+                            PopularityScore = 90,
+                            RelatedRoles = "AI,Machine Learning,Deep Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000240"),
+                            Aliases = "tf,keras",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 240,
+                            DistinctUserCount = 0,
+                            IconKey = "tensorflow",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TensorFlow",
+                            PopularityScore = 87,
+                            RelatedRoles = "AI,Machine Learning,Deep Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000241"),
+                            Aliases = "sklearn",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 241,
+                            DistinctUserCount = 0,
+                            IconKey = "scikitlearn",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Scikit-learn",
+                            PopularityScore = 86,
+                            RelatedRoles = "Machine Learning,Data Scientist",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000242"),
+                            Aliases = "dataframe",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 242,
+                            DistinctUserCount = 0,
+                            IconKey = "pandas",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Pandas",
+                            PopularityScore = 91,
+                            RelatedRoles = "Data Scientist,Data Analyst,Data Engineer,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000243"),
+                            Aliases = "np",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 243,
+                            DistinctUserCount = 0,
+                            IconKey = "numpy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "NumPy",
+                            PopularityScore = 89,
+                            RelatedRoles = "Data Scientist,AI,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000244"),
+                            Aliases = "llm,rag,agents",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 244,
+                            DistinctUserCount = 0,
+                            IconKey = "langchain",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "LangChain",
+                            PopularityScore = 86,
+                            RelatedRoles = "Generative AI,LLM,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000245"),
+                            Aliases = "llm,prompt engineering,openai,gemini",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 245,
+                            DistinctUserCount = 0,
+                            IconKey = "genai",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Generative AI",
+                            PopularityScore = 92,
+                            RelatedRoles = "Generative AI,AI,LLM",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000246"),
+                            Aliases = "natural language processing,transformers,huggingface",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 246,
+                            DistinctUserCount = 0,
+                            IconKey = "nlp",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "NLP",
+                            PopularityScore = 82,
+                            RelatedRoles = "NLP,AI,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000247"),
+                            Aliases = "opencv,yolo,image processing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 247,
+                            DistinctUserCount = 0,
+                            IconKey = "cv",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Computer Vision",
+                            PopularityScore = 79,
+                            RelatedRoles = "Computer Vision,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000248"),
+                            Aliases = "neural networks,tf.keras",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 248,
+                            DistinctUserCount = 0,
+                            IconKey = "keras",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Keras",
+                            PopularityScore = 81,
+                            RelatedRoles = "AI,Machine Learning,Deep Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000249"),
+                            Aliases = "transformers,hf hub,datasets",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 249,
+                            DistinctUserCount = 0,
+                            IconKey = "huggingface",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Hugging Face",
+                            PopularityScore = 83,
+                            RelatedRoles = "AI,NLP,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000250"),
+                            Aliases = "bert,gpt,attention",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 250,
+                            DistinctUserCount = 0,
+                            IconKey = "huggingface",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Transformers",
+                            PopularityScore = 80,
+                            RelatedRoles = "AI,NLP,Deep Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000251"),
+                            Aliases = "llms,foundation models",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 251,
+                            DistinctUserCount = 0,
+                            IconKey = "llm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Large Language Models (LLMs)",
+                            PopularityScore = 86,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000252"),
+                            Aliases = "few shot,chain of thought",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 252,
+                            DistinctUserCount = 0,
+                            IconKey = "prompt",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Prompt Engineering",
+                            PopularityScore = 84,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000253"),
+                            Aliases = "rag,semantic search",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 253,
+                            DistinctUserCount = 0,
+                            IconKey = "rag",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "RAG (Retrieval-Augmented Generation)",
+                            PopularityScore = 82,
+                            RelatedRoles = "AI,Generative AI,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000254"),
+                            Aliases = "rag framework",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 254,
+                            DistinctUserCount = 0,
+                            IconKey = "llamaindex",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "LlamaIndex",
+                            PopularityScore = 74,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000255"),
+                            Aliases = "ai agents,agentic workflows",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 255,
+                            DistinctUserCount = 0,
+                            IconKey = "langchain",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "LangGraph",
+                            PopularityScore = 75,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000256"),
+                            Aliases = "gpt-4,embeddings,assistants",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 256,
+                            DistinctUserCount = 0,
+                            IconKey = "openai",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OpenAI API",
+                            PopularityScore = 84,
+                            RelatedRoles = "AI,Full-Stack,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000257"),
+                            Aliases = "google ai studio,vertex ai",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 257,
+                            DistinctUserCount = 0,
+                            IconKey = "gemini",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Gemini API",
+                            PopularityScore = 79,
+                            RelatedRoles = "AI,Full-Stack,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000258"),
+                            Aliases = "claude,tool use",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 258,
+                            DistinctUserCount = 0,
+                            IconKey = "anthropic",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Anthropic Claude API",
+                            PopularityScore = 76,
+                            RelatedRoles = "AI,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000259"),
+                            Aliases = "image processing,cv2",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 259,
+                            DistinctUserCount = 0,
+                            IconKey = "opencv",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OpenCV",
+                            PopularityScore = 80,
+                            RelatedRoles = "AI,Computer Vision",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000260"),
+                            Aliases = "object detection,ultralytics",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 260,
+                            DistinctUserCount = 0,
+                            IconKey = "yolo",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "YOLO",
+                            PopularityScore = 74,
+                            RelatedRoles = "AI,Computer Vision",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000261"),
+                            Aliases = "pyplot,visualization",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 261,
+                            DistinctUserCount = 0,
+                            IconKey = "matplotlib",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Matplotlib",
+                            PopularityScore = 82,
+                            RelatedRoles = "Data Science,AI,Python",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000262"),
+                            Aliases = "statistical plots",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 262,
+                            DistinctUserCount = 0,
+                            IconKey = "seaborn",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Seaborn",
+                            PopularityScore = 78,
+                            RelatedRoles = "Data Science,AI,Python",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000263"),
+                            Aliases = "interactive charts,dash",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 263,
+                            DistinctUserCount = 0,
+                            IconKey = "plotly",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Plotly",
+                            PopularityScore = 74,
+                            RelatedRoles = "Data Science,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000264"),
+                            Aliases = "scientific python,statistics",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 264,
+                            DistinctUserCount = 0,
+                            IconKey = "scipy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SciPy",
+                            PopularityScore = 76,
+                            RelatedRoles = "Data Science,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000265"),
+                            Aliases = "time series,regression",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 265,
+                            DistinctUserCount = 0,
+                            IconKey = "python",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Statsmodels",
+                            PopularityScore = 69,
+                            RelatedRoles = "Data Science,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000266"),
+                            Aliases = "gradient boosting,tabular ml",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 266,
+                            DistinctUserCount = 0,
+                            IconKey = "xgboost",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "XGBoost",
+                            PopularityScore = 77,
+                            RelatedRoles = "Data Science,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000267"),
+                            Aliases = "gbm,tabular ml",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 267,
+                            DistinctUserCount = 0,
+                            IconKey = "lightgbm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "LightGBM",
+                            PopularityScore = 73,
+                            RelatedRoles = "Data Science,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000268"),
+                            Aliases = "gradient boosting",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 268,
+                            DistinctUserCount = 0,
+                            IconKey = "catboost",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CatBoost",
+                            PopularityScore = 68,
+                            RelatedRoles = "Data Science,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000269"),
+                            Aliases = "feature selection,scaling",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 269,
+                            DistinctUserCount = 0,
+                            IconKey = "ml",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Feature Engineering",
+                            PopularityScore = 79,
+                            RelatedRoles = "Data Science,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000270"),
+                            Aliases = "hypothesis testing,bayes,a/b testing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 270,
+                            DistinctUserCount = 0,
+                            IconKey = "stats",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Statistics & Probability",
+                            PopularityScore = 85,
+                            RelatedRoles = "Data Science,Data Analyst,AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000271"),
+                            Aliases = "experimentation,significance",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 271,
+                            DistinctUserCount = 0,
+                            IconKey = "abtesting",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "A/B Testing",
+                            PopularityScore = 75,
+                            RelatedRoles = "Data Science,Data Analyst,Product",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000272"),
+                            Aliases = "arima,prophet,lstm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 272,
+                            DistinctUserCount = 0,
+                            IconKey = "timeseries",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Time Series Forecasting",
+                            PopularityScore = 72,
+                            RelatedRoles = "Data Science,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000273"),
+                            Aliases = "q-learning,ppo,gymnasium",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 273,
+                            DistinctUserCount = 0,
+                            IconKey = "rl",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Reinforcement Learning",
+                            PopularityScore = 69,
+                            RelatedRoles = "AI,Research",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000274"),
+                            Aliases = "lora,qlora,peft",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 274,
+                            DistinctUserCount = 0,
+                            IconKey = "finetuning",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Fine-Tuning LLMs",
+                            PopularityScore = 76,
+                            RelatedRoles = "AI,Generative AI,MLOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000275"),
+                            Aliases = "embeddings search,hnsw",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 275,
+                            DistinctUserCount = 0,
+                            IconKey = "vectordb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Vector Databases",
+                            PopularityScore = 78,
+                            RelatedRoles = "AI,Generative AI,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000276"),
+                            Aliases = "vector store",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 276,
+                            DistinctUserCount = 0,
+                            IconKey = "pinecone",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Pinecone",
+                            PopularityScore = 73,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000277"),
+                            Aliases = "chroma vector db",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 277,
+                            DistinctUserCount = 0,
+                            IconKey = "chromadb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ChromaDB",
+                            PopularityScore = 72,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000278"),
+                            Aliases = "vector search",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 278,
+                            DistinctUserCount = 0,
+                            IconKey = "qdrant",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Qdrant",
+                            PopularityScore = 70,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000279"),
+                            Aliases = "facebook ai similarity search",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 279,
+                            DistinctUserCount = 0,
+                            IconKey = "faiss",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "FAISS",
+                            PopularityScore = 71,
+                            RelatedRoles = "AI,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000280"),
+                            Aliases = "postgres vector",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 280,
+                            DistinctUserCount = 0,
+                            IconKey = "postgresql",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "pgvector",
+                            PopularityScore = 72,
+                            RelatedRoles = "AI,Databases,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000281"),
+                            Aliases = "experiment tracking,model registry",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 281,
+                            DistinctUserCount = 0,
+                            IconKey = "mlflow",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MLflow",
+                            PopularityScore = 74,
+                            RelatedRoles = "MLOps,AI,Data Science",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000282"),
+                            Aliases = "experiment tracking",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 282,
+                            DistinctUserCount = 0,
+                            IconKey = "wandb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Weights & Biases",
+                            PopularityScore = 71,
+                            RelatedRoles = "AI,MLOps,Deep Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000283"),
+                            Aliases = "model deployment,monitoring,pipelines",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 283,
+                            DistinctUserCount = 0,
+                            IconKey = "mlops",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MLOps",
+                            PopularityScore = 77,
+                            RelatedRoles = "MLOps,AI,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000284"),
+                            Aliases = "model inference,onnx runtime",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 284,
+                            DistinctUserCount = 0,
+                            IconKey = "onnx",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ONNX",
+                            PopularityScore = 67,
+                            RelatedRoles = "AI,MLOps,Systems",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000285"),
+                            Aliases = "llm serving,inference",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 285,
+                            DistinctUserCount = 0,
+                            IconKey = "vllm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "vLLM",
+                            PopularityScore = 68,
+                            RelatedRoles = "AI,MLOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000286"),
+                            Aliases = "local llm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 286,
+                            DistinctUserCount = 0,
+                            IconKey = "ollama",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ollama",
+                            PopularityScore = 75,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000287"),
+                            Aliases = "jupyterlab,colab",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 287,
+                            DistinctUserCount = 0,
+                            IconKey = "jupyter",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Jupyter Notebook",
+                            PopularityScore = 86,
+                            RelatedRoles = "Data Science,AI,Python",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000288"),
+                            Aliases = "nlp pipeline,ner",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 288,
+                            DistinctUserCount = 0,
+                            IconKey = "spacy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "spaCy",
+                            PopularityScore = 72,
+                            RelatedRoles = "AI,NLP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000289"),
+                            Aliases = "text processing,nlp",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 289,
+                            DistinctUserCount = 0,
+                            IconKey = "nltk",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "NLTK",
+                            PopularityScore = 71,
+                            RelatedRoles = "AI,NLP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000290"),
+                            Aliases = "diffusion models,image gen",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 290,
+                            DistinctUserCount = 0,
+                            IconKey = "stablediffusion",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Stable Diffusion",
+                            PopularityScore = 68,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000291"),
+                            Aliases = "asr,tts,audio ai",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 291,
+                            DistinctUserCount = 0,
+                            IconKey = "whisper",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Speech Recognition / Whisper",
+                            PopularityScore = 68,
+                            RelatedRoles = "AI,Generative AI",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000292"),
+                            Aliases = "collaborative filtering,ranking",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 292,
+                            DistinctUserCount = 0,
+                            IconKey = "recsys",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Recommendation Systems",
+                            PopularityScore = 73,
+                            RelatedRoles = "Data Science,Machine Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000293"),
+                            Aliases = "gpu programming,nvidia",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 6,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 293,
+                            DistinctUserCount = 0,
+                            IconKey = "cuda",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CUDA",
+                            PopularityScore = 71,
+                            RelatedRoles = "AI,Systems,Deep Learning",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000294"),
+                            Aliases = "github,gitlab,version control",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 294,
+                            DistinctUserCount = 0,
+                            IconKey = "git",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Git",
+                            PopularityScore = 98,
+                            RelatedRoles = "SDE,Frontend,Backend,Full-Stack,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000295"),
+                            Aliases = "git,actions,ci",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 295,
+                            DistinctUserCount = 0,
+                            IconKey = "github",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GitHub",
+                            PopularityScore = 95,
+                            RelatedRoles = "SDE,Frontend,Backend,Full-Stack,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000296"),
+                            Aliases = "vs,ide,.net",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 296,
+                            DistinctUserCount = 0,
+                            IconKey = "visualstudio",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Visual Studio",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,.NET,C++,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000297"),
+                            Aliases = "visual studio code,ide",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 297,
+                            DistinctUserCount = 0,
+                            IconKey = "vscode",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "VS Code",
+                            PopularityScore = 94,
+                            RelatedRoles = "SDE,Frontend,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000298"),
+                            Aliases = "containers,dockerfile",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 298,
+                            DistinctUserCount = 0,
+                            IconKey = "docker",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Docker",
+                            PopularityScore = 95,
+                            RelatedRoles = "DevOps,Cloud,Backend,SRE,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000299"),
+                            Aliases = "amazon web services,ec2,s3,lambda",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 299,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AWS",
+                            PopularityScore = 96,
+                            RelatedRoles = "Cloud,DevOps,Backend,SRE,Architect",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000300"),
+                            Aliases = "microsoft azure",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 300,
+                            DistinctUserCount = 0,
+                            IconKey = "azure",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Azure",
+                            PopularityScore = 89,
+                            RelatedRoles = "Cloud,DevOps,.NET,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000301"),
+                            Aliases = "google cloud",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 301,
+                            DistinctUserCount = 0,
+                            IconKey = "gcp",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GCP",
+                            PopularityScore = 85,
+                            RelatedRoles = "Cloud,DevOps,AI,Data Engineer",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000302"),
+                            Aliases = "k8s,helm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 302,
+                            DistinctUserCount = 0,
+                            IconKey = "kubernetes",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Kubernetes",
+                            PopularityScore = 91,
+                            RelatedRoles = "DevOps,Cloud,SRE,Kubernetes",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000303"),
+                            Aliases = "iac,hcl",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 303,
+                            DistinctUserCount = 0,
+                            IconKey = "terraform",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Terraform",
+                            PopularityScore = 84,
+                            RelatedRoles = "DevOps,Cloud,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000304"),
+                            Aliases = "ubuntu,unix",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 304,
+                            DistinctUserCount = 0,
+                            IconKey = "linux",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Linux",
+                            PopularityScore = 92,
+                            RelatedRoles = "DevOps,SRE,Backend,Cyber Security,Embedded",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000305"),
+                            Aliases = "github actions,jenkins,azure devops",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 305,
+                            DistinctUserCount = 0,
+                            IconKey = "cicd",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CI/CD",
+                            PopularityScore = 90,
+                            RelatedRoles = "DevOps,SRE,Full-Stack,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000306"),
+                            Aliases = "firestore,fcm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 306,
+                            DistinctUserCount = 0,
+                            IconKey = "firebase",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Firebase",
+                            PopularityScore = 83,
+                            RelatedRoles = "Mobile,Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000307"),
+                            Aliases = "reverse proxy",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 307,
+                            DistinctUserCount = 0,
+                            IconKey = "nginx",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Nginx",
+                            PopularityScore = 80,
+                            RelatedRoles = "DevOps,Backend,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000308"),
+                            Aliases = "e2e testing,automation",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 308,
+                            DistinctUserCount = 0,
+                            IconKey = "playwright",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Playwright",
+                            PopularityScore = 81,
+                            RelatedRoles = "SDET,QA,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000309"),
+                            Aliases = "webdriver,qa automation",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 309,
+                            DistinctUserCount = 0,
+                            IconKey = "selenium",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Selenium",
+                            PopularityScore = 79,
+                            RelatedRoles = "SDET,QA",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000310"),
+                            Aliases = "api testing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 310,
+                            DistinctUserCount = 0,
+                            IconKey = "postman",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Postman",
+                            PopularityScore = 86,
+                            RelatedRoles = "Backend,QA,SDET,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000311"),
+                            Aliases = "gitlab repos",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 311,
+                            DistinctUserCount = 0,
+                            IconKey = "gitlab",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GitLab",
+                            PopularityScore = 78,
+                            RelatedRoles = "DevOps,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000312"),
+                            Aliases = "atlassian git",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 312,
+                            DistinctUserCount = 0,
+                            IconKey = "bitbucket",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Bitbucket",
+                            PopularityScore = 72,
+                            RelatedRoles = "Backend,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000313"),
+                            Aliases = "workflows,ci cd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 313,
+                            DistinctUserCount = 0,
+                            IconKey = "githubactions",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GitHub Actions",
+                            PopularityScore = 84,
+                            RelatedRoles = "DevOps,Cloud,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000314"),
+                            Aliases = "gitlab runner",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 314,
+                            DistinctUserCount = 0,
+                            IconKey = "gitlab",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "GitLab CI/CD",
+                            PopularityScore = 74,
+                            RelatedRoles = "DevOps,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000315"),
+                            Aliases = "jenkins pipeline,ci",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 315,
+                            DistinctUserCount = 0,
+                            IconKey = "jenkins",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Jenkins",
+                            PopularityScore = 80,
+                            RelatedRoles = "DevOps,SRE,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000316"),
+                            Aliases = "gitops,kubernetes cd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 316,
+                            DistinctUserCount = 0,
+                            IconKey = "argocd",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Argo CD",
+                            PopularityScore = 71,
+                            RelatedRoles = "DevOps,Cloud,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000317"),
+                            Aliases = "helm charts,k8s",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 317,
+                            DistinctUserCount = 0,
+                            IconKey = "helm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Helm",
+                            PopularityScore = 73,
+                            RelatedRoles = "DevOps,Cloud,Kubernetes",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000318"),
+                            Aliases = "configuration management,playbooks",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 318,
+                            DistinctUserCount = 0,
+                            IconKey = "ansible",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ansible",
+                            PopularityScore = 75,
+                            RelatedRoles = "DevOps,SRE,Linux",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000319"),
+                            Aliases = "infrastructure as code",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 319,
+                            DistinctUserCount = 0,
+                            IconKey = "pulumi",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Pulumi",
+                            PopularityScore = 65,
+                            RelatedRoles = "DevOps,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000320"),
+                            Aliases = "multi container",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 320,
+                            DistinctUserCount = 0,
+                            IconKey = "docker",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Docker Compose",
+                            PopularityScore = 83,
+                            RelatedRoles = "DevOps,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000321"),
+                            Aliases = "containers",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 321,
+                            DistinctUserCount = 0,
+                            IconKey = "podman",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Podman",
+                            PopularityScore = 63,
+                            RelatedRoles = "DevOps,Linux",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000322"),
+                            Aliases = "compute,ec2",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 322,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AWS EC2",
+                            PopularityScore = 81,
+                            RelatedRoles = "Cloud,DevOps,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000323"),
+                            Aliases = "serverless aws",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 323,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AWS Lambda",
+                            PopularityScore = 80,
+                            RelatedRoles = "Cloud,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000324"),
+                            Aliases = "containers aws",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 324,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AWS ECS / EKS",
+                            PopularityScore = 74,
+                            RelatedRoles = "Cloud,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000325"),
+                            Aliases = "managed database aws",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 325,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AWS RDS",
+                            PopularityScore = 75,
+                            RelatedRoles = "Cloud,Backend,Databases",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000326"),
+                            Aliases = "cloud security,iam",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 326,
+                            DistinctUserCount = 0,
+                            IconKey = "aws",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AWS IAM",
+                            PopularityScore = 76,
+                            RelatedRoles = "Cloud,Security,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000327"),
+                            Aliases = "azure pipelines,boards",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 327,
+                            DistinctUserCount = 0,
+                            IconKey = "azure",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Azure DevOps",
+                            PopularityScore = 75,
+                            RelatedRoles = "DevOps,Enterprise,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000328"),
+                            Aliases = "serverless azure",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 328,
+                            DistinctUserCount = 0,
+                            IconKey = "azure",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Azure Functions",
+                            PopularityScore = 70,
+                            RelatedRoles = "Cloud,Backend,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000329"),
+                            Aliases = "cdn,workers,dns,waf",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 329,
+                            DistinctUserCount = 0,
+                            IconKey = "cloudflare",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Cloudflare",
+                            PopularityScore = 77,
+                            RelatedRoles = "Cloud,Frontend,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000330"),
+                            Aliases = "nextjs deploy,hosting",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 330,
+                            DistinctUserCount = 0,
+                            IconKey = "vercel",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Vercel",
+                            PopularityScore = 83,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000331"),
+                            Aliases = "static hosting",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 331,
+                            DistinctUserCount = 0,
+                            IconKey = "netlify",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Netlify",
+                            PopularityScore = 76,
+                            RelatedRoles = "Frontend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000332"),
+                            Aliases = "paas hosting",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 332,
+                            DistinctUserCount = 0,
+                            IconKey = "render",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Render / Railway",
+                            PopularityScore = 72,
+                            RelatedRoles = "Full-Stack,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000333"),
+                            Aliases = "paas",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 333,
+                            DistinctUserCount = 0,
+                            IconKey = "heroku",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Heroku",
+                            PopularityScore = 71,
+                            RelatedRoles = "Full-Stack,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000334"),
+                            Aliases = "httpd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 334,
+                            DistinctUserCount = 0,
+                            IconKey = "apache",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Apache HTTP Server",
+                            PopularityScore = 70,
+                            RelatedRoles = "Backend,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000335"),
+                            Aliases = "reverse proxy,https",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 335,
+                            DistinctUserCount = 0,
+                            IconKey = "caddy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Caddy",
+                            PopularityScore = 65,
+                            RelatedRoles = "DevOps,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000336"),
+                            Aliases = "load balancer",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 336,
+                            DistinctUserCount = 0,
+                            IconKey = "haproxy",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "HAProxy",
+                            PopularityScore = 66,
+                            RelatedRoles = "DevOps,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000337"),
+                            Aliases = "metrics,monitoring",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 337,
+                            DistinctUserCount = 0,
+                            IconKey = "prometheus",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Prometheus",
+                            PopularityScore = 76,
+                            RelatedRoles = "DevOps,SRE,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000338"),
+                            Aliases = "dashboards,observability",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 338,
+                            DistinctUserCount = 0,
+                            IconKey = "grafana",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Grafana",
+                            PopularityScore = 77,
+                            RelatedRoles = "DevOps,SRE,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000339"),
+                            Aliases = "apm,observability",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 339,
+                            DistinctUserCount = 0,
+                            IconKey = "datadog",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Datadog",
+                            PopularityScore = 71,
+                            RelatedRoles = "DevOps,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000340"),
+                            Aliases = "error tracking",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 340,
+                            DistinctUserCount = 0,
+                            IconKey = "sentry",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Sentry",
+                            PopularityScore = 74,
+                            RelatedRoles = "Frontend,Backend,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000341"),
+                            Aliases = "otel,tracing,metrics",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 341,
+                            DistinctUserCount = 0,
+                            IconKey = "opentelemetry",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OpenTelemetry",
+                            PopularityScore = 70,
+                            RelatedRoles = "DevOps,Backend,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000342"),
+                            Aliases = "logstash,kibana,logging",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 342,
+                            DistinctUserCount = 0,
+                            IconKey = "elasticsearch",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ELK Stack",
+                            PopularityScore = 73,
+                            RelatedRoles = "DevOps,SRE,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000343"),
+                            Aliases = "hashicorp vault,secrets management",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 343,
+                            DistinctUserCount = 0,
+                            IconKey = "vault",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Vault",
+                            PopularityScore = 69,
+                            RelatedRoles = "DevOps,Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000344"),
+                            Aliases = "apt,systemd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 344,
+                            DistinctUserCount = 0,
+                            IconKey = "ubuntu",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Ubuntu / Debian",
+                            PopularityScore = 79,
+                            RelatedRoles = "DevOps,Linux,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000345"),
+                            Aliases = "automation scripts",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 345,
+                            DistinctUserCount = 0,
+                            IconKey = "bash",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Shell Scripting",
+                            PopularityScore = 80,
+                            RelatedRoles = "DevOps,Linux,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000346"),
+                            Aliases = "jetbrains,java ide",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 346,
+                            DistinctUserCount = 0,
+                            IconKey = "intellij",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "IntelliJ IDEA",
+                            PopularityScore = 80,
+                            RelatedRoles = "Backend,Java",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000347"),
+                            Aliases = "jetbrains,python ide",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 347,
+                            DistinctUserCount = 0,
+                            IconKey = "pycharm",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PyCharm",
+                            PopularityScore = 76,
+                            RelatedRoles = "Backend,Python,Data Science",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000348"),
+                            Aliases = "ai code editor",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 348,
+                            DistinctUserCount = 0,
+                            IconKey = "cursor",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Cursor",
+                            PopularityScore = 75,
+                            RelatedRoles = "Full-Stack,AI,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000349"),
+                            Aliases = "ui design,wireframing,prototyping",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 349,
+                            DistinctUserCount = 0,
+                            IconKey = "figma",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Figma",
+                            PopularityScore = 82,
+                            RelatedRoles = "Frontend,UI,Product",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000350"),
+                            Aliases = "atlassian,issue tracking",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 350,
+                            DistinctUserCount = 0,
+                            IconKey = "jira",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Jira",
+                            PopularityScore = 78,
+                            RelatedRoles = "Agile,SDET,Full-Stack,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000351"),
+                            Aliases = "documentation",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 351,
+                            DistinctUserCount = 0,
+                            IconKey = "confluence",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Confluence",
+                            PopularityScore = 71,
+                            RelatedRoles = "Enterprise,Product",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000352"),
+                            Aliases = "docs,knowledge base",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 352,
+                            DistinctUserCount = 0,
+                            IconKey = "notion",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Notion",
+                            PopularityScore = 76,
+                            RelatedRoles = "Product,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000353"),
+                            Aliases = "rest client",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 353,
+                            DistinctUserCount = 0,
+                            IconKey = "insomnia",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Insomnia",
+                            PopularityScore = 69,
+                            RelatedRoles = "Backend,API",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000354"),
+                            Aliases = "load testing,performance testing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 354,
+                            DistinctUserCount = 0,
+                            IconKey = "jmeter",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "JMeter",
+                            PopularityScore = 71,
+                            RelatedRoles = "SDET,QA,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000355"),
+                            Aliases = "load testing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 355,
+                            DistinctUserCount = 0,
+                            IconKey = "k6",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "k6",
+                            PopularityScore = 69,
+                            RelatedRoles = "SDET,DevOps,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000356"),
+                            Aliases = "mobile testing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 356,
+                            DistinctUserCount = 0,
+                            IconKey = "appium",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Appium",
+                            PopularityScore = 69,
+                            RelatedRoles = "SDET,QA,Mobile",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000357"),
+                            Aliases = "static analysis,code quality",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 357,
+                            DistinctUserCount = 0,
+                            IconKey = "sonarqube",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SonarQube",
+                            PopularityScore = 70,
+                            RelatedRoles = "DevOps,Backend,Java",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000358"),
+                            Aliases = "packet analysis,network security",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 358,
+                            DistinctUserCount = 0,
+                            IconKey = "wireshark",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Nmap / Wireshark",
+                            PopularityScore = 72,
+                            RelatedRoles = "Cyber Security,Networks",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000359"),
+                            Aliases = "web security,pentesting",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 359,
+                            DistinctUserCount = 0,
+                            IconKey = "burpsuite",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Burp Suite",
+                            PopularityScore = 72,
+                            RelatedRoles = "Cyber Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000360"),
+                            Aliases = "data structures,algorithms,cp",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 360,
+                            DistinctUserCount = 0,
+                            IconKey = "dsa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "DSA",
+                            PopularityScore = 98,
+                            RelatedRoles = "SDE,Backend,Full-Stack,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000361"),
+                            Aliases = "hld,lld,scalability,distributed systems",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 361,
+                            DistinctUserCount = 0,
+                            IconKey = "system-design",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "System Design",
+                            PopularityScore = 95,
+                            RelatedRoles = "SDE,Backend,Architect,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000362"),
+                            Aliases = "object oriented programming,solid,design patterns",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 362,
+                            DistinctUserCount = 0,
+                            IconKey = "oop",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OOP",
+                            PopularityScore = 94,
+                            RelatedRoles = "SDE,Backend,Java,.NET,C++",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000363"),
+                            Aliases = "operating systems,concurrency,threads",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 363,
+                            DistinctUserCount = 0,
+                            IconKey = "os",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OS",
+                            PopularityScore = 90,
+                            RelatedRoles = "SDE,Systems,Embedded,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000364"),
+                            Aliases = "computer networks,tcp,http,dns",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 364,
+                            DistinctUserCount = 0,
+                            IconKey = "cn",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CN",
+                            PopularityScore = 89,
+                            RelatedRoles = "SDE,Backend,Cloud,Cyber Security,SRE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000365"),
+                            Aliases = "database management,acid,normalization",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 365,
+                            DistinctUserCount = 0,
+                            IconKey = "dbms",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "DBMS",
+                            PopularityScore = 91,
+                            RelatedRoles = "SDE,Backend,Data",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000366"),
+                            Aliases = "owasp,appsec,jwt,oauth",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 366,
+                            DistinctUserCount = 0,
+                            IconKey = "security",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Cyber Security",
+                            PopularityScore = 84,
+                            RelatedRoles = "Cyber Security,AppSec,SOC,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000367"),
+                            Aliases = "gang of four,clean architecture",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 367,
+                            DistinctUserCount = 0,
+                            IconKey = "patterns",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Design Patterns",
+                            PopularityScore = 85,
+                            RelatedRoles = "SDE,Backend,Architect",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000368"),
+                            Aliases = "mvc,model view controller",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 368,
+                            DistinctUserCount = 0,
+                            IconKey = "patterns",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MVC Architecture",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,Full-Stack,.NET,PHP",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000369"),
+                            Aliases = "dp,memoization,tabulation",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 369,
+                            DistinctUserCount = 0,
+                            IconKey = "dsa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Dynamic Programming",
+                            PopularityScore = 86,
+                            RelatedRoles = "SDE,Competitive,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000370"),
+                            Aliases = "bfs,dfs,dijkstra,trees",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 370,
+                            DistinctUserCount = 0,
+                            IconKey = "dsa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Graph Algorithms",
+                            PopularityScore = 84,
+                            RelatedRoles = "SDE,Competitive,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000371"),
+                            Aliases = "bst,segment tree,binary tree",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 371,
+                            DistinctUserCount = 0,
+                            IconKey = "dsa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Trees & Tries",
+                            PopularityScore = 82,
+                            RelatedRoles = "SDE,Competitive",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000372"),
+                            Aliases = "recursion,divide and conquer",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 372,
+                            DistinctUserCount = 0,
+                            IconKey = "dsa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Recursion & Backtracking",
+                            PopularityScore = 82,
+                            RelatedRoles = "SDE,Competitive",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000373"),
+                            Aliases = "threads,mutex,async,deadlock",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 373,
+                            DistinctUserCount = 0,
+                            IconKey = "concurrency",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Concurrency & Multithreading",
+                            PopularityScore = 81,
+                            RelatedRoles = "Backend,Systems,SDE",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000374"),
+                            Aliases = "cap theorem,consensus,raft,sharding",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 374,
+                            DistinctUserCount = 0,
+                            IconKey = "distributed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Distributed Systems",
+                            PopularityScore = 82,
+                            RelatedRoles = "Backend,Cloud,SRE,System Design",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000375"),
+                            Aliases = "architecture,scalability,load balancing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 375,
+                            DistinctUserCount = 0,
+                            IconKey = "systemdesign",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "High-Level Design (HLD)",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,SDE,System Design",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000376"),
+                            Aliases = "lld,solid,class diagrams,machine coding",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 376,
+                            DistinctUserCount = 0,
+                            IconKey = "systemdesign",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Low-Level Design (LLD)",
+                            PopularityScore = 84,
+                            RelatedRoles = "Backend,SDE,System Design",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000377"),
+                            Aliases = "clean code,oop principles",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 377,
+                            DistinctUserCount = 0,
+                            IconKey = "designpatterns",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SOLID Principles",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,SDE,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000378"),
+                            Aliases = "onion architecture,hexagonal,ddd",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 378,
+                            DistinctUserCount = 0,
+                            IconKey = "architecture",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Clean Architecture",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,SDE,.NET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000379"),
+                            Aliases = "aggregates,bounded contexts",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 379,
+                            DistinctUserCount = 0,
+                            IconKey = "architecture",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Domain-Driven Design (DDD)",
+                            PopularityScore = 73,
+                            RelatedRoles = "Backend,Enterprise",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000380"),
+                            Aliases = "pub sub,cqrs,event sourcing",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 380,
+                            DistinctUserCount = 0,
+                            IconKey = "architecture",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Event-Driven Architecture",
+                            PopularityScore = 78,
+                            RelatedRoles = "Backend,Microservices,Cloud",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000381"),
+                            Aliases = "cpu,pipelining,cache memory",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 381,
+                            DistinctUserCount = 0,
+                            IconKey = "cpu",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Computer Architecture",
+                            PopularityScore = 75,
+                            RelatedRoles = "Systems,Embedded,Core CS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000382"),
+                            Aliases = "lexer,parser,ast,llvm",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 382,
+                            DistinctUserCount = 0,
+                            IconKey = "compiler",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Compiler Design",
+                            PopularityScore = 69,
+                            RelatedRoles = "Systems,Core CS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000383"),
+                            Aliases = "automata,turing machines,regex",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 383,
+                            DistinctUserCount = 0,
+                            IconKey = "toc",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Theory of Computation",
+                            PopularityScore = 70,
+                            RelatedRoles = "Core CS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000384"),
+                            Aliases = "combinatorics,graph theory,logic",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 384,
+                            DistinctUserCount = 0,
+                            IconKey = "math",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Discrete Mathematics",
+                            PopularityScore = 76,
+                            RelatedRoles = "Core CS,AI,Competitive",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000385"),
+                            Aliases = "matrices,eigenvalues,vectors",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 385,
+                            DistinctUserCount = 0,
+                            IconKey = "math",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Linear Algebra",
+                            PopularityScore = 80,
+                            RelatedRoles = "AI,Machine Learning,Data Science,Graphics",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000386"),
+                            Aliases = "gradient descent,derivatives",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 386,
+                            DistinctUserCount = 0,
+                            IconKey = "math",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Calculus & Optimization",
+                            PopularityScore = 76,
+                            RelatedRoles = "AI,Machine Learning,Data Science",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000387"),
+                            Aliases = "rsa,aes,tls,hashing,pki",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 387,
+                            DistinctUserCount = 0,
+                            IconKey = "crypto",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Cryptography",
+                            PopularityScore = 75,
+                            RelatedRoles = "Cyber Security,Blockchain,Backend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000388"),
+                            Aliases = "xss,csrf,sql injection,appsec",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 388,
+                            DistinctUserCount = 0,
+                            IconKey = "owasp",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "OWASP Top 10",
+                            PopularityScore = 78,
+                            RelatedRoles = "Cyber Security,Backend,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000389"),
+                            Aliases = "ethical hacking,vulnerability assessment",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 389,
+                            DistinctUserCount = 0,
+                            IconKey = "pentest",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Penetration Testing",
+                            PopularityScore = 73,
+                            RelatedRoles = "Cyber Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000390"),
+                            Aliases = "firewalls,vpn,ids,tls",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 390,
+                            DistinctUserCount = 0,
+                            IconKey = "security",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Network Security",
+                            PopularityScore = 74,
+                            RelatedRoles = "Cyber Security,Cloud,Networks",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000391"),
+                            Aliases = "dns,http2,http3,tls handshake",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 391,
+                            DistinctUserCount = 0,
+                            IconKey = "network",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TCP/IP & HTTP/HTTPS",
+                            PopularityScore = 80,
+                            RelatedRoles = "Backend,Networks,DevOps",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000392"),
+                            Aliases = "sdlc,requirements,architecture",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 392,
+                            DistinctUserCount = 0,
+                            IconKey = "se",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Software Engineering",
+                            PopularityScore = 79,
+                            RelatedRoles = "SDE,Full-Stack",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000393"),
+                            Aliases = "sprint,kanban,retrospective",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 393,
+                            DistinctUserCount = 0,
+                            IconKey = "agile",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Agile & Scrum",
+                            PopularityScore = 81,
+                            RelatedRoles = "Full-Stack,SDET,Product",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000394"),
+                            Aliases = "tdd,mocking,assertions",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 394,
+                            DistinctUserCount = 0,
+                            IconKey = "testing",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Unit Testing",
+                            PopularityScore = 83,
+                            RelatedRoles = "Backend,Frontend,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000395"),
+                            Aliases = "contract testing,e2e",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 395,
+                            DistinctUserCount = 0,
+                            IconKey = "testing",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Integration & API Testing",
+                            PopularityScore = 79,
+                            RelatedRoles = "Backend,SDET,QA",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000396"),
+                            Aliases = "red green refactor",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 396,
+                            DistinctUserCount = 0,
+                            IconKey = "tdd",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Test-Driven Development (TDD)",
+                            PopularityScore = 74,
+                            RelatedRoles = "Backend,SDE,SDET",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000397"),
+                            Aliases = "stack,heap,garbage collection,pointers",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 397,
+                            DistinctUserCount = 0,
+                            IconKey = "systems",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Memory Management",
+                            PopularityScore = 77,
+                            RelatedRoles = "Systems,C++,Java,Core CS",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000398"),
+                            Aliases = "analytical thinking,algorithms",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 398,
+                            DistinctUserCount = 0,
+                            IconKey = "dsa",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Problem Solving",
+                            PopularityScore = 88,
+                            RelatedRoles = "SDE,Competitive,Data Analyst",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000399"),
+                            Aliases = "flamegraphs,tracing,root cause",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 399,
+                            DistinctUserCount = 0,
+                            IconKey = "debug",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Debugging & Profiling",
+                            PopularityScore = 80,
+                            RelatedRoles = "SDE,Backend,Frontend",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000400"),
+                            Aliases = "consensus,merkle tree,defi",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 400,
+                            DistinctUserCount = 0,
+                            IconKey = "blockchain",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Blockchain Fundamentals",
+                            PopularityScore = 68,
+                            RelatedRoles = "Blockchain,Web3",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000401"),
+                            Aliases = "rbac,abac,session management",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 401,
+                            DistinctUserCount = 0,
+                            IconKey = "security",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Software Security & Auth",
+                            PopularityScore = 77,
+                            RelatedRoles = "Backend,Full-Stack,Security",
+                            Source = 0,
+                            Status = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000000-0000-0000-0000-000000000402"),
+                            Aliases = "bnf,ast",
+                            ApprovedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Category = 8,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 402,
+                            DistinctUserCount = 0,
+                            IconKey = "parsing",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Regular Languages & Parsing",
+                            PopularityScore = 63,
+                            RelatedRoles = "Core CS,Systems",
+                            Source = 0,
+                            Status = 1
+                        });
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Catalog.TechRole", b =>
@@ -1877,6 +9467,504 @@ namespace SkillOS.Persistance.Migrations
                     b.ToTable("tbl_user_notification_preferences");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.LearnerBadge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AwardKey")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasDefaultValue("once")
+                        .HasColumnName("award_key");
+
+                    b.Property<Guid>("BadgeDefinitionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("badge_definition_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CredentialId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("credential_id");
+
+                    b.Property<string>("CredentialUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("credential_url");
+
+                    b.Property<string>("CustomIssuer")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("custom_issuer");
+
+                    b.Property<string>("CustomTitle")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("custom_title");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<DateTime>("EarnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("earned_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsVisibleOnPassport")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_visible_on_passport");
+
+                    b.Property<string>("PeriodKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("period_key");
+
+                    b.Property<Guid>("SkillPassportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_passport_id");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<int>("SourceType")
+                        .HasColumnType("integer")
+                        .HasColumnName("source_type");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BadgeDefinitionId")
+                        .HasDatabaseName("ix_tbl_learner_badges_badge_definition_id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique()
+                        .HasFilter("credential_id IS NOT NULL AND is_deleted = false");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("SkillPassportId", "BadgeDefinitionId", "AwardKey")
+                        .IsUnique()
+                        .HasFilter("is_deleted = false");
+
+                    b.HasIndex("SkillPassportId", "DisplayOrder", "EarnedAt");
+
+                    b.ToTable("tbl_learner_badges", (string)null);
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AwardsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("awards_count");
+
+                    b.Property<int>("ContestsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("contests_count");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int?>("InstituteRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("institute_rank");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_public");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_verified");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<decimal>("MonthlyGrowthPercent")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("monthly_growth_percent");
+
+                    b.Property<string>("PublicHandle")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("public_handle");
+
+                    b.Property<string>("TitleBadge")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title_badge");
+
+                    b.Property<int>("TotalPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_points");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("LearnerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tbl_skill_passports_learner_id")
+                        .HasFilter("is_deleted = false");
+
+                    b.HasIndex("PublicHandle")
+                        .IsUnique()
+                        .HasFilter("is_deleted = false");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tbl_skill_passports_user_id")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("tbl_skill_passports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tbl_skill_passports_public_handle_lowercase", "public_handle = lower(public_handle)");
+                        });
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportAchievement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AchievedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("achieved_at");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid>("SkillPassportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_passport_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("SkillPassportId", "DisplayOrder");
+
+                    b.ToTable("tbl_skill_passport_achievements", (string)null);
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportPerformancePoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("PeriodLabel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("period_label");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<Guid>("SkillPassportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_passport_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("SkillPassportId", "DisplayOrder");
+
+                    b.ToTable("tbl_skill_passport_performance_points", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tbl_skill_passport_performance_points_score_range", "score >= 0 AND score <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportProficiency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<string>("DomainName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("domain_name");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<int>("Percentage")
+                        .HasColumnType("integer")
+                        .HasColumnName("percentage");
+
+                    b.Property<Guid>("SkillPassportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_passport_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("SkillPassportId", "DisplayOrder");
+
+                    b.ToTable("tbl_skill_passport_proficiencies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tbl_skill_passport_proficiencies_percentage_range", "percentage >= 0 AND percentage <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportSkill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<string>("IconKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("icon_key");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_verified");
+
+                    b.Property<string>("SkillName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("skill_name");
+
+                    b.Property<Guid>("SkillPassportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_passport_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("SkillPassportId", "DisplayOrder");
+
+                    b.ToTable("tbl_skill_passport_skills", (string)null);
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Universities.Cohort", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3181,6 +11269,20 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 203,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Verified skill passport, certifications and skill graph",
+                            DisplayOrder = 3,
+                            Icon = "Award",
+                            IsDeleted = false,
+                            ModuleId = 2,
+                            Name = "Skill Passport",
+                            NavSection = 1,
+                            PermissionsSupported = new[] { 1, 2, 3 },
+                            Route = "/skill-passport"
+                        },
+                        new
+                        {
                             Id = 301,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Account settings",
@@ -3833,6 +11935,16 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 304,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50")
+                        },
+                        new
+                        {
+                            Id = 29,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 203,
+                            Permissions = new[] { 1, 2, 3 },
+                            RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
                         });
                 });
 
@@ -4177,6 +12289,25 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Catalog.BadgeDefinition", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_badge_definitions_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_badge_definitions_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Catalog.Course", b =>
                 {
                     b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
@@ -4209,6 +12340,43 @@ namespace SkillOS.Persistance.Migrations
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_institutions_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Catalog.SkillCatalogItem", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SkillOS.Domain.Catalog.SkillCatalogItem", "CanonicalSkill")
+                        .WithMany()
+                        .HasForeignKey("CanonicalSkillId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_catalog_tbl_skill_catalog_canonical_skill_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_catalog_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("SubmittedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_catalog_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CanonicalSkill");
 
                     b.Navigation("CreatedByUser");
 
@@ -4687,6 +12855,191 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.LearnerBadge", b =>
+                {
+                    b.HasOne("SkillOS.Domain.Catalog.BadgeDefinition", "BadgeDefinition")
+                        .WithMany()
+                        .HasForeignKey("BadgeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_learner_badges_tbl_badge_definitions_badge_definition_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_learner_badges_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.SkillPassport.SkillPassport", "SkillPassport")
+                        .WithMany("EarnedBadges")
+                        .HasForeignKey("SkillPassportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_learner_badges_tbl_skill_passports_skill_passport_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_learner_badges_tbl_users_updated_by_user_id");
+
+                    b.Navigation("BadgeDefinition");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("SkillPassport");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassport", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SkillOS.Domain.User.Learner", "Learner")
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_skill_passports_tbl_learners_learner_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passports_tbl_users_updated_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_skill_passports_tbl_users_user_id1");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Learner");
+
+                    b.Navigation("UpdatedByUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportAchievement", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_achievements_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.SkillPassport.SkillPassport", "SkillPassport")
+                        .WithMany("Achievements")
+                        .HasForeignKey("SkillPassportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_skill_passport_achievements_tbl_skill_passports_skill_p~");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_achievements_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("SkillPassport");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportPerformancePoint", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_performance_points_tbl_users_created_by_~");
+
+                    b.HasOne("SkillOS.Domain.SkillPassport.SkillPassport", "SkillPassport")
+                        .WithMany("PerformanceHistory")
+                        .HasForeignKey("SkillPassportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_skill_passport_performance_points_tbl_skill_passports_s~");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_performance_points_tbl_users_updated_by_~");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("SkillPassport");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportProficiency", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_proficiencies_tbl_users_created_by_user_~");
+
+                    b.HasOne("SkillOS.Domain.SkillPassport.SkillPassport", "SkillPassport")
+                        .WithMany("SkillProficiencies")
+                        .HasForeignKey("SkillPassportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_skill_passport_proficiencies_tbl_skill_passports_skill_~");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_proficiencies_tbl_users_updated_by_user_~");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("SkillPassport");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassportSkill", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_skills_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.SkillPassport.SkillPassport", "SkillPassport")
+                        .WithMany("Skills")
+                        .HasForeignKey("SkillPassportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_skill_passport_skills_tbl_skill_passports_skill_passpor~");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_skill_passport_skills_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("SkillPassport");
+
+                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.Cohort", b =>
@@ -5231,6 +13584,19 @@ namespace SkillOS.Persistance.Migrations
             modelBuilder.Entity("SkillOS.Domain.Courses.Instructor", b =>
                 {
                     b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassport", b =>
+                {
+                    b.Navigation("Achievements");
+
+                    b.Navigation("EarnedBadges");
+
+                    b.Navigation("PerformanceHistory");
+
+                    b.Navigation("SkillProficiencies");
+
+                    b.Navigation("Skills");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.Cohort", b =>
