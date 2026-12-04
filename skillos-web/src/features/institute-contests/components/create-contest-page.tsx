@@ -1,24 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FluidArrowLeft, FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
+import { useInstituteBatches } from "@/features/institute-students/data/queries";
 import { createInstituteContestEntry, useInstituteContests } from "../hooks/use-institute-contests";
 import type { ContestStatus, RuntimeLanguageOption } from "../types/contest";
 import {
+  contestStep1Schema,
+  contestStep2Schema,
+  contestStep3Schema,
+  contestStep4Schema,
   type ContestWizardState,
   createInitialWizardState,
-  WIZARD_COHORTS,
+  type WizardCohortOption,
 } from "./wizard/contest-wizard-types";
 import { Step1BasicInfo } from "./wizard/step-1-basic-info";
 import { Step2Schedule } from "./wizard/step-2-schedule";
 import { Step3Challenges } from "./wizard/step-3-challenges";
 import { Step4Scoring } from "./wizard/step-4-scoring";
 import { Step5Review } from "./wizard/step-5-review";
+import { ContestPreviewBanner } from "./contest-preview-banner";
 
 const WIZARD_STEPS = [
   {
@@ -74,6 +81,30 @@ function slugifyTitle(text: string): string {
 export function CreateContestPage() {
   const router = useRouter();
   const existingContests = useInstituteContests();
+  const { data: batchesData, isLoading: cohortsLoading } = useInstituteBatches();
+  const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable({
+    page: 1,
+    pageSize: 100,
+  });
+
+  const courseOptions = useMemo(
+    () => Array.from(new Set((coursesData?.items ?? []).map((c) => c.title).filter(Boolean))),
+    [coursesData],
+  );
+
+  const cohorts = useMemo<WizardCohortOption[]>(
+    () =>
+      (batchesData?.batches ?? []).map((batch, index) => ({
+        id: batch.id ?? batch.code ?? batch.name,
+        name: batch.name,
+        shortLabel: batch.code || batch.name,
+        enrolled: batch.studentCount,
+        badgeNote: `${batch.studentCount} enrolled`,
+        ...(index < 0 ? {} : {}),
+      })),
+    [batchesData],
+  );
+  const hostInstitutionName = batchesData?.universityName || "Your Institution";
 
   const [currentStep, setCurrentStep] = useState(1);
   const [state, setState] = useState<ContestWizardState>(() =>
@@ -86,28 +117,35 @@ export function CreateContestPage() {
 
   const stepMeta = WIZARD_STEPS[currentStep - 1];
 
+  const validateStep = (step: number): boolean => {
+    const schema =
+      step === 1
+        ? contestStep1Schema
+        : step === 2
+          ? contestStep2Schema
+          : step === 3
+            ? contestStep3Schema
+            : step === 4
+              ? contestStep4Schema
+              : null;
+    if (!schema) return true;
+    const result = schema.safeParse(state);
+    if (!result.success) {
+      toast.error(result.error.issues[0]?.message ?? "Please fix the form errors to continue.");
+      return false;
+    }
+    return true;
+  };
+
   const validateCurrentStep = (): boolean => {
-    if (currentStep === 1) {
-      if (!state.title.trim()) {
-        toast.error("Please enter a Contest Title.");
-        return false;
-      }
-      if (!state.guidelines.trim()) {
-        toast.error("Please enter Participant Guidelines.");
-        return false;
-      }
-      if (state.selectedCohortIds.length === 0) {
-        toast.error("Select at least one target student cohort.");
-        return false;
-      }
+    if (currentStep < 5) {
+      return validateStep(currentStep);
     }
-    if (currentStep === 2 && state.languages.length === 0) {
-      toast.error("Enable at least one programming language.");
-      return false;
-    }
-    if (currentStep === 3 && state.problems.length === 0) {
-      toast.error("Add at least one coding problem to continue.");
-      return false;
+    for (const step of [1, 2, 3, 4]) {
+      if (!validateStep(step)) {
+        setCurrentStep(step);
+        return false;
+      }
     }
     return true;
   };
@@ -136,10 +174,10 @@ export function CreateContestPage() {
       return;
     }
 
-    const selectedCohorts = WIZARD_COHORTS.filter((c) =>
+    const selectedCohorts = cohorts.filter((c) =>
       state.selectedCohortIds.includes(c.id),
     );
-    const totalEnrolled = selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0) || 160;
+    const totalEnrolled = selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0);
     const totalPoints = state.problems.reduce((sum, p) => sum + p.points, 0);
 
     const baseSlug = slugifyTitle(state.title) || `contest-${Date.now()}`;
@@ -200,10 +238,10 @@ export function CreateContestPage() {
       problems: state.problems,
     });
 
-    toast.success(
+    toast.info(
       targetStatus === "draft"
-        ? `Saved "${state.title.trim()}" as Draft.`
-        : `Published "${state.title.trim()}"!`,
+        ? `Preview only — saved "${state.title.trim()}" as local draft.`
+        : `Preview only — "${state.title.trim()}" added to local preview.`,
     );
 
     router.push(
@@ -216,15 +254,17 @@ export function CreateContestPage() {
 
   return (
     <div className="flex flex-col gap-5 pt-2 pb-4">
+      <ContestPreviewBanner />
+
       {/* Step Pill & Title */}
       <div>
-        <span className="inline-flex h-[30px] items-center rounded-[27px] bg-[#DFE4FC] px-4 text-[11px] font-bold uppercase tracking-wider text-[#3445CA]">
+        <span className="inline-flex h-[30px] items-center rounded-[27px] bg-brand-soft px-4 text-[11px] font-bold uppercase tracking-wider text-brand">
           {stepMeta.pill}
         </span>
-        <h1 className="mt-3 text-[26px] font-bold leading-tight tracking-tight text-[#16163A] sm:text-[30px]">
+        <h1 className="mt-3 text-[26px] font-bold leading-tight tracking-tight text-foreground sm:text-[30px]">
           {stepMeta.title}
         </h1>
-        <p className="mt-1.5 text-[15px] text-[#5B5F7A]">{stepMeta.subtitle}</p>
+        <p className="mt-1.5 text-[15px] text-muted-foreground">{stepMeta.subtitle}</p>
       </div>
 
       {/* 5-Step Stepper: single-row scrollable strip on mobile, Figma split track on md+ */}
@@ -244,17 +284,17 @@ export function CreateContestPage() {
                 }}
                 className={cn(
                   "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors",
-                  isCurrent && "bg-[#EEF2FF] font-bold text-[#3447CB]",
-                  isCompleted && "cursor-pointer text-[#087F69] hover:bg-emerald-50/70",
-                  isUpcoming && "cursor-not-allowed text-[#6B6F8D]/80",
+                  isCurrent && "bg-brand-tint font-bold text-brand",
+                  isCompleted && "cursor-pointer text-emerald-700 hover:bg-emerald-50/70",
+                  isUpcoming && "cursor-not-allowed text-muted-foreground/80",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
-                    isCurrent && "bg-[#3345CA] text-white",
-                    isCompleted && "bg-[#087F69] text-white",
-                    isUpcoming && "bg-[#ECF1FE] text-[#6B6F8D]/80",
+                    isCurrent && "bg-brand text-white",
+                    isCompleted && "bg-emerald-600 text-white",
+                    isUpcoming && "bg-brand-tint text-muted-foreground/80",
                   )}
                 >
                   {item.step}
@@ -288,12 +328,12 @@ export function CreateContestPage() {
                   <span
                     className={cn(
                       "flex size-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white",
-                      isCurrent ? "bg-[#3345CA]" : "bg-[#087F69]",
+                      isCurrent ? "bg-brand" : "bg-emerald-600",
                     )}
                   >
                     {item.step}
                   </span>
-                  <span className={cn(isCurrent ? "text-[#3447CB]" : "text-[#087F69]")}>
+                  <span className={cn(isCurrent ? "text-brand" : "text-emerald-700")}>
                     {item.label}
                   </span>
                 </button>
@@ -311,9 +351,9 @@ export function CreateContestPage() {
                   key={item.step}
                   aria-disabled="true"
                   title="Complete current step to unlock"
-                  className="inline-flex h-[38px] cursor-not-allowed select-none items-center gap-2.5 rounded-full px-2.5 text-[14px] font-medium text-[#6B6F8D]/80"
+                  className="inline-flex h-[38px] cursor-not-allowed select-none items-center gap-2.5 rounded-full px-2.5 text-[14px] font-medium text-muted-foreground/80"
                 >
-                  <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[#ECF1FE] text-[13px] font-bold text-[#6B6F8D]/80">
+                  <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-brand-tint text-[13px] font-bold text-muted-foreground/80">
                     {item.step}
                   </span>
                   <span>{item.label}</span>
@@ -325,19 +365,31 @@ export function CreateContestPage() {
       </nav>
 
       {/* Active Step Body */}
-      {currentStep === 1 && <Step1BasicInfo state={state} onChange={patchState} />}
+      {currentStep === 1 && (
+        <Step1BasicInfo
+          state={state}
+          onChange={patchState}
+          cohorts={cohorts}
+          cohortsLoading={cohortsLoading}
+          courses={courseOptions}
+          coursesLoading={coursesLoading}
+          hostInstitutionName={hostInstitutionName}
+        />
+      )}
       {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} />}
       {currentStep === 3 && <Step3Challenges state={state} onChange={patchState} />}
       {currentStep === 4 && <Step4Scoring state={state} onChange={patchState} />}
-      {currentStep === 5 && <Step5Review state={state} onJumpToStep={setCurrentStep} />}
+      {currentStep === 5 && (
+        <Step5Review state={state} cohorts={cohorts} onJumpToStep={setCurrentStep} />
+      )}
 
       {/* Bottom Action Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#EDEBF8] bg-white px-4 py-3.5 shadow-[0px_-3px_12px_0px_rgba(77,51,204,0.06)] sm:px-6 sm:py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border bg-white px-4 py-3.5 shadow-[0px_-3px_12px_0px_rgba(77,51,204,0.06)] sm:px-6 sm:py-4">
         <Button
           type="button"
           variant="ghost"
           onClick={handleBack}
-          className="h-10 gap-1.5 rounded-lg px-3 text-sm font-semibold text-[#16163A] cursor-pointer"
+          className="h-10 gap-1.5 rounded-lg px-3 text-sm font-semibold text-foreground cursor-pointer"
         >
           <FluidArrowLeft size={16} strokeWidth={2.2} />
           Back
@@ -348,14 +400,14 @@ export function CreateContestPage() {
             type="button"
             variant="outline"
             onClick={() => saveContest("draft")}
-            className="h-11 w-full rounded-lg border-[#D2D2D2] px-4 text-sm font-semibold text-[#16163A] cursor-pointer sm:w-auto sm:px-6"
+            className="h-11 w-full rounded-lg border-border px-4 text-sm font-semibold text-foreground cursor-pointer sm:w-auto sm:px-6"
           >
             Save Draft
           </Button>
           <Button
             type="button"
             onClick={handleNextOrPublish}
-            className="h-11 w-full gap-2 rounded-lg bg-[#374ACB] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2838A6] cursor-pointer sm:w-auto sm:px-6"
+            className="h-11 w-full gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer sm:w-auto sm:px-6"
           >
             <span>{stepMeta.nextLabel}</span>
             <FluidArrowRight size={16} strokeWidth={2.2} />

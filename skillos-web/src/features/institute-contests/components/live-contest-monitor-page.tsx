@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -27,7 +27,18 @@ import {
 import { toast } from "sonner";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { DotPill } from "@/components/shared/status-pill";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -43,10 +54,9 @@ import { INSTITUTE_CONTESTS_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   CONTEST_STATUS_META,
-  MOCK_CONTEST_SUBMISSIONS,
-  MOCK_INTEGRITY_ALERTS,
-  MOCK_LEADERBOARD_ROWS,
-} from "../data/mock-contests";
+  useContestMonitorData,
+} from "../data/queries";
+import { ContestPreviewBanner } from "./contest-preview-banner";
 import {
   extendInstituteContestDuration,
   updateInstituteContestStatus,
@@ -101,13 +111,27 @@ function ProblemMatrixBadge({ cell }: { cell: ProblemCellScore }) {
 
 export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const contest = useInstituteContestBySlug(slug);
+  const { leaderboardRows, submissions, initialAlerts } = useContestMonitorData();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("leaderboard");
   const [search, setSearch] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [alerts, setAlerts] = useState<ContestIntegrityAlert[]>(MOCK_INTEGRITY_ALERTS);
+  const [alerts, setAlerts] = useState<ContestIntegrityAlert[]>(initialAlerts);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementText, setAnnouncementText] = useState("");
+  const [endConfirmOpen, setEndConfirmOpen] = useState(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (contest?.status !== "live") return;
+    const sync = () => setNowMs(Date.now());
+    const timeoutId = window.setTimeout(sync, 0);
+    const intervalId = window.setInterval(sync, 1000);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
+  }, [contest?.status]);
 
   const unresolvedAlertsCount = useMemo(
     () => alerts.filter((a) => !a.resolved).length,
@@ -116,7 +140,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
 
   const filteredLeaderboard = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return MOCK_LEADERBOARD_ROWS.filter((row) => {
+    return leaderboardRows.filter((row) => {
       if (flaggedOnly && row.tabSwitches === 0) return false;
       if (q) {
         const matches =
@@ -127,10 +151,10 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       }
       return true;
     });
-  }, [search, flaggedOnly]);
+  }, [leaderboardRows, search, flaggedOnly]);
 
   const leaderboardColumns: ColumnDef<ContestLeaderboardRow>[] = useMemo(() => {
-    const problemHeaders = contest?.problems.slice(0, 4) ?? [];
+    const problemHeaders = contest?.problems ?? [];
     const baseCols: ColumnDef<ContestLeaderboardRow>[] = [
       {
         accessorKey: "rank",
@@ -202,30 +226,29 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       },
     ];
 
-    const problemCols: ColumnDef<ContestLeaderboardRow>[] = [0, 1, 2, 3].map((idx) => {
-      const problem = problemHeaders[idx];
-      const code = problem?.code ?? `P${idx + 1}`;
+    const problemCols: ColumnDef<ContestLeaderboardRow>[] = problemHeaders.map((problem, idx) => {
+      const code = problem.code || `P${idx + 1}`;
       return {
         id: `problem-${code}`,
         header: () => (
           <div className="text-center">
             <div>{code}</div>
-            {problem && (
-              <div className="text-[10px] font-normal text-muted-foreground">
-                {problem.points} PTS
-              </div>
-            )}
+            <div className="text-[10px] font-normal text-muted-foreground">
+              {problem.points} PTS
+            </div>
           </div>
         ),
         meta: { label: code },
         cell: ({ row }) => {
-          const cell = row.original.problemCells[idx] ?? {
-            problemCode: code,
-            points: null,
-            maxPoints: 100,
-            attempts: 0,
-            verdict: "none" as const,
-          };
+          const cell =
+            row.original.problemCells.find((c) => c.problemCode === code) ??
+            row.original.problemCells[idx] ?? {
+              problemCode: code,
+              points: null,
+              maxPoints: problem.points,
+              attempts: 0,
+              verdict: "none" as const,
+            };
           return (
             <div className="flex justify-center">
               <ProblemMatrixBadge cell={cell} />
@@ -358,7 +381,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       toast.error("Write an announcement message first.");
       return;
     }
-    toast.success(`Announcement sent to ${contest.enrolledCount} participants.`);
+    toast.info(`Preview only — announcement simulated for ${contest.enrolledCount} participants.`);
     setAnnouncementText("");
     setAnnouncementOpen(false);
   };
@@ -377,9 +400,11 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
 
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
           <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-          Proctoring Engine Online
+          Proctoring Engine Online (Preview)
         </span>
       </div>
+
+      <ContestPreviewBanner />
 
       {/* Hero Monitor Header Card */}
       <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs sm:p-6">
@@ -401,9 +426,25 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               </span>
               <span className="inline-flex items-center gap-1 font-mono font-semibold text-foreground">
                 <Timer className="size-3.5 text-brand" />
-                {contest.status === "live"
-                  ? "01:14:25 remaining"
-                  : `${formatClockMinutes(contest.durationMinutes)} duration`}
+                {(() => {
+                  if (contest.status === "live" && nowMs !== null) {
+                    const startMs = Date.parse(contest.startIso);
+                    const endMs = Number.isFinite(startMs)
+                      ? startMs + contest.durationMinutes * 60_000
+                      : NaN;
+                    const diffSec = Number.isFinite(endMs)
+                      ? Math.max(0, Math.floor((endMs - nowMs) / 1000))
+                      : 0;
+                    if (diffSec > 0) {
+                      const hrs = Math.floor(diffSec / 3600);
+                      const mins = Math.floor((diffSec % 3600) / 60);
+                      const secs = diffSec % 60;
+                      const pad = (n: number) => String(n).padStart(2, "0");
+                      return `${pad(hrs)}:${pad(mins)}:${pad(secs)} remaining`;
+                    }
+                  }
+                  return `${formatClockMinutes(contest.durationMinutes)} duration`;
+                })()}
               </span>
               <span>•</span>
               <span>{contest.scheduleSummary}</span>
@@ -411,25 +452,27 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5 rounded-xl text-xs font-semibold cursor-pointer"
-              onClick={() => {
-                extendInstituteContestDuration(contest.slug, 15);
-                toast.success(`Extended ${contest.code} window by +15 minutes.`);
-              }}
-            >
-              <Plus className="size-3.5" />
-              15m Extend
-            </Button>
+            {contest.status !== "ended" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer"
+                onClick={() => {
+                  extendInstituteContestDuration(contest.slug, 15);
+                  toast.info(`Preview only — extended ${contest.code} window by +15 minutes locally.`);
+                }}
+              >
+                <Plus className="size-3.5" />
+                15m Extend
+              </Button>
+            )}
 
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 rounded-xl text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
+              className="h-9 gap-1.5 rounded-md! text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
               onClick={() => setAnnouncementOpen(true)}
             >
               <Megaphone className="size-3.5" />
@@ -441,28 +484,29 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 gap-1.5 rounded-xl border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
-                onClick={() => {
-                  updateInstituteContestStatus(contest.slug, "ended");
-                  toast.success(`${contest.code} ended and rankings finalized.`);
-                }}
+                className="h-9 gap-1.5 rounded-md! border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                onClick={() => setEndConfirmOpen(true)}
               >
                 <Square className="size-3 fill-current" />
                 End Contest
               </Button>
-            ) : (
+            ) : contest.status === "upcoming" || contest.status === "draft" ? (
               <Button
                 type="button"
                 size="sm"
-                className="h-9 gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
+                className="h-9 gap-1.5 rounded-md! bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
                 onClick={() => {
                   updateInstituteContestStatus(contest.slug, "live");
-                  toast.success(`${contest.code} is now live.`);
+                  toast.info(`Preview only — ${contest.code} marked live locally.`);
                 }}
               >
                 <Play className="size-3.5" />
                 Start Contest
               </Button>
+            ) : (
+              <span className="inline-flex h-9 items-center rounded-md border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800">
+                Results
+              </span>
             )}
           </div>
         </div>
@@ -531,50 +575,53 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       </div>
 
       {/* Workspace Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-card p-1 shadow-2xs">
-          {(
-            [
-              { id: "leaderboard", label: "Live Leaderboard", icon: Award },
-              {
-                id: "submissions",
-                label: `Submissions Feed (${MOCK_CONTEST_SUBMISSIONS.length})`,
-                icon: Clock,
-              },
-              {
-                id: "analytics",
-                label: `Problem Analytics (${contest.problems.length})`,
-                icon: BarChart3,
-              },
-              {
-                id: "integrity",
-                label: `Integrity Logs (${unresolvedAlertsCount})`,
-                icon: ShieldCheck,
-              },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-all cursor-pointer",
-                  active
-                    ? "bg-brand text-white shadow-2xs"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                )}
-              >
-                <Icon className="size-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => setActiveTab(val as WorkspaceTab)}
+          className="min-w-0 flex-1"
+        >
+          <TabsList
+            variant="line"
+            aria-label="Contest monitor views"
+            className="h-auto w-full justify-start gap-5 overflow-x-auto p-0 sm:gap-8"
+          >
+            {(
+              [
+                { id: "leaderboard", label: "Live Leaderboard", icon: Award },
+                {
+                  id: "submissions",
+                  label: `Submissions Feed (${submissions.length})`,
+                  icon: Clock,
+                },
+                {
+                  id: "analytics",
+                  label: `Problem Analytics (${contest.problems.length})`,
+                  icon: BarChart3,
+                },
+                {
+                  id: "integrity",
+                  label: `Integrity Logs (${unresolvedAlertsCount})`,
+                  icon: ShieldCheck,
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="relative flex-none gap-1.5 rounded-none border-0 bg-transparent px-0 pb-3 pt-1 text-sm font-semibold text-muted-foreground shadow-none after:bg-brand hover:text-foreground data-active:font-bold data-active:text-brand cursor-pointer"
+                >
+                  <Icon className="size-4" />
+                  {tab.label}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
 
-        <span className="text-xs text-muted-foreground">
+        <span className="pb-2 text-xs text-muted-foreground">
           Max: {contest.totalPoints} pts • {contest.scoringModel.toUpperCase()} Scoring
         </span>
       </div>
@@ -636,7 +683,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       {activeTab === "submissions" && (
         <DataTable
           columns={submissionColumns}
-          data={MOCK_CONTEST_SUBMISSIONS}
+          data={submissions}
           getRowId={(row) => row.id}
           showToolbar={true}
           showToolbarSearch={true}
@@ -783,17 +830,17 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
 
       {/* Announcement Dialog */}
       <Dialog open={announcementOpen} onOpenChange={setAnnouncementOpen}>
-        <DialogContent className="sm:max-w-[440px] rounded-[24px] border border-[#F1F5F9] bg-white p-6 shadow-[0px_0px_0px_1px_rgba(226,232,240,0.8),0px_20px_40px_-15px_rgba(67,56,202,0.12)]">
-          <DialogHeader className="gap-1.5 border-b border-[#F1F5F9] pb-3.5">
+        <DialogContent className="sm:max-w-[440px] rounded-[24px] border border-border bg-white p-6 shadow-[0px_0px_0px_1px_rgba(226,232,240,0.8),0px_20px_40px_-15px_rgba(67,56,202,0.12)]">
+          <DialogHeader className="gap-1.5 border-b border-border pb-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5]">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
                 <Send className="size-4" />
               </div>
-              <DialogTitle className="text-[15px] font-bold text-[#0F172A]">
+              <DialogTitle className="text-[15px] font-bold text-foreground">
                 Broadcast Announcement
               </DialogTitle>
             </div>
-            <DialogDescription className="text-xs text-[#64748B]">
+            <DialogDescription className="text-xs text-muted-foreground">
               Send a live banner notification to all {contest.enrolledCount} participants in{" "}
               {contest.code}.
             </DialogDescription>
@@ -803,21 +850,21 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             onChange={(e) => setAnnouncementText(e.target.value)}
             rows={4}
             placeholder="e.g., Clarification on P2: Edge weights are strictly positive integers."
-            className="rounded-[12px] border-[#E2E8F0] bg-[#F8FAFC] text-xs"
+            className="rounded-[12px] border-border bg-muted/30 text-xs"
           />
           <DialogFooter className="gap-2 pt-1">
             <Button
               type="button"
               variant="outline"
               onClick={() => setAnnouncementOpen(false)}
-              className="h-9 rounded-lg border-[#E2E8F0] bg-[#F8FAFC] px-4 text-xs font-semibold text-[#334155] hover:bg-slate-100 cursor-pointer"
+              className="h-9 rounded-lg border-border bg-muted/30 px-4 text-xs font-semibold text-foreground hover:bg-slate-100 cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="button"
               onClick={handleBroadcastAnnouncement}
-              className="h-9 gap-1.5 rounded-lg bg-[#4F46E5] px-4 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-[#4338CA] cursor-pointer"
+              className="h-9 gap-1.5 rounded-lg bg-brand px-4 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-brand-hover cursor-pointer"
             >
               <Send className="size-3.5" />
               Send Broadcast
@@ -825,6 +872,43 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
+        <AlertDialogContent className="w-[calc(100%-2rem)]! max-w-[520px]! rounded-2xl p-5">
+          <div className="flex items-start gap-4">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
+              <AlertTriangle className="size-5" />
+            </div>
+            <AlertDialogHeader className="text-left">
+              <AlertDialogTitle className="text-base font-bold text-foreground">
+                End {contest.title}?
+              </AlertDialogTitle>
+              <AlertDialogDescription className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                This will immediately close submissions for{" "}
+                <span className="font-semibold text-foreground">{contest.enrolledCount}</span>{" "}
+                enrolled participants in{" "}
+                <span className="font-mono font-semibold text-foreground">{contest.code}</span>{" "}
+                and move the contest to Ended status. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+          </div>
+          <AlertDialogFooter className="mt-2 gap-2 sm:justify-end">
+            <AlertDialogCancel className="h-9 rounded-md! px-4 text-xs font-semibold cursor-pointer">
+              Keep Running
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="h-9 rounded-md! bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+              onClick={() => {
+                updateInstituteContestStatus(contest.slug, "ended");
+                setEndConfirmOpen(false);
+                toast.info(`Preview only — ${contest.code} marked ended locally.`);
+              }}
+            >
+              End Contest Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

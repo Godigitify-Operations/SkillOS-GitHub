@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ContestCategory, ContestProblemConfig, ScoringModel } from "../../types/contest";
 
 export interface WizardCohortOption {
@@ -8,42 +9,11 @@ export interface WizardCohortOption {
   badgeNote: string;
 }
 
-export const WIZARD_COHORTS: WizardCohortOption[] = [
-  {
-    id: "cs-2022-26",
-    name: "CS 2022–26 Batch 1",
-    shortLabel: "Cohort A",
-    enrolled: 142,
-    badgeNote: "142 enrolled",
-  },
-  {
-    id: "cs-2023-27",
-    name: "CS 2023–27 Batch 2",
-    shortLabel: "Cohort B",
-    enrolled: 118,
-    badgeNote: "118 enrolled",
-  },
-  {
-    id: "general-pool",
-    name: "General University Pool",
-    shortLabel: "General Pool",
-    enrolled: 450,
-    badgeNote: "450 eligible",
-  },
-];
-
 export const WIZARD_DOMAINS = [
   "Data Structures & Algorithms",
   "Full Stack Web & APIs",
   "Machine Learning & AI",
   "System Design",
-] as const;
-
-export const WIZARD_COURSES = [
-  "Data Structures & Algorithms",
-  "Operating Systems & Concurrency",
-  "Database Management Systems",
-  "Programming in Python",
 ] as const;
 
 export type CompetencyTier = "Beginner" | "Intermediate" | "Advanced";
@@ -191,22 +161,31 @@ export const INITIAL_WIZARD_PROBLEMS: ContestProblemConfig[] = [
   },
 ];
 
+function formatLocalDateTimeInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export function createInitialWizardState(nextIndex: number): ContestWizardState {
+  const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  start.setMinutes(0, 0, 0);
+  const end = new Date(start.getTime() + 8 * 60 * 60 * 1000);
+
   return {
-    title: "Annual Collegiate Coding Sprint 2025",
-    guidelines: "Welcome to the 2025 Algorithmic Duel",
+    title: "",
+    guidelines: "",
     environments: ["C++20", "Java", "Python"],
-    courseName: "Data Structures & Algorithms",
-    domains: ["Full Stack Web & APIs", "Machine Learning & AI"],
+    courseName: "",
+    domains: ["Data Structures & Algorithms"],
     competencyTier: "Intermediate",
-    seriesName: "DUCAT Collegiate Series",
-    contestSubtitle: "Algorithmic Mastery 2025",
+    seriesName: "",
+    contestSubtitle: "",
     scope: "private",
-    selectedCohortIds: ["cs-2022-26", "cs-2023-27"],
+    selectedCohortIds: [],
     category: "sprint",
 
-    startDateTime: "2025-10-24T10:00",
-    endDateTime: "2025-10-24T18:00",
+    startDateTime: formatLocalDateTimeInput(start),
+    endDateTime: formatLocalDateTimeInput(end),
     flexibleStartWindow: true,
     durationMinutes: 120,
     sessionType: "Single Sitting (Continuous)",
@@ -228,6 +207,67 @@ export function createInitialWizardState(nextIndex: number): ContestWizardState 
     autoIssueCertificate: true,
     completionBenchmark: 60,
 
-    contestCode: `SPRINT-DUCAT-${24 + nextIndex}`,
+    contestCode: `CONTEST-${24 + nextIndex}`,
   };
 }
+
+export const contestStep1Schema = z
+  .object({
+    title: z.string().trim().min(1, "Please enter a Contest Title.").max(100, "Contest Title must be 100 characters or fewer."),
+    guidelines: z.string().trim().min(1, "Please enter Participant Guidelines.").max(500, "Participant Guidelines must be 500 characters or fewer."),
+    scope: z.enum(["private", "public"]),
+    selectedCohortIds: z.array(z.string()),
+  })
+  .refine((data) => data.scope === "public" || data.selectedCohortIds.length > 0, {
+    message: "Select at least one target student cohort.",
+    path: ["selectedCohortIds"],
+  });
+
+export const contestStep2Schema = z
+  .object({
+    startDateTime: z.string().min(1, "Please select a Start Date & Time."),
+    endDateTime: z.string().min(1, "Please select an End Date & Time."),
+    durationMinutes: z.number().int().positive("Contest duration must be positive."),
+    languages: z.array(z.string()).min(1, "Enable at least one programming language."),
+  })
+  .superRefine((data, ctx) => {
+    const startMs = Date.parse(data.startDateTime);
+    const endMs = Date.parse(data.endDateTime);
+    if (!Number.isFinite(startMs)) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid Start Date & Time.", path: ["startDateTime"] });
+      return;
+    }
+    if (!Number.isFinite(endMs)) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid End Date & Time.", path: ["endDateTime"] });
+      return;
+    }
+    if (startMs < Date.now() - 60_000) {
+      ctx.addIssue({ code: "custom", message: "Start Date & Time must be in the future.", path: ["startDateTime"] });
+    }
+    if (endMs <= startMs) {
+      ctx.addIssue({ code: "custom", message: "End Date & Time must be after Start Date & Time.", path: ["endDateTime"] });
+      return;
+    }
+    const windowMinutes = (endMs - startMs) / 60_000;
+    if (data.durationMinutes > windowMinutes) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Contest duration must fit within the selected Start–End window.",
+        path: ["durationMinutes"],
+      });
+    }
+  });
+
+export const contestStep3Schema = z.object({
+  problems: z
+    .array(
+      z.object({
+        points: z.number().min(10, "Each problem must be 10–500 points.").max(500, "Each problem must be 10–500 points."),
+      }),
+    )
+    .min(1, "Add at least one coding problem to continue."),
+});
+
+export const contestStep4Schema = z.object({
+  completionBenchmark: z.number().min(30).max(90),
+});

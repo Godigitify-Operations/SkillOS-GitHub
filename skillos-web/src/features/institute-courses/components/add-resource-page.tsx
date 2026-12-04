@@ -308,7 +308,7 @@ export function AddResourcePage({ slug }: Props) {
                 <label className="text-xs font-semibold text-foreground">
                   Resource Type
                 </label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-3 gap-3">
                   <button
                     type="button"
                     onClick={() => setResourceType("File")}

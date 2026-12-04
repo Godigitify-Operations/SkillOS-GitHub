@@ -3281,10 +3281,24 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 408,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Host coding contests, lab exams, and live leaderboards",
+                            DisplayOrder = 4,
+                            Icon = "Trophy",
+                            IsDeleted = false,
+                            ModuleId = 4,
+                            Name = "Contests",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/institute-admin/contests"
+                        },
+                        new
+                        {
                             Id = 404,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "View student lab submissions",
-                            DisplayOrder = 4,
+                            DisplayOrder = 5,
                             Icon = "FileText",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -3298,7 +3312,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 405,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Evaluate and score student submissions",
-                            DisplayOrder = 5,
+                            DisplayOrder = 6,
                             Icon = "CheckSquare",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -3312,7 +3326,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 406,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Institute performance and analytics reports",
-                            DisplayOrder = 6,
+                            DisplayOrder = 7,
                             Icon = "BarChart3",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -3326,7 +3340,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 407,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Configure grading rules and college profile",
-                            DisplayOrder = 7,
+                            DisplayOrder = 8,
                             Icon = "Settings",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -3833,6 +3847,26 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 304,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50")
+                        },
+                        new
+                        {
+                            Id = 29,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 408,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50")
+                        },
+                        new
+                        {
+                            Id = 30,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 408,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });
                 });
 

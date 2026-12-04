@@ -97,7 +97,7 @@ export function OnboardInviteWizardModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="w-full sm:max-w-[540px] max-h-[90vh] overflow-y-auto rounded-[24px] border border-[#F1F5F9] bg-white p-6 shadow-[0px_0px_0px_1px_rgba(226,232,240,0.8),0px_20px_40px_-15px_rgba(67,56,202,0.12)]">
+      <DialogContent className="w-full sm:max-w-[620px] max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 bg-white border border-slate-200/90 shadow-2xl">
         {step === 1 && (
           <StepSelectInstitutionBatch
             batchData={batchData}

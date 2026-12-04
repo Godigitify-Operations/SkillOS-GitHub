@@ -48,6 +48,10 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         (SeedData.InstituteAdminRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
         (SeedData.InstituteAdminRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
         (SeedData.InstituteAdminRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
+
+        // ids 29-30: appended to avoid renumbering existing rows
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+        (SeedData.AdminRoleId,          MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

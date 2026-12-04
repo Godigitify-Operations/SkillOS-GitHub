@@ -62,10 +62,10 @@ const PREVIEW_STANDINGS = [
 ];
 
 const RANK_BADGE_STYLE: Record<number, string> = {
-  1: "bg-[#FEF3C7] text-[#B45309]",
-  2: "bg-[#E2E8F0] text-[#475569]",
-  3: "bg-[#FFEDD5] text-[#C2410C]",
-  4: "bg-[#ECF1FE] text-[#3346C9]",
+  1: "bg-amber-100 text-amber-700",
+  2: "bg-muted text-muted-foreground",
+  3: "bg-orange-100 text-orange-700",
+  4: "bg-brand-tint text-brand",
 };
 
 export function Step4Scoring({ state, onChange }: Step4Props) {
@@ -74,16 +74,16 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
       {/* Left 8 cols */}
       <div className="flex flex-col gap-5 lg:col-span-8">
         {/* 01 Ranking & Scoring Model */}
-        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#3346C9] font-mono text-xs font-bold text-white">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand font-mono text-xs font-bold text-white">
               01
             </span>
             <div>
-              <CardTitle className="text-[15px] font-bold text-[#16163A]">
+              <CardTitle className="text-[15px] font-bold text-foreground">
                 Ranking &amp; Scoring Model
               </CardTitle>
-              <p className="mt-0.5 text-xs text-[#5B5F7A]">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Select the mathematical model dictating candidate placement and tie resolutions.
               </p>
             </div>
@@ -106,31 +106,31 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                     className={cn(
                       "flex flex-col justify-between rounded-[14px] border p-4 text-left transition-all cursor-pointer",
                       selected
-                        ? "border-[1.5px] border-[#3346C9] bg-[#ECF1FE]/70 shadow-2xs"
-                        : "border-[#E2E4F0] bg-white hover:border-[#C5CAE6]",
+                        ? "border-[1.5px] border-brand bg-brand-tint/70 shadow-2xs"
+                        : "border-border bg-white hover:border-border",
                     )}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#16163A]">
-                          <Trophy className="size-3.5 shrink-0 text-[#3346C9]" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+                          <Trophy className="size-3.5 shrink-0 text-brand" />
                           {opt.title}
                         </span>
                         {selected && (
-                          <CheckCircle2 className="size-4 shrink-0 fill-[#3346C9] text-white" />
+                          <CheckCircle2 className="size-4 shrink-0 fill-brand text-white" />
                         )}
                       </div>
                       <span
                         className={cn(
                           "mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
                           selected
-                            ? "bg-[#3346C9] text-white"
-                            : "bg-[#ECF1FE] text-[#3346C9]",
+                            ? "bg-brand text-white"
+                            : "bg-brand-tint text-brand",
                         )}
                       >
                         {opt.tag}
                       </span>
-                      <p className="mt-2.5 text-[11px] leading-relaxed text-[#5B5F7A]">
+                      <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
                         {opt.desc}
                       </p>
                     </div>
@@ -138,8 +138,8 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                       className={cn(
                         "mt-3 border-t pt-2 text-[10px] font-bold",
                         selected
-                          ? "border-[#DCE3FD] text-[#3346C9]"
-                          : "border-[#F1F0FA] text-[#5B5F7A]",
+                          ? "border-brand/25 text-brand"
+                          : "border-border/60 text-muted-foreground",
                       )}
                     >
                       {opt.footer}
@@ -150,24 +150,24 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex items-start gap-3 rounded-[12px] border border-[#EDEBF8] bg-[#F7F8FE] p-3.5">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
+              <div className="flex items-start gap-3 rounded-[12px] border border-border bg-muted/40 p-3.5">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
                   <Scale className="size-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-[#16163A]">Tie-Break Rule</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#5B5F7A]">
+                  <p className="text-xs font-bold text-foreground">Tie-Break Rule</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
                     Deterministic rule when candidates finish with identical net points.
                   </p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 rounded-[12px] border border-[#EDEBF8] bg-[#F7F8FE] p-3.5">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
+              <div className="flex items-start gap-3 rounded-[12px] border border-border bg-muted/40 p-3.5">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
                   <Timer className="size-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-[#16163A]">Submission Timestamp</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#5B5F7A]">
+                  <p className="text-xs font-bold text-foreground">Submission Timestamp</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
                     Earliest cumulative timestamp for last accepted problem wins ties.
                   </p>
                 </div>
@@ -177,16 +177,16 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* 02 Leaderboard Visibility & Freeze */}
-        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#3346C9] font-mono text-xs font-bold text-white">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand font-mono text-xs font-bold text-white">
               02
             </span>
             <div>
-              <CardTitle className="text-[15px] font-bold text-[#16163A]">
+              <CardTitle className="text-[15px] font-bold text-foreground">
                 Leaderboard Visibility &amp; Freeze
               </CardTitle>
-              <p className="mt-0.5 text-xs text-[#5B5F7A]">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Configure candidate transparency, auditorium projection views, and anti-gaming
                 controls.
               </p>
@@ -199,7 +199,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                 key: "realTimeLeaderboard" as const,
                 title: "Enable Real-Time Student Leaderboard",
                 badge: "✓ Active",
-                badgeStyle: "bg-[#ECFDF5] text-[#059669]",
+                badgeStyle: "bg-emerald-50 text-emerald-600",
                 desc: "Live scores streamed to registered participant consoles, web monitors, and proctor auditorium display walls.",
                 checked: state.realTimeLeaderboard,
               },
@@ -207,7 +207,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                 key: "freezeLeaderboard" as const,
                 title: "Freeze Leaderboard in Final 20 Minutes",
                 badge: "Suspense Mode",
-                badgeStyle: "bg-[#FFFBEB] text-[#B45309]",
+                badgeStyle: "bg-amber-50 text-amber-700",
                 desc: "Locks public standings 20 mins prior to contest end. Solves during the freeze remain pending until closing gala.",
                 checked: state.freezeLeaderboard,
               },
@@ -215,18 +215,18 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                 key: "anonymousHandles" as const,
                 title: "Anonymous Display Handles",
                 badge: "Standard Real Names",
-                badgeStyle: "bg-white text-[#5B5F7A] border border-[#E2E4F0]",
+                badgeStyle: "bg-white text-muted-foreground border border-border",
                 desc: "Option to show student roll numbers instead of real names to prevent inter-college cohort bias.",
                 checked: state.anonymousHandles,
               },
             ].map((row) => (
               <div
                 key={row.key}
-                className="flex items-center justify-between gap-4 rounded-[12px] border border-[#EDEBF8]/70 bg-[#F7F8FE] px-4 py-3.5"
+                className="flex items-center justify-between gap-4 rounded-[12px] border border-border/70 bg-muted/40 px-4 py-3.5"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-bold text-[#16163A]">{row.title}</p>
+                    <p className="text-xs font-bold text-foreground">{row.title}</p>
                     <span
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
@@ -236,12 +236,13 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                       {row.badge}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#5B5F7A]">{row.desc}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{row.desc}</p>
                 </div>
                 <Switch
                   checked={row.checked}
                   onCheckedChange={(val) => onChange({ [row.key]: val })}
-                  className="shrink-0 data-checked:bg-[#3346C9]"
+                  aria-label={row.title}
+                  className="shrink-0 data-checked:bg-brand"
                 />
               </div>
             ))}
@@ -249,16 +250,16 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* 03 Student Certification & Badges */}
-        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#3346C9] font-mono text-xs font-bold text-white">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand font-mono text-xs font-bold text-white">
               03
             </span>
             <div>
-              <CardTitle className="text-[15px] font-bold text-[#16163A]">
+              <CardTitle className="text-[15px] font-bold text-foreground">
                 Student Certification &amp; Badges
               </CardTitle>
-              <p className="mt-0.5 text-xs text-[#5B5F7A]">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Configure automated milestone credential issuance, quota distributions, and university
                 credentials.
               </p>
@@ -266,12 +267,12 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
           </CardHeader>
 
           <CardContent className="flex flex-col gap-4 p-0">
-            <div className="flex items-center justify-between gap-4 rounded-[12px] border border-[#EDEBF8]/70 bg-[#F7F8FE] px-4 py-3.5">
+            <div className="flex items-center justify-between gap-4 rounded-[12px] border border-border/70 bg-muted/40 px-4 py-3.5">
               <div>
-                <p className="text-xs font-bold text-[#16163A]">
+                <p className="text-xs font-bold text-foreground">
                   Auto-issue Verified Certificate of Excellence
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#5B5F7A]">
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   Generates cryptographically signed credential badges immediately upon official rank
                   ratification.
                 </p>
@@ -279,7 +280,8 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
               <Switch
                 checked={state.autoIssueCertificate}
                 onCheckedChange={(val) => onChange({ autoIssueCertificate: val })}
-                className="shrink-0 data-checked:bg-[#3346C9]"
+                aria-label="Auto-issue Verified Certificate of Excellence"
+                className="shrink-0 data-checked:bg-brand"
               />
             </div>
 
@@ -288,30 +290,30 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                 {
                   title: "Gold Medalist",
                   ranks: "Ranks 1 – 3",
-                  bg: "border-[#FDE68A] bg-[#FFFBEB]",
-                  iconBg: "bg-[#FEF3C7] text-[#D97706]",
+                  bg: "border-amber-200 bg-amber-50",
+                  iconBg: "bg-amber-100 text-amber-600",
                   pill: "Direct Grant",
-                  pillStyle: "bg-[#FEF3C7] text-[#B45309]",
+                  pillStyle: "bg-amber-100 text-amber-700",
                   quota: "Quota: 3 students",
                   perks: ["Certificate of Honor", "Elite Champion Badge", "Research Grant Priority"],
                 },
                 {
                   title: "Silver Medalist",
                   ranks: "Ranks 4 – 10",
-                  bg: "border-[#DCE3FD] bg-[#F8FAFF]",
-                  iconBg: "bg-[#E2E8F0] text-[#475569]",
+                  bg: "border-brand/25 bg-muted/30",
+                  iconBg: "bg-muted text-muted-foreground",
                   pill: "Automated",
-                  pillStyle: "bg-[#ECF1FE] text-[#3346C9]",
+                  pillStyle: "bg-brand-tint text-brand",
                   quota: "Quota: 7 students",
                   perks: ["Certificate of Merit", "Silver Badge Profile Icon", "Cloud Lab Credits ($100)"],
                 },
                 {
                   title: "Bronze Medalist",
                   ranks: "Ranks 11 – 25",
-                  bg: "border-[#FED7AA] bg-[#FFF7ED]",
-                  iconBg: "bg-[#FFEDD5] text-[#EA580C]",
+                  bg: "border-orange-200 bg-orange-50",
+                  iconBg: "bg-orange-100 text-orange-600",
                   pill: "Automated",
-                  pillStyle: "bg-[#ECF1FE] text-[#3346C9]",
+                  pillStyle: "bg-brand-tint text-brand",
                   quota: "Quota: 15 students",
                   perks: ["Certificate of Commendation", "Bronze Badge on Portal", "Pro Dev Library Pass"],
                 },
@@ -331,14 +333,14 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                         <Medal className="size-4" />
                       </span>
                       <div>
-                        <p className="text-xs font-bold text-[#16163A]">{tier.title}</p>
-                        <p className="text-[10px] font-medium text-[#5B5F7A]">{tier.ranks}</p>
+                        <p className="text-xs font-bold text-foreground">{tier.title}</p>
+                        <p className="text-[10px] font-medium text-muted-foreground">{tier.ranks}</p>
                       </div>
                     </div>
-                    <ul className="mt-3 space-y-1.5 text-[11px] text-[#5B5F7A]">
+                    <ul className="mt-3 space-y-1.5 text-[11px] text-muted-foreground">
                       {tier.perks.map((perk) => (
                         <li key={perk} className="flex items-center gap-1.5">
-                          <Check className="size-3 shrink-0 text-[#3346C9]" />
+                          <Check className="size-3 shrink-0 text-brand" />
                           <span>{perk}</span>
                         </li>
                       ))}
@@ -354,23 +356,23 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                     >
                       {tier.pill}
                     </span>
-                    <p className="mt-1.5 text-[10px] font-medium text-[#5B5F7A]">{tier.quota}</p>
+                    <p className="mt-1.5 text-[10px] font-medium text-muted-foreground">{tier.quota}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="flex flex-col gap-3 rounded-[14px] border border-[#EDEBF8] bg-[#F7F8FE] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-[14px] border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex-1">
                 <div className="flex items-start gap-2.5">
-                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
+                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
                     <Award className="size-3.5" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#16163A]">
+                    <p className="text-xs font-bold text-foreground">
                       Certificate of Completion Benchmark
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#5B5F7A]">
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
                       Minimum problem solution accuracy required for general candidates to download
                       participation credential.
                     </p>
@@ -382,18 +384,20 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                   max={90}
                   step={5}
                   value={state.completionBenchmark}
+                  aria-label="Completion benchmark"
+                  aria-valuetext={`${state.completionBenchmark}%`}
                   onChange={(e) => onChange({ completionBenchmark: Number(e.target.value) })}
-                  className="mt-3 w-full accent-[#3346C9]"
+                  className="mt-3 w-full accent-brand"
                 />
-                <div className="mt-1 flex items-center justify-between text-[10px] font-medium text-[#5B5F7A]">
+                <div className="mt-1 flex items-center justify-between text-[10px] font-medium text-muted-foreground">
                   <span>30% (Standard Minimum)</span>
-                  <span className="font-bold text-[#3346C9]">
+                  <span className="font-bold text-brand">
                     {state.completionBenchmark}% Benchmark
                   </span>
                   <span>90% (Strict Distinction)</span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col items-center justify-center rounded-[12px] bg-[#4F46E5] px-5 py-3 text-white shadow-xs">
+              <div className="flex shrink-0 flex-col items-center justify-center rounded-[12px] bg-brand px-5 py-3 text-white shadow-xs">
                 <span className="font-mono text-2xl font-extrabold tabular-nums">
                   {state.completionBenchmark}%
                 </span>
@@ -407,34 +411,34 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
       {/* Right 4 cols */}
       <div className="flex flex-col gap-4 lg:col-span-4">
         {/* Live Standings Preview */}
-        <Card className="gap-3 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
-          <div className="flex items-center gap-2 text-[13px] font-bold text-[#16163A]">
-            <span className="size-2 rounded-full bg-[#10B981]" />
+        <Card className="gap-3 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+          <div className="flex items-center gap-2 text-[13px] font-bold text-foreground">
+            <span className="size-2 rounded-full bg-emerald-500" />
             Live Standings Preview
           </div>
           <div className="flex flex-col gap-2">
             {PREVIEW_STANDINGS.map((row) => (
               <div
                 key={row.rank}
-                className="flex items-center justify-between rounded-[12px] border border-[#EDEBF8]/70 bg-[#F7F8FE] px-3 py-2.5 text-xs"
+                className="flex items-center justify-between rounded-[12px] border border-border/70 bg-muted/40 px-3 py-2.5 text-xs"
               >
                 <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
                       "flex size-6 items-center justify-center rounded-full font-mono text-[11px] font-bold",
-                      RANK_BADGE_STYLE[row.rank] ?? "bg-[#ECF1FE] text-[#3346C9]",
+                      RANK_BADGE_STYLE[row.rank] ?? "bg-brand-tint text-brand",
                     )}
                   >
                     {row.rank}
                   </span>
                   <div>
-                    <p className="font-bold text-[#16163A]">{row.name}</p>
-                    <p className="font-mono text-[10px] text-[#5B5F7A]">{row.roll}</p>
+                    <p className="font-bold text-foreground">{row.name}</p>
+                    <p className="font-mono text-[10px] text-muted-foreground">{row.roll}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono font-bold text-[#3346C9]">{row.pts}</p>
-                  <p className="text-[10px] text-[#5B5F7A]">{row.time}</p>
+                  <p className="font-mono font-bold text-brand">{row.pts}</p>
+                  <p className="text-[10px] text-muted-foreground">{row.time}</p>
                 </div>
               </div>
             ))}
@@ -442,14 +446,14 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* Certificate Mockup */}
-        <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
-          <div className="flex items-center gap-2 text-[14px] font-bold text-[#16163A]">
-            <Award className="size-4 text-[#3346C9]" />
+        <Card className="gap-3.5 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+          <div className="flex items-center gap-2 text-[14px] font-bold text-foreground">
+            <Award className="size-4 text-brand" />
             Certificate Mockup
           </div>
 
-          <div className="rounded-[12px] bg-[#E1EBFF] p-2.5">
-            <div className="relative rounded-[9px] border border-[#EDE8FB] bg-white px-4 pt-5 pb-4 text-center">
+          <div className="rounded-[12px] bg-brand-tint p-2.5">
+            <div className="relative rounded-[9px] border border-border bg-white px-4 pt-5 pb-4 text-center">
               {/* Top-right Gold Ribbon Seal */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -471,15 +475,15 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                     height={20}
                     className="size-5 shrink-0"
                   />
-                  <span className="text-[12.5px] font-bold text-[#16163A]">Skill OS</span>
+                  <span className="text-[12.5px] font-bold text-foreground">Skill OS</span>
                 </div>
-                <div className="border-l border-[#DDDDDD] pl-2.5 text-[9.5px] leading-[10.5px] font-bold text-[#3346C9]">
+                <div className="border-l border-border pl-2.5 text-[9.5px] leading-[10.5px] font-bold text-brand">
                   <p>TECHLEARNS</p>
                   <p>UNIVERSITY</p>
                 </div>
               </div>
 
-              <p className="mt-4 text-[9.5px] font-bold uppercase tracking-[0.11em] text-[#3346C9]">
+              <p className="mt-4 text-[9.5px] font-bold uppercase tracking-[0.11em] text-brand">
                 Official Accreditation
               </p>
 
@@ -493,7 +497,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                   height={36}
                   className="h-9 w-3.5 shrink-0"
                 />
-                <p className="text-[18px] leading-[22px] font-extrabold tracking-tight text-[#1A1847]">
+                <p className="text-[18px] leading-[22px] font-extrabold tracking-tight text-foreground">
                   CERTIFICATE OF
                   <br />
                   EXCELLENCE
@@ -508,16 +512,16 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                 />
               </div>
 
-              <p className="mt-2.5 text-[10.5px] leading-[14px] text-[#5B5F7A]">
+              <p className="mt-2.5 text-[10.5px] leading-[14px] text-muted-foreground">
                 Awarded for outstanding algorithmic performance in{" "}
                 {state.seriesName || "TechLearns Competitive Collegiate League 2025"}.
               </p>
 
-              <div className="mt-3.5 rounded-[8px] border border-[#3346C9]/45 bg-[#F7F8FE] px-3 py-2.5">
-                <p className="font-mono text-[11.5px] font-bold tracking-wide text-[#3346C9]">
+              <div className="mt-3.5 rounded-[8px] border border-brand/45 bg-muted/40 px-3 py-2.5">
+                <p className="font-mono text-[11.5px] font-bold tracking-wide text-brand">
                   [ CANDIDATE NAME ]
                 </p>
-                <p className="mt-0.5 text-[10.5px] leading-[13px] text-[#5B5F7A]">
+                <p className="mt-0.5 text-[10.5px] leading-[13px] text-muted-foreground">
                   Rank 1st Place • Collegiate Algorithmic Cup
                 </p>
               </div>
@@ -533,12 +537,12 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                     height={13}
                     className="size-3.5 shrink-0"
                   />
-                  <div className="text-[8px] leading-[10px] text-[#5B5F7A]">
+                  <div className="text-[8px] leading-[10px] text-muted-foreground">
                     <p>TL-TECH-9921</p>
                     <p>Registry</p>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#F7F8FE] px-3 py-1.5 text-[10.5px] font-semibold text-[#3346C9]">
+                <span className="rounded-full bg-muted/40 px-3 py-1.5 text-[10.5px] font-semibold text-brand">
                   EduChain Registry
                 </span>
               </div>
@@ -550,8 +554,8 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
               type="button"
               variant="ghost"
               size="xs"
-              className="h-7 gap-1.5 px-1 text-xs font-semibold text-[#3346C9] hover:bg-[#ECF1FE]/60 cursor-pointer"
-              onClick={() => toast.info("Certificate PDF preview opened.")}
+              className="h-7 gap-1.5 px-1 text-xs font-semibold text-brand hover:bg-brand-tint/60 cursor-pointer"
+              onClick={() => toast.info("Preview only — Certificate PDF export coming soon.")}
             >
               <Eye className="size-3.5" />
               Preview Full PDF
@@ -560,8 +564,8 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
               type="button"
               variant="ghost"
               size="xs"
-              className="h-7 gap-1.5 px-1 text-xs font-semibold text-[#3346C9] hover:bg-[#ECF1FE]/60 cursor-pointer"
-              onClick={() => toast.info("Certificate template uses default university seal.")}
+              className="h-7 gap-1.5 px-1 text-xs font-semibold text-brand hover:bg-brand-tint/60 cursor-pointer"
+              onClick={() => toast.info("Preview only — Certificate template customization coming soon.")}
             >
               <Pencil className="size-3" />
               Edit Design
@@ -570,16 +574,16 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* Anti-Plagiarism & Code Review */}
-        <Card className="rounded-[18px] border border-[#EDEBF8] bg-white p-4 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="rounded-[18px] border border-border bg-white p-4 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
           <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
               <ShieldCheck className="size-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#16163A]">
+              <p className="text-xs font-bold text-foreground">
                 Anti-Plagiarism &amp; Code Review
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#5B5F7A]">
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                 Final leaderboards and medal allocation will enter a mandatory 2-hour MOSS
                 algorithmic code similarity scan prior to final credential release.
               </p>

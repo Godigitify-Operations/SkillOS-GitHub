@@ -32,6 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
@@ -286,40 +287,43 @@ export function CourseContentManagerPage({ slug }: Props) {
       </div>
 
       {/* Course Hero Card */}
-      <div className="flex flex-col gap-5 rounded-[18px] border border-[#DCE3FD] bg-gradient-to-r from-[#F7F9FF] via-white to-white p-5 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-2xs md:flex-row md:items-center md:justify-between">
+        <div className="flex items-start gap-4">
           {/* Large Square Course Icon */}
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-[#3346C9] text-white shadow-xs sm:size-16">
+          <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm sm:size-16">
             <BookOpen className="size-7 sm:size-8" />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-lg font-bold tracking-tight text-[#16163A] sm:text-xl">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-foreground sm:text-xl">
                 {courseTitle}
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
                 Active
               </span>
             </div>
 
             {/* Counters row */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECF1FE] px-2.5 py-0.5 font-semibold text-[#3346C9]">
-                <Layers className="size-3.5" />
-                {totalModules} {totalModules === 1 ? "Module" : "Modules"}
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground sm:gap-4">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Layers className="size-3.5 text-brand" />
+                {totalModules} Modules
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2.5 py-0.5 font-semibold text-[#6D28D9]">
+              <span>•</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-brand">
                 <Code2 className="size-3.5" />
-                {totalLabs} {totalLabs === 1 ? "Lab" : "Labs"}
+                {totalLabs} Labs
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F8FE] px-2.5 py-0.5 font-medium text-[#5B5F7A]">
-                <FileText className="size-3.5" />
+              <span>•</span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <FileText className="size-3.5 text-muted-foreground" />
                 {totalResources} Resources
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 font-medium text-[#B45309]">
-                <CheckCircle2 className="size-3.5" />
+              <span>•</span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="size-3.5 text-muted-foreground" />
                 {totalAssignments} Assignments
               </span>
             </div>
@@ -332,9 +336,9 @@ export function CourseContentManagerPage({ slug }: Props) {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 rounded-md border-[#DCE3FD] bg-[#F7F8FE] px-3.5 text-xs font-semibold text-[#16163A] hover:bg-[#ECF1FE] cursor-pointer"
+              className="h-9 gap-1.5 rounded-xl border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60"
             >
-              <Eye className="size-3.5 text-[#3346C9]" />
+              <Eye className="size-3.5 text-muted-foreground" />
               Preview
             </Button>
           </Link>
@@ -342,7 +346,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Add Content"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#3346C9] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#2838A6] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3346C9]/40"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-2xs hover:bg-brand/90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
               <Plus className="size-4" />
               Add Content
@@ -390,12 +394,12 @@ export function CourseContentManagerPage({ slug }: Props) {
       </div>
 
       {/* Tabs Row */}
-      <div className="flex items-center gap-5 overflow-x-auto border-b border-border text-sm font-semibold text-muted-foreground sm:gap-8">
+      <div className="flex items-center gap-8 border-b border-border text-sm font-semibold text-muted-foreground">
         <button
           type="button"
           onClick={() => setActiveTab("modules")}
           className={cn(
-            "relative shrink-0 whitespace-nowrap pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
             activeTab === "modules" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
           )}
         >
@@ -406,7 +410,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           type="button"
           onClick={() => setActiveTab("labs")}
           className={cn(
-            "relative shrink-0 whitespace-nowrap pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
             activeTab === "labs" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
           )}
         >
@@ -417,7 +421,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           type="button"
           onClick={() => setActiveTab("assignments")}
           className={cn(
-            "relative shrink-0 whitespace-nowrap pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
             activeTab === "assignments" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
           )}
         >
@@ -428,7 +432,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           type="button"
           onClick={() => setActiveTab("resources")}
           className={cn(
-            "relative shrink-0 whitespace-nowrap pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
+            "relative pb-3 pt-1 transition-colors cursor-pointer flex items-center gap-1.5",
             activeTab === "resources" ? "text-brand border-b-2 border-brand font-bold" : "hover:text-foreground"
           )}
         >
@@ -514,12 +518,12 @@ export function CourseContentManagerPage({ slug }: Props) {
                   return (
                     <div
                       key={moduleId}
-                      className="rounded-lg border border-border bg-card shadow-2xs transition-colors overflow-hidden"
+                      className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
                     >
                       {/* Module Header Bar */}
                       <div
                         onClick={() => toggleModule(moduleId, idx)}
-                        className="flex items-center justify-between px-5 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+                        className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
                       >
                         <div className="flex items-center gap-3">
                           <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
@@ -532,14 +536,14 @@ export function CourseContentManagerPage({ slug }: Props) {
                         <div className="flex items-center gap-3">
                           <Badge
                             variant="outline"
-                            className="gap-1 rounded-full border-brand/20 bg-brand/5 text-[11px] font-semibold text-brand px-2.5 py-0.5"
+                            className="gap-1 rounded-md border-brand/20 bg-brand/5 text-[11px] font-semibold text-brand px-2 py-0.5"
                           >
                             <BookOpen className="size-3" />
                             {lectures.length} {lectures.length === 1 ? "Lecture" : "Lectures"}
                           </Badge>
                           <Badge
                             variant="outline"
-                            className="gap-1 rounded-full border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2.5 py-0.5"
+                            className="gap-1 rounded-md border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2 py-0.5"
                           >
                             <Code2 className="size-3" />
                             {labCount} Labs
@@ -547,7 +551,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                           {assignmentCount > 0 && (
                             <Badge
                               variant="outline"
-                              className="gap-1 rounded-full border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2.5 py-0.5"
+                              className="gap-1 rounded-md border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground px-2 py-0.5"
                             >
                               <FileText className="size-3" />
                               {assignmentCount} Assignments
@@ -591,14 +595,12 @@ export function CourseContentManagerPage({ slug }: Props) {
                                 const lectureUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId)}`;
 
                                 return (
-                                  <div
+                                  <Link
                                     key={lectureId || lIdx}
-                                    className="group flex items-center justify-between gap-3 p-3.5 hover:bg-brand-tint/20 transition-all"
+                                    href={lectureUrl}
+                                    className="group flex items-center justify-between p-3.5 hover:bg-brand-tint/20 transition-all cursor-pointer"
                                   >
-                                    <Link
-                                      href={lectureUrl}
-                                      className="flex flex-1 items-center gap-3 min-w-0 cursor-pointer"
-                                    >
+                                    <div className="flex items-center gap-3 min-w-0">
                                       <div className="flex size-7 items-center justify-center rounded-lg bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
                                         <Video className="size-3.5" />
                                       </div>
@@ -626,25 +628,23 @@ export function CourseContentManagerPage({ slug }: Props) {
                                           </span>
                                         )}
                                       </div>
-                                    </Link>
+                                    </div>
 
                                     <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground shrink-0">
                                       <Link
                                         href={`${lectureUrl}/edit`}
+                                        onClick={(e) => e.stopPropagation()}
                                         className="p-1 rounded-md hover:bg-brand-tint/60 hover:text-brand transition-colors cursor-pointer"
                                         title="Edit Lecture"
                                       >
                                         <Pencil className="size-3.5" />
                                       </Link>
-                                      <Link
-                                        href={lectureUrl}
-                                        className="flex items-center gap-1 group-hover:text-brand transition-colors"
-                                      >
+                                      <div className="flex items-center gap-1 group-hover:text-brand transition-colors">
                                         <span className="hidden sm:inline text-[11px]">View Details</span>
                                         <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
-                                      </Link>
+                                      </div>
                                     </div>
-                                  </div>
+                                  </Link>
                                 );
                               })}
                               <div className="p-2.5 bg-muted/15 border-t border-border/40 flex items-center justify-between">
@@ -679,166 +679,104 @@ export function CourseContentManagerPage({ slug }: Props) {
 
           {/* Right Column: Course Overview & Progress */}
           <div className="flex flex-col gap-6 lg:col-span-4">
-            <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
-                  <BookOpen className="size-4" />
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <h4 className="text-sm font-bold text-foreground mb-3">Course Overview</h4>
+              <div className="flex flex-col gap-3 text-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground">Course Code</span>
+                  <span className="font-mono font-semibold text-foreground">{course?.courseCode || "N/A"}</span>
                 </div>
-                <h4 className="text-sm font-bold text-[#16163A]">Course Overview</h4>
-              </div>
-
-              <div className="flex flex-col gap-1.5 text-xs">
-                <div className="flex items-center justify-between gap-3 rounded-lg bg-[#F7F8FE] px-3 py-2.5">
-                  <span className="inline-flex items-center gap-2 text-[#5B5F7A]">
-                    <Code2 className="size-3.5 text-[#3346C9]" />
-                    Course Code
-                  </span>
-                  <span className="rounded-md border border-[#DCE3FD] bg-[#ECF1FE] px-2 py-0.5 font-mono text-[11px] font-bold text-[#3346C9]">
-                    {course?.courseCode || "N/A"}
-                  </span>
+                <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground">Department</span>
+                  <span className="font-medium text-foreground">{course?.departmentName || "General Department"}</span>
                 </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5">
-                  <span className="inline-flex shrink-0 items-center gap-2 text-[#5B5F7A]">
-                    <Globe className="size-3.5 text-[#3346C9]" />
-                    Department
-                  </span>
-                  <span className="truncate text-right font-semibold text-[#16163A]" title={course?.departmentName || "General Department"}>
-                    {course?.departmentName || "General Department"}
-                  </span>
+                <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground">Semester</span>
+                  <span className="font-medium text-foreground">Semester {semester}</span>
                 </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg bg-[#F7F8FE] px-3 py-2.5">
-                  <span className="inline-flex items-center gap-2 text-[#5B5F7A]">
-                    <Clock className="size-3.5 text-[#3346C9]" />
-                    Semester
-                  </span>
-                  <span className="rounded-md border border-[#DDD6FE]/70 bg-[#F5F3FF] px-2 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
-                    Semester {semester}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5">
-                  <span className="inline-flex items-center gap-2 text-[#5B5F7A]">
-                    <Layers className="size-3.5 text-[#3346C9]" />
-                    Total Curriculum
-                  </span>
-                  <span className="font-bold tabular-nums text-[#16163A]">
-                    {totalModules} Modules • {totalLecturesCount} Lectures
-                  </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Total Curriculum</span>
+                  <span className="font-semibold text-foreground">{totalModules} Modules • {totalLecturesCount} Lectures</span>
                 </div>
               </div>
             </Card>
 
-            <Card className="rounded-[18px] border border-[#DCE3FD] bg-gradient-to-br from-[#EEF2FF]/70 via-white to-white p-5 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-sm font-bold text-[#16163A]">Curriculum Readiness</h4>
-                  <p className="mt-1 text-xs text-[#5B5F7A]">
-                    {readyModulesCount} of {totalModules} modules ready for teaching
-                  </p>
-                </div>
-                <div className="relative inline-flex size-16 shrink-0 items-center justify-center">
-                  <svg width={64} height={64} className="-rotate-90">
-                    <circle
-                      cx={32}
-                      cy={32}
-                      r={26}
-                      fill="none"
-                      stroke="#E0E7FF"
-                      strokeWidth={6}
-                    />
-                    <circle
-                      cx={32}
-                      cy={32}
-                      r={26}
-                      fill="none"
-                      stroke="#3346C9"
-                      strokeWidth={6}
-                      strokeDasharray={2 * Math.PI * 26}
-                      strokeDashoffset={
-                        2 * Math.PI * 26 - (Math.max(0, Math.min(100, readinessPct)) / 100) * (2 * Math.PI * 26)
-                      }
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute text-xs font-bold tabular-nums text-[#16163A]">
-                    {readinessPct}%
-                  </span>
-                </div>
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-foreground">Curriculum Readiness</h4>
+                <span className="text-sm font-bold text-brand">{readinessPct}%</span>
               </div>
+              <div className="mt-3">
+                <Progress value={readinessPct} className="h-2 rounded-full bg-brand/10" />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {readyModulesCount} of {totalModules} modules ready for teaching
+              </p>
             </Card>
 
             {/* Lab Submission Overview */}
-            <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ECF1FE] text-[#3346C9]">
-                    <Code2 className="size-4" />
-                  </div>
-                  <h4 className="text-sm font-bold text-[#16163A]">
-                    Lab Submission Overview
-                  </h4>
-                </div>
-                <span className="rounded-full bg-[#F7F8FE] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#5B5F7A]">
-                  {totalSubmissions} total
-                </span>
-              </div>
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <h4 className="text-sm font-bold text-foreground mb-4">
+                Lab Submission Overview
+              </h4>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3">
                 {/* Box 1: Total Submissions */}
-                <div className="flex items-center gap-3 rounded-xl border border-[#DCE3FD] bg-gradient-to-br from-[#EEF2FF] via-[#F7F9FF] to-white p-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#3346C9] text-white shadow-xs">
+                <div className="flex items-center gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
                     <Code2 className="size-4" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-bold leading-tight tabular-nums text-[#16163A]">
+                  <div>
+                    <div className="text-lg font-bold text-foreground leading-tight">
                       {totalSubmissions}
                     </div>
-                    <div className="truncate text-[11px] font-semibold text-[#5B5F7A]">
-                      Submissions
+                    <div className="text-[11px] text-muted-foreground font-medium">
+                      Total Submissions
                     </div>
                   </div>
                 </div>
 
                 {/* Box 2: Graded */}
-                <div className="flex items-center gap-3 rounded-xl border border-[#A7F3D0] bg-gradient-to-br from-[#ECFDF5] via-[#F4FDF9] to-white p-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#10B981] text-white shadow-xs">
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
                     <Check className="size-4" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-bold leading-tight tabular-nums text-[#16163A]">
+                  <div>
+                    <div className="text-lg font-bold text-emerald-800 dark:text-emerald-300 leading-tight">
                       {gradedSubmissions}
                     </div>
-                    <div className="truncate text-[11px] font-semibold text-[#047857]">
+                    <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400 font-medium">
                       Graded
                     </div>
                   </div>
                 </div>
 
                 {/* Box 3: Pending Review */}
-                <div className="flex items-center gap-3 rounded-xl border border-[#FDE68A] bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF5] to-white p-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F59E0B] text-white shadow-xs">
+                <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-800 dark:bg-amber-950/30">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
                     <Clock className="size-4" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-bold leading-tight tabular-nums text-[#16163A]">
+                  <div>
+                    <div className="text-lg font-bold text-amber-800 dark:text-amber-300 leading-tight">
                       {pendingReview}
                     </div>
-                    <div className="truncate text-[11px] font-semibold text-[#B45309]">
-                      Pending
+                    <div className="text-[11px] text-amber-700/80 dark:text-amber-400 font-medium">
+                      Pending Review
                     </div>
                   </div>
                 </div>
 
                 {/* Box 4: Needs Attention */}
-                <div className="flex items-center gap-3 rounded-xl border border-[#FECDD3] bg-gradient-to-br from-[#FFF1F2] via-[#FFF8F9] to-white p-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#EF4444] text-white shadow-xs">
+                <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-800 dark:bg-rose-950/30">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
                     <X className="size-4" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-bold leading-tight tabular-nums text-[#16163A]">
+                  <div>
+                    <div className="text-lg font-bold text-rose-800 dark:text-rose-300 leading-tight">
                       {needsAttention}
                     </div>
-                    <div className="truncate text-[11px] font-semibold text-[#BE123C]">
-                      Flagged
+                    <div className="text-[11px] text-rose-700/80 dark:text-rose-400 font-medium">
+                      Needs Attention
                     </div>
                   </div>
                 </div>
@@ -928,12 +866,12 @@ export function CourseContentManagerPage({ slug }: Props) {
                   return (
                     <div
                       key={moduleId}
-                      className="rounded-lg border border-border bg-card shadow-2xs transition-colors overflow-hidden"
+                      className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
                     >
                       {/* Module Header Bar */}
                       <div
                         onClick={() => toggleModule(moduleId, idx)}
-                        className="flex items-center justify-between px-5 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+                        className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
                       >
                         <div className="flex items-center gap-3">
                           <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />

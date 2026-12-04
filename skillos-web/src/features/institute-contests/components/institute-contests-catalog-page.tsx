@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   BarChart3,
@@ -42,7 +42,8 @@ import {
 } from "@/components/ui/tooltip";
 import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { CONTEST_STATUS_META } from "../data/mock-contests";
+import { CONTEST_STATUS_META } from "../data/queries";
+import { ContestPreviewBanner } from "./contest-preview-banner";
 import { updateInstituteContestStatus, useInstituteContests } from "../hooks/use-institute-contests";
 import type { ContestStatus, InstituteContest } from "../types/contest";
 
@@ -52,12 +53,12 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 const DEFAULT_PAGE_SIZE = 10;
 
 const CATEGORY_BADGE_STYLE: Record<InstituteContest["category"], string> = {
-  sprint: "bg-[#ECF1FE] text-[#3346C9]",
-  exam: "bg-[#F3E8FF] text-[#7E22CE]",
-  hackathon: "bg-[#FEF3C7] text-[#B45309]",
-  lab: "bg-[#ECFEFF] text-[#0E7490]",
-  sql: "bg-[#CCFBF1] text-[#0F766E]",
-  placement: "bg-[#FFE4E6] text-[#BE123C]",
+  sprint: "bg-brand-tint text-brand",
+  exam: "bg-purple-100 text-purple-700",
+  hackathon: "bg-amber-100 text-amber-700",
+  lab: "bg-cyan-50 text-cyan-700",
+  sql: "bg-teal-100 text-teal-700",
+  placement: "bg-rose-100 text-rose-700",
 };
 
 function CircularProgress({
@@ -104,26 +105,54 @@ function CircularProgress({
           strokeLinecap="round"
         />
       </svg>
-      <span className="absolute text-[9px] font-bold tabular-nums text-[#16163A]">
+      <span className="absolute text-[9px] font-bold tabular-nums text-foreground">
         {Math.round(clamped)}%
       </span>
     </div>
   );
 }
 
-function hrefForPage(page: number): string {
-  return `${INSTITUTE_CONTESTS_PATH}?page=${page}`;
-}
-
 export function InstituteContestsCatalogPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const contests = useInstituteContests();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [cohortFilter, setCohortFilter] = useState<string>("all");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+
+  const parsedPage = Number(searchParams.get("page"));
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
+
+  const parsedPageSize = Number(searchParams.get("pageSize"));
+  const pageSize = PAGE_SIZE_OPTIONS.includes(parsedPageSize as (typeof PAGE_SIZE_OPTIONS)[number])
+    ? parsedPageSize
+    : DEFAULT_PAGE_SIZE;
+
+  const updateUrlParams = (updates: { page?: number; pageSize?: number }) => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (updates.page !== undefined) {
+      if (updates.page <= 1) next.delete("page");
+      else next.set("page", String(updates.page));
+    }
+    if (updates.pageSize !== undefined) {
+      if (updates.pageSize === DEFAULT_PAGE_SIZE) next.delete("pageSize");
+      else next.set("pageSize", String(updates.pageSize));
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${INSTITUTE_CONTESTS_PATH}?${qs}` : INSTITUTE_CONTESTS_PATH, { scroll: false });
+  };
+
+  const setPage = (nextPage: number) => updateUrlParams({ page: nextPage });
+  const setPageSize = (nextSize: number) => updateUrlParams({ pageSize: nextSize, page: 1 });
+
+  const hrefForPage = (targetPage: number): string => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (targetPage <= 1) next.delete("page");
+    else next.set("page", String(targetPage));
+    const qs = next.toString();
+    return qs ? `${INSTITUTE_CONTESTS_PATH}?${qs}` : INSTITUTE_CONTESTS_PATH;
+  };
 
   const cohortOptions = useMemo(
     () => Array.from(new Set(contests.map((c) => c.cohortName))),
@@ -211,13 +240,13 @@ export function InstituteContestsCatalogPage() {
           return (
             <div className="flex min-w-[195px] max-w-[235px] flex-col gap-1">
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center rounded-md border border-[#E2E4F0] bg-[#F7F8FE] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#16163A]">
+                <span className="inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground">
                   {contest.code}
                 </span>
                 <span
                   className={cn(
                     "rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                    CATEGORY_BADGE_STYLE[contest.category] ?? "bg-[#ECF1FE] text-[#3346C9]",
+                    CATEGORY_BADGE_STYLE[contest.category] ?? "bg-brand-tint text-brand",
                   )}
                 >
                   {contest.categoryLabel}
@@ -226,12 +255,12 @@ export function InstituteContestsCatalogPage() {
               <Link
                 href={instituteContestMonitorPath(contest.slug)}
                 onClick={(e) => e.stopPropagation()}
-                className="truncate text-[13.5px] font-semibold text-[#16163A] transition-colors hover:text-[#3346C9]"
+                className="truncate text-[13.5px] font-semibold text-foreground transition-colors hover:text-brand"
                 title={contest.title}
               >
                 {contest.title}
               </Link>
-              <span className="inline-flex items-center gap-1 truncate text-xs text-[#5B5F7A]">
+              <span className="inline-flex items-center gap-1 truncate text-xs text-muted-foreground">
                 <Clock className="size-3 shrink-0" />
                 <span className="truncate">{contest.scheduleSummary}</span>
               </span>
@@ -247,10 +276,10 @@ export function InstituteContestsCatalogPage() {
           const contest = row.original;
           return (
             <div className="flex min-w-[140px] max-w-[175px] flex-col gap-1">
-              <span className="truncate text-xs font-medium text-[#16163A]" title={contest.cohortName}>
+              <span className="truncate text-xs font-medium text-foreground" title={contest.cohortName}>
                 {contest.cohortName}
               </span>
-              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#F7F8FE] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#5B5F7A]">
+              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-muted/40 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
                 <Users className="size-3" />
                 {contest.enrolledCount} {contest.status === "draft" ? "registered" : "enrolled"}
               </span>
@@ -267,11 +296,11 @@ export function InstituteContestsCatalogPage() {
           const contest = row.original;
           return (
             <div className="flex min-w-[130px] flex-col gap-1 whitespace-nowrap text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-[#16163A]">
-                <Layers className="size-3.5 text-[#3346C9]" />
+              <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground">
+                <Layers className="size-3.5 text-brand" />
                 {contest.problemsCount} {contest.problemsCount === 1 ? "Problem" : "Problems"} • {contest.totalPoints} pts
               </span>
-              <span className="text-[11px] tabular-nums text-[#5B5F7A]">
+              <span className="text-[11px] tabular-nums text-muted-foreground">
                 {contest.durationMinutes} mins • {contest.scoringModel.toUpperCase()} rules
               </span>
             </div>
@@ -294,15 +323,15 @@ export function InstituteContestsCatalogPage() {
               <div className="flex min-w-[96px] flex-col gap-1">
                 <DotPill tone={meta.tone} label={meta.label} className="w-fit whitespace-nowrap py-0.5" />
                 {contest.status === "live" ? (
-                  <span className="text-[11px] font-medium tabular-nums text-[#5B5F7A]">
+                  <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
                     {contest.activeCount}/{contest.enrolledCount} active
                   </span>
                 ) : contest.status === "ended" ? (
-                  <span className="text-[11px] font-medium tabular-nums text-[#5B5F7A]">
+                  <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
                     {contest.activeCount}/{contest.enrolledCount} attended
                   </span>
                 ) : (
-                  <span className="text-[11px] text-[#5B5F7A]">{meta.shortSubtext}</span>
+                  <span className="text-[11px] text-muted-foreground">{meta.shortSubtext}</span>
                 )}
               </div>
               {(contest.status === "live" || contest.status === "ended") && (
@@ -325,17 +354,17 @@ export function InstituteContestsCatalogPage() {
           const contest = row.original;
           return (
             <div className="flex min-w-[145px] max-w-[175px] flex-col gap-1 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#16163A]" title={contest.proctoringPreset}>
-                <ShieldCheck className="size-3.5 shrink-0 text-[#3346C9]" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground" title={contest.proctoringPreset}>
+                <ShieldCheck className="size-3.5 shrink-0 text-brand" />
                 <span className="truncate">{contest.proctoringPreset}</span>
               </span>
               {contest.integrityPercent !== null ? (
-                <span className="text-[11px] font-medium tabular-nums text-[#059669]">
+                <span className="text-[11px] font-medium tabular-nums text-emerald-600">
                   {contest.integrityPercent.toFixed(1)}% clean
                   {contest.flaggedCount > 0 ? ` • ${contest.flaggedCount} flagged` : ""}
                 </span>
               ) : (
-                <span className="text-[11px] text-[#5B5F7A]">
+                <span className="text-[11px] text-muted-foreground">
                   Limit: {contest.tabSwitchLimit} tab warnings
                 </span>
               )}
@@ -361,7 +390,7 @@ export function InstituteContestsCatalogPage() {
                   <Link href={monitorUrl}>
                     <Button
                       size="xs"
-                      className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-[#10B981] px-2.5 text-xs font-semibold text-white hover:bg-[#059669] cursor-pointer"
+                      className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-emerald-500 px-2.5 text-xs font-semibold text-white hover:bg-emerald-600 cursor-pointer"
                     >
                       <Activity className="size-3.5" />
                       Live Monitor
@@ -371,10 +400,10 @@ export function InstituteContestsCatalogPage() {
                   <Button
                     type="button"
                     size="xs"
-                    className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-[#3346C9] px-2.5 text-xs font-semibold text-white hover:bg-[#2838A6] cursor-pointer"
+                    className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
                     onClick={() => {
                       updateInstituteContestStatus(contest.slug, "upcoming");
-                      toast.success(`${contest.code} published to cohort schedule.`);
+                      toast.info(`Preview only — ${contest.code} marked upcoming in local session.`);
                     }}
                   >
                     <CheckCircle2 className="size-3.5" />
@@ -389,8 +418,8 @@ export function InstituteContestsCatalogPage() {
                       className={cn(
                         "h-8 w-[108px] justify-center gap-1.5 rounded-md px-2.5 text-xs font-semibold cursor-pointer",
                         contest.status === "ended"
-                          ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] hover:bg-[#FEF3C7]"
-                          : "border-[#DCE3FD] bg-[#ECF1FE]/75 text-[#3346C9] hover:bg-[#DCE3FD]",
+                          ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                          : "border-brand/25 bg-brand-tint/75 text-brand hover:bg-brand-soft",
                       )}
                     >
                       <BarChart3 className="size-3.5" />
@@ -405,7 +434,7 @@ export function InstituteContestsCatalogPage() {
                       <Link
                         href={monitorUrl}
                         aria-label={`Open ${contest.title}`}
-                        className="inline-flex size-8 items-center justify-center rounded-md border border-[#E2E4F0] bg-[#F7F8FE] text-[#5B5F7A] transition-colors hover:border-[#3346C9]/50 hover:bg-[#ECF1FE] hover:text-[#3346C9]"
+                        className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/50 hover:bg-brand-tint hover:text-brand"
                       />
                     }
                   >
@@ -431,7 +460,7 @@ export function InstituteContestsCatalogPage() {
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
           <Trophy className="size-4" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-[15px] font-semibold text-foreground">Contest Catalog</h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-600 dark:bg-muted dark:text-slate-300">
             {totalCount} {totalCount === 1 ? "contest" : "contests"}
@@ -558,6 +587,8 @@ export function InstituteContestsCatalogPage() {
 
   return (
     <div className="flex flex-col gap-5 pt-2">
+      <ContestPreviewBanner />
+
       {/* Header Row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -578,14 +609,14 @@ export function InstituteContestsCatalogPage() {
           <Button
             type="button"
             variant="outline"
-            className="h-10 gap-2 rounded-md border-[#DCE3FD] bg-[#F7F8FE] px-3.5 text-sm font-medium text-[#16163A] hover:bg-[#ECF1FE] cursor-pointer"
+            className="h-10 gap-2 rounded-md border-brand/25 bg-muted/40 px-3.5 text-sm font-medium text-foreground hover:bg-brand-tint cursor-pointer"
             onClick={() => toast.info("Preset templates (DSA Sprint, Lab Exam, Hackathon) are available in Create Contest.")}
           >
-            <Sparkles className="size-4 text-[#3346C9]" />
+            <Sparkles className="size-4 text-brand" />
             Templates
           </Button>
           <Link href={`${INSTITUTE_CONTESTS_PATH}/new`}>
-            <Button className="h-10 gap-2 rounded-md bg-[#3346C9] px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2838A6] cursor-pointer">
+            <Button className="h-10 gap-2 rounded-md bg-brand px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer">
               <Plus className="size-4" />
               Create Contest
             </Button>
@@ -595,83 +626,83 @@ export function InstituteContestsCatalogPage() {
 
       {/* 4 KPI Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col justify-between rounded-[18px] border border-[#A7F3D0] bg-gradient-to-br from-[#ECFDF5] via-[#F4FDF9] to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
               Live Contests
             </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-[#10B981] text-white shadow-xs">
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
               <Activity className="size-4" />
             </div>
           </div>
           <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
-            <span className="text-2xl font-bold tabular-nums text-[#16163A]">
+            <span className="text-2xl font-bold tabular-nums text-foreground">
               {metrics.liveCount}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#059669] ring-1 ring-[#A7F3D0]">
-              <span className="size-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-200">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
               {metrics.liveParticipants} active
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-[#047857]/80">Proctoring engine active</p>
+          <p className="mt-1.5 text-xs text-emerald-700/80">Proctoring engine active</p>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[18px] border border-[#DCE3FD] bg-gradient-to-br from-[#EEF2FF] via-[#F7F9FF] to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand-tint via-muted/30 to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#3346C9]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand">
               Upcoming Scheduled
             </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-[#3346C9] text-white shadow-xs">
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-xs">
               <CalendarClock className="size-4" />
             </div>
           </div>
           <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
-            <span className="text-2xl font-bold tabular-nums text-[#16163A]">
+            <span className="text-2xl font-bold tabular-nums text-foreground">
               {metrics.upcomingCount}
             </span>
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#3346C9] ring-1 ring-[#DCE3FD]">
+            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-brand ring-1 ring-brand/25">
               On schedule
             </span>
           </div>
-          <p className="mt-1.5 truncate text-xs text-[#5B5F7A]" title={metrics.nextUpcomingTitle}>
+          <p className="mt-1.5 truncate text-xs text-muted-foreground" title={metrics.nextUpcomingTitle}>
             Next: {metrics.nextUpcomingTitle}
           </p>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[18px] border border-[#DDD6FE] bg-gradient-to-br from-[#F5F3FF] via-[#FAF8FF] to-white p-5 shadow-[0px_4px_16px_0px_rgba(109,40,217,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-purple-200 bg-gradient-to-br from-purple-50 via-purple-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(109,40,217,0.08)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#6D28D9]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-purple-700">
               Total Enrolled
             </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-[#6D28D9] text-white shadow-xs">
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-purple-600 text-white shadow-xs">
               <GraduationCap className="size-4" />
             </div>
           </div>
           <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
-            <span className="text-2xl font-bold tabular-nums text-[#16163A]">
+            <span className="text-2xl font-bold tabular-nums text-foreground">
               {metrics.totalEnrolled.toLocaleString()}
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-[#5B5F7A]">
+          <p className="mt-1.5 text-xs text-muted-foreground">
             Across {metrics.cohortCount} institute cohorts
           </p>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[18px] border border-[#FDE68A] bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF5] to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50 via-amber-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
               Avg Integrity Score
             </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-[#F59E0B] text-white shadow-xs">
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-amber-500 text-white shadow-xs">
               <ShieldCheck className="size-4" />
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold tabular-nums text-[#16163A]">
+              <span className="text-2xl font-bold tabular-nums text-foreground">
                 {metrics.avgIntegrity}%
               </span>
-              <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#059669]">
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-600">
                 High Integrity
               </span>
             </div>
@@ -683,7 +714,7 @@ export function InstituteContestsCatalogPage() {
               trackColor="#FEF3C7"
             />
           </div>
-          <p className="mt-1.5 text-xs text-[#5B5F7A]">
+          <p className="mt-1.5 text-xs text-muted-foreground">
             Automated plagiarism &amp; tab checks
           </p>
         </div>
@@ -706,14 +737,14 @@ export function InstituteContestsCatalogPage() {
         exportVisibleOnly={true}
         exportFilename="institute-contests.csv"
         pageSize={pageSize}
-        className="rounded-[18px] border-[#EDEBF8] shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-[#3F4670]"
-        headerClassName="bg-[#EEF2FF]/75 dark:bg-muted/40 [&_th]:!bg-transparent"
+        className="rounded-[18px] border-border shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
+        headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
         emptyStateEntityName="contests"
-        emptyStateHeading={hasActiveFilters ? "No matching contests" : "No contests created yet"}
+        emptyStateHeading={hasActiveFilters ? "No matching contests" : "Contests coming very soon"}
         emptyStateDescription={
           hasActiveFilters
             ? "Try adjusting your search query, status tab, or cohort filter."
-            : "Create your first coding contest or semester exam to get started."
+            : "The Contests backend is currently under development. You can still preview the contest creation wizard in the meantime."
         }
         emptyStateActionLabel={hasActiveFilters ? "Clear Filters" : "Create Contest"}
         onEmptyStateAction={

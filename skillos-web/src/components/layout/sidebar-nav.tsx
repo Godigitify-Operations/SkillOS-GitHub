@@ -224,7 +224,7 @@ export function SidebarNav({ onNavigate }: Props) {
     );
 
   return (
-    <>
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
       {navigation.portal.length > 0 && (
         <SidebarGroup>
           <SidebarGroupContent>
@@ -233,17 +233,27 @@ export function SidebarNav({ onNavigate }: Props) {
         </SidebarGroup>
       )}
 
-      {navigation.console.map((group) => (
-        <SidebarGroup key={group.moduleId}>
-          <SidebarGroupLabel className="gap-2.5 px-3 text-[11px] font-bold tracking-[0.08em] text-white/60 uppercase">
-            <span className="shrink-0">{group.label}</span>
-            <span className="h-px flex-1 bg-white/15" aria-hidden="true" />
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{group.rows.map(renderRow)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      ))}
+      {navigation.console.map((group) => {
+        const headingId = `nav-group-${group.moduleId}`;
+        return (
+          <SidebarGroup
+            key={group.moduleId}
+            role="group"
+            aria-labelledby={headingId}
+          >
+            <SidebarGroupLabel
+              id={headingId}
+              className="gap-2.5 px-3 text-[11px] font-bold tracking-[0.08em] text-white/60 uppercase"
+            >
+              <span className="shrink-0">{group.label}</span>
+              <span className="h-px flex-1 bg-white/15" aria-hidden="true" />
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{group.rows.map(renderRow)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        );
+      })}
 
       {navigation.pinned.length > 0 && (
         <SidebarGroup className="mt-auto border-t border-white/15 bg-black/10 pt-3">
@@ -260,6 +270,6 @@ export function SidebarNav({ onNavigate }: Props) {
           </p>
         </SidebarGroup>
       )}
-    </>
+    </nav>
   );
 }
