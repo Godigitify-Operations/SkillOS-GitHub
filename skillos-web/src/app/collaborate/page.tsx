@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ProjectWorkspaceScreen } from "@/features/workspace/components/project-workspace-screen";
 
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Project Workspace",

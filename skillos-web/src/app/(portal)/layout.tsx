@@ -2,8 +2,6 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
 /**
  * The one shell for every signed-in screen — learner and admin alike.
