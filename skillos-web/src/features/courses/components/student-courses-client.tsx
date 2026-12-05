@@ -1,6 +1,5 @@
 "use client";
 
-import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { CoursesPage } from "@/features/courses/components/courses-page";
 import { ProfessionalCoursesView } from "@/features/courses/components/professional/professional-courses-view";
@@ -54,26 +53,14 @@ export function StudentCoursesClient() {
   const { data: profile, isLoading, isError, isFetching, refetch } = useOnboardingProfile();
 
   if (isLoading || (profile === undefined && !isError)) {
-    return (
-      <StudentPageLayout>
-        <StudentCoursesSkeleton />
-      </StudentPageLayout>
-    );
+    return <StudentCoursesSkeleton />;
   }
 
   if (isError) {
-    return (
-      <StudentPageLayout>
-        <StudentProfileError onRetry={() => void refetch()} isRetrying={isFetching} />
-      </StudentPageLayout>
-    );
+    return <StudentProfileError onRetry={() => void refetch()} isRetrying={isFetching} />;
   }
 
   const isUniversityStudent = isUniversityStudentProfile(profile);
 
-  return (
-    <StudentPageLayout>
-      {isUniversityStudent ? <CoursesPage /> : <ProfessionalCoursesView />}
-    </StudentPageLayout>
-  );
+  return isUniversityStudent ? <CoursesPage /> : <ProfessionalCoursesView />;
 }

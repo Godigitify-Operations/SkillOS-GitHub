@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
 import { isUniversityStudentProfile, useOnboardingProfile } from "@/features/onboarding/data/queries";
@@ -184,19 +183,11 @@ export function DashboardDispatcherClient() {
 
   // While loading or performing role/onboarding dispatch, show the layout skeleton
   if (isLoading || isAdmin || isInstituteUser || shouldResumeOnboarding) {
-    return (
-      <StudentPageLayout>
-        <DashboardSkeleton />
-      </StudentPageLayout>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (isProfileError) {
-    return (
-      <StudentPageLayout>
-        <StudentProfileError onRetry={() => void refetchProfile()} isRetrying={isProfileFetching} />
-      </StudentPageLayout>
-    );
+    return <StudentProfileError onRetry={() => void refetchProfile()} isRetrying={isProfileFetching} />;
   }
 
   // 3. Learner View Resolution
@@ -209,7 +200,7 @@ export function DashboardDispatcherClient() {
     "Learner";
 
   return (
-    <StudentPageLayout>
+    <>
       {isUniversityStudent ? (
         /* University Student Dashboard */
         <UniversityStudentDashboard profile={profile} userName={learnerName} />
@@ -221,6 +212,6 @@ export function DashboardDispatcherClient() {
           selectedRoles={profile?.targetRoles}
         />
       )}
-    </StudentPageLayout>
+    </>
   );
 }
