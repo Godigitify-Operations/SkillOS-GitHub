@@ -211,7 +211,7 @@ it keeps the graph acyclic and makes it obvious where a thing belongs.
 Route files stay thin wrappers:
 
 ```tsx
-// app/(portal)/(learner)/dashboard/page.tsx
+// app/(learner)/dashboard/page.tsx
 export default function Page() {
   return <DashboardPage />;
 }

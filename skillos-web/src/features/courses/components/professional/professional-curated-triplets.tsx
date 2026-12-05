@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { Star, Flame, Sparkles, Brain, ArrowUpRight } from "lucide-react";
 import { useCourses } from "../../hooks/use-courses";
+import { courseDetailsPath } from "@/lib/routes";
 
 interface CuratedCardData {
   id: string;
@@ -169,7 +170,7 @@ export function ProfessionalCuratedTriplets() {
                     </div>
 
                     <Link
-                      href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
+                      href={courseDetailsPath(course.slug && realSlugs.has(course.slug) ? course.slug : null)}
                       className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0056D2] hover:underline"
                     >
                       <span>View Details</span>

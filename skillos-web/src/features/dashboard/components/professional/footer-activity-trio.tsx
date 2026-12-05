@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { toast } from "sonner";
 import type {
   CommunityTopic,
   ScheduledEvent,
   LearningStatSummary,
 } from "../../types/professional-dashboard";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 
 interface Props {
   communityTopics: CommunityTopic[];
@@ -81,14 +82,15 @@ export function FooterActivityTrio({
           </div>
         </div>
 
-        {/* Centered Link */}
+        {/* Centered Action */}
         <div className="text-center pt-1">
-          <Link
-            href="/students/collaborate"
-            className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline"
+          <button
+            type="button"
+            onClick={() => toast.info("Community discussions coming soon")}
+            className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View Community →
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -144,14 +146,15 @@ export function FooterActivityTrio({
           </div>
         </div>
 
-        {/* Centered Link */}
+        {/* Centered Action */}
         <div className="text-center pt-1">
-          <Link
-            href="/students/courses"
-            className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline"
+          <button
+            type="button"
+            onClick={() => toast.info("Upcoming events coming soon")}
+            className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All Events →
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -244,7 +247,7 @@ export function FooterActivityTrio({
         {/* Centered Link */}
         <div className="text-center pt-1">
           <Link
-            href={STUDENT_COURSES_PATH}
+            href={COURSES_PATH}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline"
           >
             View My Learning →

@@ -229,6 +229,9 @@ public sealed class EmailOptions
     /// <summary>Unused: ACS takes the display name from the verified sender, not the SDK call.</summary>
     public string? FromName { get; set; }
 
+    /// <summary>Public base URL for email brand assets (e.g. logos), configured via Email:BrandAssetsUrl.</summary>
+    public string? BrandAssetsUrl { get; set; }
+
     public bool DevMode { get; set; } = false;
 
     public bool IsConfigured =>

@@ -4,7 +4,6 @@ import { AuthContainer } from "@/features/auth/components/auth-container";
 import { AuthLayout } from "@/features/auth/components/auth-layout";
 import { SignInSkeleton } from "@/features/auth/components/signin-skeleton";
 
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Authentication | SkillOS",

@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import { FluidArrowLeft, FluidArrowRight } from "@/utils/fluid_arrow";
 import { toast } from "sonner";
-import { completeOnboarding } from "@/services/app-onboarding-api";
-import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { useSaveOnboardingStepMutation } from "../data/queries";
+import { DASHBOARD_PATH, onboardingStepPath } from "@/lib/routes";
 
 interface OnboardingTestStepProps {
   onTakeTest?: () => void;
@@ -27,6 +27,7 @@ export function OnboardingTestStep({
   onBack,
 }: OnboardingTestStepProps) {
   const router = useRouter();
+  const saveStepMutation = useSaveOnboardingStepMutation();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -34,7 +35,7 @@ export function OnboardingTestStep({
     if (onBack) {
       onBack();
     } else {
-      router.push("/onboarding?step=skills");
+      router.push(onboardingStepPath("skills"));
     }
   };
 
@@ -48,12 +49,17 @@ export function OnboardingTestStep({
   const handleSkip = async () => {
     setIsSubmitting(true);
     try {
-      await completeOnboarding({ assessmentStatus: "skipped" });
+      const result = await saveStepMutation.mutateAsync({ assessmentStatus: "skipped", isComplete: true });
+      if (result.isComplete !== true) {
+        console.error("Onboarding completion did not persist:", result);
+        toast.error("Could not confirm onboarding completion. Please try again.");
+        return;
+      }
       toast.success("Onboarding complete. You can take the assessment later.");
       if (onSkip) {
         onSkip();
       } else {
-        router.push(STUDENT_DASHBOARD_PATH);
+        router.replace(DASHBOARD_PATH);
       }
     } catch (e: unknown) {
       const message = e instanceof TypeError
@@ -69,7 +75,7 @@ export function OnboardingTestStep({
 
   // Main Step 3 Card
   return (
-    <div className="relative mx-auto flex w-full max-w-[1060px] min-w-0 flex-col rounded-3xl border border-slate-100 bg-white p-6 sm:p-8 lg:py-8 lg:px-9 shadow-[0_8px_30px_rgb(0,0,0,0.04)] animate-in fade-in-50 duration-200">
+    <div className="relative mx-auto flex w-full max-w-[1060px] min-w-0 flex-col rounded-2xl sm:rounded-3xl border border-slate-100 bg-white p-4 sm:p-8 lg:py-8 lg:px-9 shadow-[0_8px_30px_rgb(0,0,0,0.04)] animate-in fade-in-50 duration-200">
       {/* Top Back Button */}
       <div className="flex w-full mb-3">
         <button
@@ -145,7 +151,7 @@ export function OnboardingTestStep({
           </div>
 
           {/* Action Buttons: Skip and Take Test */}
-          <div className="mt-6 flex items-center gap-3 w-full">
+          <div className="mt-6 flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full">
             <button
               type="button"
               onClick={handleSkip}
@@ -183,12 +189,12 @@ export function OnboardingTestStep({
               width={440}
               height={330}
               priority
-              className="h-auto max-h-[300px] sm:max-h-[320px] lg:max-h-[330px] w-full max-w-[440px] object-contain drop-shadow-sm transition-transform duration-300 hover:scale-[1.01]"
+              className="h-auto max-h-[210px] sm:max-h-[300px] lg:max-h-[330px] w-full max-w-[440px] object-contain drop-shadow-sm transition-transform duration-300 hover:scale-[1.01]"
             />
           </div>
 
           <div className="mt-3.5 flex items-center justify-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs text-slate-600 shadow-2xs">
+            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-[11px] sm:text-xs text-slate-600 shadow-2xs">
               <Cpu className="size-4 text-[#2546D5]" />
               <span className="font-medium text-slate-800">Adaptive AI Engine</span>
               <span className="text-slate-300">•</span>

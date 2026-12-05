@@ -13,6 +13,7 @@ import {
   Award,
 } from "lucide-react";
 import { useCourses } from "../../hooks/use-courses";
+import { courseDetailsPath } from "@/lib/routes";
 
 export interface ProfessionalCategoryCourse {
   id: string;
@@ -409,14 +410,14 @@ export function ProfessionalCategoriesSection({
               {/* Action Buttons (#314:4733 & #314:4735) */}
               <div className="mt-4 space-y-2">
                 <Link
-                  href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
+                  href={courseDetailsPath(course.slug && realSlugs.has(course.slug) ? course.slug : null)}
                   className="block text-center text-xs font-semibold text-[#3546CA] underline decoration-[#3546CA]/50 hover:decoration-[#3546CA]"
                 >
                   View Details
                 </Link>
 
                 <Link
-                  href={course.slug && realSlugs.has(course.slug) ? `/students/courses/${course.slug}` : "/students/courses"}
+                  href={courseDetailsPath(course.slug && realSlugs.has(course.slug) ? course.slug : null)}
                   className="flex h-10 w-full items-center justify-center rounded-[10px] bg-[#E4E9FE] text-xs font-semibold text-[#3546CA] transition-all hover:bg-[#3546CA] hover:text-white cursor-pointer shadow-xs"
                 >
                   Enroll Now

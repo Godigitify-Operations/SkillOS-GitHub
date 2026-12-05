@@ -10,14 +10,16 @@ using Microsoft.EntityFrameworkCore;
 using SkillOS.Services.Configuration;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using SkillOS.Api.Features.Registration.Commands.RegisterLearner;
 using SkillOS.Api.Features.Registration.DTOs;
 using SkillOS.Api.Features.Registration.Shared;
+using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.Registration.Commands.SendVerificationCode;
 
 /// <summary>
-/// Issues and sends a code. Anonymous, so the rate limits are the security control — keyed on the
-/// destination, not the IP. Never reveals whether the address is registered.
+/// Issues and sends a one-time code. Anonymous, so rate limits are keyed on the destination.
+/// Returns NotFound (USER_015) without sending an OTP for unregistered emails during password reset.
 /// </summary>
 public class SendVerificationCodeHandler
     : IRequestHandler<SendVerificationCodeCommand, ErrorOr<SendVerificationCodeResponse>>
@@ -77,24 +79,6 @@ public class SendVerificationCodeHandler
 
         try
         {
-            // Password reset for an unknown account: generic success, no code — no enumeration.
-            if (request.Purpose == Domain.Enum.VerificationPurpose.PasswordReset)
-            {
-                var userExists = await _users.Get()
-                    .AnyAsync(u => (u.Email != null && u.Email.ToLower() == destination)
-                                || u.UserName.ToLower() == destination, cancellationToken);
-
-                if (!userExists)
-                {
-                    _logger.LogInformation("Password reset code requested for non-existent account: {Destination}", destination);
-                    return new SendVerificationCodeResponse
-                    {
-                        ExpiresAt = DateTime.UtcNow.AddMinutes(_settings.CodeExpiryMinutes),
-                        ResendAvailableAt = DateTime.UtcNow.AddSeconds(_settings.ResendCooldownSeconds),
-                    };
-                }
-            }
-
             var now = DateTime.UtcNow;
 
             // Postgres advisory lock, so concurrent sends across instances are serialized.
@@ -135,6 +119,21 @@ public class SendVerificationCodeHandler
                 return Error.Validation(
                     ErrorCodes.Verification.ResendTooSoon,
                     _localizer[ErrorCodes.Verification.ResendTooSoon]);
+            }
+
+            // For password reset on an unregistered email, do not send an OTP and return NotFound.
+            if (request.Channel == VerificationChannel.Email && request.Purpose == VerificationPurpose.PasswordReset)
+            {
+                var userExists = await _users.Get()
+                    .AnyAsync(RegisterLearnerHandler.EmailTaken(destination), cancellationToken);
+
+                if (!userExists)
+                {
+                    _logger.LogInformation("Password reset code requested for unregistered email; returning NotFound.");
+                    return Error.NotFound(
+                        ErrorCodes.User.AccountNotFound,
+                        _localizer[ErrorCodes.User.AccountNotFound]);
+                }
             }
 
             var code = VerificationDestination.GenerateCode();

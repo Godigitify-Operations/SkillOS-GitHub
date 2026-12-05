@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 import type { Course } from "../types/course";
 
 interface Props {
@@ -71,7 +71,7 @@ export function CourseCard({ course }: Props) {
           {/* Heading 3 (#403:151 - #403:152) */}
           {courseSlug ? (
             <Link
-              href={`${STUDENT_COURSES_PATH}/${encodeURIComponent(courseSlug)}`}
+              href={`${COURSES_PATH}/${encodeURIComponent(courseSlug)}`}
               scroll={true}
               className="cursor-pointer"
             >
@@ -165,7 +165,7 @@ export function CourseCard({ course }: Props) {
         {/* View Details Text Link (#403:178 - #403:179) */}
         {courseSlug ? (
           <Link
-            href={`${STUDENT_COURSES_PATH}/${encodeURIComponent(courseSlug)}`}
+            href={`${COURSES_PATH}/${encodeURIComponent(courseSlug)}`}
             scroll={true}
             className={
               course.isUniversityCourse || course.semester > 0

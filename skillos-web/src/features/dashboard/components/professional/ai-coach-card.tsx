@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { CODE_STUDIO_PROBLEM_SOLVING_PATH } from "@/lib/routes";
 import type { AICoachRecommendation } from "../../types/professional-dashboard";
 
 interface Props {
@@ -68,7 +69,7 @@ export function AICoachCard({ recommendation }: Props) {
       {/* 3. Bottom CTA Button */}
       <div className="z-10 pt-1">
         <Link
-          href={recommendation.ctaHref || "/students/code-studio/problem-solving"}
+          href={recommendation.ctaHref || CODE_STUDIO_PROBLEM_SOLVING_PATH}
           className="flex h-[40px] w-full items-center justify-center rounded-md bg-[#3749E8] text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2e3ec4]"
         >
           {recommendation.ctaLabel ? `${recommendation.ctaLabel} →` : "Try Now →"}

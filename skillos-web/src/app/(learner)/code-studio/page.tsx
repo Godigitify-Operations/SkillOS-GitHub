@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { StudentCodeStudioClient } from "@/features/code-studio/components/student-code-studio-client";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Code Studio",
@@ -12,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Direct Student Code Studio Route (/students/code-studio):
+ * Code Studio Route (/code-studio):
  * Dedicated view matching Figma Frame #452:1252 ("code flow university student").
  */
 export default function StudentCodeStudioPage() {

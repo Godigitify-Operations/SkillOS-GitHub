@@ -1,12 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import Link from "next/link";
 import { Bell, Search } from "lucide-react";
 import { StudentProfilePill } from "@/components/layout/student-profile-pill";
 import { cn } from "@/lib/utils";
-import { STUDENT_COURSES_PATH } from "@/lib/routes";
+import { COURSES_PATH } from "@/lib/routes";
 
 interface StudentPortalShellProps {
   children: ReactNode;
@@ -18,7 +18,7 @@ interface StudentPortalShellProps {
 export function StudentPortalShell({
   children,
   headerClassName = "border-b border-border bg-card/95",
-  brandHref = STUDENT_COURSES_PATH,
+  brandHref = COURSES_PATH,
 }: StudentPortalShellProps) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-foreground antialiased">
@@ -28,30 +28,29 @@ export function StudentPortalShell({
           headerClassName,
         )}
       >
-        <div className="mx-auto flex w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
-          <Link href={brandHref} className="flex shrink-0 items-center">
-            <Image
-              src="/courses/techlearns-logo.svg"
-              alt="techlearns™ Corporate Experience Learning"
-              width={170}
-              height={34}
-              priority
-              className="h-7 w-auto sm:h-8"
-              style={{ width: "auto" }}
-            />
-          </Link>
+        <div className="mx-auto flex w-full max-w-[1360px] items-center justify-between gap-6 px-4 sm:px-8 lg:gap-10 lg:px-12">
+          <div className="flex min-w-0 flex-1 items-center gap-6 lg:gap-10">
+            <Link href={brandHref} className="flex shrink-0 items-center">
+              <TechlearnsLogo className="h-9 sm:h-10" />
+            </Link>
 
-          <div className="relative hidden w-full max-w-[540px] md:block xl:max-w-[660px]">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search"
-              aria-label="Search courses"
-              className="h-11 w-full rounded-xl border border-border bg-background pl-11 pr-4 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:outline-hidden"
-            />
+            <div className="relative hidden w-full max-w-[540px] md:block xl:max-w-[660px]">
+              <div
+                className="pointer-events-none absolute left-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
+                aria-hidden="true"
+              >
+                <Search className="size-4 text-white" strokeWidth={2.2} />
+              </div>
+              <input
+                type="text"
+                placeholder="Search courses..."
+                aria-label="Search courses"
+                className="h-11 w-full rounded-full border border-slate-300 bg-portal-search-bg pl-12 pr-4 text-xs font-semibold text-slate-900 placeholder:text-slate-500 shadow-2xs transition-all focus:border-portal-theme-blue focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
+              />
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4 sm:gap-5">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             <button
               type="button"
               className="relative flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-muted"

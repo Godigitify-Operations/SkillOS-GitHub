@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { toast } from "sonner";
 import { Monitor, FileText, Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FocusTask } from "../../types/professional-dashboard";
@@ -66,12 +66,13 @@ export function TodaysFocusCard({ tasks }: Props) {
             </div>
           </div>
 
-          <Link
-            href="/students/code-studio"
-            className="text-xs font-semibold text-[#3749E8] transition-colors hover:underline"
+          <button
+            type="button"
+            onClick={() => toast.info("Today's Focus tasks coming soon")}
+            className="whitespace-nowrap shrink-0 text-xs font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All →
-          </Link>
+          </button>
         </div>
 
         {/* Divider */}
@@ -103,9 +104,21 @@ export function TodaysFocusCard({ tasks }: Props) {
                     <h3 className="truncate text-sm font-semibold text-[#0D1538]">
                       {task.title}
                     </h3>
-                    <p className="truncate text-xs text-[#5E6789]">
-                      {task.subtitle}
-                    </p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <p className="truncate text-xs text-[#5E6789]">
+                        {task.subtitle}
+                      </p>
+                      {task.badge && (
+                        <span
+                          className={cn(
+                            "sm:hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                            BADGE_VARIANTS[task.badge.variant] || BADGE_VARIANTS.orange
+                          )}
+                        >
+                          {task.badge.label}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -123,7 +136,7 @@ export function TodaysFocusCard({ tasks }: Props) {
                     </span>
                   </div>
                 ) : task.badge ? (
-                  <div className="flex items-center justify-end w-32 shrink-0">
+                  <div className="hidden sm:flex items-center justify-end w-32 shrink-0">
                     <span
                       className={cn(
                         "rounded-full px-3 py-0.5 text-xs font-semibold",
@@ -138,17 +151,18 @@ export function TodaysFocusCard({ tasks }: Props) {
                 )}
 
                 {/* Right Button */}
-                <Link
-                  href={task.ctaHref}
+                <button
+                  type="button"
+                  onClick={() => toast.info(`${task.title} coming soon`)}
                   className={cn(
-                    "flex h-8 w-[105px] sm:w-[115px] shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all",
+                    "flex h-8 w-[88px] sm:w-[115px] shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all cursor-pointer",
                     isPrimary
                       ? "bg-[#3749E8] text-white shadow-2xs hover:bg-[#2e3ec4]"
                       : "border border-[#DEE3FA] bg-white text-[#3749E8] hover:bg-slate-50"
                   )}
                 >
                   {task.ctaLabel}
-                </Link>
+                </button>
               </div>
             );
           })

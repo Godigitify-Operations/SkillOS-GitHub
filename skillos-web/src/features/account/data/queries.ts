@@ -11,11 +11,12 @@ import { queryKeys } from "@/lib/query/keys";
  * The shell (topbar avatar, sidebar profile card) reads the name from `useSession()`, which already
  * has it from the permissions call; this adds the fields only the profile carries, such as the email.
  */
-export function useMyProfile() {
+export function useMyProfile(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.me.profile(),
     queryFn: ({ signal }) => api.auth.myProfile(signal),
     select: (response) => response.data,
     staleTime: 5 * 60_000,
+    enabled: options?.enabled ?? true,
   });
 }

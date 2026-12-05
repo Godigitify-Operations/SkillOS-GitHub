@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { CODE_STUDIO_COLLABORATORS_PATH } from "@/lib/routes";
 import type { PortfolioProject } from "../../types/professional-dashboard";
 import { toast } from "sonner";
 
@@ -20,7 +21,7 @@ interface Props {
  */
 export function PortfolioProjectsSection({ projects }: Props) {
   const handleAddProject = () => {
-    toast.info("Add New Project: Connect a GitHub repository or create a portfolio project.");
+    toast.info("Portfolio projects coming soon");
   };
 
   // Display at most 2 projects so the 3rd card is always "+ Add New Project" matching Figma #959:381
@@ -52,7 +53,7 @@ export function PortfolioProjectsSection({ projects }: Props) {
         </div>
 
         <Link
-          href="/students/code-studio/collaborators"
+          href={CODE_STUDIO_COLLABORATORS_PATH}
           className="text-[13px] font-semibold text-[#3749E8] hover:underline"
         >
           View All Projects

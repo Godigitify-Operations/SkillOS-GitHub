@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { GitBranch, ArrowRight } from "lucide-react";
 import { FaGithub } from "react-icons/fa6";
 import { toast } from "sonner";
+import { problemSolvingPath } from "@/lib/routes";
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,11 @@ export function ProfessionalGithubModal({
       setIsImporting(false);
       onClose();
       router.push(
-        `/students/code-studio/problem-solving?project=gh-${Date.now().toString().slice(-4)}&source=github&repo=${encodeURIComponent(repoName)}`
+        problemSolvingPath({
+          project: `gh-${Date.now().toString().slice(-4)}`,
+          source: "github",
+          repo: repoName,
+        }),
       );
     }, 600);
   };

@@ -221,7 +221,7 @@ export function SignUpForm({
           <Input
             id="signup-phone"
             type="tel"
-            placeholder="+1 (555) 000-0000"
+            placeholder="+91 98765 43210"
             autoComplete="tel"
             disabled={isBusy}
             className="h-10 sm:h-10.5 rounded-lg border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-all duration-150 hover:border-slate-300 focus:border-[#435EEA] focus:ring-3 focus:ring-[#435EEA]/15 focus-visible:border-[#435EEA] focus-visible:ring-3 focus-visible:ring-[#435EEA]/15 outline-none shadow-none"

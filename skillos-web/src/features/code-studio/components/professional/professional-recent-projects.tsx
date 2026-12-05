@@ -3,6 +3,7 @@
 import { MoreVertical, Code } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { problemSolvingPath } from "@/lib/routes";
 import {
   PythonIcon,
   JavaScriptIcon,
@@ -73,7 +74,7 @@ export function ProfessionalRecentProjects({
 }: ProfessionalRecentProjectsProps) {
   const handleCopyProjectLink = (projName: string, projId: string) => {
     if (typeof window !== "undefined") {
-      const url = `${window.location.origin}/students/code-studio/problem-solving?project=${projId}`;
+      const url = `${window.location.origin}${problemSolvingPath({ project: projId })}`;
       navigator.clipboard?.writeText(url);
     }
     toast.success(`Share link for "${projName}" copied to clipboard!`);
@@ -134,7 +135,7 @@ export function ProfessionalRecentProjects({
               <div className="flex items-center gap-3.5 min-w-0">
                 {/* 40x40 Badge */}
                 <Link
-                  href={`/students/code-studio/problem-solving?project=${proj.id}&lang=${proj.primaryLang}&name=${encodeURIComponent(proj.name)}`}
+                  href={problemSolvingPath({ project: proj.id, lang: proj.primaryLang, name: proj.name })}
                   className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${badge.bg} ${badge.border} ${badge.text} hover:scale-105 transition-transform cursor-pointer`}
                 >
                   <Icon className="size-5" />
@@ -142,7 +143,7 @@ export function ProfessionalRecentProjects({
 
                 <div className="min-w-0 space-y-1">
                   <Link
-                    href={`/students/code-studio/problem-solving?project=${proj.id}&lang=${proj.primaryLang}&name=${encodeURIComponent(proj.name)}`}
+                    href={problemSolvingPath({ project: proj.id, lang: proj.primaryLang, name: proj.name })}
                     className="block truncate text-sm font-semibold text-[#0F172A] hover:text-[#4F46E5]"
                   >
                     {proj.name}

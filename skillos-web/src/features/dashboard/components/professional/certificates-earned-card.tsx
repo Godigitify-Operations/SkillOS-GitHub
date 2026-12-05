@@ -22,11 +22,11 @@ interface Props {
  */
 export function CertificatesEarnedCard({ certificates }: Props) {
   const handleView = () => {
-    toast.info("Certificates viewer & credential verification portal.");
+    toast.info("Certificates viewer coming soon");
   };
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-[#FFE6F7] p-5 sm:p-6 h-[250px] sm:h-[256px]">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-[#FFE6F7] p-5 sm:p-6 min-h-[235px] sm:h-[256px]">
       {/* Header */}
       <div className="relative z-10 flex items-center gap-3">
         <div className="relative size-[42px] sm:size-[46px] shrink-0">
@@ -50,11 +50,11 @@ export function CertificatesEarnedCard({ certificates }: Props) {
       </div>
 
       {/* Main Content & Illustration */}
-      <div className="relative z-10 flex items-end justify-between gap-2">
+      <div className="relative z-10 flex items-end justify-between gap-3">
         {/* Left: Stat, subtext, long button */}
-        <div className="flex flex-col justify-between shrink-0">
+        <div className="flex flex-col justify-between min-w-0 flex-1">
           <div>
-            <span className="block text-[38px] sm:text-[42px] font-semibold text-[#970067] leading-none">
+            <span className="block text-[36px] sm:text-[42px] font-semibold text-[#970067] leading-none">
               {certificates.totalCount}
             </span>
             <p className="mt-1.5 text-[12px] sm:text-[13px] text-[#64748B] max-w-[240px] leading-snug">
@@ -66,7 +66,7 @@ export function CertificatesEarnedCard({ certificates }: Props) {
             <button
               type="button"
               onClick={handleView}
-              className="inline-flex h-[40px] sm:h-[44px] w-[240px] sm:w-[265px] max-w-full items-center justify-center rounded-[10px] bg-[#970067] border border-[#E2E8F0] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#830058] cursor-pointer shadow-xs"
+              className="inline-flex h-[40px] sm:h-[44px] w-full sm:w-[265px] max-w-full items-center justify-center rounded-[10px] bg-[#970067] border border-[#E2E8F0] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#830058] cursor-pointer shadow-xs"
             >
               View certificates  →
             </button>
@@ -74,7 +74,7 @@ export function CertificatesEarnedCard({ certificates }: Props) {
         </div>
 
         {/* Right: ISO Certification Illustration */}
-        <div className="relative shrink-0 w-[200px] sm:w-[225px] h-[145px] sm:h-[160px] self-end -mb-1 -mr-1">
+        <div className="relative shrink-0 w-[105px] h-[90px] sm:w-[225px] sm:h-[160px] self-end -mb-1 -mr-1">
           <Image
             src="/dashboard/certificates-illustration.svg"
             alt="ISO 9001 Certificate"

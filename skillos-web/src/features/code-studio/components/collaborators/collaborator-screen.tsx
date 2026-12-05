@@ -14,44 +14,46 @@ import {
 import { InviteCollaboratorsDialog } from "@/features/code-studio/components/problem-solving/invite-collaborators-dialog";
 import { INITIAL_COLLABORATORS } from "@/features/code-studio/data/mock-collaborators";
 import type { Collaborator } from "@/features/code-studio/types/collaborator";
-import { StudentPageLayout } from "@/components/layout/student-page-layout";
+import { useLearnerHeader } from "@/components/layout/learner-shell";
 import {
-  STUDENT_CODE_STUDIO_PATH,
-  STUDENT_PROBLEM_SOLVING_PATH,
+  CODE_STUDIO_PATH,
+  CODE_STUDIO_PROBLEM_SOLVING_PATH,
 } from "@/lib/routes";
+
+/** Module-level, so the node is stable and `useLearnerHeader` sets it once rather than every render. */
+const HEADER_LEFT = (
+  <div className="flex items-center gap-2">
+    <Link
+      href={CODE_STUDIO_PROBLEM_SOLVING_PATH}
+      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
+    >
+      <ChevronLeft className="size-4" />
+      <span>Back to Code Editor</span>
+    </Link>
+  </div>
+);
 
 /**
  * Dedicated Collaborator Management Screen matching Figma Frame #452:2393:
  * Provides a dedicated route and view for project team collaboration,
  * access control, and live invitations for Code Studio projects.
- * Wrapped in the shared StudentPageLayout.
+ * Rendered inside the persistent learner shell (`app/(learner)/layout.tsx`).
  */
 export function CollaboratorScreen() {
   const [collaborators, setCollaborators] = useState<Collaborator[]>(INITIAL_COLLABORATORS);
   const [dialogOpen, setDialogOpen] = useState(false);
-
-  const headerLeftContent = (
-    <div className="flex items-center gap-2">
-      <Link
-        href={STUDENT_PROBLEM_SOLVING_PATH}
-        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
-      >
-        <ChevronLeft className="size-4" />
-        <span>Back to Code Editor</span>
-      </Link>
-    </div>
-  );
+  useLearnerHeader({ headerLeft: HEADER_LEFT });
 
   return (
-    <StudentPageLayout headerLeft={headerLeftContent}>
+    <>
       <div className="space-y-6">
         {/* Breadcrumb Bar */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href={STUDENT_CODE_STUDIO_PATH} className="hover:text-slate-800 transition-colors">
+          <Link href={CODE_STUDIO_PATH} className="hover:text-slate-800 transition-colors">
             Code Studio
           </Link>
           <ChevronRight className="size-3 text-slate-400" />
-          <Link href={STUDENT_PROBLEM_SOLVING_PATH} className="hover:text-slate-800 transition-colors">
+          <Link href={CODE_STUDIO_PROBLEM_SOLVING_PATH} className="hover:text-slate-800 transition-colors">
             1. Two Sum
           </Link>
           <ChevronRight className="size-3 text-slate-400" />
@@ -181,7 +183,7 @@ export function CollaboratorScreen() {
               </div>
               <div className="space-y-2">
                 <Link
-                  href={STUDENT_PROBLEM_SOLVING_PATH}
+                  href={CODE_STUDIO_PROBLEM_SOLVING_PATH}
                   className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
                 >
                   <span>Open in Code Editor</span>
@@ -200,6 +202,6 @@ export function CollaboratorScreen() {
         collaborators={collaborators}
         onCollaboratorsChange={setCollaborators}
       />
-    </StudentPageLayout>
+    </>
   );
 }

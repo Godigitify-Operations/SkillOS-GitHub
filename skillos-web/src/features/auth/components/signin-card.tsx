@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
+import { authModePath, HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
 import { appLogin } from "@/services/app-auth-api";
 import { appRegister } from "@/services/app-registration-api";
 import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
@@ -30,6 +30,7 @@ import {
 import { SocialSignIn } from "./social-sign-in";
 import { SignInForm } from "./sign-in-form";
 import { SignUpForm } from "./sign-up-form";
+import { AUTH_ERROR_COPY } from "../constants";
 import type { SignInFormValues, SignUpFormValues } from "../schemas/auth";
 import { useEmailVerification, normalizeEmail } from "../hooks/use-email-verification";
 
@@ -75,24 +76,7 @@ export function AuthCard({
   const [initialEmail, setInitialEmail] = useState("");
   const [socialDraft, setSocialDraft] = useState<GoogleRegistrationDraft | GitHubRegistrationDraft | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const [isNavigating, startNavigating] = useTransition();
-
-  // Modular email verification hook
-  const verification = useEmailVerification({
-    onAccountExists: (message) => {
-      toast.error(message, {
-        description: "Sign in with your password, or register with a different address.",
-        action: {
-          label: "Sign in",
-          onClick: () => {
-            switchMode("signin");
-          },
-        },
-      });
-    },
-  });
-
   const isBusy = isSubmitting || isNavigating;
 
   // Single mode switcher: delegates URL navigation to parent onModeChange if provided,
@@ -103,7 +87,7 @@ export function AuthCard({
       if (onModeChange) {
         onModeChange(nextMode);
       } else {
-        router.replace(`/auth?mode=${nextMode}`, { scroll: false });
+        router.replace(authModePath(nextMode), { scroll: false });
       }
     },
     [onModeChange, router],
@@ -116,6 +100,25 @@ export function AuthCard({
   const switchToSignIn = useCallback(() => {
     switchMode("signin");
   }, [switchMode]);
+
+  const notifyAccountExists = useCallback(
+    (message: string) => {
+      toast.error(message, {
+        description: AUTH_ERROR_COPY.AccountExistsSignInHint,
+        duration: 8000,
+        action: {
+          label: "Sign in",
+          onClick: switchToSignIn,
+        },
+      });
+    },
+    [switchToSignIn],
+  );
+
+  // Modular email verification hook
+  const verification = useEmailVerification({
+    onAccountExists: notifyAccountExists,
+  });
 
   // Social OAuth draft handler (Google & GitHub)
   const applySocialDraft = useCallback(
@@ -170,15 +173,12 @@ export function AuthCard({
   const handleGoogleError = useCallback(
     (code: string, message: string) => {
       if (mode === "signup" && code === ErrorCode.EmailAlreadyExists) {
-        toast.error(message, {
-          description: "Sign in with your existing account or use a different email.",
-          action: { label: "Sign in", onClick: switchToSignIn },
-        });
+        notifyAccountExists(message);
         return;
       }
       toast.error(message);
     },
-    [mode, switchToSignIn],
+    [mode, notifyAccountExists],
   );
 
   // Handle Sign In submission
@@ -200,7 +200,7 @@ export function AuthCard({
         router.refresh();
       });
     } catch (error) {
-      toast.error(getErrorMessage(error, "Sign in failed. Please check your credentials."));
+      toast.error(getErrorMessage(error, AUTH_ERROR_COPY.SignInFailed));
     } finally {
       setIsSubmitting(false);
     }
@@ -212,7 +212,7 @@ export function AuthCard({
     form: UseFormReturn<SignUpFormValues>,
   ) {
     if (!verification.proof) {
-      toast.error("Please verify your email address to continue.");
+      toast.error(AUTH_ERROR_COPY.EmailVerificationRequired);
       return;
     }
 
@@ -242,7 +242,7 @@ export function AuthCard({
         router.refresh();
       });
     } catch (error) {
-      const message = getErrorMessage(error, "We couldn't create your account. Please try again.");
+      const message = getErrorMessage(error, AUTH_ERROR_COPY.SignUpFailed);
       if (isApiError(error)) {
         if (error.code === ErrorCode.VerificationNotVerified) {
           verification.setProof(null);
@@ -252,19 +252,10 @@ export function AuthCard({
           error.code === ErrorCode.UserNameAlreadyExists ||
           error.isConflict
         ) {
-          const accountExistsMessage = "An account already exists with this email address.";
+          const accountExistsMessage = getErrorMessage(error, AUTH_ERROR_COPY.AccountExists);
           form.setError("email", { message: accountExistsMessage });
           form.setFocus("email");
-          toast.error(accountExistsMessage, {
-            description: "Sign in with your existing account or use a different email.",
-            duration: 8000,
-            action: {
-              label: "Sign in",
-              onClick: () => {
-                switchMode("signin");
-              },
-            },
-          });
+          notifyAccountExists(accountExistsMessage);
           return;
         } else if (error.code === ErrorCode.PhoneAlreadyExists) {
           form.setError("phone", { message });

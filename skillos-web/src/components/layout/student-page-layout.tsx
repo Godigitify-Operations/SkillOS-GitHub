@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
 import { Search, Bell, Menu, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { StudentSidebarNav } from "./student-sidebar-nav";
 import { StudentProfilePill } from "./student-profile-pill";
-import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { DASHBOARD_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 interface StudentPageLayoutProps {
@@ -59,20 +59,12 @@ export function StudentPageLayout({
         {/* Brand Header (#338:5810) */}
         <div className="flex h-[72px] shrink-0 items-center justify-between px-6 lg:h-[84px]">
           <Link
-            href={STUDENT_DASHBOARD_PATH}
+            href={DASHBOARD_PATH}
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center transition-opacity hover:opacity-90"
             aria-label="techlearns™ — home"
           >
-            <Image
-              src="/courses/techlearns-logo.svg"
-              alt="techlearns™ Corporate Experience Learning"
-              width={180}
-              height={36}
-              priority
-              className="h-9 w-auto"
-              style={{ width: "auto" }}
-            />
+            <TechlearnsLogo className="h-12" />
           </Link>
 
           {/* Close button on mobile */}

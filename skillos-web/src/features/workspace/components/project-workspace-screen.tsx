@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { CodeEditor } from "@/components/shared/code-editor";
 import { InviteCollaboratorsDialog } from "@/features/code-studio/components/problem-solving/invite-collaborators-dialog";
 import { PythonIcon } from "@/features/code-studio/components/problem-solving/language-icons";
-import { STUDENT_DASHBOARD_PATH } from "@/lib/routes";
+import { DASHBOARD_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const SAMPLE_CODE = `# AI Agent: A simple conversational agent using OpenAI
@@ -147,7 +147,7 @@ export function ProjectWorkspaceScreen() {
           <div className="flex items-center justify-between pb-1">
             <div className="flex items-center gap-2 text-studio-subtle">
               <Link
-                href={STUDENT_DASHBOARD_PATH}
+                href={DASHBOARD_PATH}
                 className="flex size-6 items-center justify-center rounded-md border border-studio-control-border bg-studio-control text-slate-400 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
                 title="Back to Dashboard"
                 aria-label="Back to Dashboard"
@@ -417,7 +417,7 @@ export function ProjectWorkspaceScreen() {
                     <PanelLeft className="size-3.5" />
                   </button>
                   <Link
-                    href={STUDENT_DASHBOARD_PATH}
+                    href={DASHBOARD_PATH}
                     className="flex size-7 items-center justify-center rounded text-slate-400 hover:bg-studio-control-hover hover:text-white transition-colors cursor-pointer"
                     title="Back to Dashboard"
                     aria-label="Back to Dashboard"

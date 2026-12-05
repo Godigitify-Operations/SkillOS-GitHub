@@ -74,9 +74,12 @@ src/
   app/                      Routes. A folder = a URL segment; (parentheses) = route group, no segment.
     (marketing)/            Public site — header + footer shell
       page.tsx              /  — the landing page
-    (portal)/               Signed-in shell — sidebar + topbar for learners and admins alike
-      (learner)/dashboard/  /dashboard — the learner home
+    (portal)/               Console shell — sidebar + topbar for admins and institute users
       (admin)/admin/        /admin — the console home
+      institute-admin/      /institute-admin/* — institute courses, students, contests
+    (learner)/              Learner shell — StudentPageLayout, mounted once for these screens
+      dashboard/            /dashboard — the learner home
+      courses/ · code-studio/ · skill-passport/
     signin/ · register/     The auth screens
     api/auth/               signin · register · logout · token · google — the only route handlers;
                             each one writes, spends or clears the httpOnly session cookie
