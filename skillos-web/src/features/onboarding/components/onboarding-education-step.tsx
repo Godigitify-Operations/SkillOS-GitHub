@@ -7,6 +7,7 @@ import {
   BookOpen,
   Building2,
   Check,
+  ChevronDown,
   GraduationCap,
   Loader2,
   Plus,
@@ -46,9 +47,13 @@ export function OnboardingEducationStep() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // State: Course
-  const [selectedCourse, setSelectedCourse] = useState<string>("B.Tech CSE");
+  const [selectedCourse, setSelectedCourse] = useState<string>("");
+  const [courseSearch, setCourseSearch] = useState<string>("");
   const [customCourse, setCustomCourse] = useState<string>("");
+  const [savedCustomCourses, setSavedCustomCourses] = useState<string[]>([]);
   const [isCustomCourse, setIsCustomCourse] = useState(false);
+  const [isCourseDropdownOpen, setIsCourseDropdownOpen] = useState(false);
+  const courseDropdownRef = useRef<HTMLDivElement>(null);
 
   // Dynamic courses query when stage changes
   const { data: dynamicCourses, isLoading: isCoursesLoading } = useCoursesForStage(selectedStage);
@@ -69,12 +74,13 @@ export function OnboardingEducationStep() {
   // Submitting
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Track whether we've prepopulated from existing profile to avoid overwriting user edits
+  // Track whether we've prepopulated or user already edited to avoid overwriting user edits
   const isInitializedRef = useRef(false);
+  const hasUserEditedRef = useRef(false);
 
   // Prepopulate from existing profile if available (runs only once on initial data load)
   useEffect(() => {
-    if (!existingProfile || isInitializedRef.current) return;
+    if (!existingProfile || isInitializedRef.current || hasUserEditedRef.current) return;
     if (!optionsData?.educationStages && availableStages.length === 0) return;
 
     isInitializedRef.current = true;
@@ -100,22 +106,36 @@ export function OnboardingEducationStep() {
       }
       if (existingProfile.course) {
         setSelectedCourse(existingProfile.course);
+        setCourseSearch(existingProfile.course);
+        const profileStage = existingProfile.stage || "Undergraduate";
+        const stageCourses = optionsData?.coursesByStage?.[profileStage] || [];
+        if (!stageCourses.some((c) => c.toLowerCase() === existingProfile.course!.toLowerCase())) {
+          setSavedCustomCourses((prev) =>
+            prev.some((c) => c.toLowerCase() === existingProfile.course!.toLowerCase())
+              ? prev
+              : [existingProfile.course!, ...prev],
+          );
+        }
       }
     }, 0);
 
     return () => clearTimeout(timer);
   }, [existingProfile, availableStages, optionsData]);
 
-  // Close university dropdown on outside click
+  // Close university and course dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
+      if (courseDropdownRef.current && !courseDropdownRef.current.contains(event.target as Node)) {
+        setIsCourseDropdownOpen(false);
+        setCourseSearch(selectedCourse);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [selectedCourse]);
 
   // Compute available courses from API
   const currentCourses =
@@ -123,17 +143,22 @@ export function OnboardingEducationStep() {
       ? dynamicCourses
       : optionsData?.coursesByStage?.[selectedStage] || [];
 
-  // Filter out duplicate 'other' from course options
-  const displayedCourses = currentCourses.filter(
-    (c) => c.toLowerCase() !== "other"
+  // Filter out duplicate 'other' from course options and include any saved custom courses
+  const displayedCourses = Array.from(
+    new Set([
+      ...currentCourses.filter((c) => c.toLowerCase() !== "other"),
+      ...savedCustomCourses,
+    ]),
   );
 
-  // Active selected course derivation
-  const activeCourse = isCustomCourse
-    ? ""
-    : displayedCourses.includes(selectedCourse)
-      ? selectedCourse
-      : displayedCourses[0] || selectedCourse;
+  const filteredCourses = displayedCourses.filter((c) =>
+    c.toLowerCase().includes(courseSearch.trim().toLowerCase()),
+  );
+
+  // Active selected course derivation (never auto-selects a default course)
+  const activeCourse = isCustomCourse ? "" : selectedCourse;
+
+  const suggestedCourses = displayedCourses.slice(0, 5);
 
   // Dynamic Popular Institutions from backend options
   const popularInstitutions = (optionsData?.topInstitutions || [])
@@ -171,21 +196,40 @@ export function OnboardingEducationStep() {
 
   // Handle stage change
   const handleSelectStage = (stage: string) => {
+    hasUserEditedRef.current = true;
     setSelectedStage(stage);
     setIsCustomStage(false);
     setIsCustomCourse(false);
     setCustomStage("");
-    const stageCourses = optionsData?.coursesByStage?.[stage];
-    if (stageCourses && stageCourses.length > 0) {
-      const firstValidCourse = stageCourses.find((c) => c.toLowerCase() !== "other") || stageCourses[0];
-      setSelectedCourse(firstValidCourse);
-    }
+    setCustomCourse("");
+    setSelectedCourse("");
+    setCourseSearch("");
   };
 
   // Handle course change
   const handleSelectCourse = (course: string) => {
+    hasUserEditedRef.current = true;
     setSelectedCourse(course);
+    setCourseSearch(course);
     setIsCustomCourse(false);
+    setIsCourseDropdownOpen(false);
+  };
+
+  const handleSaveCustomCourse = () => {
+    const trimmed = customCourse.trim();
+    if (!trimmed) {
+      toast.error("Please enter your course name.");
+      return;
+    }
+    hasUserEditedRef.current = true;
+    setSavedCustomCourses((prev) =>
+      prev.some((c) => c.toLowerCase() === trimmed.toLowerCase()) ? prev : [trimmed, ...prev],
+    );
+    setSelectedCourse(trimmed);
+    setCourseSearch(trimmed);
+    setCustomCourse("");
+    setIsCustomCourse(false);
+    setIsCourseDropdownOpen(false);
   };
 
   // Submit Step 1 -> Navigate to Step 2 (Skills)
@@ -225,7 +269,7 @@ export function OnboardingEducationStep() {
       await saveStepMutation.mutateAsync({
         stage: stageFinal as EducationStage,
         customStage: customStageFinal,
-        institution: institutionFinal || undefined,
+        institution: institutionFinal,
         course: courseFinal,
         isComplete: false,
       });
@@ -241,14 +285,14 @@ export function OnboardingEducationStep() {
   };
 
   return (
-    <div className="w-full max-w-[1360px] xl:max-w-[1440px] 2xl:max-w-[1520px] mx-auto py-2 sm:py-3 px-4 sm:px-6 lg:px-8">
-      {/* 3-Column Layout: Column 1 = Image, Column 2 = Education & Course, Column 3 = Institution & Continue */}
-      <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr_1fr] xl:grid-cols-[360px_1fr_1fr] 2xl:grid-cols-[380px_1fr_1fr] gap-4 xl:gap-5 items-stretch min-w-0 min-h-0 lg:h-[500px] xl:h-[535px] 2xl:h-[565px] lg:max-h-[calc(100vh-140px)]">
-        
+    <div className="w-full max-w-[1240px] xl:max-w-[1320px] 2xl:max-w-[1380px] mx-auto py-1 sm:py-3 px-1 sm:px-6 lg:px-8">
+      {/* Responsive Grid: 1 col mobile, 2 cols tablet, 3 cols desktop (Image + wider form col + slightly narrower university col) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[310px_1.15fr_0.85fr] xl:grid-cols-[350px_1.15fr_0.85fr] 2xl:grid-cols-[370px_1.15fr_0.85fr] gap-3.5 sm:gap-4 xl:gap-5 items-stretch min-w-0 min-h-0 lg:min-h-[500px] xl:min-h-[535px] 2xl:min-h-[565px]">
+
         {/* ======================================================== */}
-        {/* Column 1: Onboarding.svg Hero Illustration               */}
+        {/* Column 1: Onboarding.svg Hero Illustration (Desktop)     */}
         {/* ======================================================== */}
-        <div className="flex w-full h-full items-center justify-center min-w-0 min-h-0">
+        <div className="hidden lg:flex w-full h-full items-center justify-center min-w-0 min-h-0">
           <div className="relative w-full h-full flex items-center justify-center">
             <Image
               src="/onboarding/Onboarding.svg"
@@ -265,7 +309,7 @@ export function OnboardingEducationStep() {
         {/* Column 2: Current Education / Career Stage & Course Name */}
         {/* ======================================================== */}
         <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 min-h-0 h-full">
-          
+
           {/* Card 1: Current Education / Career Stage */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm shrink-0">
             <div className="flex items-center gap-2 mb-2">
@@ -307,6 +351,7 @@ export function OnboardingEducationStep() {
               <button
                 type="button"
                 onClick={() => {
+                  hasUserEditedRef.current = true;
                   setIsCustomStage(true);
                   setSelectedStage("Other");
                 }}
@@ -331,7 +376,10 @@ export function OnboardingEducationStep() {
                 <input
                   type="text"
                   value={customStage}
-                  onChange={(e) => setCustomStage(e.target.value)}
+                  onChange={(e) => {
+                    hasUserEditedRef.current = true;
+                    setCustomStage(e.target.value);
+                  }}
                   placeholder="Enter your custom education stage..."
                   className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20"
                 />
@@ -340,9 +388,9 @@ export function OnboardingEducationStep() {
           </div>
 
           {/* Card 2: Course Name */}
-          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between overflow-hidden">
-            <div className="flex-1 min-h-0 flex flex-col">
-              <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
+          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
                 <div className="flex items-center gap-2">
                   <div className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-primary">
                     <BookOpen className="size-4.5 stroke-[2.2]" />
@@ -351,72 +399,191 @@ export function OnboardingEducationStep() {
                     Course Name
                   </h3>
                 </div>
-                {isCoursesLoading && (
+                {isCoursesLoading ? (
                   <div className="flex items-center gap-1 text-[11px] font-medium text-blue-600 animate-pulse">
                     <Loader2 className="size-3 animate-spin" />
                     <span>Loading...</span>
                   </div>
+                ) : (activeCourse || isCustomCourse) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hasUserEditedRef.current = true;
+                      setSelectedCourse("");
+                      setCourseSearch("");
+                      setCustomCourse("");
+                      setIsCustomCourse(false);
+                      setIsCourseDropdownOpen(true);
+                    }}
+                    className="text-xs text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  >
+                    Clear
+                  </button>
                 )}
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin flex flex-wrap content-start gap-2 pr-1">
-                {(isCoursesLoading || isOptionsLoading) && displayedCourses.length === 0 ? (
-                  [1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <div key={i} className="h-8 w-24 rounded-full bg-slate-100 animate-pulse" />
-                  ))
-                ) : (
-                  displayedCourses.map((course) => {
-                    const isSelected = activeCourse === course && !isCustomCourse;
-                    return (
-                      <button
-                        key={course}
-                        type="button"
-                        onClick={() => handleSelectCourse(course)}
-                        className={cn(
-                          "inline-flex items-center rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                          isSelected
-                            ? "bg-primary text-primary-foreground shadow-xs gap-1 border border-transparent"
-                            : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                        )}
-                      >
-                        {isSelected && <Check className="size-3.5 stroke-[3]" />}
-                        <span>{course}</span>
-                      </button>
-                    );
-                  })
-                )}
+              <p className="text-xs sm:text-[12.5px] text-slate-500 mb-3">
+                Search and select your course, or choose Other to add your own.
+              </p>
 
+              {/* Searchable Course Dropdown */}
+              <div ref={courseDropdownRef} className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={isCourseDropdownOpen ? courseSearch : activeCourse}
+                  onFocus={() => {
+                    setCourseSearch("");
+                    setIsCourseDropdownOpen(true);
+                  }}
+                  onChange={(e) => {
+                    hasUserEditedRef.current = true;
+                    setCourseSearch(e.target.value);
+                    setIsCustomCourse(false);
+                    setIsCourseDropdownOpen(true);
+                  }}
+                  placeholder={activeCourse || "Search course name..."}
+                  className="w-full h-10.5 sm:h-11 rounded-xl border border-slate-200 bg-white pl-10 pr-9 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20 transition-all"
+                />
                 <button
                   type="button"
                   onClick={() => {
-                    setIsCustomCourse(true);
-                    setSelectedCourse("");
+                    if (isCourseDropdownOpen) {
+                      setCourseSearch(selectedCourse);
+                    } else {
+                      setCourseSearch("");
+                    }
+                    setIsCourseDropdownOpen((open) => !open);
                   }}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                    isCustomCourse
-                      ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary"
-                  )}
+                  aria-label="Toggle course dropdown"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
-                  <Plus className="size-3.5 stroke-[2.5]" />
-                  <span>Other</span>
+                  <ChevronDown className={cn("size-4 transition-transform", isCourseDropdownOpen && "rotate-180")} />
                 </button>
-              </div>
-            </div>
 
-            {isCustomCourse && (
-              <div className="mt-3 pt-0.5 shrink-0">
-                <input
-                  type="text"
-                  value={customCourse}
-                  onChange={(e) => setCustomCourse(e.target.value)}
-                  placeholder="Enter your course name..."
-                  autoFocus
-                  className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20"
-                />
+                {isCourseDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl scrollbar-thin animate-in fade-in zoom-in-95 duration-150">
+                    {isCoursesLoading || isOptionsLoading ? (
+                      <div className="p-3.5 flex items-center justify-center gap-2 text-xs text-slate-500">
+                        <Loader2 className="size-3.5 animate-spin text-primary" />
+                        <span>Loading courses...</span>
+                      </div>
+                    ) : (
+                      <>
+                        {filteredCourses.length > 0 ? (
+                          <>
+                            <div className="px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                              Matching Courses
+                            </div>
+                            {filteredCourses.map((course) => {
+                              const isSelected = activeCourse === course && !isCustomCourse;
+                              return (
+                                <button
+                                  key={course}
+                                  type="button"
+                                  onClick={() => handleSelectCourse(course)}
+                                  className={cn(
+                                    "w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs sm:text-[13px] transition-colors cursor-pointer",
+                                    isSelected
+                                      ? "bg-brand-tint font-semibold text-primary"
+                                      : "text-slate-700 hover:bg-slate-50"
+                                  )}
+                                >
+                                  <span className="truncate">{course}</span>
+                                  {isSelected && <Check className="size-3.5 shrink-0 stroke-[2.5]" />}
+                                </button>
+                              );
+                            })}
+                          </>
+                        ) : (
+                          <div className="px-3 py-2.5 text-xs text-slate-500">
+                            No matching courses found.
+                          </div>
+                        )}
+
+                        <div className="my-1 border-t border-slate-100" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            hasUserEditedRef.current = true;
+                            setIsCustomCourse(true);
+                            setSelectedCourse("");
+                            setIsCourseDropdownOpen(false);
+                          }}
+                          className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs sm:text-[13px] font-medium text-primary hover:bg-brand-tint/60 transition-colors cursor-pointer"
+                        >
+                          <Plus className="size-3.5 stroke-[2.5]" />
+                          <span>Other (Enter custom course)</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
+
+              {!isCustomCourse && (
+                <div className="mt-3">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    Suggested Courses
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                    {activeCourse && !suggestedCourses.includes(activeCourse) && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCourse(activeCourse)}
+                        className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs cursor-pointer"
+                      >
+                        <Check className="size-3 stroke-[3]" />
+                        <span>{activeCourse}</span>
+                      </button>
+                    )}
+
+                    {suggestedCourses.map((course) => {
+                      const isSelected = activeCourse === course;
+                      return (
+                        <button
+                          key={course}
+                          type="button"
+                          title={course}
+                          onClick={() => handleSelectCourse(course)}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer select-none active:scale-95",
+                            isSelected
+                              ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
+                              : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                          )}
+                        >
+                          {isSelected && <Check className="size-3 stroke-[3]" />}
+                          <span>{course}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {isCustomCourse && (
+                <div className="mt-3 pt-0.5 shrink-0">
+                  <input
+                    type="text"
+                    value={customCourse}
+                    onChange={(e) => setCustomCourse(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleSaveCustomCourse();
+                      }
+                    }}
+                    placeholder="Type your course name and press Enter..."
+                    autoFocus
+                    className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20"
+                  />
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    Press <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">Enter</kbd> to save your custom course.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -424,9 +591,9 @@ export function OnboardingEducationStep() {
         {/* Column 3: University / Institution & Continue Button     */}
         {/* ======================================================== */}
         <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 min-h-0 h-full">
-          
+
           {/* Card 3: Institution (Optional) */}
-          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between overflow-hidden">
+          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
@@ -442,6 +609,7 @@ export function OnboardingEducationStep() {
                   <button
                     type="button"
                     onClick={() => {
+                      hasUserEditedRef.current = true;
                       setInstitution("");
                       setCustomInstitution("");
                       setIsCustomInstitution(false);
@@ -466,9 +634,13 @@ export function OnboardingEducationStep() {
                   value={institution}
                   onChange={(e) => {
                     const val = e.target.value;
+                    hasUserEditedRef.current = true;
                     setInstitution(val);
                     if (val.trim().toLowerCase() === "other") {
                       setIsCustomInstitution(true);
+                    } else {
+                      setIsCustomInstitution(false);
+                      setCustomInstitution("");
                     }
                     setIsDropdownOpen(val.trim().length > 0);
                   }}
@@ -484,6 +656,7 @@ export function OnboardingEducationStep() {
                   <button
                     type="button"
                     onClick={() => {
+                      hasUserEditedRef.current = true;
                       setInstitution("");
                       setCustomInstitution("");
                       setIsCustomInstitution(false);
@@ -513,6 +686,7 @@ export function OnboardingEducationStep() {
                             key={uni}
                             type="button"
                             onClick={() => {
+                              hasUserEditedRef.current = true;
                               if (uni.toLowerCase() === "other") {
                                 setIsCustomInstitution(true);
                                 setInstitution("Other");
@@ -545,6 +719,7 @@ export function OnboardingEducationStep() {
                     <button
                       type="button"
                       onClick={() => {
+                        hasUserEditedRef.current = true;
                         setIsCustomInstitution(true);
                         setCustomInstitution(institution.trim().toLowerCase() === "other" ? "" : institution);
                         setInstitution("Other");
@@ -580,6 +755,7 @@ export function OnboardingEducationStep() {
                             key={uni}
                             type="button"
                             onClick={() => {
+                              hasUserEditedRef.current = true;
                               setInstitution(uni);
                               setIsCustomInstitution(false);
                               setCustomInstitution("");
@@ -602,6 +778,7 @@ export function OnboardingEducationStep() {
                     <button
                       type="button"
                       onClick={() => {
+                        hasUserEditedRef.current = true;
                         setIsCustomInstitution(true);
                         setInstitution("Other");
                         setIsDropdownOpen(false);

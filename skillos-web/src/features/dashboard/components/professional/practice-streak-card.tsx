@@ -78,16 +78,16 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
   return (
     <div className="rounded-2xl border border-[#DEE3FA] bg-white p-5 sm:p-[21px] shadow-xs">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-0">
-        {/* Left Section: Practice Tabs & Problem of the Day (Figma #959:326 left, max 467px) */}
-        <div className="flex flex-col justify-between w-full max-w-[467px] shrink-0">
+        {/* Left Section: Practice Tabs & Problem of the Day */}
+        <div className="flex flex-col justify-between w-full min-w-0 lg:max-w-[467px] shrink-0">
           {/* Top: 3 Tabs matching Figma frame #959:369 */}
           <div>
-            <div className="inline-flex h-[32px] items-center gap-1 rounded-full border border-[rgba(189,189,189,0.31)] bg-[#F8F9FE] p-0.5">
+            <div className="flex w-full sm:w-auto sm:inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[rgba(189,189,189,0.31)] bg-[#F8F9FE] p-0.5">
               <button
                 type="button"
                 onClick={() => setActiveTab("studio")}
                 className={cn(
-                  "h-[28px] rounded-full px-4 text-xs font-semibold transition-all cursor-pointer",
+                  "h-[28px] flex-1 sm:flex-initial whitespace-nowrap rounded-full px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer",
                   activeTab === "studio"
                     ? "bg-[#3749E8] text-white shadow-xs"
                     : "text-[#3749E8] hover:bg-slate-200/50"
@@ -100,7 +100,7 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
                 type="button"
                 onClick={() => setActiveTab("assessments")}
                 className={cn(
-                  "h-[28px] rounded-full px-4 text-xs font-semibold transition-all cursor-pointer",
+                  "h-[28px] flex-1 sm:flex-initial whitespace-nowrap rounded-full px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer",
                   activeTab === "assessments"
                     ? "bg-[#3749E8] text-white shadow-xs"
                     : "text-[#3749E8] hover:bg-slate-200/50"
@@ -113,7 +113,7 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
                 type="button"
                 onClick={() => setActiveTab("prep")}
                 className={cn(
-                  "h-[28px] rounded-full px-4 text-xs font-semibold transition-all cursor-pointer",
+                  "h-[28px] flex-1 sm:flex-initial whitespace-nowrap rounded-full px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer",
                   activeTab === "prep"
                     ? "bg-[#3749E8] text-white shadow-xs"
                     : "text-[#3749E8] hover:bg-slate-200/50"
@@ -181,7 +181,7 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
         <div className="hidden h-[138px] w-px bg-[#E4E4E4] lg:block shrink-0" />
 
         {/* Right Section: Your Streak (Figma #959:339) */}
-        <div className="flex flex-col justify-center space-y-3.5 shrink-0">
+        <div className="flex flex-col justify-center space-y-3.5 min-w-0 shrink-0">
           <div className="flex items-center gap-2">
             <div className="relative size-[25px] shrink-0">
               <Image
@@ -193,21 +193,21 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
                 className="object-contain"
               />
             </div>
-            <h2 className="text-[22px] font-bold text-[#0D1538] leading-none">
+            <h2 className="text-[20px] sm:text-[22px] font-bold text-[#0D1538] leading-none">
               Your Streak
             </h2>
           </div>
 
-          <div className="flex items-center gap-8 sm:gap-10 lg:gap-[63px]">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-10 lg:gap-[63px]">
             {/* Streak Count Badge #959:342 (151px × 59px, #FFF0E9) */}
-            <div className="flex h-[59px] w-[151px] shrink-0 items-center justify-center rounded-[13px] bg-[#FFF0E9]">
-              <span className="text-2xl font-bold text-[#A93B19]">
+            <div className="flex h-[48px] sm:h-[59px] w-full sm:w-[151px] shrink-0 items-center justify-center rounded-[13px] bg-[#FFF0E9]">
+              <span className="text-xl sm:text-2xl font-bold text-[#A93B19]">
                 {streak.currentStreakDays} Days
               </span>
             </div>
 
             {/* 7-day Monday–Sunday visual grid matching Figma #959:346 */}
-            <div className="flex items-center gap-[16px]">
+            <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-2 sm:gap-[16px]">
               {daysActivity.map((d) => (
                 <div key={d.day} className="flex flex-col items-center gap-[9px]">
                   <span className="text-[9px] font-medium text-[#5E6789]">
