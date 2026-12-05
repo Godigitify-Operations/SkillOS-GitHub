@@ -12,7 +12,7 @@ In a Vite React SPA you'd write routes by hand. Here, folders under `src/app/` *
 |---|---|
 | `app/signin/page.tsx` | `/signin` |
 | `app/(marketing)/page.tsx` | `/` |
-| `app/(portal)/(learner)/dashboard/page.tsx` | `/dashboard` |
+| `app/(learner)/dashboard/page.tsx` | `/dashboard` |
 | `app/(portal)/(admin)/admin/page.tsx` | `/admin` |
 | `app/api/auth/signin/route.ts` | `POST /api/auth/signin` |
 
@@ -25,10 +25,19 @@ Special filenames:
 - **`loading.tsx`** / **`error.tsx`** — automatic Suspense and error boundaries.
 
 **Route groups** — a folder in `(parentheses)` is organizational and contributes nothing to the URL.
-`app/(portal)/(learner)/dashboard/page.tsx` serves `/dashboard`, not `/portal/learner/dashboard`.
-`(portal)` gives every signed-in page — learner and admin — one shared layout (sidebar and topbar),
-`(marketing)` gives the public pages a header and footer, and `/signin` sits outside both so the
-sign-in screen has neither.
+`app/(learner)/dashboard/page.tsx` serves `/dashboard`, not `/learner/dashboard`.
+`(portal)` gives the admin and institute console one shared layout (sidebar and topbar), `(learner)`
+does the same for the learner screens (`components/layout/learner-shell.tsx`), `(marketing)` gives
+the public pages a header and footer, and `/auth` sits outside all of them so the sign-in screen has
+none. Screens with their own full-screen chrome — course details, the problem-solving editor, the
+collaborative workspace, onboarding — also sit outside the groups on purpose.
+
+A learner page never wraps itself in `<StudentPageLayout>` — the group layout already did, and a
+second one would nest a whole shell inside the first. To customise the topbar, use
+`useLearnerHeader({ headerLeft })` or `useLearnerSearch(placeholder)` from `learner-shell.tsx`.
+
+Each group has a `loading.tsx`, so a click swaps the content area for a skeleton immediately while
+the shell stays put.
 
 **Dynamic segments** — `[id]` captures one segment, `[...path]` captures the rest of them. Our proxy
 uses `[...path]` so a single file handles every API route.
@@ -71,10 +80,25 @@ interactivity as possible.
 In this codebase a lot is a Client Component, because it's an authenticated dashboard where the
 .NET API owns the data — there's less for the server to render. That's a legitimate choice, not
 laziness. But the boundary is placed deliberately, not skipped:
-`app/(portal)/(learner)/dashboard/page.tsx` is a Server Component (so it can export `metadata`)
+`app/(learner)/dashboard/page.tsx` is a Server Component (so it can export `metadata`)
 rendering `<DashboardPage />`, which opts into `"use client"` because it reads the session. Same in
 the shell — `app-sidebar.tsx` is a Server Component with two client children, so the wordmark and
 frame arrive in the first HTML response and cost the browser nothing.
+
+### Static by default — never `force-dynamic` a shell
+
+A page that only renders client components is identical for every visitor, so Next prerenders it at
+build time and serves it from cache. **Don't add `export const dynamic = "force-dynamic"` or
+`revalidate = 0` to make it "always fresh"** — the data is fetched by the browser anyway, and the
+export only moves the render onto the shared B1 worker for every page view. That is exactly what
+made `/auth` measure 2-4 s to first byte in production while the same page in GetScholify, without
+the export, was a cache hit in ~0.2 s.
+
+A route becomes dynamic on its own when it needs to — reading `cookies()`, `headers()` or
+`searchParams`, a `[param]` segment without `generateStaticParams`, or a `cache: "no-store"` fetch.
+Only route handlers and pages that fetch per-request data on the server (`/courses/[slug]`,
+`/passport/[handle]`) declare it explicitly. `next build` prints `○` (static) or `ƒ` (dynamic) per
+route; check it when adding a page.
 
 ## 3. Request APIs are async — and in 16 that's mandatory
 

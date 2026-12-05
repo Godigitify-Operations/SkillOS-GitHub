@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { StudentPageLayout } from "@/components/layout/student-page-layout";
+import { useLearnerSearch } from "@/components/layout/learner-shell";
 import { AccessGate } from "@/components/shared/access-gate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
@@ -179,17 +179,11 @@ function SkillPassportContent({ searchQuery }: { searchQuery: string }) {
 }
 
 export function SkillPassportClient() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchQuery = useLearnerSearch("Search skills, badges or technologies");
 
   return (
-    <StudentPageLayout
-      searchPlaceholder="Search skills, badges or technologies"
-      searchValue={searchQuery}
-      onSearchChange={setSearchQuery}
-    >
-      <AccessGate menu={MenuType.SkillPassport}>
-        <SkillPassportContent searchQuery={searchQuery} />
-      </AccessGate>
-    </StudentPageLayout>
+    <AccessGate menu={MenuType.SkillPassport}>
+      <SkillPassportContent searchQuery={searchQuery} />
+    </AccessGate>
   );
 }
