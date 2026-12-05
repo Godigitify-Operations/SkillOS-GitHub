@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "sonner";
 import { Bookmark, ChevronRight, ArrowRight } from "lucide-react";
 import type { BookmarkedCourse } from "../../types/professional-dashboard";
 import { COURSES_PATH } from "@/lib/routes";
@@ -36,9 +37,10 @@ export function SavedCoursesCard({ courses }: Props) {
 
       {/* Course Item matching Figma row #959:547 */}
       {course ? (
-        <Link
-          href={course.href}
-          className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#BEBEBE] bg-[#F8FAFC] p-3.5 transition-all hover:bg-white"
+        <button
+          type="button"
+          onClick={() => toast.info("Bookmarked courses coming soon")}
+          className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#BEBEBE] bg-[#F8FAFC] p-3.5 text-left transition-all hover:bg-white cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[#CCCCCC] text-slate-700">
@@ -56,7 +58,7 @@ export function SavedCoursesCard({ courses }: Props) {
           </div>
 
           <ChevronRight className="size-5 shrink-0 text-slate-400" />
-        </Link>
+        </button>
       ) : (
         <div className="mt-4 flex h-20 items-center justify-center rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400">
           No bookmarked courses

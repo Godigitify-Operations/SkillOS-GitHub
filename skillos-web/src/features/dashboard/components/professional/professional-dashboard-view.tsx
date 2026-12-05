@@ -91,9 +91,9 @@ export function ProfessionalDashboardView({
   };
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-8 pb-12">
+    <div className="flex w-full min-w-0 flex-col gap-6 sm:gap-8 pb-12 overflow-x-hidden">
       {/* 1. Hero Greeting, Career Goal & Readiness Score Banner */}
-      <section aria-label="Overview & Career Goal">
+      <section aria-label="Overview & Career Goal" className="min-w-0">
         <ProfessionalHeroBanner
           learnerName={learnerName || data.learnerName}
           careerGoals={careerGoals}
@@ -106,7 +106,7 @@ export function ProfessionalDashboardView({
       {/* 2. Today's Focus & AI Coach */}
       <section
         aria-label="Daily Priorities"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr] items-stretch"
+        className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr] items-stretch"
       >
         <TodaysFocusCard tasks={data.focusTasks} />
         <AICoachCard recommendation={data.aiCoach} />
@@ -115,7 +115,7 @@ export function ProfessionalDashboardView({
       {/* 3. Skill Graph & Skill Passport™ */}
       <section
         aria-label="Skills & Verified Credentials"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr] items-stretch"
+        className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr] items-stretch"
       >
         <SkillGraphRadarCard skills={data.skillGraph} />
         <SkillPassportCard passport={data.skillPassport} />

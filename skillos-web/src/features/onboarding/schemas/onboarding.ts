@@ -61,13 +61,14 @@ export const skillsAndRoleSchema = z.object({
     .optional(),
   targetRoles: z
     .array(z.string().trim().min(1).max(150))
-    .min(1, "Please select at least one target engineering role"),
+    .min(1, "Please select at least one target engineering role")
+    .max(10, "You can select up to 10 target roles"),
   language: z
     .string()
     .trim()
     .min(1, "Please select your preferred learning language")
     .max(100, "Language selection is too long"),
-  skills: z.array(z.string()).optional(),
+  skills: z.array(z.string()).max(20, "You can select up to 20 skills").optional(),
 });
 
 export type SkillsAndRoleValues = z.infer<typeof skillsAndRoleSchema>;

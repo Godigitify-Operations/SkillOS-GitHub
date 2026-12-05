@@ -1,15 +1,34 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { OnboardingStepper } from "./onboarding-stepper";
 import { OnboardingEducationStep } from "./onboarding-education-step";
 import { OnboardingSkillsStep } from "./onboarding-skills-step";
 import { OnboardingTestStep } from "./onboarding-test-step";
 import { OnboardingBenefitsFooter } from "./onboarding-benefits-footer";
+import { useOnboardingProfile } from "../data/queries";
+import { DASHBOARD_PATH } from "@/lib/routes";
 
 export function OnboardingContainer() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: profile } = useOnboardingProfile();
   const stepParam = searchParams.get("step")?.toLowerCase();
+
+  useEffect(() => {
+    if (profile?.isComplete === true) {
+      router.replace(DASHBOARD_PATH);
+    }
+  }, [profile?.isComplete, router]);
+
+  if (profile?.isComplete === true) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#F7F9FE]">
+        <div className="size-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+      </div>
+    );
+  }
 
   const isStepReady =
     stepParam === "ready" ||
@@ -26,7 +45,7 @@ export function OnboardingContainer() {
   const stepperStep = isStepReady ? 3 : isStepSkills ? 2 : 1;
 
   return (
-    <div className="relative flex min-h-dvh w-full max-w-full flex-col bg-gradient-to-br from-[#F8FAFC] via-[#F4F7FC] to-[#EEF3FA] font-[family-name:var(--font-geist-sans)]">
+    <div className="relative flex min-h-dvh w-full max-w-full flex-col bg-gradient-to-br from-[#F8FAFC] via-[#F4F7FC] to-[#EEF3FA] font-[family-name:var(--font-plus-jakarta-sans)]">
       {/* Ambient decorative blur glows & subtle dot grid */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-24 -left-24 size-80 rounded-full bg-blue-400/10 blur-3xl" />
@@ -38,8 +57,8 @@ export function OnboardingContainer() {
       <OnboardingStepper currentStep={stepperStep} />
 
       {/* 2. Main Center Content Slot */}
-      <main className="z-10 flex flex-1 min-h-0 w-full min-w-0 max-w-full flex-col items-center justify-center overflow-y-auto px-3 sm:px-4 py-2 sm:py-3">
-        <div className="flex w-full min-w-0 justify-center">
+      <main className="z-10 flex flex-1 min-h-0 w-full min-w-0 max-w-full flex-col items-center justify-start lg:justify-center px-3 sm:px-4 py-3 sm:py-4">
+        <div className="my-auto flex w-full min-w-0 justify-center">
           {isStepReady ? (
             <OnboardingTestStep />
           ) : isStepSkills ? (

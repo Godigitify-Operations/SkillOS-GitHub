@@ -21,7 +21,7 @@ interface Props {
  */
 export function PortfolioProjectsSection({ projects }: Props) {
   const handleAddProject = () => {
-    toast.info("Add New Project: Connect a GitHub repository or create a portfolio project.");
+    toast.info("Portfolio projects coming soon");
   };
 
   // Display at most 2 projects so the 3rd card is always "+ Add New Project" matching Figma #959:381

@@ -34,6 +34,7 @@ export function useInstitutions(query?: string) {
   return useQuery<string[]>({
     queryKey: queryKeys.institutions.search(query),
     queryFn: () => fetchInstitutions(query),
+    enabled: Boolean(query && query.trim().length >= 2),
     staleTime: 5 * 60_000,
   });
 }
@@ -73,8 +74,12 @@ export function useSaveOnboardingStepMutation() {
   return useMutation({
     mutationFn: (stepData: Partial<CompleteOnboardingPayload> & { isComplete?: boolean; educationStage?: string; learningLanguage?: string }) =>
       saveOnboardingStep(stepData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.profile() });
+    onSuccess: async (res, variables) => {
+      queryClient.setQueryData<CompleteOnboardingPayload | null>(
+        queryKeys.onboarding.profile(),
+        (prev) => (prev ? { ...prev, ...variables, isComplete: Boolean(res.isComplete ?? prev.isComplete) } : prev),
+      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.profile() });
     },
   });
 }
