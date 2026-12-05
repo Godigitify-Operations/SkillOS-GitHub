@@ -17,11 +17,22 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Trophy,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { DotPill } from "@/components/shared/status-pill";
@@ -44,7 +55,12 @@ import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/rout
 import { cn } from "@/lib/utils";
 import { CONTEST_STATUS_META } from "../data/queries";
 import { ContestPreviewBanner } from "./contest-preview-banner";
-import { updateInstituteContestStatus, useInstituteContests } from "../hooks/use-institute-contests";
+import { getErrorMessage } from "@/services/errors";
+import {
+  useDeleteInstituteContestMutation,
+  useInstituteContests,
+  useUpdateContestStatusMutation,
+} from "../hooks/use-institute-contests";
 import type { ContestStatus, InstituteContest } from "../types/contest";
 
 type StatusFilter = "all" | ContestStatus;
@@ -116,6 +132,9 @@ export function InstituteContestsCatalogPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const contests = useInstituteContests();
+  const updateStatusMutation = useUpdateContestStatusMutation();
+  const deleteContestMutation = useDeleteInstituteContestMutation();
+  const [deleteTarget, setDeleteTarget] = useState<InstituteContest | null>(null);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -402,8 +421,10 @@ export function InstituteContestsCatalogPage() {
                     size="xs"
                     className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
                     onClick={() => {
-                      updateInstituteContestStatus(contest.slug, "upcoming");
-                      toast.info(`Preview only — ${contest.code} marked upcoming in local session.`);
+                      void updateStatusMutation
+                        .mutateAsync({ slug: contest.slug, status: "upcoming" })
+                        .then(() => toast.success(`${contest.code} published as upcoming.`))
+                        .catch((err) => toast.error(getErrorMessage(err, "Failed to publish contest.")));
                     }}
                   >
                     <CheckCircle2 className="size-3.5" />
@@ -442,13 +463,29 @@ export function InstituteContestsCatalogPage() {
                   </TooltipTrigger>
                   <TooltipContent>Open contest workspace</TooltipContent>
                 </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(contest)}
+                        aria-label={`Delete ${contest.title}`}
+                        className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                      />
+                    }
+                  >
+                    <Trash2 className="size-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent>Delete contest</TooltipContent>
+                </Tooltip>
               </div>
             </TooltipProvider>
           );
         },
       },
     ],
-    [],
+    [updateStatusMutation],
   );
 
   const startIndex = totalCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -512,23 +549,29 @@ export function InstituteContestsCatalogPage() {
         )}
       </div>
 
-      {/* Status segmented filter bar */}
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-muted/60 p-1">
+      {/* Status pure underline tabs */}
+      <div
+        role="tablist"
+        aria-label="Filter contests by status"
+        className="inline-flex flex-wrap items-center gap-5 border-b border-border"
+      >
         {statusTabs.map((tab) => {
           const active = statusFilter === tab.value;
           return (
             <button
               key={tab.value}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => {
                 setStatusFilter(tab.value);
                 setPage(1);
               }}
               className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all cursor-pointer",
+                "inline-flex items-center gap-1.5 border-b-2 -mb-px px-1 py-2 text-xs transition-colors cursor-pointer",
                 active
-                  ? "bg-card font-semibold text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border-brand font-semibold text-brand"
+                  : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >
               {tab.value === "live" && (
@@ -803,6 +846,73 @@ export function InstituteContestsCatalogPage() {
           ariaLabel="Contests pages"
         />
       )}
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[20px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
+          <AlertDialogHeader className="items-start gap-3 text-left">
+            <div className="flex items-start gap-3.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80">
+                <Trash2 className="size-4.5" />
+              </div>
+              <div className="space-y-1">
+                <AlertDialogTitle className="text-[15px] font-bold text-foreground">
+                  Delete contest?
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-xs leading-relaxed text-muted-foreground">
+                  This will remove the contest from your institute catalog. Participants will no longer see it.
+                </AlertDialogDescription>
+              </div>
+            </div>
+          </AlertDialogHeader>
+
+          {deleteTarget && (
+            <div className="rounded-xl border border-border/80 bg-muted/40 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-md border border-slate-200/90 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                  {deleteTarget.code}
+                </span>
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  {deleteTarget.problemsCount} problems • {deleteTarget.durationMinutes}m
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs font-semibold text-foreground">
+                {deleteTarget.title}
+              </p>
+            </div>
+          )}
+
+          <AlertDialogFooter className="-mx-6 -mb-6 mt-1 gap-2 border-t border-border bg-muted/30 px-6 py-3.5 sm:justify-end">
+            <AlertDialogCancel className="h-9 rounded-lg px-4 text-xs font-semibold cursor-pointer">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="h-9 gap-1.5 rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white shadow-xs hover:bg-rose-700 cursor-pointer"
+              disabled={deleteContestMutation.isPending}
+              onClick={() => {
+                if (!deleteTarget) return;
+                const target = deleteTarget;
+                void deleteContestMutation
+                  .mutateAsync(target.slug)
+                  .then(() => {
+                    setDeleteTarget(null);
+                    toast.success(`Deleted ${target.code} (${target.title}).`);
+                  })
+                  .catch((err) => {
+                    toast.error(getErrorMessage(err, "Failed to delete contest."));
+                  });
+              }}
+            >
+              <Trash2 className="size-3.5" />
+              {deleteContestMutation.isPending ? "Deleting..." : "Delete Contest"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

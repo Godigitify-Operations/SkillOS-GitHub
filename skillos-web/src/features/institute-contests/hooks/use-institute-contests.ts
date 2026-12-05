@@ -1,10 +1,11 @@
 "use client";
 
 export {
-  createInstituteContestEntry,
-  extendInstituteContestDuration,
-  updateInstituteContestStatus,
   useContestMonitorData,
+  useCreateInstituteContestMutation,
+  useDeleteInstituteContestMutation,
+  useExtendContestDurationMutation,
   useInstituteContestBySlug,
   useInstituteContests,
+  useUpdateContestStatusMutation,
 } from "../data/queries";

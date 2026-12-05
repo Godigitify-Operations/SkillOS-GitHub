@@ -26,6 +26,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsUnique()
             .HasFilter("phone IS NOT NULL AND phone <> ''");
 
+        builder.HasOne(u => u.University)
+            .WithMany()
+            .HasForeignKey(u => u.UniversityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         var adminUserName = "admin@techlearns.com";
 
         builder.HasData(

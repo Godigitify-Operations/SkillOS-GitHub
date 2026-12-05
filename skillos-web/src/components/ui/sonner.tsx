@@ -29,10 +29,10 @@ export function Toaster({ className, ...props }: ToasterProps) {
         unstyled: true,
         classNames: {
           toast: cn(
-            "flex min-h-[56px] items-start gap-3 w-full sm:w-[420px] max-w-[460px] rounded-xl border bg-white p-4 shadow-[0_12px_32px_-6px_rgba(15,23,42,0.12),0_2px_8px_rgba(0,0,0,0.04)] transition-all font-sans text-[13.5px]",
+            "flex min-h-[52px] items-center gap-3 w-full sm:w-[420px] max-w-[460px] rounded-xl border bg-white px-4 py-3.5 shadow-[0_12px_32px_-6px_rgba(15,23,42,0.12),0_2px_8px_rgba(0,0,0,0.04)] transition-all font-sans text-[13.5px]",
             "border-slate-200/90 text-slate-800"
           ),
-          icon: "mt-0.5 shrink-0 self-start",
+          icon: "shrink-0 flex items-center justify-center",
           content: "flex flex-col gap-0.5 flex-1 min-w-0 pr-1",
           title: "text-[13.5px] font-semibold text-slate-900 leading-snug",
           description: "text-[12.5px] !text-slate-600 font-normal leading-relaxed mt-0.5",

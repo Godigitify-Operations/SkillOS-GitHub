@@ -11,6 +11,7 @@ using SkillOS.Domain.Notification;
 using SkillOS.Domain.User;
 using SkillOS.Domain.Catalog;
 using SkillOS.Domain.Courses;
+using SkillOS.Domain.InstituteContests;
 using SkillOS.Domain.SkillPassport;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.ModelBuilderExtensions;
@@ -336,4 +337,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<SkillPassportSkill> SkillPassportSkills { get; set; } = null!;
     public DbSet<SkillPassportPerformancePoint> SkillPassportPerformancePoints { get; set; } = null!;
     public DbSet<SkillPassportAchievement> SkillPassportAchievements { get; set; } = null!;
+
+    public DbSet<InstituteContest> InstituteContests { get; set; } = null!;
+    public DbSet<InstituteContestProblem> InstituteContestProblems { get; set; } = null!;
+    public DbSet<InstituteContestCohort> InstituteContestCohorts { get; set; } = null!;
 }

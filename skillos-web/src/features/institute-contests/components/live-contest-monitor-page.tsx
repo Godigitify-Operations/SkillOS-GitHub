@@ -57,10 +57,11 @@ import {
   useContestMonitorData,
 } from "../data/queries";
 import { ContestPreviewBanner } from "./contest-preview-banner";
+import { getErrorMessage } from "@/services/errors";
 import {
-  extendInstituteContestDuration,
-  updateInstituteContestStatus,
+  useExtendContestDurationMutation,
   useInstituteContestBySlug,
+  useUpdateContestStatusMutation,
 } from "../hooks/use-institute-contests";
 import type {
   ContestIntegrityAlert,
@@ -112,6 +113,8 @@ function ProblemMatrixBadge({ cell }: { cell: ProblemCellScore }) {
 export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const contest = useInstituteContestBySlug(slug);
   const { leaderboardRows, submissions, initialAlerts } = useContestMonitorData();
+  const updateStatusMutation = useUpdateContestStatusMutation();
+  const extendDurationMutation = useExtendContestDurationMutation();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("leaderboard");
   const [search, setSearch] = useState("");
@@ -459,8 +462,10 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 size="sm"
                 className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer"
                 onClick={() => {
-                  extendInstituteContestDuration(contest.slug, 15);
-                  toast.info(`Preview only — extended ${contest.code} window by +15 minutes locally.`);
+                  void extendDurationMutation
+                    .mutateAsync({ slug: contest.slug, extraMinutes: 15 })
+                    .then(() => toast.success(`Extended ${contest.code} by +15 minutes.`))
+                    .catch((err) => toast.error(getErrorMessage(err, "Failed to extend contest.")));
                 }}
               >
                 <Plus className="size-3.5" />
@@ -496,8 +501,10 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 size="sm"
                 className="h-9 gap-1.5 rounded-md! bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
                 onClick={() => {
-                  updateInstituteContestStatus(contest.slug, "live");
-                  toast.info(`Preview only — ${contest.code} marked live locally.`);
+                  void updateStatusMutation
+                    .mutateAsync({ slug: contest.slug, status: "live" })
+                    .then(() => toast.success(`${contest.code} is now live.`))
+                    .catch((err) => toast.error(getErrorMessage(err, "Failed to start contest.")));
                 }}
               >
                 <Play className="size-3.5" />
@@ -899,9 +906,13 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             <AlertDialogAction
               className="h-9 rounded-md! bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
               onClick={() => {
-                updateInstituteContestStatus(contest.slug, "ended");
-                setEndConfirmOpen(false);
-                toast.info(`Preview only — ${contest.code} marked ended locally.`);
+                void updateStatusMutation
+                  .mutateAsync({ slug: contest.slug, status: "ended" })
+                  .then(() => {
+                    setEndConfirmOpen(false);
+                    toast.success(`${contest.code} ended.`);
+                  })
+                  .catch((err) => toast.error(getErrorMessage(err, "Failed to end contest.")));
               }}
             >
               End Contest Now

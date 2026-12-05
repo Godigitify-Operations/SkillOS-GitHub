@@ -8,5 +8,6 @@ public class UserContext
     public Guid UserId { get; set; }
     public string UserName { get; set; } = string.Empty;
     public string? UserRole { get; set; }
+    public Guid? UniversityId { get; set; }
     public string? IpAddress { get; set; }
 }

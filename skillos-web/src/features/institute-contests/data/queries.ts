@@ -1,6 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/api/client";
+import { queryKeys } from "@/lib/query/keys";
+import type { CreateInstituteContestPayload } from "@/services/institute-contests-api";
 import { CONTEST_STATUS_META, PROBLEM_BANK_PRESETS } from "./mock-contests";
 import type {
   ContestIntegrityAlert,
@@ -10,79 +13,79 @@ import type {
   InstituteContest,
 } from "../types/contest";
 
-/**
- * Single data-access seam for Institute Contests.
- *
- * Currently backed by local preview fixtures (`mock-contests.ts`) while the
- * `/api/institute/contests` backend endpoints are being built. Switching to
- * `services/institute-contests-api.ts` + TanStack Query only requires updating this file.
- */
-
-let contestsState: InstituteContest[] = [];
-const listeners = new Set<() => void>();
-
-function emitChange() {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function getSnapshot() {
-  return contestsState;
-}
-
-function getServerSnapshot() {
-  return [];
-}
-
 export { CONTEST_STATUS_META, PROBLEM_BANK_PRESETS };
 
-export function createInstituteContestEntry(contest: InstituteContest) {
-  contestsState = [contest, ...contestsState];
-  emitChange();
-}
-
-export function updateInstituteContestStatus(slug: string, status: ContestStatus) {
-  contestsState = contestsState.map((item) =>
-    item.slug === slug
-      ? {
-          ...item,
-          status,
-          scheduleSummary:
-            status === "ended"
-              ? "Ended (Preview)"
-              : status === "live"
-                ? "Live Now (Preview)"
-                : item.scheduleSummary,
-        }
-      : item,
-  );
-  emitChange();
-}
-
-export function extendInstituteContestDuration(slug: string, extraMinutes: number) {
-  contestsState = contestsState.map((item) =>
-    item.slug === slug
-      ? { ...item, durationMinutes: item.durationMinutes + extraMinutes }
-      : item,
-  );
-  emitChange();
-}
-
 export function useInstituteContests(): InstituteContest[] {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { data } = useQuery({
+    queryKey: queryKeys.instituteContests.list(),
+    queryFn: ({ signal }) => api.instituteContests.list({}, signal),
+    select: (res) => res.data ?? [],
+    staleTime: 30_000,
+  });
+  return data ?? [];
 }
 
 export function useInstituteContestBySlug(slug: string): InstituteContest | undefined {
-  const contests = useInstituteContests();
-  return contests.find((c) => c.slug === slug);
+  const { data } = useQuery({
+    queryKey: queryKeys.instituteContests.detail(slug),
+    queryFn: ({ signal }) => api.instituteContests.getBySlug(slug, signal),
+    select: (res) => res.data,
+    enabled: Boolean(slug),
+    staleTime: 30_000,
+  });
+  return data;
 }
 
+export function useCreateInstituteContestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateInstituteContestPayload) =>
+      api.instituteContests.create(payload),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
+      if (res.data?.slug) {
+        queryClient.setQueryData(queryKeys.instituteContests.detail(res.data.slug), res);
+      }
+    },
+  });
+}
+
+export function useUpdateContestStatusMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ slug, status }: { slug: string; status: ContestStatus }) =>
+      api.instituteContests.updateStatus(slug, status),
+    onSuccess: (res, vars) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
+      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug), res);
+    },
+  });
+}
+
+export function useExtendContestDurationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ slug, extraMinutes }: { slug: string; extraMinutes: number }) =>
+      api.instituteContests.extendDuration(slug, extraMinutes),
+    onSuccess: (res, vars) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
+      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug), res);
+    },
+  });
+}
+
+export function useDeleteInstituteContestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (slug: string) => api.instituteContests.delete(slug),
+    onSuccess: (_res, slug) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
+      queryClient.removeQueries({ queryKey: queryKeys.instituteContests.detail(slug) });
+    },
+  });
+}
+
+/** Monitor runtime data remains empty until judging runner and proctoring event streams are wired. */
 export function useContestMonitorData(): {
   leaderboardRows: ContestLeaderboardRow[];
   submissions: ContestSubmissionRow[];
