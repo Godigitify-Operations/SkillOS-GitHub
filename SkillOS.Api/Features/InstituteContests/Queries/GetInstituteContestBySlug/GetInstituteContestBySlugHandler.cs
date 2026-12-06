@@ -47,8 +47,12 @@ public sealed class GetInstituteContestBySlugHandler
 
         var contest = await _contests.Get()
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(c => c.Problems)
             .Include(c => c.Cohorts)
+            .Include(c => c.Participants)
+            .Include(c => c.Submissions)
+            .Include(c => c.IntegrityAlerts)
             .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
 
         if (contest is null)

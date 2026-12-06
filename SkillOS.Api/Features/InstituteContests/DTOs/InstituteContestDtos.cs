@@ -67,3 +67,87 @@ public sealed record InstituteContestDto(
     Guid? ProgrammeCourseId,
     string? LinkedCourseLabel,
     IReadOnlyList<InstituteContestProblemDto> Problems);
+
+public sealed record ContestProblemCellScoreDto(
+    string ProblemCode,
+    int? Points,
+    int MaxPoints,
+    int? MinutesElapsed,
+    int Attempts,
+    string Verdict);
+
+public sealed record ContestLeaderboardRowDto(
+    Guid Id,
+    int Rank,
+    string StudentName,
+    string Initials,
+    string RollNumber,
+    string Section,
+    int TotalScore,
+    int MaxScore,
+    string PenaltyTime,
+    IReadOnlyList<ContestProblemCellScoreDto> ProblemCells,
+    int TabSwitches,
+    string IntegrityNote);
+
+public sealed record ContestSubmissionRowDto(
+    Guid Id,
+    string SubmittedAt,
+    string StudentName,
+    string RollNumber,
+    string ProblemCode,
+    string ProblemTitle,
+    string Language,
+    string Verdict,
+    int Score,
+    int RuntimeMs,
+    string? SourceCode = null);
+
+public sealed record ContestIntegrityAlertDto(
+    Guid Id,
+    string DetectedAt,
+    string StudentName,
+    string RollNumber,
+    string Severity,
+    string Signal,
+    string Detail,
+    bool Resolved);
+
+public sealed record ContestAnnouncementDto(
+    Guid Id,
+    string Message,
+    string SentAt);
+
+public sealed record ContestEnrolledStudentDto(
+    Guid Id,
+    string FullName,
+    string Email,
+    string RollNumber,
+    string CohortName,
+    string Status,
+    bool HasCheckedIn);
+
+public sealed record ContestMonitorDto(
+    InstituteContestDto Contest,
+    IReadOnlyList<ContestLeaderboardRowDto> LeaderboardRows,
+    IReadOnlyList<ContestSubmissionRowDto> Submissions,
+    IReadOnlyList<ContestIntegrityAlertDto> IntegrityAlerts,
+    IReadOnlyList<ContestAnnouncementDto> Announcements,
+    IReadOnlyList<ContestEnrolledStudentDto> EnrolledStudents);
+
+public sealed record InstituteContestsSummaryDto(
+    int TotalAll,
+    int LiveCount,
+    int UpcomingCount,
+    int DraftCount,
+    int EndedCount,
+    int LiveParticipants,
+    string? NextUpcomingTitle,
+    IReadOnlyList<string> CohortOptions);
+
+public sealed record InstituteContestsPageDto(
+    IReadOnlyList<InstituteContestDto> Items,
+    int TotalCount,
+    int Page,
+    int PageSize,
+    InstituteContestsSummaryDto Summary);

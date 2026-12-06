@@ -97,3 +97,7 @@ export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
 export function instituteContestMonitorPath(slug: string): string {
   return `${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(slug)}`;
 }
+
+export function instituteContestDetailsPath(slug: string): string {
+  return `${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(slug)}/details`;
+}

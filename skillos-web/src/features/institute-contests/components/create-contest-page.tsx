@@ -80,7 +80,10 @@ function slugifyTitle(text: string): string {
 
 export function CreateContestPage() {
   const router = useRouter();
-  const existingContests = useInstituteContests();
+  const { contests: existingContests, totalCount: existingContestCount } = useInstituteContests({
+    page: 1,
+    pageSize: 50,
+  });
   const createContestMutation = useCreateInstituteContestMutation();
   const { data: batchesData, isLoading: cohortsLoading } = useInstituteBatches();
   const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable({
@@ -88,9 +91,14 @@ export function CreateContestPage() {
     pageSize: 100,
   });
 
-  const courseOptions = useMemo(
-    () => Array.from(new Set((coursesData?.items ?? []).map((c) => c.title).filter(Boolean))),
+  const courseItems = useMemo(
+    () => (coursesData?.items ?? []).filter((c) => Boolean(c.title)),
     [coursesData],
+  );
+
+  const courseOptions = useMemo(
+    () => Array.from(new Set(courseItems.map((c) => c.title))),
+    [courseItems],
   );
 
   const cohorts = useMemo<WizardCohortOption[]>(
@@ -109,7 +117,7 @@ export function CreateContestPage() {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [state, setState] = useState<ContestWizardState>(() =>
-    createInitialWizardState(existingContests.length + 1),
+    createInitialWizardState(existingContestCount + 1),
   );
 
   const patchState = (patch: Partial<ContestWizardState>) => {
@@ -184,6 +192,8 @@ export function CreateContestPage() {
       lang === "javascript" ? "typescript" : lang,
     );
 
+    const matchedCourse = courseItems.find((c) => c.title === state.courseName);
+
     try {
       const response = await createContestMutation.mutateAsync({
         slug: uniqueSlug,
@@ -198,6 +208,7 @@ export function CreateContestPage() {
         domains: state.domains,
         environments: state.environments,
         cohortIds: state.selectedCohortIds,
+        programmeCourseId: matchedCourse?.id ?? null,
         linkedCourseLabel: state.courseName || null,
         status: targetStatus,
         startAtUtc: new Date(state.startDateTime || Date.now()).toISOString(),

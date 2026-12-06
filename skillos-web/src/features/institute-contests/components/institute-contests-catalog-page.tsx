@@ -56,6 +56,8 @@ import { cn } from "@/lib/utils";
 import { CONTEST_STATUS_META } from "../data/queries";
 import { ContestPreviewBanner } from "./contest-preview-banner";
 import { getErrorMessage } from "@/services/errors";
+import { useSession } from "@/lib/auth/use-session";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import {
   useDeleteInstituteContestMutation,
   useInstituteContests,
@@ -131,15 +133,14 @@ function CircularProgress({
 export function InstituteContestsCatalogPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const contests = useInstituteContests();
-  const updateStatusMutation = useUpdateContestStatusMutation();
-  const deleteContestMutation = useDeleteInstituteContestMutation();
-  const [deleteTarget, setDeleteTarget] = useState<InstituteContest | null>(null);
+  const { can } = useSession();
+  const canAddContest = can(MenuType.InstituteContests, PermissionType.Add);
+  const canEditContest = can(MenuType.InstituteContests, PermissionType.Edit);
+  const canDeleteContest = can(MenuType.InstituteContests, PermissionType.Delete);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [cohortFilter, setCohortFilter] = useState<string>("all");
-
   const parsedPage = Number(searchParams.get("page"));
   const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
 
@@ -147,6 +148,25 @@ export function InstituteContestsCatalogPage() {
   const pageSize = PAGE_SIZE_OPTIONS.includes(parsedPageSize as (typeof PAGE_SIZE_OPTIONS)[number])
     ? parsedPageSize
     : DEFAULT_PAGE_SIZE;
+
+  const {
+    contests,
+    totalCount,
+    summary,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useInstituteContests({
+    page,
+    pageSize,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    cohort: cohortFilter === "all" ? undefined : cohortFilter,
+    search: search.trim() || undefined,
+  });
+  const updateStatusMutation = useUpdateContestStatusMutation();
+  const deleteContestMutation = useDeleteInstituteContestMutation();
+  const [deleteTarget, setDeleteTarget] = useState<InstituteContest | null>(null);
 
   const updateUrlParams = (updates: { page?: number; pageSize?: number }) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -173,28 +193,17 @@ export function InstituteContestsCatalogPage() {
     return qs ? `${INSTITUTE_CONTESTS_PATH}?${qs}` : INSTITUTE_CONTESTS_PATH;
   };
 
-  const cohortOptions = useMemo(
-    () => Array.from(new Set(contests.map((c) => c.cohortName))),
-    [contests],
-  );
+  const cohortOptions = summary.cohortOptions;
 
-  const statusCounts = useMemo(() => {
-    const counts: Record<StatusFilter, number> = {
-      all: contests.length,
-      live: 0,
-      upcoming: 0,
-      draft: 0,
-      ended: 0,
-    };
-    for (const contest of contests) {
-      counts[contest.status] += 1;
-    }
-    return counts;
-  }, [contests]);
+  const statusCounts: Record<StatusFilter, number> = {
+    all: summary.totalAll,
+    live: summary.liveCount,
+    upcoming: summary.upcomingCount,
+    draft: summary.draftCount,
+    ended: summary.endedCount,
+  };
 
   const metrics = useMemo(() => {
-    const live = contests.filter((c) => c.status === "live");
-    const liveParticipants = live.reduce((sum, c) => sum + c.activeCount, 0);
     const totalEnrolled = contests.reduce((sum, c) => sum + c.enrolledCount, 0);
     const integritySamples = contests.filter((c) => c.integrityPercent !== null);
     const avgIntegrity =
@@ -202,41 +211,20 @@ export function InstituteContestsCatalogPage() {
         ? integritySamples.reduce((sum, c) => sum + (c.integrityPercent ?? 0), 0) /
           integritySamples.length
         : 100;
-    const nextUpcoming = contests.find((c) => c.status === "upcoming");
     return {
-      liveCount: live.length,
-      liveParticipants,
-      upcomingCount: statusCounts.upcoming,
-      nextUpcomingTitle: nextUpcoming ? nextUpcoming.title : "None queued",
+      liveCount: summary.liveCount,
+      liveParticipants: summary.liveParticipants,
+      upcomingCount: summary.upcomingCount,
+      nextUpcomingTitle: summary.nextUpcomingTitle ?? "None queued",
       totalEnrolled,
       cohortCount: cohortOptions.length,
       avgIntegrity: avgIntegrity.toFixed(1),
     };
-  }, [contests, cohortOptions.length, statusCounts.upcoming]);
+  }, [contests, cohortOptions.length, summary]);
 
-  const filteredContests = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return contests.filter((c) => {
-      if (statusFilter !== "all" && c.status !== statusFilter) return false;
-      if (cohortFilter !== "all" && c.cohortName !== cohortFilter) return false;
-      if (q) {
-        const matches =
-          c.title.toLowerCase().includes(q) ||
-          c.code.toLowerCase().includes(q) ||
-          c.cohortName.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      return true;
-    });
-  }, [contests, search, statusFilter, cohortFilter]);
-
-  const totalCount = filteredContests.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const safePage = Math.min(page, totalPages);
-  const paginatedContests = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredContests.slice(start, start + pageSize);
-  }, [filteredContests, safePage, pageSize]);
+  const paginatedContests = contests;
 
   const hasActiveFilters =
     Boolean(search) || statusFilter !== "all" || cohortFilter !== "all";
@@ -415,7 +403,7 @@ export function InstituteContestsCatalogPage() {
                       Live Monitor
                     </Button>
                   </Link>
-                ) : contest.status === "draft" ? (
+                ) : contest.status === "draft" && canEditContest ? (
                   <Button
                     type="button"
                     size="xs"
@@ -464,28 +452,30 @@ export function InstituteContestsCatalogPage() {
                   <TooltipContent>Open contest workspace</TooltipContent>
                 </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(contest)}
-                        aria-label={`Delete ${contest.title}`}
-                        className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                      />
-                    }
-                  >
-                    <Trash2 className="size-3.5" />
-                  </TooltipTrigger>
-                  <TooltipContent>Delete contest</TooltipContent>
-                </Tooltip>
+                {canDeleteContest && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(contest)}
+                          aria-label={`Delete ${contest.title}`}
+                          className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                        />
+                      }
+                    >
+                      <Trash2 className="size-3.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>Delete contest</TooltipContent>
+                  </Tooltip>
+                )}
               </div>
             </TooltipProvider>
           );
         },
       },
     ],
-    [updateStatusMutation],
+    [updateStatusMutation, canEditContest, canDeleteContest],
   );
 
   const startIndex = totalCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -648,23 +638,25 @@ export function InstituteContestsCatalogPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 gap-2 rounded-md border-brand/25 bg-muted/40 px-3.5 text-sm font-medium text-foreground hover:bg-brand-tint cursor-pointer"
-            onClick={() => toast.info("Preset templates (DSA Sprint, Lab Exam, Hackathon) are available in Create Contest.")}
-          >
-            <Sparkles className="size-4 text-brand" />
-            Templates
-          </Button>
-          <Link href={`${INSTITUTE_CONTESTS_PATH}/new`}>
-            <Button className="h-10 gap-2 rounded-md bg-brand px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer">
-              <Plus className="size-4" />
-              Create Contest
+        {canAddContest && (
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 gap-2 rounded-md border-brand/25 bg-muted/40 px-3.5 text-sm font-medium text-foreground hover:bg-brand-tint cursor-pointer"
+              onClick={() => toast.info("Preset templates (DSA Sprint, Lab Exam, Hackathon) are available in Create Contest.")}
+            >
+              <Sparkles className="size-4 text-brand" />
+              Templates
             </Button>
-          </Link>
-        </div>
+            <Link href={`${INSTITUTE_CONTESTS_PATH}/new`}>
+              <Button className="h-10 gap-2 rounded-md bg-brand px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer">
+                <Plus className="size-4" />
+                Create Contest
+              </Button>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* 4 KPI Stat Cards */}
@@ -783,15 +775,45 @@ export function InstituteContestsCatalogPage() {
         className="rounded-[18px] border-border shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
         headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
         emptyStateEntityName="contests"
-        emptyStateHeading={hasActiveFilters ? "No matching contests" : "Contests coming very soon"}
-        emptyStateDescription={
-          hasActiveFilters
-            ? "Try adjusting your search query, status tab, or cohort filter."
-            : "The Contests backend is currently under development. You can still preview the contest creation wizard in the meantime."
+        emptyStateHeading={
+          isError
+            ? "Failed to load contests"
+            : isLoading
+              ? "Loading contests..."
+              : hasActiveFilters
+                ? "No matching contests"
+                : "No contests created yet"
         }
-        emptyStateActionLabel={hasActiveFilters ? "Clear Filters" : "Create Contest"}
+        emptyStateDescription={
+          isError
+            ? getErrorMessage(error, "Could not load contests from the server. Please try again.")
+            : isLoading
+              ? "Fetching your institute contests..."
+              : hasActiveFilters
+                ? "Try adjusting your search query, status tab, or cohort filter."
+                : "Create your first coding contest or assessment to get started."
+        }
+        emptyStateActionLabel={
+          isError
+            ? "Retry"
+            : isLoading
+              ? undefined
+              : hasActiveFilters
+                ? "Clear Filters"
+                : canAddContest
+                  ? "Create Contest"
+                  : undefined
+        }
         onEmptyStateAction={
-          hasActiveFilters ? resetFilters : () => router.push(`${INSTITUTE_CONTESTS_PATH}/new`)
+          isError
+            ? () => refetch()
+            : isLoading
+              ? undefined
+              : hasActiveFilters
+                ? resetFilters
+                : canAddContest
+                  ? () => router.push(`${INSTITUTE_CONTESTS_PATH}/new`)
+                  : undefined
         }
         onRowClick={(row) => router.push(instituteContestMonitorPath(row.slug))}
         renderMobileItem={(contest) => {

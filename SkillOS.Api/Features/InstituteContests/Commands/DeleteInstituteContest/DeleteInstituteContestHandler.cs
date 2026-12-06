@@ -42,6 +42,7 @@ public sealed class DeleteInstituteContestHandler
         var slug = request.Slug.Trim().ToLowerInvariant();
 
         var contest = await _contests.Get()
+            .AsTracking()
             .FirstOrDefaultAsync(
                 c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted,
                 cancellationToken);

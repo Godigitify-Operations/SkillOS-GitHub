@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { AccessGate } from "@/components/shared/access-gate";
 import { CreateContestPage } from "@/features/institute-contests/components/create-contest-page";
+import { MenuType, PermissionType } from "@/services/types/enums";
 
 export const metadata: Metadata = {
   title: "Create Coding Contest",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <CreateContestPage />;
+  return (
+    <AccessGate menu={MenuType.InstituteContests} permission={PermissionType.Add}>
+      <CreateContestPage />
+    </AccessGate>
+  );
 }

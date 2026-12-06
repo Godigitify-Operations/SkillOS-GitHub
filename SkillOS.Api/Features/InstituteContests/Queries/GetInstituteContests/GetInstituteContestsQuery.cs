@@ -7,4 +7,7 @@ namespace SkillOS.Api.Features.InstituteContests.Queries.GetInstituteContests;
 public sealed record GetInstituteContestsQuery(
     string? Status = null,
     string? Category = null,
-    string? Search = null) : IRequest<ErrorOr<IReadOnlyList<InstituteContestDto>>>;
+    string? Cohort = null,
+    string? Search = null,
+    int Page = 1,
+    int PageSize = 100) : IRequest<ErrorOr<InstituteContestsPageDto>>;

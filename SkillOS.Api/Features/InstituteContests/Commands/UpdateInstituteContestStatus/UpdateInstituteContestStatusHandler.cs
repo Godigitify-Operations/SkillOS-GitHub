@@ -47,8 +47,13 @@ public sealed class UpdateInstituteContestStatusHandler
         var targetStatus = request.Status.Trim().ToLowerInvariant();
 
         var contest = await _contests.Get()
+            .AsTracking()
+            .AsSplitQuery()
             .Include(c => c.Problems)
             .Include(c => c.Cohorts)
+            .Include(c => c.Participants)
+            .Include(c => c.Submissions)
+            .Include(c => c.IntegrityAlerts)
             .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
 
         if (contest is null)
@@ -75,7 +80,7 @@ public sealed class UpdateInstituteContestStatusHandler
         {
             contest.StartAtUtc = DateTime.UtcNow;
         }
-        else if (targetStatus == "ended" && !contest.EndAtUtc.HasValue)
+        else if (targetStatus == "ended")
         {
             contest.EndAtUtc = DateTime.UtcNow;
         }

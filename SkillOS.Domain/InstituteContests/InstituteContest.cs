@@ -54,6 +54,10 @@ public class InstituteContest : AuditableGuidBase
 
     public ICollection<InstituteContestProblem> Problems { get; set; } = new List<InstituteContestProblem>();
     public ICollection<InstituteContestCohort> Cohorts { get; set; } = new List<InstituteContestCohort>();
+    public ICollection<InstituteContestParticipant> Participants { get; set; } = new List<InstituteContestParticipant>();
+    public ICollection<InstituteContestSubmission> Submissions { get; set; } = new List<InstituteContestSubmission>();
+    public ICollection<InstituteContestIntegrityAlert> IntegrityAlerts { get; set; } = new List<InstituteContestIntegrityAlert>();
+    public ICollection<InstituteContestAnnouncement> Announcements { get; set; } = new List<InstituteContestAnnouncement>();
 
     public override string? GetEntityName() => Title;
 }

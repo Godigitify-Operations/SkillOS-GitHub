@@ -46,8 +46,13 @@ public sealed class ExtendInstituteContestDurationHandler
         var slug = request.Slug.Trim().ToLowerInvariant();
 
         var contest = await _contests.Get()
+            .AsTracking()
+            .AsSplitQuery()
             .Include(c => c.Problems)
             .Include(c => c.Cohorts)
+            .Include(c => c.Participants)
+            .Include(c => c.Submissions)
+            .Include(c => c.IntegrityAlerts)
             .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
 
         if (contest is null)

@@ -80,23 +80,52 @@ public sealed class CreateInstituteContestHandler
                 "One or more selected cohorts do not belong to your institute.");
         }
 
-        // Validate optional ProgrammeCourseId belongs to the caller's university.
+        // Validate optional ProgrammeCourseId belongs to the caller's university (accepts ProgrammeCourse.Id, or an unambiguous Course.Id).
+        Guid? resolvedProgrammeCourseId = null;
         if (request.ProgrammeCourseId.HasValue)
         {
-            var courseBelongsToUniversity = await _programmeCourses.Get()
+            var matchedById = await _programmeCourses.Get()
                 .AsNoTracking()
-                .AnyAsync(
-                    pc => pc.Id == request.ProgrammeCourseId.Value
-                       && !pc.IsDeleted
+                .Where(
+                    pc => !pc.IsDeleted
                        && pc.Programme != null
-                       && pc.Programme.UniversityId == universityId,
-                    cancellationToken);
+                       && pc.Programme.UniversityId == universityId
+                       && pc.Id == request.ProgrammeCourseId.Value)
+                .Select(pc => new { pc.Id })
+                .FirstOrDefaultAsync(cancellationToken);
 
-            if (!courseBelongsToUniversity)
+            if (matchedById is not null)
             {
-                return Error.Validation(
-                    ErrorCodes.Validation.InvalidRequest,
-                    "Selected course does not belong to your institute.");
+                resolvedProgrammeCourseId = matchedById.Id;
+            }
+            else
+            {
+                var matchedByCourseId = await _programmeCourses.Get()
+                    .AsNoTracking()
+                    .Where(
+                        pc => !pc.IsDeleted
+                           && pc.Programme != null
+                           && pc.Programme.UniversityId == universityId
+                           && pc.CourseId == request.ProgrammeCourseId.Value)
+                    .Select(pc => new { pc.Id })
+                    .Take(2)
+                    .ToListAsync(cancellationToken);
+
+                if (matchedByCourseId.Count == 0)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Validation.InvalidRequest,
+                        "Selected course does not belong to your institute.");
+                }
+
+                if (matchedByCourseId.Count > 1)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Validation.InvalidRequest,
+                        "Selected course belongs to multiple programme offerings; please specify the programme course ID.");
+                }
+
+                resolvedProgrammeCourseId = matchedByCourseId[0].Id;
             }
         }
 
@@ -125,7 +154,7 @@ public sealed class CreateInstituteContestHandler
             Scope = request.Scope.Trim().ToLowerInvariant(),
             Domains = request.Domains.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).Distinct().ToList(),
             Environments = request.Environments.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList(),
-            ProgrammeCourseId = request.ProgrammeCourseId,
+            ProgrammeCourseId = resolvedProgrammeCourseId,
             LinkedCourseLabel = string.IsNullOrWhiteSpace(request.LinkedCourseLabel) ? null : request.LinkedCourseLabel.Trim(),
             Status = request.Status.Trim().ToLowerInvariant(),
             StartAtUtc = request.StartAtUtc == default ? DateTime.UtcNow : DateTime.SpecifyKind(request.StartAtUtc, DateTimeKind.Utc),

@@ -13,7 +13,7 @@ namespace SkillOS.Api.Features.InstituteContests.Endpoints;
 [SkillOSAccess(MenuTypes.InstituteContests, PermissionType.View)]
 public sealed class GetInstituteContestsEndpoint : Endpoint<
     GetInstituteContestsQuery,
-    Results<Ok<ApiResponse<IReadOnlyList<InstituteContestDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Ok<ApiResponse<InstituteContestsPageDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
 
@@ -33,7 +33,7 @@ public sealed class GetInstituteContestsEndpoint : Endpoint<
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<IReadOnlyList<InstituteContestDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Ok<ApiResponse<InstituteContestsPageDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         GetInstituteContestsQuery req,
         CancellationToken ct)
     {
