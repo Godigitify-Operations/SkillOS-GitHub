@@ -36,12 +36,11 @@ export function OnboardingEducationStep() {
 
   // State: Stage
   const [selectedStage, setSelectedStage] = useState<string>("Undergraduate");
-  const [customStage, setCustomStage] = useState<string>("");
-  const [isCustomStage, setIsCustomStage] = useState(false);
 
   // State: University / Institution (Optional)
   const [institution, setInstitution] = useState<string>("");
   const [customInstitution, setCustomInstitution] = useState<string>("");
+  const [savedCustomInstitutions, setSavedCustomInstitutions] = useState<string[]>([]);
   const [isCustomInstitution, setIsCustomInstitution] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -86,20 +85,12 @@ export function OnboardingEducationStep() {
     isInitializedRef.current = true;
 
     const timer = setTimeout(() => {
-      if (existingProfile.stage) {
-        if (existingProfile.stage === "Other") {
-          setSelectedStage("Other");
-          setCustomStage(existingProfile.customStage || "");
-          setIsCustomStage(true);
-        } else if (availableStages.length === 0 || availableStages.includes(existingProfile.stage)) {
-          setSelectedStage(existingProfile.stage);
-          setIsCustomStage(false);
-          setCustomStage("");
-        } else {
-          setSelectedStage("Other");
-          setCustomStage(existingProfile.customStage || existingProfile.stage);
-          setIsCustomStage(true);
-        }
+      if (
+        existingProfile.stage &&
+        existingProfile.stage !== "Other" &&
+        (availableStages.length === 0 || availableStages.includes(existingProfile.stage))
+      ) {
+        setSelectedStage(existingProfile.stage);
       }
       if (existingProfile.institution) {
         setInstitution(existingProfile.institution);
@@ -198,9 +189,7 @@ export function OnboardingEducationStep() {
   const handleSelectStage = (stage: string) => {
     hasUserEditedRef.current = true;
     setSelectedStage(stage);
-    setIsCustomStage(false);
     setIsCustomCourse(false);
-    setCustomStage("");
     setCustomCourse("");
     setSelectedCourse("");
     setCourseSearch("");
@@ -232,14 +221,25 @@ export function OnboardingEducationStep() {
     setIsCourseDropdownOpen(false);
   };
 
-  // Submit Step 1 -> Navigate to Step 2 (Skills)
-  const handleSubmit = async () => {
-    if (isCustomStage && !customStage.trim()) {
-      toast.error("Please enter your custom education stage.");
+  const handleSaveCustomInstitution = () => {
+    const trimmed = customInstitution.trim();
+    if (!trimmed) {
+      toast.error("Please enter your college or university name.");
       return;
     }
-    const stageFinal = isCustomStage ? "Other" : selectedStage;
-    const customStageFinal = isCustomStage ? customStage.trim() : undefined;
+    hasUserEditedRef.current = true;
+    setSavedCustomInstitutions((prev) =>
+      prev.some((u) => u.toLowerCase() === trimmed.toLowerCase()) ? prev : [trimmed, ...prev],
+    );
+    setInstitution(trimmed);
+    setCustomInstitution("");
+    setIsCustomInstitution(false);
+    setIsDropdownOpen(false);
+  };
+
+  // Submit Step 1 -> Navigate to Step 2 (Skills)
+  const handleSubmit = async () => {
+    const stageFinal = selectedStage;
 
     const isCustomCourseChosen = isCustomCourse || selectedCourse.toLowerCase() === "other";
     if (isCustomCourseChosen && !customCourse.trim()) {
@@ -268,7 +268,6 @@ export function OnboardingEducationStep() {
       setIsSubmitting(true);
       await saveStepMutation.mutateAsync({
         stage: stageFinal as EducationStage,
-        customStage: customStageFinal,
         institution: institutionFinal,
         course: courseFinal,
         isComplete: false,
@@ -328,7 +327,7 @@ export function OnboardingEducationStep() {
                 ))
               ) : (
                 availableStages.map((stage) => {
-                  const isSelected = selectedStage === stage && !isCustomStage;
+                  const isSelected = selectedStage === stage;
                   return (
                     <button
                       key={stage}
@@ -347,44 +346,7 @@ export function OnboardingEducationStep() {
                   );
                 })
               )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  hasUserEditedRef.current = true;
-                  setIsCustomStage(true);
-                  setSelectedStage("Other");
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer select-none active:scale-95",
-                  isCustomStage
-                    ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary"
-                )}
-              >
-                {isCustomStage ? (
-                  <Check className="size-3.5 stroke-[3]" />
-                ) : (
-                  <Plus className="size-3.5 stroke-[2.5]" />
-                )}
-                <span>Other</span>
-              </button>
             </div>
-
-            {isCustomStage && (
-              <div className="mt-3">
-                <input
-                  type="text"
-                  value={customStage}
-                  onChange={(e) => {
-                    hasUserEditedRef.current = true;
-                    setCustomStage(e.target.value);
-                  }}
-                  placeholder="Enter your custom education stage..."
-                  className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20"
-                />
-              </div>
-            )}
           </div>
 
           {/* Card 2: Course Name */}
@@ -741,8 +703,14 @@ export function OnboardingEducationStep() {
                     Popular Institutions
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {popularInstitutions
-                      .filter((uni) => uni.toLowerCase() !== "other")
+                    {[
+                      ...savedCustomInstitutions,
+                      ...popularInstitutions.filter(
+                        (uni) =>
+                          uni.toLowerCase() !== "other" &&
+                          !savedCustomInstitutions.some((s) => s.toLowerCase() === uni.toLowerCase()),
+                      ),
+                    ]
                       .map((uni) => {
                         const cleanLabel = uni.includes(" (") ? uni.split(" (")[0] : uni;
                         const isSelected =
@@ -811,10 +779,19 @@ export function OnboardingEducationStep() {
                     type="text"
                     value={customInstitution}
                     onChange={(e) => setCustomInstitution(e.target.value)}
-                    placeholder="Enter your college or university name..."
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleSaveCustomInstitution();
+                      }
+                    }}
+                    placeholder="Type your college name and press Enter..."
                     autoFocus
                     className="w-full h-10 sm:h-10.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20 shadow-xs transition-all"
                   />
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    Press <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">Enter</kbd> to save your college.
+                  </p>
                 </div>
               )}
             </div>
