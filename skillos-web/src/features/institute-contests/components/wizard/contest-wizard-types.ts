@@ -66,17 +66,25 @@ export const WIZARD_LANGUAGES: WizardLanguageCard[] = [
   },
 ];
 
+export interface WizardCourseOption {
+  id: string;
+  label: string;
+  courseName: string;
+}
+
 export interface ContestWizardState {
   // Step 1: Basic Info
   title: string;
   guidelines: string;
   environments: string[];
+  programmeCourseId: string | null;
   courseName: string;
   domains: string[];
   competencyTier: CompetencyTier;
   seriesName: string;
   contestSubtitle: string;
   scope: ContestScope;
+  universityId: string | null;
   selectedCohortIds: string[];
   category: ContestCategory;
 
@@ -166,7 +174,10 @@ function formatLocalDateTimeInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export function createInitialWizardState(nextIndex: number): ContestWizardState {
+export function createInitialWizardState(
+  nextIndex: number,
+  initialScope: ContestScope = "private",
+): ContestWizardState {
   const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
   start.setMinutes(0, 0, 0);
   const end = new Date(start.getTime() + 8 * 60 * 60 * 1000);
@@ -175,12 +186,14 @@ export function createInitialWizardState(nextIndex: number): ContestWizardState 
     title: "",
     guidelines: "",
     environments: ["C++20", "Java", "Python"],
+    programmeCourseId: null,
     courseName: "",
     domains: ["Data Structures & Algorithms"],
     competencyTier: "Intermediate",
     seriesName: "",
     contestSubtitle: "",
-    scope: "private",
+    scope: initialScope,
+    universityId: null,
     selectedCohortIds: [],
     category: "sprint",
 

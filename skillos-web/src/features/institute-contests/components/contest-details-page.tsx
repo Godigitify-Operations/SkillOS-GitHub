@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -23,7 +24,8 @@ import {
 import { DotPill } from "@/components/shared/status-pill";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
+import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { getErrorMessage, isApiError } from "@/services/errors";
 import { cn } from "@/lib/utils";
 import { CONTEST_STATUS_META, useContestMonitorData } from "../data/queries";
@@ -457,6 +459,10 @@ export function ContestStudentsRosterSection({
 }
 
 export function ContestDetailsPage({ slug }: { slug: string }) {
+  const searchParams = useSearchParams();
+  const contestId = searchParams.get("contestId") ?? undefined;
+  const contestsBasePath = useContestsBasePath();
+  const consoleLabel = contestsBasePath === ADMIN_CONTESTS_PATH ? "Contests" : "Institute Contests";
   const {
     contest,
     enrolledStudents,
@@ -465,7 +471,7 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
     isError: isContestError,
     error: contestError,
     refetch: refetchContest,
-  } = useContestMonitorData(slug);
+  } = useContestMonitorData(slug, contestId);
   const isMonitorLoading = isContestLoading;
   const isMonitorError = isContestError;
   const monitorError = contestError;
@@ -501,7 +507,7 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
             Retry
           </Button>
           <Link
-            href={INSTITUTE_CONTESTS_PATH}
+            href={contestsBasePath}
             className={cn(buttonVariants({ variant: "outline" }), "rounded-xl")}
           >
             Back to Contests
@@ -520,7 +526,7 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
           No contest matched slug &ldquo;{slug}&rdquo;. Return to the catalog to select a contest.
         </p>
         <Link
-          href={INSTITUTE_CONTESTS_PATH}
+          href={contestsBasePath}
           className={cn(buttonVariants({ variant: "default" }), "mt-4 rounded-xl bg-brand text-white hover:bg-brand/90")}
         >
           Back to Contests
@@ -536,16 +542,16 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
       {/* Breadcrumb & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href={INSTITUTE_CONTESTS_PATH}
+          href={contestsBasePath}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           <ArrowLeft className="size-3.5" />
-          Institute Contests / {contest.code} / Full Details
+          {consoleLabel} / {contest.code} / Full Details
         </Link>
 
         <div className="flex items-center gap-2">
           <Link
-            href={instituteContestMonitorPath(contest.slug)}
+            href={contestMonitorPath(contestsBasePath, contest.slug, contest.id)}
             className={cn(
               buttonVariants({ variant: "default", size: "sm" }),
               "h-9 gap-1.5 rounded-lg bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer",

@@ -19,6 +19,7 @@ public sealed class GetInstituteContestMonitorHandler
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
     private readonly IStudentInvitationRepository _invitations;
+    private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -28,6 +29,7 @@ public sealed class GetInstituteContestMonitorHandler
         IUserRepository users,
         ILearnerRepository learners,
         IStudentInvitationRepository invitations,
+        IUserRoleRepository userRoles,
         IStringLocalizer localizer,
         UserContext userContext)
     {
@@ -36,6 +38,7 @@ public sealed class GetInstituteContestMonitorHandler
         _users = users;
         _learners = learners;
         _invitations = invitations;
+        _userRoles = userRoles;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -44,33 +47,40 @@ public sealed class GetInstituteContestMonitorHandler
         GetInstituteContestMonitorQuery request,
         CancellationToken cancellationToken)
     {
-        var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
+        var tenantResult = await InstituteContestTenantHelper.ResolveTenantContextAsync(
             _userContext,
             _users,
+            _userRoles,
             _localizer,
             cancellationToken);
-        if (universityResult.IsError)
+        if (tenantResult.IsError)
         {
-            return universityResult.Errors;
+            return tenantResult.Errors;
         }
 
-        var universityId = universityResult.Value;
-        var slug = request.Slug.Trim().ToLowerInvariant();
+        var tenant = tenantResult.Value;
 
-        var contest = await _contests.Get()
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(c => c.Problems)
-            .Include(c => c.Cohorts)
-            .Include(c => c.Participants)
-            .Include(c => c.IntegrityAlerts)
-            .Include(c => c.Announcements)
-            .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
+        var contestResult = await InstituteContestTenantHelper.ResolveAdminContestAsync(
+            _contests.Get()
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(c => c.Problems)
+                .Include(c => c.Cohorts)
+                .Include(c => c.Participants)
+                .Include(c => c.IntegrityAlerts)
+                .Include(c => c.Announcements),
+            tenant,
+            request.Slug,
+            request.ContestId,
+            _localizer,
+            cancellationToken);
 
-        if (contest is null)
+        if (contestResult.IsError)
         {
-            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+            return contestResult.Errors;
         }
+
+        var contest = contestResult.Value;
 
         var cohortIds = contest.Cohorts
             .Where(cc => !cc.IsDeleted)
@@ -78,19 +88,20 @@ public sealed class GetInstituteContestMonitorHandler
             .Distinct()
             .ToList();
 
-        var cohortCounts = cohortIds.Count == 0
+        var cohortCounts = cohortIds.Count == 0 || !contest.UniversityId.HasValue
             ? new Dictionary<Guid, int>()
             : await _learners.Get()
                 .AsNoTracking()
-                .Where(l => !l.IsDeleted && l.UniversityId == universityId && l.CohortId.HasValue && cohortIds.Contains(l.CohortId.Value))
+                .Where(l => !l.IsDeleted && l.UniversityId == contest.UniversityId.Value && l.CohortId.HasValue && cohortIds.Contains(l.CohortId.Value))
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
-        int? totalInstituteLearners = cohortIds.Count == 0 && !isPublic
+        var isGlobal = !contest.UniversityId.HasValue;
+        int? totalInstituteLearners = cohortIds.Count == 0 && contest.UniversityId.HasValue && !isPublic
             ? await _learners.Get()
                 .AsNoTracking()
-                .CountAsync(l => !l.IsDeleted && l.UniversityId == universityId, cancellationToken)
+                .CountAsync(l => !l.IsDeleted && l.UniversityId == contest.UniversityId.Value, cancellationToken)
             : null;
 
         var recentSubmissions = await _submissions.Get()
@@ -166,10 +177,11 @@ public sealed class GetInstituteContestMonitorHandler
             .ToList();
         var maxScore = orderedProblems.Sum(p => p.Points);
 
+        var usePenaltyTieBreak = !string.Equals(contest.ScoringStyle, "accuracy", StringComparison.OrdinalIgnoreCase);
         var orderedParticipants = contest.Participants
             .Where(p => !p.IsDeleted)
             .OrderByDescending(p => p.TotalScore)
-            .ThenBy(p => p.PenaltySeconds)
+            .ThenBy(p => usePenaltyTieBreak ? p.PenaltySeconds : 0)
             .ThenBy(p => p.JoinedAtUtc)
             .ToList();
 
@@ -295,14 +307,14 @@ public sealed class GetInstituteContestMonitorHandler
         var checkedInUserIds = orderedParticipants.Select(p => p.UserId).ToHashSet();
 
         var enrolledStudents = new List<ContestEnrolledStudentDto>();
-        if (isPublic)
+        if (isPublic || isGlobal)
         {
             foreach (var p in orderedParticipants)
             {
                 enrolledStudents.Add(new ContestEnrolledStudentDto(
                     p.Id,
                     FullName: p.StudentNameSnapshot,
-                    Email: "External Participant",
+                    Email: isGlobal ? "Global Participant" : "External Participant",
                     RollNumber: p.RollNumberSnapshot,
                     CohortName: p.SectionSnapshot,
                     Status: "Active",
@@ -315,12 +327,12 @@ public sealed class GetInstituteContestMonitorHandler
                 .AsNoTracking()
                 .Include(l => l.User)
                 .Include(l => l.Cohort)
-                .Where(l => !l.IsDeleted && l.UniversityId == universityId);
+                .Where(l => !l.IsDeleted && l.UniversityId == contest.UniversityId!.Value);
 
             var invitationsQuery = _invitations.Get()
                 .AsNoTracking()
                 .Include(si => si.Cohort)
-                .Where(si => !si.IsDeleted && si.UniversityId == universityId);
+                .Where(si => !si.IsDeleted && si.UniversityId == contest.UniversityId!.Value);
 
             if (cohortIds.Count > 0)
             {

@@ -51,7 +51,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/routes";
+import { contestMonitorPath } from "@/lib/routes";
+import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import { CONTEST_STATUS_META } from "../data/queries";
 import { ContestPreviewBanner } from "./contest-preview-banner";
@@ -132,6 +133,7 @@ function CircularProgress({
 
 export function InstituteContestsCatalogPage() {
   const router = useRouter();
+  const contestsBasePath = useContestsBasePath();
   const searchParams = useSearchParams();
   const { can } = useSession();
   const canAddContest = can(MenuType.InstituteContests, PermissionType.Add);
@@ -179,7 +181,7 @@ export function InstituteContestsCatalogPage() {
       else next.set("pageSize", String(updates.pageSize));
     }
     const qs = next.toString();
-    router.replace(qs ? `${INSTITUTE_CONTESTS_PATH}?${qs}` : INSTITUTE_CONTESTS_PATH, { scroll: false });
+    router.replace(qs ? `${contestsBasePath}?${qs}` : contestsBasePath, { scroll: false });
   };
 
   const setPage = (nextPage: number) => updateUrlParams({ page: nextPage });
@@ -190,7 +192,7 @@ export function InstituteContestsCatalogPage() {
     if (targetPage <= 1) next.delete("page");
     else next.set("page", String(targetPage));
     const qs = next.toString();
-    return qs ? `${INSTITUTE_CONTESTS_PATH}?${qs}` : INSTITUTE_CONTESTS_PATH;
+    return qs ? `${contestsBasePath}?${qs}` : contestsBasePath;
   };
 
   const cohortOptions = summary.cohortOptions;
@@ -203,24 +205,18 @@ export function InstituteContestsCatalogPage() {
     ended: summary.endedCount,
   };
 
-  const metrics = useMemo(() => {
-    const totalEnrolled = contests.reduce((sum, c) => sum + c.enrolledCount, 0);
-    const integritySamples = contests.filter((c) => c.integrityPercent !== null);
-    const avgIntegrity =
-      integritySamples.length > 0
-        ? integritySamples.reduce((sum, c) => sum + (c.integrityPercent ?? 0), 0) /
-          integritySamples.length
-        : 100;
-    return {
+  const metrics = useMemo(
+    () => ({
       liveCount: summary.liveCount,
       liveParticipants: summary.liveParticipants,
       upcomingCount: summary.upcomingCount,
       nextUpcomingTitle: summary.nextUpcomingTitle ?? "None queued",
-      totalEnrolled,
+      totalEnrolled: summary.totalEnrolled,
       cohortCount: cohortOptions.length,
-      avgIntegrity: avgIntegrity.toFixed(1),
-    };
-  }, [contests, cohortOptions.length, summary]);
+      avgIntegrity: summary.avgIntegrity.toFixed(1),
+    }),
+    [cohortOptions.length, summary],
+  );
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -260,7 +256,7 @@ export function InstituteContestsCatalogPage() {
                 </span>
               </div>
               <Link
-                href={instituteContestMonitorPath(contest.slug)}
+                href={contestMonitorPath(contestsBasePath, contest.slug, contest.id)}
                 onClick={(e) => e.stopPropagation()}
                 className="truncate text-[13.5px] font-semibold text-foreground transition-colors hover:text-brand"
                 title={contest.title}
@@ -385,7 +381,7 @@ export function InstituteContestsCatalogPage() {
         enableHiding: false,
         cell: ({ row }) => {
           const contest = row.original;
-          const monitorUrl = instituteContestMonitorPath(contest.slug);
+          const monitorUrl = contestMonitorPath(contestsBasePath, contest.slug, contest.id);
 
           return (
             <TooltipProvider delay={250}>
@@ -410,7 +406,7 @@ export function InstituteContestsCatalogPage() {
                     className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
                     onClick={() => {
                       void updateStatusMutation
-                        .mutateAsync({ slug: contest.slug, status: "upcoming" })
+                        .mutateAsync({ slug: contest.slug, status: "upcoming", contestId: contest.id })
                         .then(() => toast.success(`${contest.code} published as upcoming.`))
                         .catch((err) => toast.error(getErrorMessage(err, "Failed to publish contest.")));
                     }}
@@ -475,7 +471,7 @@ export function InstituteContestsCatalogPage() {
         },
       },
     ],
-    [updateStatusMutation, canEditContest, canDeleteContest],
+    [updateStatusMutation, canEditContest, canDeleteContest, contestsBasePath],
   );
 
   const startIndex = totalCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -649,7 +645,7 @@ export function InstituteContestsCatalogPage() {
               <Sparkles className="size-4 text-brand" />
               Templates
             </Button>
-            <Link href={`${INSTITUTE_CONTESTS_PATH}/new`}>
+            <Link href={`${contestsBasePath}/new`}>
               <Button className="h-10 gap-2 rounded-md bg-brand px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer">
                 <Plus className="size-4" />
                 Create Contest
@@ -812,15 +808,15 @@ export function InstituteContestsCatalogPage() {
               : hasActiveFilters
                 ? resetFilters
                 : canAddContest
-                  ? () => router.push(`${INSTITUTE_CONTESTS_PATH}/new`)
+                  ? () => router.push(`${contestsBasePath}/new`)
                   : undefined
         }
-        onRowClick={(row) => router.push(instituteContestMonitorPath(row.slug))}
+        onRowClick={(row) => router.push(contestMonitorPath(contestsBasePath, row.slug, row.id))}
         renderMobileItem={(contest) => {
           const meta = CONTEST_STATUS_META[contest.status];
           return (
             <div
-              onClick={() => router.push(instituteContestMonitorPath(contest.slug))}
+              onClick={() => router.push(contestMonitorPath(contestsBasePath, contest.slug, contest.id))}
               className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
@@ -919,7 +915,7 @@ export function InstituteContestsCatalogPage() {
                 if (!deleteTarget) return;
                 const target = deleteTarget;
                 void deleteContestMutation
-                  .mutateAsync(target.slug)
+                  .mutateAsync({ slug: target.slug, contestId: target.id })
                   .then(() => {
                     setDeleteTarget(null);
                     toast.success(`Deleted ${target.code} (${target.title}).`);

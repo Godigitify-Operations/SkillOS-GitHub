@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
-import { ADMIN_COURSES_PATH, INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, ADMIN_COURSES_PATH, INSTITUTE_CONTESTS_PATH, INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { MenuType } from "@/services/types/enums";
 import type { NavRow } from "@/lib/auth/navigation";
 import { cn } from "@/lib/utils";
@@ -200,7 +200,9 @@ export function SidebarNav({ onNavigate }: Props) {
     route:
       isSuperAdmin && row.route === INSTITUTE_COURSES_PATH
         ? ADMIN_COURSES_PATH
-        : row.route,
+        : isSuperAdmin && row.route === INSTITUTE_CONTESTS_PATH
+          ? ADMIN_CONTESTS_PATH
+          : row.route,
     children: row.children.map(resolveRow),
   });
 
@@ -243,22 +245,17 @@ export function SidebarNav({ onNavigate }: Props) {
       />
     );
 
-  return (
-    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-      {resolvedNavigation.portal.length > 0 && (
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>{resolvedNavigation.portal.map(renderRow)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      )}
+  const topRows = [
+    ...resolvedNavigation.portal,
+    ...resolvedNavigation.console.flatMap((group) => group.rows),
+  ];
 
-      {resolvedNavigation.console.some((group) => group.rows.length > 0) && (
+  return (
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col pt-4">
+      {topRows.length > 0 && (
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {resolvedNavigation.console.flatMap((group) => group.rows).map(renderRow)}
-            </SidebarMenu>
+            <SidebarMenu>{topRows.map(renderRow)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       )}

@@ -26,6 +26,7 @@ export interface CreateInstituteContestPayload {
   domains: string[];
   environments: string[];
   cohortIds: string[];
+  universityId?: string | null;
   programmeCourseId?: string | null;
   linkedCourseLabel?: string | null;
   status: "draft" | "upcoming" | "live";
@@ -58,6 +59,30 @@ export interface CreateInstituteContestPayload {
   >;
 }
 
+export interface ContestInstitutionCohortOption {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export interface ContestInstitutionOption {
+  id: string;
+  name: string;
+  slug: string;
+  cohorts: ContestInstitutionCohortOption[];
+}
+
+export interface ContestProblemBankItem {
+  id: string;
+  code: string;
+  title: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  points: number;
+  testCasesCount: number;
+  hiddenCasesCount: number;
+  tags: string[];
+}
+
 export interface ListInstituteContestsParams {
   status?: string;
   category?: string;
@@ -65,6 +90,12 @@ export interface ListInstituteContestsParams {
   search?: string;
   page?: number;
   pageSize?: number;
+}
+
+function withContestId(path: string, contestId?: string): string {
+  if (!contestId) return path;
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}contestId=${encodeURIComponent(contestId)}`;
 }
 
 export function createInstituteContestsApi(http: Http) {
@@ -83,58 +114,73 @@ export function createInstituteContestsApi(http: Http) {
         signal,
       ),
 
-    getBySlug: (slug: string, signal?: AbortSignal) =>
+    getBySlug: (slug: string, contestId?: string, signal?: AbortSignal) =>
       http.get<InstituteContest>(
         API_PATH.INSTITUTE_CONTESTS.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),
-        undefined,
+        contestId ? { contestId } : undefined,
         signal,
       ),
 
     create: (payload: CreateInstituteContestPayload) =>
       http.post<InstituteContest>(API_PATH.INSTITUTE_CONTESTS.LIST, payload),
 
-    updateStatus: (slug: string, status: ContestStatus) =>
+    updateStatus: (slug: string, status: ContestStatus, contestId?: string) =>
       http.put<InstituteContest>(
-        API_PATH.INSTITUTE_CONTESTS.STATUS.replace("{slug}", encodeURIComponent(slug)),
+        withContestId(
+          API_PATH.INSTITUTE_CONTESTS.STATUS.replace("{slug}", encodeURIComponent(slug)),
+          contestId,
+        ),
         { status },
       ),
 
-    extendDuration: (slug: string, extraMinutes: number) =>
+    extendDuration: (slug: string, extraMinutes: number, contestId?: string) =>
       http.post<InstituteContest>(
-        API_PATH.INSTITUTE_CONTESTS.EXTEND.replace("{slug}", encodeURIComponent(slug)),
+        withContestId(
+          API_PATH.INSTITUTE_CONTESTS.EXTEND.replace("{slug}", encodeURIComponent(slug)),
+          contestId,
+        ),
         { extraMinutes },
       ),
 
-    delete: (slug: string) =>
-      http.del(API_PATH.INSTITUTE_CONTESTS.BY_ID, encodeURIComponent(slug)),
+    delete: (slug: string, contestId?: string) =>
+      http.del(
+        withContestId(API_PATH.INSTITUTE_CONTESTS.BY_ID, contestId) as typeof API_PATH.INSTITUTE_CONTESTS.BY_ID,
+        encodeURIComponent(slug),
+      ),
 
-    getMonitor: (slug: string, signal?: AbortSignal) =>
+    getMonitor: (slug: string, contestId?: string, signal?: AbortSignal) =>
       http.get<ContestMonitorData>(
         API_PATH.INSTITUTE_CONTESTS.MONITOR.replace("{slug}", encodeURIComponent(slug)),
-        undefined,
+        contestId ? { contestId } : undefined,
         signal,
       ),
 
-    resolveIntegrityAlert: (slug: string, alertId: string, resolved?: boolean) =>
+    resolveIntegrityAlert: (slug: string, alertId: string, resolved?: boolean, contestId?: string) =>
       http.post<ContestIntegrityAlert>(
-        API_PATH.INSTITUTE_CONTESTS.RESOLVE_ALERT
-          .replace("{slug}", encodeURIComponent(slug))
-          .replace("{alertId}", encodeURIComponent(alertId)),
+        withContestId(
+          API_PATH.INSTITUTE_CONTESTS.RESOLVE_ALERT
+            .replace("{slug}", encodeURIComponent(slug))
+            .replace("{alertId}", encodeURIComponent(alertId)),
+          contestId,
+        ),
         resolved === undefined ? {} : { resolved },
       ),
 
-    sendAnnouncement: (slug: string, message: string) =>
+    sendAnnouncement: (slug: string, message: string, contestId?: string) =>
       http.post<ContestAnnouncement>(
-        API_PATH.INSTITUTE_CONTESTS.ANNOUNCEMENTS.replace("{slug}", encodeURIComponent(slug)),
+        withContestId(
+          API_PATH.INSTITUTE_CONTESTS.ANNOUNCEMENTS.replace("{slug}", encodeURIComponent(slug)),
+          contestId,
+        ),
         { message },
       ),
 
-    getSubmissionSource: (slug: string, submissionId: string, signal?: AbortSignal) =>
+    getSubmissionSource: (slug: string, submissionId: string, contestId?: string, signal?: AbortSignal) =>
       http.get<{ submissionId: string; sourceCode: string }>(
         API_PATH.INSTITUTE_CONTESTS.SUBMISSION_SOURCE
           .replace("{slug}", encodeURIComponent(slug))
           .replace("{submissionId}", encodeURIComponent(submissionId)),
-        undefined,
+        contestId ? { contestId } : undefined,
         signal,
       ),
 
@@ -146,12 +192,30 @@ export function createInstituteContestsApi(http: Http) {
         score: number;
         runtimeMs: number;
       },
+      contestId?: string,
     ) =>
       http.post<ContestSubmissionRow>(
-        API_PATH.INSTITUTE_CONTESTS.EVALUATE_SUBMISSION
-          .replace("{slug}", encodeURIComponent(slug))
-          .replace("{submissionId}", encodeURIComponent(submissionId)),
+        withContestId(
+          API_PATH.INSTITUTE_CONTESTS.EVALUATE_SUBMISSION
+            .replace("{slug}", encodeURIComponent(slug))
+            .replace("{submissionId}", encodeURIComponent(submissionId)),
+          contestId,
+        ),
         payload,
+      ),
+
+    listInstitutions: (signal?: AbortSignal) =>
+      http.get<ContestInstitutionOption[]>(
+        API_PATH.INSTITUTE_CONTESTS.INSTITUTIONS,
+        undefined,
+        signal,
+      ),
+
+    listProblemBank: (universityId?: string | null, signal?: AbortSignal) =>
+      http.get<ContestProblemBankItem[]>(
+        API_PATH.INSTITUTE_CONTESTS.PROBLEM_BANK,
+        universityId ? { universityId } : undefined,
+        signal,
       ),
   };
 }

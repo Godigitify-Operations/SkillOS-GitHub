@@ -1,4 +1,5 @@
 using FluentValidation;
+using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
 
@@ -16,7 +17,7 @@ public sealed class SubmitContestSolutionValidator : LocalizedValidatorBase<Subm
         NotEmpty(x => x.SourceCode);
 
         RuleFor(x => x.SourceCode)
-            .Must(code => code == null || code.Length <= 100_000)
+            .Must(code => code == null || code.Length <= ContestStatusRules.MaxSourceCodeLength)
             .WithErrorCode(ErrorCodes.Contest.SourceTooLarge);
     }
 }

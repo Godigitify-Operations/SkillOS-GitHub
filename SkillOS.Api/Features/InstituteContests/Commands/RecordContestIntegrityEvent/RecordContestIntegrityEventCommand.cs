@@ -1,6 +1,7 @@
 using System.Globalization;
 using ErrorOr;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
@@ -13,10 +14,8 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.RecordContestIntegrity
 
 public sealed record RecordContestIntegrityEventCommand(
     string Slug,
-    string Severity,
     string Signal,
     string Detail,
-    bool IncrementTabSwitch = true,
     Guid? ContestId = null,
     string? InviteKey = null) : IRequest<ErrorOr<ContestIntegrityAlertDto>>;
 
@@ -82,11 +81,47 @@ public sealed class RecordContestIntegrityEventHandler
         }
 
         var (contest, participant) = accessResult.Value;
-        var severity = string.Equals(request.Severity?.Trim(), "high", StringComparison.OrdinalIgnoreCase)
-            ? "high"
-            : "warning";
+        var (severity, incrementTabSwitch) = ContestStatusRules.ResolveIntegrityPolicy(signal);
 
         var nowUtc = DateTime.UtcNow;
+        var cooldownCutoff = nowUtc.AddSeconds(-10);
+
+        // Deduplicate rapid repeated browser signals within the cooldown window.
+        var recentDuplicate = await _alerts.Get()
+            .AsNoTracking()
+            .Where(a => a.ContestId == contest.Id
+                     && a.ParticipantId == participant.Id
+                     && !a.IsDeleted
+                     && a.Signal == signal
+                     && a.DetectedAtUtc >= cooldownCutoff)
+            .OrderByDescending(a => a.DetectedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (recentDuplicate is not null)
+        {
+            return new ContestIntegrityAlertDto(
+                recentDuplicate.Id,
+                DetectedAt: recentDuplicate.DetectedAtUtc.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                StudentName: recentDuplicate.StudentNameSnapshot,
+                RollNumber: recentDuplicate.RollNumberSnapshot,
+                Severity: recentDuplicate.Severity,
+                Signal: recentDuplicate.Signal,
+                Detail: recentDuplicate.Detail,
+                Resolved: recentDuplicate.IsResolved);
+        }
+
+        var alertCount = await _alerts.Get()
+            .AsNoTracking()
+            .CountAsync(
+                a => a.ContestId == contest.Id && a.ParticipantId == participant.Id && !a.IsDeleted,
+                cancellationToken);
+        if (alertCount >= 100)
+        {
+            return Error.Validation(
+                ErrorCodes.Validation.InvalidRange,
+                "Integrity event limit reached for this contest.");
+        }
+
         var alert = new InstituteContestIntegrityAlert
         {
             Id = Guid.NewGuid(),
@@ -102,7 +137,7 @@ public sealed class RecordContestIntegrityEventHandler
             IsResolved = false,
         };
 
-        if (request.IncrementTabSwitch)
+        if (incrementTabSwitch)
         {
             participant.TabSwitches += 1;
             participant.IntegrityNote = $"{participant.TabSwitches} {(participant.TabSwitches == 1 ? "switch" : "switches")}";

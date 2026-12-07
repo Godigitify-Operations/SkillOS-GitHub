@@ -40,7 +40,8 @@ public sealed class CreateContestAnnouncementEndpoint : Endpoint<
         CancellationToken ct)
     {
         var slug = Route<string>("slug") ?? string.Empty;
-        var result = await _mediator.Send(new CreateContestAnnouncementCommand(slug, req.Message), ct);
+        var contestId = Query<Guid?>("contestId", isRequired: false);
+        var result = await _mediator.Send(new CreateContestAnnouncementCommand(slug, req.Message, contestId), ct);
         return ResponseHandler.ProcessErrorOrOk(result, "Announcement sent");
     }
 }

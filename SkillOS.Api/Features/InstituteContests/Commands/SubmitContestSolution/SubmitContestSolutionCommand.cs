@@ -22,8 +22,6 @@ public sealed record SubmitContestSolutionCommand(
 public sealed class SubmitContestSolutionHandler
     : IRequestHandler<SubmitContestSolutionCommand, ErrorOr<ContestSubmissionRowDto>>
 {
-    private const int MaxSourceCodeLength = 100_000;
-
     private readonly IInstituteContestRepository _contests;
     private readonly IInstituteContestParticipantRepository _participants;
     private readonly IInstituteContestSubmissionRepository _submissions;
@@ -64,7 +62,7 @@ public sealed class SubmitContestSolutionHandler
                 _localizer[ErrorCodes.Contest.SourceRequired]);
         }
 
-        if (request.SourceCode.Length > MaxSourceCodeLength)
+        if (request.SourceCode.Length > ContestStatusRules.MaxSourceCodeLength)
         {
             return Error.Validation(
                 ErrorCodes.Contest.SourceTooLarge,

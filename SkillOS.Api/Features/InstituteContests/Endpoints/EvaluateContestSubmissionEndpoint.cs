@@ -34,7 +34,7 @@ public sealed class EvaluateContestSubmissionEndpoint : Endpoint<
         Summary(s =>
         {
             s.Summary = "Evaluate a contest submission";
-            s.Description = "Applies an authoritative verdict, score, and runtime to a pending contest submission and updates leaderboard standings.";
+            s.Description = "Manually applies an authoritative verdict, score, and runtime to a Pending contest submission and updates leaderboard standings.";
         });
     }
 
@@ -44,8 +44,9 @@ public sealed class EvaluateContestSubmissionEndpoint : Endpoint<
     {
         var slug = Route<string>("slug") ?? string.Empty;
         var submissionId = Route<Guid>("submissionId");
+        var contestId = Query<Guid?>("contestId", isRequired: false);
         var result = await _mediator.Send(
-            new EvaluateContestSubmissionCommand(slug, submissionId, req.Verdict, req.Score, req.RuntimeMs),
+            new EvaluateContestSubmissionCommand(slug, submissionId, req.Verdict, req.Score, req.RuntimeMs, contestId),
             ct);
         return ResponseHandler.ProcessErrorOrOk(result, "Submission evaluated");
     }

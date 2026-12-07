@@ -6,4 +6,5 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.ExtendInstituteContest
 
 public sealed record ExtendInstituteContestDurationCommand(
     string Slug,
-    int ExtraMinutes) : IRequest<ErrorOr<InstituteContestDto>>;
+    int ExtraMinutes,
+    Guid? ContestId = null) : IRequest<ErrorOr<InstituteContestDto>>;

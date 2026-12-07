@@ -16,6 +16,7 @@ public sealed class UpdateInstituteContestStatusHandler
     private readonly IInstituteContestRepository _contests;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
+    private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -23,12 +24,14 @@ public sealed class UpdateInstituteContestStatusHandler
         IInstituteContestRepository contests,
         IUserRepository users,
         ILearnerRepository learners,
+        IUserRoleRepository userRoles,
         IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
         _users = users;
         _learners = learners;
+        _userRoles = userRoles;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -37,34 +40,41 @@ public sealed class UpdateInstituteContestStatusHandler
         UpdateInstituteContestStatusCommand request,
         CancellationToken cancellationToken)
     {
-        var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
+        var tenantResult = await InstituteContestTenantHelper.ResolveTenantContextAsync(
             _userContext,
             _users,
+            _userRoles,
             _localizer,
             cancellationToken);
-        if (universityResult.IsError)
+        if (tenantResult.IsError)
         {
-            return universityResult.Errors;
+            return tenantResult.Errors;
         }
 
-        var universityId = universityResult.Value;
-        var slug = request.Slug.Trim().ToLowerInvariant();
+        var tenant = tenantResult.Value;
         var targetStatus = request.Status.Trim().ToLowerInvariant();
 
-        var contest = await _contests.Get()
-            .AsTracking()
-            .AsSplitQuery()
-            .Include(c => c.Problems)
-            .Include(c => c.Cohorts)
-            .Include(c => c.Participants)
-            .Include(c => c.Submissions)
-            .Include(c => c.IntegrityAlerts)
-            .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
+        var contestResult = await InstituteContestTenantHelper.ResolveAdminContestAsync(
+            _contests.Get()
+                .AsTracking()
+                .AsSplitQuery()
+                .Include(c => c.Problems)
+                .Include(c => c.Cohorts)
+                .Include(c => c.Participants)
+                .Include(c => c.Submissions)
+                .Include(c => c.IntegrityAlerts),
+            tenant,
+            request.Slug,
+            request.ContestId,
+            _localizer,
+            cancellationToken);
 
-        if (contest is null)
+        if (contestResult.IsError)
         {
-            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+            return contestResult.Errors;
         }
+
+        var contest = contestResult.Value;
 
         if (!ContestStatusRules.CanTransition(contest.Status, targetStatus))
         {
@@ -93,11 +103,11 @@ public sealed class UpdateInstituteContestStatusHandler
         await _contests.SaveChangesAsync(cancellationToken);
 
         var cohortIds = contest.Cohorts.Where(cc => !cc.IsDeleted).Select(cc => cc.CohortId).Distinct().ToList();
-        var cohortCounts = cohortIds.Count == 0
+        var cohortCounts = cohortIds.Count == 0 || !contest.UniversityId.HasValue
             ? new Dictionary<Guid, int>()
             : await _learners.Get()
                 .AsNoTracking()
-                .Where(l => !l.IsDeleted && l.UniversityId == universityId && l.CohortId.HasValue && cohortIds.Contains(l.CohortId.Value))
+                .Where(l => !l.IsDeleted && l.UniversityId == contest.UniversityId.Value && l.CohortId.HasValue && cohortIds.Contains(l.CohortId.Value))
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 

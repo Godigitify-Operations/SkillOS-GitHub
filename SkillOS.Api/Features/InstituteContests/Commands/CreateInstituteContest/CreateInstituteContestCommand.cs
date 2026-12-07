@@ -29,6 +29,7 @@ public sealed record CreateInstituteContestCommand : IRequest<ErrorOr<InstituteC
     public List<string> Environments { get; init; } = new();
 
     public List<Guid> CohortIds { get; init; } = new();
+    public Guid? UniversityId { get; init; }
     public Guid? ProgrammeCourseId { get; init; }
     public string? LinkedCourseLabel { get; init; }
 
@@ -49,7 +50,7 @@ public sealed record CreateInstituteContestCommand : IRequest<ErrorOr<InstituteC
     public bool PartialCreditEvaluation { get; init; }
 
     public string ScoringStyle { get; init; } = "icpc";
-    public string ScoringModel { get; init; } = "ioi";
+    public string ScoringModel { get; init; } = "icpc";
     public bool RealTimeLeaderboard { get; init; } = true;
     public int FreezeLeaderboardMinutes { get; init; }
     public bool AnonymousHandles { get; init; }

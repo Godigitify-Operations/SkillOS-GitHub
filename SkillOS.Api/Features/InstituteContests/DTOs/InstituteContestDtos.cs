@@ -142,6 +142,8 @@ public sealed record InstituteContestsSummaryDto(
     int DraftCount,
     int EndedCount,
     int LiveParticipants,
+    int TotalEnrolled,
+    double AvgIntegrity,
     string? NextUpcomingTitle,
     IReadOnlyList<string> CohortOptions);
 

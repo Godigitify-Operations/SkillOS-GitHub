@@ -158,6 +158,8 @@ export interface InstituteContestsSummary {
   draftCount: number;
   endedCount: number;
   liveParticipants: number;
+  totalEnrolled: number;
+  avgIntegrity: number;
   nextUpcomingTitle: string | null;
   cohortOptions: string[];
 }

@@ -41,7 +41,8 @@ public sealed class ResolveContestIntegrityAlertEndpoint : Endpoint<
     {
         var slug = Route<string>("slug") ?? string.Empty;
         var alertId = Route<Guid>("alertId");
-        var result = await _mediator.Send(new ResolveContestIntegrityAlertCommand(slug, alertId, req.Resolved), ct);
+        var contestId = Query<Guid?>("contestId", isRequired: false);
+        var result = await _mediator.Send(new ResolveContestIntegrityAlertCommand(slug, alertId, req.Resolved, contestId), ct);
         return ResponseHandler.ProcessErrorOrOk(result, "Integrity alert updated");
     }
 }
