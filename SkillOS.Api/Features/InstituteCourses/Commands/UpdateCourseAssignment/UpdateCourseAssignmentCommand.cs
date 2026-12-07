@@ -16,4 +16,5 @@ public class UpdateCourseAssignmentCommand : IRequest<ErrorOr<CourseAssignmentDe
     public DateTime? DueDate { get; set; }
     public ContentVisibility Visibility { get; set; } = ContentVisibility.VisibleToStudents;
     public Guid? ModuleId { get; set; }
+    public Guid? LectureId { get; set; }
 }

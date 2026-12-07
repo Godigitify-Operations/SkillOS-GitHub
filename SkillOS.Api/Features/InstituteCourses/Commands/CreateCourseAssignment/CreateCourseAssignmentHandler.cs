@@ -35,6 +35,8 @@ public class CreateCourseAssignmentHandler : IRequestHandler<CreateCourseAssignm
         var course = await _courses.Get()
             .Include(c => c.Modules)
                 .ThenInclude(m => m.Assignments)
+            .Include(c => c.Modules)
+                .ThenInclude(m => m.Lectures)
             .FirstOrDefaultAsync(c => c.Slug.ToLower() == normalizedSlug, cancellationToken);
 
         if (course is null)
@@ -43,6 +45,17 @@ public class CreateCourseAssignmentHandler : IRequestHandler<CreateCourseAssignm
         var module = course.Modules.FirstOrDefault(m => m.Id == request.ModuleId);
         if (module is null)
             return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
+
+        Guid? targetLectureId = null;
+        string? targetLectureTitle = null;
+        if (request.LectureId.HasValue && request.LectureId.Value != Guid.Empty)
+        {
+            var lecture = module.Lectures.FirstOrDefault(l => l.Id == request.LectureId.Value && !l.IsDeleted);
+            if (lecture is null)
+                return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+            targetLectureId = lecture.Id;
+            targetLectureTitle = lecture.Title;
+        }
 
         var assignmentCode = request.AssignmentCode.Trim();
         var codeExists = await _assignments.ExistsAsync(
@@ -58,6 +71,7 @@ public class CreateCourseAssignmentHandler : IRequestHandler<CreateCourseAssignm
         {
             Id = Guid.NewGuid(),
             ModuleId = module.Id,
+            LectureId = targetLectureId,
             AssignmentCode = assignmentCode,
             Title = request.Title.Trim(),
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : HtmlContentSanitizer.Sanitize(request.Description),
@@ -72,6 +86,8 @@ public class CreateCourseAssignmentHandler : IRequestHandler<CreateCourseAssignm
 
         await _assignments.AddAsync(assignment, cancellationToken);
 
-        return assignment.Adapt<CourseAssignmentDetailDto>();
+        var dto = assignment.Adapt<CourseAssignmentDetailDto>();
+        dto.LectureTitle = targetLectureTitle;
+        return dto;
     }
 }

@@ -18,4 +18,5 @@ public class UpdateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;
     public int DurationWeeks { get; set; } = 16;
     public int TotalHours { get; set; } = 60;
+    public bool IsSkillOsCourse { get; set; }
 }

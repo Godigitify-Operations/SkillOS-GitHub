@@ -2,7 +2,6 @@
 
 import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { CoursesPage } from "@/features/courses/components/courses-page";
-import { ProfessionalCoursesView } from "@/features/courses/components/professional/professional-courses-view";
 import { isUniversityStudentProfile, useOnboardingProfile } from "@/features/onboarding/data/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
@@ -45,9 +44,9 @@ export function StudentCoursesSkeleton() {
 
 /**
  * Dedicated Student Courses Shell:
- * Dynamically renders:
- * 1. University Courses (Figma #338:5720) for students with a universityId (isUniversityStudent === true)
- * 2. Working Professional Courses (Figma #314:4411) for direct learners / working professionals (isUniversityStudent === false)
+ * Renders the unified CoursesPage for all students, passing whether the learner
+ * has a universityId so university students get 3 tabs (University / All / My)
+ * and global students get 2 tabs (All / My).
  */
 export function StudentCoursesClient() {
   const { data: profile, isLoading, isError, isFetching, refetch } = useOnboardingProfile();
@@ -62,5 +61,5 @@ export function StudentCoursesClient() {
 
   const isUniversityStudent = isUniversityStudentProfile(profile);
 
-  return isUniversityStudent ? <CoursesPage /> : <ProfessionalCoursesView />;
+  return <CoursesPage isUniversityStudent={isUniversityStudent} />;
 }

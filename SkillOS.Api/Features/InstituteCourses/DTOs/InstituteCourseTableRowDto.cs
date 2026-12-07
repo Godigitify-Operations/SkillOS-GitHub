@@ -9,6 +9,8 @@ public class InstituteCourseTableRowDto
     public string Slug { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;
     public string? DepartmentName { get; set; }
+    public string? UniversityName { get; set; }
+    public bool IsSkillOsCourse { get; set; }
     public int? FieldOfStudyId { get; set; }
     public int Semester { get; set; }
     public decimal? Credits { get; set; }

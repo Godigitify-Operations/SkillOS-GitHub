@@ -28,7 +28,7 @@ export function CourseHeroSection({ course }: CourseHeroSectionProps) {
           className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground"
         >
           <Link
-            href={COURSES_PATH}
+            href={course.isUniversityCourse ? COURSES_PATH : `${COURSES_PATH}?tab=all`}
             className="transition-colors hover:text-brand-hover"
           >
             Courses

@@ -19,12 +19,18 @@ public class CourseAssignmentConfiguration : IEntityTypeConfiguration<CourseAssi
             .HasSentinel((ContentVisibility)0);
 
         builder.HasIndex(x => x.ModuleId);
+        builder.HasIndex(x => x.LectureId);
         builder.HasIndex(x => x.AssignmentCode).IsUnique().HasFilter("is_deleted = false");
 
         builder.HasOne(x => x.Module)
             .WithMany(m => m.Assignments)
             .HasForeignKey(x => x.ModuleId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Lecture)
+            .WithMany(l => l.Assignments)
+            .HasForeignKey(x => x.LectureId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 

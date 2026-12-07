@@ -36,7 +36,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { toSafeResourceUrl } from "../lib/media-url";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,6 +66,7 @@ interface Props {
 }
 
 export function CourseContentManagerPage({ slug }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -254,7 +255,7 @@ export function CourseContentManagerPage({ slug }: Props) {
         <p className="mt-1 text-sm text-muted-foreground max-w-sm">
           {error ? getErrorMessage(error, "The requested course could not be found.") : "The requested course could not be found."}
         </p>
-        <Link href={INSTITUTE_COURSES_PATH} className="mt-4">
+        <Link href={coursesBasePath} className="mt-4">
           <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
             Back to Courses
           </Button>
@@ -286,7 +287,7 @@ export function CourseContentManagerPage({ slug }: Props) {
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <Link
-            href={INSTITUTE_COURSES_PATH}
+            href={coursesBasePath}
             className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3.5" />
@@ -368,35 +369,35 @@ export function CourseContentManagerPage({ slug }: Props) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 rounded-xl p-1.5">
               <DropdownMenuItem
-                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/modules/new`)}
+                onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/modules/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
                 <FolderPlus className="size-4 text-brand" />
                 <span>Add Module</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/new`)}
+                onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
                 <Video className="size-4 text-purple-600" />
                 <span>Add Lecture</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new`)}
+                onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
                 <Code2 className="size-4 text-emerald-600" />
                 <span>Add Lab</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/new`)}
+                onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
                 <FilePlus className="size-4 text-amber-500" />
                 <span>Add Assignment</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new`)}
+                onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
                 <FileText className="size-4 text-sky-500" />
@@ -508,7 +509,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                   </p>
                   <div className="mt-4 flex items-center gap-3">
                     <Button
-                      onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/modules/new`)}
+                      onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/modules/new`)}
                       className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
                     >
                       <FolderPlus className="size-4" />
@@ -592,7 +593,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   router.push(
-                                    `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/new?moduleId=${encodeURIComponent(module.moduleId || "")}`
+                                    `${coursesBasePath}/${encodeURIComponent(slug)}/lectures/new?moduleId=${encodeURIComponent(module.moduleId || "")}`
                                   );
                                 }}
                                 className="h-8 text-xs font-semibold rounded-lg px-3 gap-1.5 border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 cursor-pointer"
@@ -605,63 +606,187 @@ export function CourseContentManagerPage({ slug }: Props) {
                             <div className="divide-y divide-border/40">
                               {lectures.map((lec, lIdx) => {
                                 const lectureId = lec.lectureId || lec.lessonId || "";
-                                const lectureUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId)}`;
+                                const lectureUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId)}`;
+                                const lectureLabs = (module.labs ?? []).filter(
+                                  (lab) => Boolean(lab.labId) && lab.lessonId === lectureId
+                                );
+                                const lectureAssignments = (module.assignments ?? []).filter(
+                                  (assign) => assign.lessonId === lectureId
+                                );
 
                                 return (
-                                  <div
-                                    key={lectureId || lIdx}
-                                    className="group flex items-center justify-between p-3.5 hover:bg-brand-tint/20 transition-all"
-                                  >
-                                    <Link
-                                      href={lectureUrl}
-                                      className="flex flex-1 items-center gap-3 min-w-0 pr-3"
-                                    >
-                                      <div className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
-                                        <Video className="size-4" />
-                                      </div>
-                                      <div className="flex flex-col min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="font-mono text-xs font-semibold text-muted-foreground group-hover:text-brand transition-colors">
-                                            {lec.lectureNumber || lec.lessonNumber || `${idx + 1}.${lIdx + 1}`}
-                                          </span>
-                                          <span className="text-sm font-medium text-foreground group-hover:text-brand transition-colors truncate">
-                                            {lec.title}
-                                          </span>
-                                          {lec.isFreePreview && (
-                                            <Badge
-                                              variant="outline"
-                                              className="text-xs px-2 py-0 text-emerald-600 border-emerald-300 bg-emerald-50"
-                                            >
-                                              Free Preview
-                                            </Badge>
-                                          )}
-                                        </div>
-                                        {lec.durationFormatted && (
-                                          <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                                            <Clock className="size-3" />
-                                            {lec.durationFormatted}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </Link>
-
-                                    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground shrink-0">
-                                      <Link
-                                        href={`${lectureUrl}/edit?from=modules`}
-                                        aria-label={`Edit ${lec.title}`}
-                                        className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                        title="Edit Lecture"
-                                      >
-                                        <Pencil className="size-4" />
-                                      </Link>
+                                  <div key={lectureId || lIdx} className="flex flex-col">
+                                    <div className="group flex items-center justify-between p-3.5 hover:bg-brand-tint/20 transition-all">
                                       <Link
                                         href={lectureUrl}
-                                        className="flex items-center gap-1 group-hover:text-brand transition-colors"
+                                        className="flex flex-1 items-center gap-3 min-w-0 pr-3"
                                       >
-                                        <span className="hidden sm:inline text-xs">View Details</span>
-                                        <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                                        <div className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
+                                          <Video className="size-4" />
+                                        </div>
+                                        <div className="flex flex-col min-w-0">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="font-mono text-xs font-semibold text-muted-foreground group-hover:text-brand transition-colors">
+                                              {lec.lectureNumber || lec.lessonNumber || `${idx + 1}.${lIdx + 1}`}
+                                            </span>
+                                            <span className="text-sm font-medium text-foreground group-hover:text-brand transition-colors truncate">
+                                              {lec.title}
+                                            </span>
+                                            {lec.isFreePreview && (
+                                              <Badge
+                                                variant="outline"
+                                                className="text-xs px-2 py-0 text-emerald-600 border-emerald-300 bg-emerald-50"
+                                              >
+                                                Free Preview
+                                              </Badge>
+                                            )}
+                                          </div>
+                                          {lec.durationFormatted && (
+                                            <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                              <Clock className="size-3" />
+                                              {lec.durationFormatted}
+                                            </span>
+                                          )}
+                                        </div>
                                       </Link>
+
+                                      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground shrink-0">
+                                        <Link
+                                          href={`${lectureUrl}/edit?from=modules`}
+                                          aria-label={`Edit ${lec.title}`}
+                                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                          title="Edit Lecture"
+                                        >
+                                          <Pencil className="size-4" />
+                                        </Link>
+                                        <Link
+                                          href={lectureUrl}
+                                          className="flex items-center gap-1 group-hover:text-brand transition-colors"
+                                        >
+                                          <span className="hidden sm:inline text-xs">View Details</span>
+                                          <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                                        </Link>
+                                      </div>
                                     </div>
+
+                                    {/* Nested Labs & Assignments under this Lecture */}
+                                    {(lectureLabs.length > 0 || lectureAssignments.length > 0) && (
+                                      <div className="ml-8 mr-3.5 mb-3 flex flex-col gap-1.5 border-l-2 border-brand/20 pl-3.5">
+                                        {lectureLabs.map((lab, labIdx) => {
+                                          const labId = lab.labId!;
+                                          const labUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(labId)}`;
+
+                                          return (
+                                            <div
+                                              key={labId || labIdx}
+                                              className="group/item flex items-center justify-between rounded-xl border border-border/70 bg-card px-3 py-2 hover:border-brand/40 hover:bg-brand-tint/10 transition-colors"
+                                            >
+                                              <Link
+                                                href={labUrl}
+                                                className="flex flex-1 items-center gap-2.5 min-w-0 pr-2"
+                                              >
+                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                                                  <Code2 className="size-3.5" />
+                                                </div>
+                                                <div className="flex flex-col min-w-0">
+                                                  <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+                                                      {lab.labNumber || `L-${labIdx + 1}`}
+                                                    </span>
+                                                    <span className="text-xs font-semibold text-foreground group-hover/item:text-brand truncate">
+                                                      {lab.title}
+                                                    </span>
+                                                    <Badge
+                                                      variant="outline"
+                                                      className="rounded-md border-brand/20 bg-brand/5 px-1.5 py-0 text-[10px] font-semibold text-brand"
+                                                    >
+                                                      Lab • {lab.points} pts
+                                                    </Badge>
+                                                  </div>
+                                                </div>
+                                              </Link>
+
+                                              <div className="flex items-center gap-1.5 shrink-0">
+                                                <Link
+                                                  href={`${labUrl}/edit?from=modules`}
+                                                  aria-label={`Edit ${lab.title}`}
+                                                  className="inline-flex size-7 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+                                                  title="Edit Lab"
+                                                >
+                                                  <Pencil className="size-3.5" />
+                                                </Link>
+                                                <Link
+                                                  href={labUrl}
+                                                  className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:text-brand"
+                                                  title="View Lab"
+                                                >
+                                                  <ChevronRight className="size-3.5" />
+                                                </Link>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+
+                                        {lectureAssignments.map((assign, aIdx) => {
+                                          const assignmentUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
+
+                                          return (
+                                            <div
+                                              key={assign.id || aIdx}
+                                              className="group/item flex items-center justify-between rounded-xl border border-border/70 bg-card px-3 py-2 hover:border-amber-400/50 hover:bg-amber-500/5 transition-colors"
+                                            >
+                                              <Link
+                                                href={assignmentUrl}
+                                                className="flex flex-1 items-center gap-2.5 min-w-0 pr-2"
+                                              >
+                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                                                  <FileText className="size-3.5" />
+                                                </div>
+                                                <div className="flex flex-col min-w-0">
+                                                  <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+                                                      {assign.assignmentCode || `A-${aIdx + 1}`}
+                                                    </span>
+                                                    <span className="text-xs font-semibold text-foreground group-hover/item:text-brand truncate">
+                                                      {assign.title}
+                                                    </span>
+                                                    <Badge
+                                                      variant="outline"
+                                                      className="rounded-md border-amber-300/60 bg-amber-50/70 px-1.5 py-0 text-[10px] font-semibold text-amber-700"
+                                                    >
+                                                      Assignment • {assign.totalPoints} pts
+                                                    </Badge>
+                                                    {assign.dueDate && (
+                                                      <span className="text-[11px] text-muted-foreground">
+                                                        Due {assign.dueDate}
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                </div>
+                                              </Link>
+
+                                              <div className="flex items-center gap-1.5 shrink-0">
+                                                <Link
+                                                  href={`${assignmentUrl}/edit?from=modules`}
+                                                  aria-label={`Edit ${assign.title}`}
+                                                  className="inline-flex size-7 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+                                                  title="Edit Assignment"
+                                                >
+                                                  <Pencil className="size-3.5" />
+                                                </Link>
+                                                <Link
+                                                  href={assignmentUrl}
+                                                  className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:text-brand"
+                                                  title="View Assignment"
+                                                >
+                                                  <ChevronRight className="size-3.5" />
+                                                </Link>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })}
@@ -675,7 +800,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     router.push(
-                                      `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/new?moduleId=${encodeURIComponent(module.moduleId || "")}`
+                                      `${coursesBasePath}/${encodeURIComponent(slug)}/lectures/new?moduleId=${encodeURIComponent(module.moduleId || "")}`
                                     );
                                   }}
                                   className="h-8 px-3 text-xs font-semibold rounded-lg gap-1.5 text-brand hover:bg-brand-tint hover:text-brand cursor-pointer"
@@ -855,7 +980,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                   </p>
                   <div className="mt-4 flex items-center gap-3">
                     <Button
-                      onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new`)}
+                      onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new`)}
                       className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
                     >
                       <Plus className="size-4" />
@@ -945,7 +1070,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                     const isProject = typeStr.toLowerCase() === "project";
                                     const targetLabId = lab.labId || lab.lessonId || "";
                                     const labUrl = targetLabId
-                                      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(targetLabId)}`
+                                      ? `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(targetLabId)}`
                                       : undefined;
 
                                     return (
@@ -1032,7 +1157,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                                   onClick={(e) => {
                                                     e.stopPropagation();
                                                     router.push(
-                                                      `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit?from=labs`
+                                                      `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit?from=labs`
                                                     );
                                                   }}
                                                   aria-label={`Edit ${lab.title}`}
@@ -1061,7 +1186,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                                 size="sm"
                                                 onClick={() =>
                                                   router.push(
-                                                    `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
+                                                    `${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
                                                   )
                                                 }
                                                 className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-lg text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
@@ -1086,7 +1211,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                 size="sm"
                                 onClick={() =>
                                   router.push(
-                                    `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
+                                    `${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
                                   )
                                 }
                                 className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-lg text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
@@ -1136,7 +1261,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 </p>
                 <div className="mt-4">
                   <Button
-                    onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/new`)}
+                    onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new`)}
                     className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
                   >
                     <Plus className="size-4" />
@@ -1161,7 +1286,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                     <tbody className="divide-y divide-border/60">
                       {allAssignmentsList.map((assign, aIdx) => {
                         const isPublished = assign.visibility === ContentVisibility.VisibleToStudents;
-                        const assignmentUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
+                        const assignmentUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
 
                         return (
                           <tr
@@ -1231,7 +1356,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     router.push(
-                                      `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit?from=assignments`
+                                      `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit?from=assignments`
                                     );
                                   }}
                                   aria-label={`Edit ${assign.title}`}
@@ -1295,7 +1420,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 </p>
                 <div className="mt-4">
                   <Button
-                    onClick={() => router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new`)}
+                    onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new`)}
                     className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
                   >
                     <Plus className="size-4" />
@@ -1321,7 +1446,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                         const typeLower = (res.type || "").toLowerCase();
                         const isVideo = typeLower.includes("video");
                         const isLink = typeLower.includes("link") || typeLower.includes("external");
-                        const resourceUrl = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(res.id)}`;
+                        const resourceUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(res.id)}`;
                         const safeExternalHref = toSafeResourceUrl(res.url);
 
                         return (

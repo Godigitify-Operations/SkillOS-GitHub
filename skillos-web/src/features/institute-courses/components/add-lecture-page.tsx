@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -45,7 +46,12 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolveMediaUrl } from "../lib/media-url";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import {
+  formatVideoDurationLabel,
+  getVideoDurationSeconds,
+  getVideoUrlDurationSeconds,
+} from "../lib/video-duration";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { toEmbedUrl } from "@/lib/video-embed";
 import { getErrorMessage } from "@/services/errors";
 import {
@@ -72,6 +78,7 @@ interface Props {
 }
 
 export function AddLecturePage({ slug, lectureId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const isEditing = Boolean(lectureId);
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") ?? "";
@@ -119,7 +126,7 @@ export function AddLecturePage({ slug, lectureId }: Props) {
             ? "The requested lecture could not be loaded."
             : "The course could not be loaded."}
         </p>
-        <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`} className="mt-4">
+        <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`} className="mt-4">
           <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">Back to Course</Button>
         </Link>
       </div>
@@ -159,6 +166,7 @@ function LectureForm({
   returnFrom,
   initialLectureData,
 }: LectureFormProps) {
+  const coursesBasePath = useCoursesBasePath();
   const isEditing = Boolean(lectureId && initialLectureData);
   const router = useRouter();
 
@@ -174,15 +182,29 @@ function LectureForm({
   const [lectureNumber, setLectureNumber] = useState<string>(
     initialLectureData?.lecture.lectureNumber || initialLectureData?.lecture.lessonNumber || ""
   );
-  const [durationMinutes, setDurationMinutes] = useState<string>(() => {
-    if (initialLectureData?.lecture.durationFormatted) {
-      const match = initialLectureData.lecture.durationFormatted.match(/\d+/);
-      if (match) return match[0];
-    }
-    return "";
-  });
+  const [durationFormatted, setDurationFormatted] = useState<string>(
+    initialLectureData?.lecture.durationFormatted || ""
+  );
   const [videoBlob, setVideoBlob] = useState<string>(initialLectureData?.lecture.videoBlob || "");
+  const debouncedVideoUrl = useDebouncedValue(videoBlob.trim(), 500);
+  const lastDetectedUrlRef = useRef<string>(initialLectureData?.lecture.videoBlob?.trim() || "");
   const [isUploading, setIsUploading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!debouncedVideoUrl || debouncedVideoUrl === lastDetectedUrlRef.current) return;
+    let cancelled = false;
+    lastDetectedUrlRef.current = debouncedVideoUrl;
+
+    void getVideoUrlDurationSeconds(debouncedVideoUrl).then((sec) => {
+      if (!cancelled && sec !== null) {
+        setDurationFormatted(formatVideoDurationLabel(sec));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedVideoUrl]);
   const [isFreePreview, setIsFreePreview] = useState<boolean>(
     Boolean(initialLectureData?.lecture.isFreePreview)
   );
@@ -244,10 +266,16 @@ function LectureForm({
 
     try {
       setIsUploading(true);
-      const res = await uploadMediaMutation.mutateAsync(file);
+      const [durationSec, res] = await Promise.all([
+        getVideoDurationSeconds(file),
+        uploadMediaMutation.mutateAsync(file),
+      ]);
       const data = res.data;
       if (data?.url) {
         setVideoBlob(data.url);
+        if (durationSec !== null) {
+          setDurationFormatted(formatVideoDurationLabel(durationSec));
+        }
         toast.success(`Uploaded ${file.name}`);
       }
     } catch (err: unknown) {
@@ -294,8 +322,12 @@ function LectureForm({
       return;
     }
 
-    const parsedDuration = parseInt(durationMinutes, 10);
-    const formattedDuration = parsedDuration > 0 ? `${parsedDuration} mins` : undefined;
+    const trimmedDuration = durationFormatted.trim();
+    const formattedDuration = trimmedDuration
+      ? /^\d+$/.test(trimmedDuration)
+        ? `${trimmedDuration} min`
+        : trimmedDuration
+      : undefined;
 
     try {
       if (isEditing) {
@@ -322,9 +354,9 @@ function LectureForm({
         toast.success("Lecture created successfully!");
         const newLectureId = res.data?.lectureId;
         if (newLectureId) {
-          router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(newLectureId)}`);
+          router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(newLectureId)}`);
         } else {
-          router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`);
+          router.push(`${coursesBasePath}/${encodeURIComponent(slug)}`);
         }
       }
     } catch (err: unknown) {
@@ -335,8 +367,8 @@ function LectureForm({
   const fromModules = returnFrom === "modules";
   const backLink =
     isEditing && !fromModules
-      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId!)}`
-      : `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=modules`;
+      ? `${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(lectureId!)}`
+      : `${coursesBasePath}/${encodeURIComponent(slug)}?tab=modules`;
   const backLabel =
     isEditing && !fromModules ? "Back to Lecture Details" : "Back to Modules";
 
@@ -436,7 +468,7 @@ function LectureForm({
                     if (val) setSelectedModuleId(val);
                   }}
                 >
-                  <SelectTrigger className="h-10 rounded-xl text-sm">
+                  <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm">
                     <SelectValue placeholder="Select target module">
                       {selectedModule?.title || "Choose a module"}
                     </SelectValue>
@@ -487,19 +519,17 @@ function LectureForm({
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     <Clock className="size-3.5 text-muted-foreground" />
-                    Duration (Minutes)
+                    Duration
                   </Label>
                   <span className="text-xs text-muted-foreground">
-                    Approximate
+                    Auto-detected on upload
                   </span>
                 </div>
                 <Input
-                  type="number"
-                  min={1}
-                  max={600}
-                  value={durationMinutes}
-                  onChange={(e) => setDurationMinutes(e.target.value)}
-                  placeholder="e.g. 30"
+                  type="text"
+                  value={durationFormatted}
+                  onChange={(e) => setDurationFormatted(e.target.value)}
+                  placeholder="e.g. 25 sec or 12 min"
                   className="h-10 rounded-xl text-sm font-medium"
                 />
               </div>

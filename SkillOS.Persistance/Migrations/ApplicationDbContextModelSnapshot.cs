@@ -7956,6 +7956,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<Guid?>("LectureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lecture_id");
+
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid")
                         .HasColumnName("module_id");
@@ -7995,6 +7999,9 @@ namespace SkillOS.Persistance.Migrations
                         .HasFilter("is_deleted = false");
 
                     b.HasIndex("CreatedBy");
+
+                    b.HasIndex("LectureId")
+                        .HasDatabaseName("ix_tbl_course_assignments_lecture_id");
 
                     b.HasIndex("ModuleId")
                         .HasDatabaseName("ix_tbl_course_assignments_module_id");
@@ -8485,6 +8492,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("text")
                         .HasColumnName("lab_content");
 
+                    b.Property<Guid?>("LectureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lecture_id");
+
                     b.Property<int?>("MaxAttempts")
                         .HasColumnType("integer")
                         .HasColumnName("max_attempts");
@@ -8555,6 +8566,9 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("LabCode")
                         .IsUnique()
                         .HasFilter("is_deleted = false");
+
+                    b.HasIndex("LectureId")
+                        .HasDatabaseName("ix_tbl_course_labs_lecture_id");
 
                     b.HasIndex("ModuleId")
                         .HasDatabaseName("ix_tbl_course_labs_module_id");
@@ -12725,6 +12739,16 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 408,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 32,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 402,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });
                 });
 
@@ -13196,6 +13220,12 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_course_assignments_tbl_users_created_by_user_id");
 
+                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumLecture", "Lecture")
+                        .WithMany("Assignments")
+                        .HasForeignKey("LectureId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_course_assignments_tbl_course_curriculum_lectures_lectu~");
+
                     b.HasOne("SkillOS.Domain.Courses.CourseCurriculumModule", "Module")
                         .WithMany("Assignments")
                         .HasForeignKey("ModuleId")
@@ -13210,6 +13240,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasConstraintName("fk_tbl_course_assignments_tbl_users_updated_by_user_id");
 
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("Lecture");
 
                     b.Navigation("Module");
 
@@ -13364,6 +13396,12 @@ namespace SkillOS.Persistance.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_course_labs_tbl_users_created_by_user_id");
 
+                    b.HasOne("SkillOS.Domain.Courses.CourseCurriculumLecture", "Lecture")
+                        .WithMany("Labs")
+                        .HasForeignKey("LectureId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_course_labs_tbl_course_curriculum_lectures_lecture_id");
+
                     b.HasOne("SkillOS.Domain.Courses.CourseCurriculumModule", "Module")
                         .WithMany("Labs")
                         .HasForeignKey("ModuleId")
@@ -13378,6 +13416,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasConstraintName("fk_tbl_course_labs_tbl_users_updated_by_user_id");
 
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("Lecture");
 
                     b.Navigation("Module");
 
@@ -14576,6 +14616,10 @@ namespace SkillOS.Persistance.Migrations
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLecture", b =>
                 {
+                    b.Navigation("Assignments");
+
+                    b.Navigation("Labs");
+
                     b.Navigation("Resources");
                 });
 

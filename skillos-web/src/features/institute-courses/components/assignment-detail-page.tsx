@@ -13,7 +13,6 @@ import {
   Folder,
   Globe,
   Lock,
-  Sparkles,
   Trash2,
   Trophy,
   Users,
@@ -27,7 +26,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getErrorMessage } from "@/services/errors";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { ContentVisibility } from "@/services/types/enums";
 import type {
   AssignmentItemDto,
@@ -45,6 +44,7 @@ interface Props {
 }
 
 export function AssignmentDetailPage({ slug, assignmentId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const { data: course, isLoading, isError } = useCourseContentManagerDetail(slug);
   const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
@@ -103,7 +103,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
       await deleteAssignmentMutation.mutateAsync(currentAssignment.id);
       toast.success("Assignment deleted successfully");
       setIsDeleteDialogOpen(false);
-      router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=assignments`);
+      router.push(`${coursesBasePath}/${encodeURIComponent(slug)}?tab=assignments`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err) || "Failed to delete assignment");
     }
@@ -145,7 +145,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
           The requested assignment could not be found or may have been deleted from this course.
         </p>
         <div className="mt-5">
-          <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=assignments`}>
+          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=assignments`}>
             <Button className="h-9 rounded-xl px-4 text-sm font-semibold gap-1.5">
               <ArrowLeft className="size-4" />
               Back to Course
@@ -176,7 +176,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link
-            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=assignments`}
+            href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=assignments`}
             className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3.5" />
@@ -194,7 +194,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
           {/* Sibling navigation */}
           {prevAssignment ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(prevAssignment.id)}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(prevAssignment.id)}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
@@ -210,7 +210,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
 
           {nextAssignment ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(nextAssignment.id)}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(nextAssignment.id)}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
@@ -304,7 +304,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start">
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
             >
               <Button
                 variant="outline"
@@ -330,8 +330,13 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
 
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Left Column (2 Cols) */}
-        <div className="lg:col-span-2 flex flex-col gap-6">
+        {/* Left Column */}
+        <div
+          className={cn(
+            "flex flex-col gap-6",
+            allAssignmentsInModule.length > 1 ? "lg:col-span-2" : "lg:col-span-3"
+          )}
+        >
           {/* Card: Assignment Instructions & Problem Statement */}
           <Card className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
             <div className="flex items-center gap-2.5 pb-4 border-b border-border/60 mb-5">
@@ -353,7 +358,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
                   No detailed description or problem statement provided for this assignment.
                 </p>
                 <Link
-                  href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
+                  href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(currentAssignment.id)}/edit`}
                 >
                   <Button variant="outline" className="h-9 gap-1.5 px-4 text-sm font-semibold rounded-xl">
                     <Edit3 className="size-4" />
@@ -416,50 +421,9 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
         </div>
 
         {/* Right Column (1 Col) */}
-        <div className="flex flex-col gap-6">
-          {/* Assignment Metadata Card */}
-          <Card className="rounded-2xl border border-border bg-card p-5 shadow-2xs flex flex-col gap-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
-              <Sparkles className="size-4 text-amber-500" />
-              <h3 className="text-base font-semibold text-foreground">Assignment Details</h3>
-            </div>
-
-            <div className="flex flex-col gap-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Due Date</span>
-                <span className="font-semibold text-foreground">
-                  {formattedDueDate ?? "No Due Date"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Total Points</span>
-                <span className="font-semibold text-foreground">
-                  {currentAssignment.totalPoints} pts
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Module Placement</span>
-                <span className="font-semibold text-foreground truncate max-w-[150px]">
-                  {currentModule?.title || "Course"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Visibility Status</span>
-                <span className="font-semibold text-foreground">
-                  {isPublished ? "Visible to Students" : "Draft (Hidden)"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Assignment Code</span>
-                <span className="font-mono font-semibold text-foreground">
-                  {currentAssignment.assignmentCode || "A-01"}
-                </span>
-              </div>
-            </div>
-          </Card>
-
-          {/* Module Assignments Sequence Card */}
-          {allAssignmentsInModule.length > 1 && (
+        {allAssignmentsInModule.length > 1 && (
+          <div className="flex flex-col gap-6">
+            {/* Module Assignments Sequence Card */}
             <Card className="rounded-2xl border border-border bg-card p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-center justify-between pb-2 border-b border-border/60">
                 <div className="flex items-center gap-2">
@@ -477,7 +441,7 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
                   return (
                     <Link
                       key={item.id}
-                      href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(item.id)}`}
+                      href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(item.id)}`}
                       className={cn(
                         "flex items-center justify-between p-2.5 rounded-xl text-sm transition-colors",
                         isCurrent
@@ -499,8 +463,8 @@ export function AssignmentDetailPage({ slug, assignmentId }: Props) {
                 })}
               </div>
             </Card>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Delete Assignment Modal */}

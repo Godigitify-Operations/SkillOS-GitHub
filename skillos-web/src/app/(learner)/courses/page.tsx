@@ -1,5 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { StudentCoursesClient } from "@/features/courses/components/student-courses-client";
+import {
+  StudentCoursesClient,
+  StudentCoursesSkeleton,
+} from "@/features/courses/components/student-courses-client";
 
 
 export const metadata: Metadata = {
@@ -13,5 +17,9 @@ export const metadata: Metadata = {
  * Dispatches between University Courses and Working Professional Courses based on profile.
  */
 export default function StudentCoursesPage() {
-  return <StudentCoursesClient />;
+  return (
+    <Suspense fallback={<StudentCoursesSkeleton />}>
+      <StudentCoursesClient />
+    </Suspense>
+  );
 }

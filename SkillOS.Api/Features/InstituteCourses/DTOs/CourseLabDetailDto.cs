@@ -6,6 +6,7 @@ public class CourseLabDetailDto
 {
     public Guid LabId { get; set; }
     public Guid ModuleId { get; set; }
+    public Guid? LectureId { get; set; }
     public string LabCode { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? ShortDescription { get; set; }

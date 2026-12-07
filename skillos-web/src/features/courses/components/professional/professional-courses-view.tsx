@@ -9,17 +9,21 @@ import { ProfessionalInDemandSection } from "./professional-in-demand-section";
 import { ProfessionalPromoBanners } from "./professional-promo-banners";
 import { ProfessionalFaqSection } from "./professional-faq-section";
 
+interface ProfessionalCoursesViewProps {
+  showHero?: boolean;
+}
+
 /**
  * Working Professional Courses View
  * Matches Figma Frame "courses- for working professional" (#314:4411)
  */
-export function ProfessionalCoursesView() {
+export function ProfessionalCoursesView({ showHero = true }: ProfessionalCoursesViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   return (
     <div className="space-y-12 pb-16">
       {/* 1. Hero Banner */}
-      <ProfessionalCoursesHero />
+      {showHero && <ProfessionalCoursesHero />}
 
       {/* 2. Search Bar */}
       <ProfessionalCoursesSearch

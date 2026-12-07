@@ -17,6 +17,8 @@ public class CourseCurriculumLecture : AuditableGuidBase
     public int OrderIndex { get; set; }
 
     public ICollection<CourseResource> Resources { get; set; } = new List<CourseResource>();
+    public ICollection<CourseLab> Labs { get; set; } = new List<CourseLab>();
+    public ICollection<CourseAssignment> Assignments { get; set; } = new List<CourseAssignment>();
 
     public override string? GetEntityName() => Title;
 }

@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
@@ -20,6 +21,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
     private readonly IProgrammeRepository _programmes;
     private readonly IInstructorRepository _instructors;
     private readonly ICourseCurriculumModuleRepository _modules;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
     public CreateInstituteCourseHandler(
@@ -28,6 +31,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         IProgrammeRepository programmes,
         IInstructorRepository instructors,
         ICourseCurriculumModuleRepository modules,
+        IUserRoleRepository userRoles,
+        UserContext userContext,
         IStringLocalizer localizer)
     {
         _courses = courses;
@@ -35,6 +40,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         _programmes = programmes;
         _instructors = instructors;
         _modules = modules;
+        _userRoles = userRoles;
+        _userContext = userContext;
         _localizer = localizer;
     }
 
@@ -42,29 +49,45 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         CreateInstituteCourseCommand request,
         CancellationToken cancellationToken)
     {
-        var programme = await _programmes.FindFirstAsync(
-            p => p.Id == request.DepartmentId && !p.IsDeleted,
-            cancellationToken);
-
-        if (programme is null)
+        if (request.IsSkillOsCourse)
         {
-            return Error.NotFound(
-                ErrorCodes.Course.DepartmentNotFound,
-                _localizer[ErrorCodes.Course.DepartmentNotFound, request.DepartmentId]);
+            var isSuperAdmin = await _userRoles.ExistsAsync(
+                ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.Administrator && !ur.IsDeleted && ur.IsActive,
+                cancellationToken);
+            if (!isSuperAdmin)
+            {
+                return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+            }
         }
 
+        Programme? programme = null;
         var normalizedCode = request.CourseCode.Trim().ToUpperInvariant();
-        var codeExists = await _programmeCourses.ExistsAsync(
-            pc => pc.ProgrammeId == request.DepartmentId &&
-                  pc.CourseCode.ToUpper() == normalizedCode &&
-                  !pc.IsDeleted,
-            cancellationToken);
 
-        if (codeExists)
+        if (!request.IsSkillOsCourse)
         {
-            return Error.Conflict(
-                ErrorCodes.Course.CourseCodeAlreadyExists,
-                _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
+            programme = await _programmes.FindFirstAsync(
+                p => p.Id == request.DepartmentId && !p.IsDeleted,
+                cancellationToken);
+
+            if (programme is null)
+            {
+                return Error.NotFound(
+                    ErrorCodes.Course.DepartmentNotFound,
+                    _localizer[ErrorCodes.Course.DepartmentNotFound, request.DepartmentId]);
+            }
+
+            var codeExists = await _programmeCourses.ExistsAsync(
+                pc => pc.ProgrammeId == request.DepartmentId &&
+                      pc.CourseCode.ToUpper() == normalizedCode &&
+                      !pc.IsDeleted,
+                cancellationToken);
+
+            if (codeExists)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Course.CourseCodeAlreadyExists,
+                    _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
+            }
         }
 
         var instructor = await _instructors.FindFirstAsync(
@@ -115,30 +138,34 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             BasePrice = 0,
             DiscountedPrice = 0,
             IsActive = true,
-            IsPublished = false,
+            IsPublished = request.IsSkillOsCourse,
             CreatedAt = DateTime.UtcNow,
         };
 
         await _courses.AddAsync(course, cancellationToken);
 
-        var maxDisplayOrder = await _programmeCourses.Get()
-            .Where(pc => pc.ProgrammeId == request.DepartmentId && pc.Semester == request.Semester && !pc.IsDeleted)
-            .Select(pc => (int?)pc.DisplayOrder)
-            .MaxAsync(cancellationToken) ?? 0;
-
-        var programmeCourse = new ProgrammeCourse
+        ProgrammeCourse? programmeCourse = null;
+        if (!request.IsSkillOsCourse && programme is not null)
         {
-            ProgrammeId = request.DepartmentId,
-            CourseId = course.Id,
-            CourseCode = normalizedCode,
-            Semester = request.Semester,
-            Credits = request.Credits,
-            DisplayOrder = maxDisplayOrder + 1,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow,
-        };
+            var maxDisplayOrder = await _programmeCourses.Get()
+                .Where(pc => pc.ProgrammeId == request.DepartmentId && pc.Semester == request.Semester && !pc.IsDeleted)
+                .Select(pc => (int?)pc.DisplayOrder)
+                .MaxAsync(cancellationToken) ?? 0;
 
-        await _programmeCourses.AddAsync(programmeCourse, cancellationToken);
+            programmeCourse = new ProgrammeCourse
+            {
+                ProgrammeId = request.DepartmentId,
+                CourseId = course.Id,
+                CourseCode = normalizedCode,
+                Semester = request.Semester,
+                Credits = request.Credits,
+                DisplayOrder = maxDisplayOrder + 1,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            await _programmeCourses.AddAsync(programmeCourse, cancellationToken);
+        }
 
         var moduleTitle = !string.IsNullOrWhiteSpace(request.InitialModuleName)
             ? request.InitialModuleName.Trim()
@@ -162,11 +189,11 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             CourseId = course.Id,
             Title = course.Title,
             Slug = course.Slug,
-            CourseCode = programmeCourse.CourseCode,
-            DepartmentId = programme.Id,
-            DepartmentName = programme.Name,
-            Semester = programmeCourse.Semester,
-            Credits = programmeCourse.Credits ?? 0,
+            CourseCode = programmeCourse?.CourseCode ?? normalizedCode,
+            DepartmentId = programme?.Id ?? 0,
+            DepartmentName = programme?.Name ?? "SkillOS",
+            Semester = programmeCourse?.Semester ?? 0,
+            Credits = programmeCourse?.Credits ?? 0,
         };
     }
 

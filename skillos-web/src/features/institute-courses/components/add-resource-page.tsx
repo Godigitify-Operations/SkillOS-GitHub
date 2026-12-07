@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { AttachmentType } from "@/services/types/enums";
 import { getErrorMessage } from "@/services/errors";
 import {
@@ -84,6 +84,7 @@ function extractFileNameFromUrl(url: string): string {
 }
 
 export function AddResourcePage({ slug, resourceId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") ?? "";
   const initialLectureId = searchParams.get("lectureId") ?? "";
@@ -129,7 +130,7 @@ export function AddResourcePage({ slug, resourceId }: Props) {
         <p className="text-sm text-muted-foreground mt-1 max-w-md">
           The requested resource could not be found or may have been deleted from this course.
         </p>
-        <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=resources`} className="mt-4">
+        <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=resources`} className="mt-4">
           <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
             Back to Resources
           </Button>
@@ -171,6 +172,7 @@ function ResourceForm({
   returnFrom,
   existingResource,
 }: ResourceFormProps) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const isEditing = Boolean(resourceId && existingResource);
 
@@ -297,10 +299,10 @@ function ResourceForm({
       }
     }
 
-    const resourcesTabHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=resources`;
+    const resourcesTabHref = `${coursesBasePath}/${encodeURIComponent(slug)}?tab=resources`;
     const targetBackHref =
       isEditing && resourceId && returnFrom !== "resources"
-        ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(resourceId)}`
+        ? `${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(resourceId)}`
         : resourcesTabHref;
 
     try {
@@ -337,10 +339,10 @@ function ResourceForm({
   };
 
   const courseTitle = courseDetail?.title || slug;
-  const resourcesTabHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=resources`;
+  const resourcesTabHref = `${coursesBasePath}/${encodeURIComponent(slug)}?tab=resources`;
   const backHref =
     isEditing && resourceId && returnFrom !== "resources"
-      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(resourceId)}`
+      ? `${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(resourceId)}`
       : resourcesTabHref;
   const backLabel =
     isEditing && returnFrom !== "resources" ? "Back to Resource Details" : "Back to Resources";

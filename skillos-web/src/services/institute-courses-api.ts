@@ -25,6 +25,8 @@ export interface InstituteCourseTableRowDto {
   slug: string;
   courseCode: string;
   departmentName: string | null;
+  universityName?: string | null;
+  isSkillOsCourse?: boolean;
   fieldOfStudyId: number | null;
   semester: number;
   credits: number | null;
@@ -39,6 +41,7 @@ export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
   semester?: number;
+  courseType?: "all" | "skillos" | "university";
   sortBy?: string;
   sortDirection?: "asc" | "desc";
   page?: number;
@@ -244,6 +247,7 @@ export interface CourseLabPayload {
   starterFiles?: LabStarterFileDto[] | null;
   attachments?: LabAttachmentDto[] | null;
   testCases?: LabTestCaseDto[] | null;
+  lectureId?: string | null;
 }
 
 /** `lessonId` omitted creates a new lesson for the lab in `moduleId` (or the first module). */
@@ -257,6 +261,7 @@ export type UpdateCourseLabRequest = CourseLabPayload;
 export interface CourseLabDetailDto {
   labId: string;
   moduleId?: string;
+  lectureId?: string | null;
   lessonId?: string;
   labCode: string;
   title: string;
@@ -288,6 +293,7 @@ export interface CourseAssignmentPayload {
   dueDate: string | null;
   visibility: ContentVisibility;
   moduleId?: string;
+  lectureId?: string | null;
 }
 
 export interface CreateCourseAssignmentRequest extends CourseAssignmentPayload {
@@ -303,6 +309,8 @@ export interface CourseAssignmentDetailDto {
   assignmentId: string;
   moduleId: string | null;
   moduleTitle: string | null;
+  lectureId?: string | null;
+  lectureTitle?: string | null;
   lessonId?: string | null;
   lessonTitle?: string | null;
   assignmentCode: string;
@@ -348,6 +356,7 @@ export interface CreateInstituteCourseRequest {
   durationWeeks?: number;
   totalHours?: number;
   initialModuleName?: string;
+  isSkillOsCourse?: boolean;
 }
 
 export interface UpdateInstituteCourseRequest {
@@ -361,6 +370,7 @@ export interface UpdateInstituteCourseRequest {
   difficultyLevel?: number;
   durationWeeks?: number;
   totalHours?: number;
+  isSkillOsCourse?: boolean;
 }
 
 export interface CreatedInstituteCourseDto {
@@ -450,6 +460,7 @@ export function createInstituteCoursesApi(http: Http) {
           search: params.search,
           fieldOfStudyId: params.fieldOfStudyId,
           semester: params.semester,
+          courseType: params.courseType,
           sortBy: params.sortBy,
           sortDirection: params.sortDirection,
           page: params.page,

@@ -12,19 +12,26 @@ public class UpdateInstituteCourseValidator : LocalizedValidatorBase<UpdateInsti
         NotEmpty(x => x.Title);
         MaximumLength(x => x.Title, 300);
 
-        NotEmpty(x => x.CourseCode);
-        MaximumLength(x => x.CourseCode, 50);
+        RuleFor(x => x.CourseCode)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .MaximumLength(50)
+            .WithErrorCode(ErrorCodes.Validation.MaxLength)
+            .When(x => !x.IsSkillOsCourse);
 
         RuleFor(x => x.DepartmentId)
             .GreaterThan(0)
+            .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.Semester)
             .InclusiveBetween(1, 8)
+            .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.Credits)
             .GreaterThan(0)
+            .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         MaximumLength(x => x.Subtitle, 1000);

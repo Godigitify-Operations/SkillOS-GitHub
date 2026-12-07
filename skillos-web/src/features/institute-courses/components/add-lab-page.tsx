@@ -65,7 +65,7 @@ import {
   LabSubmissionType,
 } from "@/services/types/enums";
 import type { CourseLabPayload } from "@/services/institute-courses-api";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import {
   useCourseContentManagerDetail,
@@ -159,32 +159,36 @@ const labFormSchema = z
   });
 
 export function AddLabPage({ slug, labId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") || undefined;
+  const initialLectureId = searchParams.get("lectureId") || "";
   const returnFrom = searchParams.get("from");
 
   const isEditing = Boolean(labId);
-  const labsTabHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=labs`;
+  const labsTabHref = `${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`;
   const backHref =
     isEditing && labId && returnFrom !== "labs"
-      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(labId)}`
+      ? `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(labId)}`
       : labsTabHref;
 
   const { data: courseDetail, isLoading: isDetailLoading } = useCourseContentManagerDetail(slug);
   const modules = courseDetail?.modules ?? [];
 
   const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || "");
+  const [selectedLectureId, setSelectedLectureId] = useState<string>(initialLectureId);
 
   const createLabMutation = useCreateCourseLab(slug);
   const updateLabMutation = useUpdateCourseLab(slug, labId ?? "");
   const uploadMediaMutation = useUploadMedia();
   const isSaving = createLabMutation.isPending || updateLabMutation.isPending;
 
-  const activeModuleId = selectedModuleId || (modules[0]?.moduleId ? String(modules[0].moduleId) : "");
-  const currentModule = modules.find((m) => String(m.moduleId) === activeModuleId) || modules[0];
+  const activeModuleId = selectedModuleId;
+  const currentModule = modules.find((m) => String(m.moduleId) === activeModuleId);
+  const moduleLectures = currentModule?.lectures ?? currentModule?.lessons ?? [];
 
-  const activeModuleTitle = currentModule?.title || (modules.length === 0 ? "Loading modules..." : "Select Module");
+  const activeModuleTitle = currentModule?.title || "Select Module";
 
   // Form State
   const [labCode, setLabCode] = useState("");
@@ -241,6 +245,7 @@ export function AddLabPage({ slug, labId }: Props) {
 
         queueMicrotask(() => {
           setSelectedModuleId(String(mod.moduleId));
+          setSelectedLectureId(lab.lessonId ? String(lab.lessonId) : "");
           setLabCode(lab.labNumber);
           setTitle(lab.title);
           setShortDescription(lab.shortDescription ?? "");
@@ -377,11 +382,11 @@ export function AddLabPage({ slug, labId }: Props) {
       availableUntil: isScheduled && availableUntil ? availableUntil.toISOString() : null,
       starterFiles: hasStarterCode
         ? starterFiles.map((sf, idx) => ({
-            fileName: sf.fileName,
-            content: sf.content,
-            isReadOnly: sf.isReadOnly,
-            orderIndex: idx + 1,
-          }))
+          fileName: sf.fileName,
+          content: sf.content,
+          isReadOnly: sf.isReadOnly,
+          orderIndex: idx + 1,
+        }))
         : [],
       attachments: attachments.map((att, idx) => ({
         title: att.title,
@@ -389,6 +394,7 @@ export function AddLabPage({ slug, labId }: Props) {
         url: att.url,
         orderIndex: idx + 1,
       })),
+      lectureId: selectedLectureId || null,
     };
 
     try {
@@ -405,7 +411,7 @@ export function AddLabPage({ slug, labId }: Props) {
 
       if (visibilityOverride !== undefined) setVisibility(visibilityOverride);
       toast.success("Lab saved successfully!");
-      const courseHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`;
+      const courseHref = `${coursesBasePath}/${encodeURIComponent(slug)}`;
       if (redirectBack) {
         router.push(backHref);
       } else if (createdLabId) {
@@ -450,15 +456,6 @@ export function AddLabPage({ slug, labId }: Props) {
             <Check className="size-3.5 text-emerald-600" />
             Auto-saved 2s ago
           </span>
-
-          <Button
-            variant="outline"
-            onClick={() => toast.info("Opening student preview...")}
-            className="h-9 gap-1.5 rounded-xl border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted/60 cursor-pointer"
-          >
-            <Eye className="size-4 text-muted-foreground" />
-            Preview
-          </Button>
 
           <DropdownMenu>
             <div className="inline-flex rounded-xl shadow-2xs">
@@ -532,15 +529,18 @@ export function AddLabPage({ slug, labId }: Props) {
                   <Skeleton className="h-10 w-full rounded-xl" />
                 ) : (
                   <Select
-                    value={activeModuleId || "default"}
+                    value={activeModuleId}
                     disabled={isEditing}
                     onValueChange={(val) => {
                       setSelectedModuleId(val || "");
+                      setSelectedLectureId("");
                     }}
                   >
-                    <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
+                    <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
                       <SelectValue placeholder="Select Module">
-                        {activeModuleTitle}
+                        <span className={!activeModuleId ? "text-muted-foreground font-normal" : "text-foreground font-medium truncate"}>
+                          {activeModuleTitle}
+                        </span>
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -549,9 +549,46 @@ export function AddLabPage({ slug, labId }: Props) {
                           {m.title}
                         </SelectItem>
                       ))}
-                      {modules.length === 0 && (
-                        <SelectItem value="default">Module 1: General Modules</SelectItem>
-                      )}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              {/* Lecture Selection */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  Target Lecture
+                </label>
+                {isDetailLoading ? (
+                  <Skeleton className="h-10 w-full rounded-xl" />
+                ) : (
+                  <Select
+                    value={selectedLectureId}
+                    disabled={!activeModuleId}
+                    onValueChange={(val) => {
+                      setSelectedLectureId(val === "none" ? "" : (val || ""));
+                    }}
+                  >
+                    <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
+                      <SelectValue placeholder="Select Lecture">
+                        <span className={!selectedLectureId ? "text-muted-foreground font-normal" : "text-foreground font-medium truncate"}>
+                          {selectedLectureId
+                            ? moduleLectures.find((l) => (l.lectureId || l.lessonId) === selectedLectureId)?.title || "Select Lecture"
+                            : "Select Lecture"}
+                        </span>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Module-level (No specific lecture)</SelectItem>
+                      {moduleLectures.map((lec) => {
+                        const lecId = lec.lectureId || lec.lessonId || "";
+                        return (
+                          <SelectItem key={lecId} value={lecId}>
+                            {lec.lectureNumber || lec.lessonNumber ? `${lec.lectureNumber || lec.lessonNumber} · ` : ""}
+                            {lec.title}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 )}
@@ -566,9 +603,9 @@ export function AddLabPage({ slug, labId }: Props) {
                   <Input
                     value={labCode}
                     maxLength={50}
-                    onChange={(e) => setLabCode(e.target.value)}
+                    onChange={(e) => setLabCode(e.target.value.toUpperCase())}
                     placeholder="e.g. LAB-101"
-                    className="h-10 rounded-xl text-sm font-mono font-medium"
+                    className="h-10 rounded-xl text-sm font-mono font-medium uppercase"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -594,11 +631,10 @@ export function AddLabPage({ slug, labId }: Props) {
                   <button
                     type="button"
                     onClick={() => setCategory(LabCategory.Guided)}
-                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
-                      category === LabCategory.Guided
+                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Guided
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
-                    }`}
+                      }`}
                   >
                     <BookOpen className="size-4" />
                     Guided
@@ -607,11 +643,10 @@ export function AddLabPage({ slug, labId }: Props) {
                   <button
                     type="button"
                     onClick={() => setCategory(LabCategory.Practice)}
-                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
-                      category === LabCategory.Practice
+                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Practice
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
-                    }`}
+                      }`}
                   >
                     <Code2 className="size-4" />
                     Practice
@@ -620,11 +655,10 @@ export function AddLabPage({ slug, labId }: Props) {
                   <button
                     type="button"
                     onClick={() => setCategory(LabCategory.Project)}
-                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
-                      category === LabCategory.Project
+                    className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Project
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
-                    }`}
+                      }`}
                   >
                     <Trophy className="size-4" />
                     Project
@@ -883,7 +917,7 @@ export function AddLabPage({ slug, labId }: Props) {
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-1.5">
+              <div className="col-span-2 flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-foreground">
                   Submission Type
                 </label>
@@ -891,7 +925,7 @@ export function AddLabPage({ slug, labId }: Props) {
                   value={String(submissionType)}
                   onValueChange={(val) => setSubmissionType(pickEnum(val, SUBMISSION_OPTIONS, LabSubmissionType.Code))}
                 >
-                  <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
+                  <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
                     <SelectValue>
                       {SUBMISSION_OPTIONS.find((o) => o.value === submissionType)?.label}
                     </SelectValue>
@@ -920,7 +954,7 @@ export function AddLabPage({ slug, labId }: Props) {
                 />
               </div>
 
-              <div className="col-span-2 flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <label htmlFor="pass-points" className="text-sm font-medium text-foreground">
                   Pass Points
                 </label>

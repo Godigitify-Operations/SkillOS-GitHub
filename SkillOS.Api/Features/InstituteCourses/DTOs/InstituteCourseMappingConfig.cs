@@ -31,6 +31,8 @@ public class InstituteCourseMappingConfig : IRegister
         config.NewConfig<CourseAssignment, CourseAssignmentDetailDto>()
             .Map(dest => dest.AssignmentId, src => src.Id)
             .Map(dest => dest.ModuleId, src => src.ModuleId)
-            .Map(dest => dest.ModuleTitle, src => src.Module != null ? src.Module.Title : null);
+            .Map(dest => dest.ModuleTitle, src => src.Module != null ? src.Module.Title : null)
+            .Map(dest => dest.LectureId, src => src.LectureId)
+            .Map(dest => dest.LectureTitle, src => src.Lecture != null ? src.Lecture.Title : null);
     }
 }
