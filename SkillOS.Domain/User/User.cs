@@ -17,6 +17,10 @@ public class User : AuditableGuidBase
     public DateTime? TokensRevokedBefore { get; set; }
     public string? LanguageCode { get; set; } = Common.LanguageCodes.English;
 
+    /// <summary>University association for institute staff accounts; null for unaffiliated/platform accounts.</summary>
+    public Guid? UniversityId { get; set; }
+    public virtual Universities.University? University { get; set; }
+
     public virtual ICollection<UserPermission> UserPermissions { get; set; } = new List<UserPermission>();
     public virtual ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 

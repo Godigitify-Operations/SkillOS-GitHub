@@ -319,10 +319,11 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
     {
         var userContext = httpContext.RequestServices.GetRequiredService<UserContext>();
 
-        userContext.Id        = user.Id;
-        userContext.UserId    = user.Id;
-        userContext.UserName  = user.UserName;
-        userContext.IpAddress = ResolveClientIpAddress(httpContext);
+        userContext.Id           = user.Id;
+        userContext.UserId       = user.Id;
+        userContext.UserName     = user.UserName;
+        userContext.UniversityId = user.UniversityId;
+        userContext.IpAddress    = ResolveClientIpAddress(httpContext);
 
         var cacheKey = $"auth:user-role:{user.Id}";
         if (!_cache.TryGetValue(cacheKey, out string? cachedRole))

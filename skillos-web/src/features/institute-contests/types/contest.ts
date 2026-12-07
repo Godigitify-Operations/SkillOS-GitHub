@@ -19,15 +19,28 @@ export interface ContestProblemConfig {
   attemptsCount: number;
 }
 
+export interface InstituteContestCohort {
+  id: string;
+  name: string;
+}
+
 export interface InstituteContest {
   id: string;
   slug: string;
   code: string;
   title: string;
+  subtitle?: string | null;
+  seriesName?: string | null;
+  guidelines?: string | null;
   category: ContestCategory;
   categoryLabel: string;
+  competencyTier?: string;
+  scope?: string;
+  domains?: string[];
+  environments?: string[];
   cohortName: string;
   batchDetail: string;
+  cohorts?: InstituteContestCohort[];
   enrolledCount: number;
   activeCount: number;
   problemsCount: number;
@@ -35,19 +48,31 @@ export interface InstituteContest {
   durationMinutes: number;
   scheduleSummary: string;
   startIso: string;
+  endIso?: string | null;
+  flexibleStartWindow?: boolean;
+  sessionType?: string;
+  gracePeriodEnabled?: boolean;
   status: ContestStatus;
   proctoringPreset: string;
   integrityPercent: number | null;
   flaggedCount: number;
   submissionsCount: number;
   acceptanceRate: number;
+  scoringStyle?: string;
   scoringModel: ScoringModel;
   languages: RuntimeLanguageOption[];
   virtualReplay: boolean;
+  realTimeLeaderboard?: boolean;
   freezeLeaderboardMinutes: number;
+  anonymousHandles?: boolean;
   tabSwitchLimit: number;
+  fullScreenEnforcement?: boolean;
   disableClipboard: boolean;
   winnowingScan: boolean;
+  partialCreditEvaluation?: boolean;
+  autoIssueCertificate?: boolean;
+  completionBenchmark?: number;
+  programmeCourseId?: string | null;
   linkedCourseLabel?: string;
   problems: ContestProblemConfig[];
 }
@@ -58,7 +83,7 @@ export interface ProblemCellScore {
   maxPoints: number;
   minutesElapsed?: number;
   attempts: number;
-  verdict: "ac" | "partial" | "wa" | "tle" | "none";
+  verdict: "ac" | "partial" | "wa" | "tle" | "pending" | "none";
 }
 
 export interface ContestLeaderboardRow {
@@ -84,9 +109,10 @@ export interface ContestSubmissionRow {
   problemCode: string;
   problemTitle: string;
   language: string;
-  verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded";
+  verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded" | "Pending";
   score: number;
   runtimeMs: number;
+  sourceCode?: string | null;
 }
 
 export interface ContestIntegrityAlert {
@@ -98,4 +124,48 @@ export interface ContestIntegrityAlert {
   signal: string;
   detail: string;
   resolved: boolean;
+}
+
+export interface ContestAnnouncement {
+  id: string;
+  message: string;
+  sentAt: string;
+}
+
+export interface ContestEnrolledStudent {
+  id: string;
+  fullName: string;
+  email: string;
+  rollNumber: string;
+  cohortName: string;
+  status: string;
+  hasCheckedIn: boolean;
+}
+
+export interface ContestMonitorData {
+  contest: InstituteContest;
+  leaderboardRows: ContestLeaderboardRow[];
+  submissions: ContestSubmissionRow[];
+  integrityAlerts: ContestIntegrityAlert[];
+  announcements: ContestAnnouncement[];
+  enrolledStudents: ContestEnrolledStudent[];
+}
+
+export interface InstituteContestsSummary {
+  totalAll: number;
+  liveCount: number;
+  upcomingCount: number;
+  draftCount: number;
+  endedCount: number;
+  liveParticipants: number;
+  nextUpcomingTitle: string | null;
+  cohortOptions: string[];
+}
+
+export interface InstituteContestsPage {
+  items: InstituteContest[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  summary: InstituteContestsSummary;
 }

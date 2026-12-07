@@ -135,6 +135,19 @@ export const API_PATH = {
     INVITATION_TEMPLATE: "institute/students/invitation-template",
   },
 
+  INSTITUTE_CONTESTS: {
+    LIST: "institute/contests",
+    BY_SLUG: "institute/contests/{slug}",
+    BY_ID: "institute/contests/{id}",
+    STATUS: "institute/contests/{slug}/status",
+    EXTEND: "institute/contests/{slug}/extend",
+    MONITOR: "institute/contests/{slug}/monitor",
+    RESOLVE_ALERT: "institute/contests/{slug}/integrity-alerts/{alertId}/resolve",
+    ANNOUNCEMENTS: "institute/contests/{slug}/announcements",
+    SUBMISSION_SOURCE: "institute/contests/{slug}/submissions/{submissionId}/source",
+    EVALUATE_SUBMISSION: "institute/contests/{slug}/submissions/{submissionId}/evaluate",
+  },
+
   INVITATION: {
     VALIDATE: "auth/invitation/validate",
     ACTIVATE: "auth/invitation/activate",

@@ -333,4 +333,120 @@
   <data name="PASSPORT_006" xml:space="preserve">
     <value>सत्यापित कौशल को मैन्युअल रूप से हटाया नहीं जा सकता।</value>
   </data>
+
+  <!-- Institute Contest Errors -->
+  <data name="CONTEST_001" xml:space="preserve">
+    <value>प्रतियोगिता नहीं मिली।</value>
+  </data>
+  <data name="CONTEST_002" xml:space="preserve">
+    <value>अमान्य प्रतियोगिता श्रेणी।</value>
+  </data>
+  <data name="CONTEST_003" xml:space="preserve">
+    <value>अमान्य प्रतियोगिता दायरा।</value>
+  </data>
+  <data name="CONTEST_004" xml:space="preserve">
+    <value>नई प्रतियोगिताएँ केवल ड्राफ्ट, आगामी या लाइव के रूप में बनाई जा सकती हैं।</value>
+  </data>
+  <data name="CONTEST_005" xml:space="preserve">
+    <value>अमान्य स्कोरिंग मॉडल।</value>
+  </data>
+  <data name="CONTEST_006" xml:space="preserve">
+    <value>अमान्य स्कोरिंग शैली।</value>
+  </data>
+  <data name="CONTEST_007" xml:space="preserve">
+    <value>समाप्ति समय प्रारंभ समय के बाद का होना चाहिए।</value>
+  </data>
+  <data name="CONTEST_008" xml:space="preserve">
+    <value>अतिरिक्त मिनट 1 से 240 के बीच होने चाहिए।</value>
+  </data>
+  <data name="CONTEST_009" xml:space="preserve">
+    <value>स्थिति ड्राफ्ट, आगामी, लाइव या समाप्त होनी चाहिए।</value>
+  </data>
+  <data name="CONTEST_010" xml:space="preserve">
+    <value>निर्णय Accepted, Partial, Wrong Answer, या Time Limit Exceeded होना चाहिए।</value>
+  </data>
+  <data name="CONTEST_011" xml:space="preserve">
+    <value>प्रस्तुत सोर्स कोड अधिकतम अनुमत लंबाई से अधिक है।</value>
+  </data>
+  <data name="CONTEST_012" xml:space="preserve">
+    <value>सबमिशन नहीं मिला।</value>
+  </data>
+  <data name="CONTEST_013" xml:space="preserve">
+    <value>इंटीग्रिटी अलर्ट नहीं मिला।</value>
+  </data>
+  <data name="CONTEST_014" xml:space="preserve">
+    <value>इस स्लग से कई प्रतियोगिताएँ मेल खाती हैं। कृपया contestId निर्दिष्ट करें।</value>
+  </data>
+  <data name="CONTEST_015" xml:space="preserve">
+    <value>प्रतियोगिता वर्तमान में '{0}' है और लाइव गतिविधि स्वीकार नहीं कर रही है।</value>
+  </data>
+  <data name="CONTEST_016" xml:space="preserve">
+    <value>प्रतियोगिता अभी शुरू नहीं हुई है।</value>
+  </data>
+  <data name="CONTEST_017" xml:space="preserve">
+    <value>प्रतियोगिता सबमिशन विंडो समाप्त हो गई है।</value>
+  </data>
+  <data name="CONTEST_018" xml:space="preserve">
+    <value>प्रतियोगिता की अवधि समाप्त हो गई है।</value>
+  </data>
+  <data name="CONTEST_019" xml:space="preserve">
+    <value>इस पब्लिक इनविटेशनल प्रतियोगिता के लिए मान्य इनवाइट कुंजी या निमंत्रण आवश्यक है।</value>
+  </data>
+  <data name="CONTEST_020" xml:space="preserve">
+    <value>यह प्रतियोगिता मेजबान संस्थान के सदस्यों तक ही सीमित है।</value>
+  </data>
+  <data name="CONTEST_021" xml:space="preserve">
+    <value>आप इस प्रतियोगिता के लिए पात्र बैच में नहीं हैं।</value>
+  </data>
+  <data name="CONTEST_022" xml:space="preserve">
+    <value>आपकी व्यक्तिगत प्रतियोगिता अवधि समाप्त हो गई है।</value>
+  </data>
+  <data name="CONTEST_023" xml:space="preserve">
+    <value>इस संस्थान के लिए स्लग '{0}' वाली प्रतियोगिता पहले से मौजूद है।</value>
+  </data>
+  <data name="CONTEST_024" xml:space="preserve">
+    <value>चयनित एक या अधिक बैच आपके संस्थान से संबंधित नहीं हैं।</value>
+  </data>
+  <data name="CONTEST_025" xml:space="preserve">
+    <value>चयनित कोर्स आपके संस्थान से संबंधित नहीं है।</value>
+  </data>
+  <data name="CONTEST_026" xml:space="preserve">
+    <value>चयनित कोर्स कई प्रोग्राम में है; कृपया प्रोग्राम कोर्स आईडी निर्दिष्ट करें।</value>
+  </data>
+  <data name="CONTEST_027" xml:space="preserve">
+    <value>प्रतियोगिता में समस्या कोड अद्वितीय होने चाहिए।</value>
+  </data>
+  <data name="CONTEST_028" xml:space="preserve">
+    <value>प्रतियोगिता में समस्या '{0}' नहीं मिली।</value>
+  </data>
+  <data name="CONTEST_029" xml:space="preserve">
+    <value>इस प्रतियोगिता के लिए भाषा '{0}' सक्षम नहीं है।</value>
+  </data>
+  <data name="CONTEST_030" xml:space="preserve">
+    <value>प्रतिभागी नहीं मिला।</value>
+  </data>
+  <data name="CONTEST_031" xml:space="preserve">
+    <value>समाप्त हो चुकी प्रतियोगिता की अवधि नहीं बढ़ाई जा सकती।</value>
+  </data>
+  <data name="CONTEST_032" xml:space="preserve">
+    <value>'{0}' से '{1}' में अमान्य स्थिति परिवर्तन।</value>
+  </data>
+  <data name="CONTEST_033" xml:space="preserve">
+    <value>घोषणा संदेश आवश्यक है।</value>
+  </data>
+  <data name="CONTEST_034" xml:space="preserve">
+    <value>घोषणा संदेश 1000 वर्णों से अधिक नहीं होना चाहिए।</value>
+  </data>
+  <data name="CONTEST_035" xml:space="preserve">
+    <value>इंटीग्रिटी सिग्नल आवश्यक है।</value>
+  </data>
+  <data name="CONTEST_036" xml:space="preserve">
+    <value>प्रस्तुत सोर्स कोड खाली नहीं हो सकता।</value>
+  </data>
+  <data name="CONTEST_037" xml:space="preserve">
+    <value>लाइव होने से पहले प्रतियोगिता में कम से कम एक समस्या होनी चाहिए।</value>
+  </data>
+  <data name="CONTEST_038" xml:space="preserve">
+    <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
+  </data>
 </root>

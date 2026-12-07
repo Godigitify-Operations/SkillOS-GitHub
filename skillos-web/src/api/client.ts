@@ -1,5 +1,6 @@
 import { createAuthApi } from "@/services/auth-api";
 import { createCoursesApi } from "@/services/courses-api";
+import { createInstituteContestsApi } from "@/services/institute-contests-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
 import { createInstituteStudentsApi, createInvitationApi } from "@/services/institute-students-api";
 import { createInstitutionsApi } from "@/services/institutions-api";
@@ -32,6 +33,7 @@ export const api = {
   auth: createAuthApi(directHttp),
   onboarding: createOnboardingApi(directHttp),
   instituteCourses: createInstituteCoursesApi(directHttp),
+  instituteContests: createInstituteContestsApi(directHttp),
   instituteStudents: createInstituteStudentsApi(directHttp),
   skillPassports: createSkillPassportApi(directHttp),
 };

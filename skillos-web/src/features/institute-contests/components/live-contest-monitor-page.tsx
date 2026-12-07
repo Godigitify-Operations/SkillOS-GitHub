@@ -11,10 +11,13 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  FileText,
   Flag,
+  Loader2,
   Megaphone,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Send,
   ShieldAlert,
@@ -37,7 +40,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -50,26 +53,33 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { INSTITUTE_CONTESTS_PATH } from "@/lib/routes";
+import { INSTITUTE_CONTESTS_PATH, instituteContestDetailsPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   CONTEST_STATUS_META,
   useContestMonitorData,
 } from "../data/queries";
 import { ContestPreviewBanner } from "./contest-preview-banner";
+import { ContestOverviewSections, ContestStudentsRosterSection } from "./contest-details-page";
+import { getErrorMessage, isApiError } from "@/services/errors";
+import { useSession } from "@/lib/auth/use-session";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import {
-  extendInstituteContestDuration,
-  updateInstituteContestStatus,
+  useContestSubmissionSource,
+  useCreateContestAnnouncementMutation,
+  useEvaluateContestSubmissionMutation,
+  useExtendContestDurationMutation,
   useInstituteContestBySlug,
+  useResolveContestIntegrityAlertMutation,
+  useUpdateContestStatusMutation,
 } from "../hooks/use-institute-contests";
 import type {
-  ContestIntegrityAlert,
   ContestLeaderboardRow,
   ContestSubmissionRow,
   ProblemCellScore,
 } from "../types/contest";
 
-type WorkspaceTab = "leaderboard" | "submissions" | "analytics" | "integrity";
+type WorkspaceTab = "leaderboard" | "submissions" | "analytics" | "integrity" | "students" | "details";
 
 function formatClockMinutes(totalMinutes: number): string {
   const hrs = Math.floor(totalMinutes / 60);
@@ -87,14 +97,18 @@ function ProblemMatrixBadge({ cell }: { cell: ProblemCellScore }) {
       ? "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300"
       : cell.verdict === "partial"
         ? "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300"
-        : "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300";
+        : cell.verdict === "pending"
+          ? "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900/40 dark:text-slate-300"
+          : "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300";
 
   const subText =
-    cell.verdict === "tle"
-      ? `TLE (${cell.attempts})`
-      : cell.verdict === "wa"
-        ? `${cell.attempts} WA`
-        : `${cell.minutesElapsed ?? 0}m • ${cell.attempts} ${cell.attempts === 1 ? "try" : "tries"}`;
+    cell.verdict === "pending"
+      ? `Pending (${cell.attempts})`
+      : cell.verdict === "tle"
+        ? `TLE (${cell.attempts})`
+        : cell.verdict === "wa"
+          ? `${cell.attempts} WA`
+          : `${cell.minutesElapsed ?? 0}m • ${cell.attempts} ${cell.attempts === 1 ? "try" : "tries"}`;
 
   return (
     <div
@@ -103,22 +117,59 @@ function ProblemMatrixBadge({ cell }: { cell: ProblemCellScore }) {
         toneClass,
       )}
     >
-      <span className="text-[11px] font-bold">{cell.points ?? 0} pts</span>
+      <span className="text-[11px] font-bold">
+        {cell.verdict === "pending" ? "Pending" : `${cell.points ?? 0} pts`}
+      </span>
       <span className="text-[10px] opacity-85">{subText}</span>
     </div>
   );
 }
 
 export function LiveContestMonitorPage({ slug }: { slug: string }) {
-  const contest = useInstituteContestBySlug(slug);
-  const { leaderboardRows, submissions, initialAlerts } = useContestMonitorData();
+  const { can } = useSession();
+  const canEditContest = can(MenuType.InstituteContests, PermissionType.Edit);
+  const {
+    contest,
+    isLoading: isContestLoading,
+    isError: isContestError,
+    error: contestError,
+    refetch: refetchContest,
+  } = useInstituteContestBySlug(slug);
+  const {
+    leaderboardRows,
+    submissions,
+    initialAlerts: alerts,
+    announcements,
+    enrolledStudents,
+    isLoading: isMonitorLoading,
+    isError: isMonitorError,
+    error: monitorError,
+    refetch: refetchMonitor,
+  } = useContestMonitorData(slug);
+  const updateStatusMutation = useUpdateContestStatusMutation();
+  const extendDurationMutation = useExtendContestDurationMutation();
+  const resolveAlertMutation = useResolveContestIntegrityAlertMutation();
+  const createAnnouncementMutation = useCreateContestAnnouncementMutation();
+  const evaluateSubmissionMutation = useEvaluateContestSubmissionMutation();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("leaderboard");
   const [search, setSearch] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [alerts, setAlerts] = useState<ContestIntegrityAlert[]>(initialAlerts);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementText, setAnnouncementText] = useState("");
+  const [evalTarget, setEvalTarget] = useState<ContestSubmissionRow | null>(null);
+  const [evalVerdict, setEvalVerdict] = useState<
+    "" | "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded"
+  >("");
+  const [evalScore, setEvalScore] = useState("100");
+  const [evalRuntimeMs, setEvalRuntimeMs] = useState("42");
+  const {
+    data: evalSourceCode,
+    isLoading: isSourceLoading,
+    isError: isSourceError,
+    error: sourceError,
+    refetch: refetchSource,
+  } = useContestSubmissionSource(slug, evalTarget?.id);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
@@ -330,7 +381,11 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
         cell: ({ row }) => {
           const v = row.original.verdict;
           const tone =
-            v === "Accepted" ? "positive" : v === "Partial" ? "warning" : "destructive";
+            v === "Accepted"
+              ? "positive"
+              : v === "Partial" || v === "Pending"
+                ? "warning"
+                : "destructive";
           return <DotPill tone={tone} label={`${v} (${row.original.score} pts)`} className="py-0.5" />;
         },
       },
@@ -343,9 +398,74 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           </span>
         ),
       },
+      ...(canEditContest
+        ? [
+            {
+              id: "actions",
+              header: "Judge",
+              cell: ({ row }) => (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 rounded-md px-2.5 text-xs font-semibold cursor-pointer"
+                  onClick={() => {
+                    const s = row.original;
+                    setEvalTarget(s);
+                    setEvalVerdict(s.verdict === "Pending" ? "" : s.verdict);
+                    setEvalScore(String(s.score));
+                    setEvalRuntimeMs(String(s.runtimeMs || 42));
+                  }}
+                >
+                  {row.original.verdict === "Pending" ? "Evaluate" : "Re-grade"}
+                </Button>
+              ),
+            } satisfies ColumnDef<ContestSubmissionRow>,
+          ]
+        : []),
     ],
-    [],
+    [canEditContest],
   );
+
+  if (isContestLoading) {
+    return (
+      <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center shadow-xs">
+        <Loader2 className="size-8 animate-spin text-brand" />
+        <p className="mt-3 text-sm font-medium text-muted-foreground">
+          Loading contest monitor...
+        </p>
+      </div>
+    );
+  }
+
+  const isNotFound = !isContestError || (isApiError(contestError) && contestError.status === 404);
+  if (isContestError && !isNotFound) {
+    return (
+      <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/60 p-12 text-center shadow-xs">
+        <AlertTriangle className="size-10 text-rose-600" />
+        <h2 className="mt-3 text-lg font-semibold text-foreground">Failed to load contest</h2>
+        <p className="mt-1 max-w-md text-sm text-muted-foreground">
+          {getErrorMessage(contestError, "Could not load contest details. Please try again.")}
+        </p>
+        <div className="mt-4 flex items-center gap-2.5">
+          <Button
+            type="button"
+            onClick={() => refetchContest()}
+            className="gap-1.5 rounded-xl bg-brand text-white hover:bg-brand/90 cursor-pointer"
+          >
+            <RefreshCw className="size-3.5" />
+            Retry
+          </Button>
+          <Link
+            href={INSTITUTE_CONTESTS_PATH}
+            className={cn(buttonVariants({ variant: "outline" }), "rounded-xl")}
+          >
+            Back to Contests
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!contest) {
     return (
@@ -355,10 +475,11 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
           No contest matched slug &ldquo;{slug}&rdquo;. Return to the catalog to select a contest.
         </p>
-        <Link href={INSTITUTE_CONTESTS_PATH} className="mt-4">
-          <Button className="rounded-xl bg-brand text-white hover:bg-brand/90">
-            Back to Contests
-          </Button>
+        <Link
+          href={INSTITUTE_CONTESTS_PATH}
+          className={cn(buttonVariants({ variant: "default" }), "mt-4 rounded-xl bg-brand text-white hover:bg-brand/90")}
+        >
+          Back to Contests
         </Link>
       </div>
     );
@@ -370,20 +491,29 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       ? Math.min(100, Math.round((contest.activeCount / contest.enrolledCount) * 100))
       : 0;
 
-  const toggleAlertResolved = (alertId: string) => {
-    setAlerts((prev) =>
-      prev.map((a) => (a.id === alertId ? { ...a, resolved: !a.resolved } : a)),
-    );
+  const toggleAlertResolved = async (alertId: string) => {
+    try {
+      await resolveAlertMutation.mutateAsync({ slug, alertId });
+      toast.success("Integrity alert updated");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to update integrity alert."));
+    }
   };
 
-  const handleBroadcastAnnouncement = () => {
-    if (!announcementText.trim()) {
+  const handleBroadcastAnnouncement = async () => {
+    const message = announcementText.trim();
+    if (!message) {
       toast.error("Write an announcement message first.");
       return;
     }
-    toast.info(`Preview only — announcement simulated for ${contest.enrolledCount} participants.`);
-    setAnnouncementText("");
-    setAnnouncementOpen(false);
+    try {
+      await createAnnouncementMutation.mutateAsync({ slug, message });
+      toast.success(`Announcement sent for ${contest.title}.`);
+      setAnnouncementText("");
+      setAnnouncementOpen(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to send announcement."));
+    }
   };
 
   return (
@@ -429,9 +559,15 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 {(() => {
                   if (contest.status === "live" && nowMs !== null) {
                     const startMs = Date.parse(contest.startIso);
-                    const endMs = Number.isFinite(startMs)
+                    const explicitEndMs = contest.endIso ? Date.parse(contest.endIso) : NaN;
+                    const fixedEndMs = Number.isFinite(startMs)
                       ? startMs + contest.durationMinutes * 60_000
                       : NaN;
+                    const endMs = contest.flexibleStartWindow
+                      ? explicitEndMs
+                      : Number.isFinite(explicitEndMs) && Number.isFinite(fixedEndMs)
+                        ? Math.min(explicitEndMs, fixedEndMs)
+                        : fixedEndMs;
                     const diffSec = Number.isFinite(endMs)
                       ? Math.max(0, Math.floor((endMs - nowMs) / 1000))
                       : 0;
@@ -440,7 +576,12 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                       const mins = Math.floor((diffSec % 3600) / 60);
                       const secs = diffSec % 60;
                       const pad = (n: number) => String(n).padStart(2, "0");
-                      return `${pad(hrs)}:${pad(mins)}:${pad(secs)} remaining`;
+                      return contest.flexibleStartWindow
+                        ? `${pad(hrs)}:${pad(mins)}:${pad(secs)} window left`
+                        : `${pad(hrs)}:${pad(mins)}:${pad(secs)} remaining`;
+                    }
+                    if (contest.flexibleStartWindow) {
+                      return `Flexible (${formatClockMinutes(contest.durationMinutes)})`;
                     }
                   }
                   return `${formatClockMinutes(contest.durationMinutes)} duration`;
@@ -452,15 +593,17 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {contest.status !== "ended" && (
+            {canEditContest && contest.status !== "ended" && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer"
                 onClick={() => {
-                  extendInstituteContestDuration(contest.slug, 15);
-                  toast.info(`Preview only — extended ${contest.code} window by +15 minutes locally.`);
+                  void extendDurationMutation
+                    .mutateAsync({ slug: contest.slug, extraMinutes: 15 })
+                    .then(() => toast.success(`Extended ${contest.code} by +15 minutes.`))
+                    .catch((err) => toast.error(getErrorMessage(err, "Failed to extend contest.")));
                 }}
               >
                 <Plus className="size-3.5" />
@@ -468,46 +611,62 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               </Button>
             )}
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5 rounded-md! text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
-              onClick={() => setAnnouncementOpen(true)}
+            <Link
+              href={instituteContestDetailsPath(contest.slug)}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer",
+              )}
             >
-              <Megaphone className="size-3.5" />
-              Announcement
-            </Button>
+              <FileText className="size-3.5" />
+              Details &amp; Roster
+            </Link>
 
-            {contest.status === "live" ? (
+            {canEditContest && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 gap-1.5 rounded-md! border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
-                onClick={() => setEndConfirmOpen(true)}
+                className="h-9 gap-1.5 rounded-md! text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
+                onClick={() => setAnnouncementOpen(true)}
               >
-                <Square className="size-3 fill-current" />
-                End Contest
+                <Megaphone className="size-3.5" />
+                Announcement
               </Button>
-            ) : contest.status === "upcoming" || contest.status === "draft" ? (
-              <Button
-                type="button"
-                size="sm"
-                className="h-9 gap-1.5 rounded-md! bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
-                onClick={() => {
-                  updateInstituteContestStatus(contest.slug, "live");
-                  toast.info(`Preview only — ${contest.code} marked live locally.`);
-                }}
-              >
-                <Play className="size-3.5" />
-                Start Contest
-              </Button>
-            ) : (
-              <span className="inline-flex h-9 items-center rounded-md border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800">
-                Results
-              </span>
             )}
+
+            {canEditContest &&
+              (contest.status === "live" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1.5 rounded-md! border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  onClick={() => setEndConfirmOpen(true)}
+                >
+                  <Square className="size-3 fill-current" />
+                  End Contest
+                </Button>
+              ) : contest.status === "upcoming" || contest.status === "draft" ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-9 gap-1.5 rounded-md! bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
+                  onClick={() => {
+                    void updateStatusMutation
+                      .mutateAsync({ slug: contest.slug, status: "live" })
+                      .then(() => toast.success(`${contest.code} is now live.`))
+                      .catch((err) => toast.error(getErrorMessage(err, "Failed to start contest.")));
+                  }}
+                >
+                  <Play className="size-3.5" />
+                  Start Contest
+                </Button>
+              ) : (
+                <span className="inline-flex h-9 items-center rounded-md border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800">
+                  Results
+                </span>
+              ))}
           </div>
         </div>
       </section>
@@ -575,7 +734,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       </div>
 
       {/* Workspace Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border">
         <Tabs
           value={activeTab}
           onValueChange={(val) => setActiveTab(val as WorkspaceTab)}
@@ -584,25 +743,35 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           <TabsList
             variant="line"
             aria-label="Contest monitor views"
-            className="h-auto w-full justify-start gap-5 overflow-x-auto p-0 sm:gap-8"
+            className="h-auto w-full justify-start gap-5 overflow-x-auto rounded-none bg-transparent p-0 sm:gap-7"
           >
             {(
               [
                 { id: "leaderboard", label: "Live Leaderboard", icon: Award },
                 {
                   id: "submissions",
-                  label: `Submissions Feed (${submissions.length})`,
+                  label: `Submissions (${submissions.length})`,
                   icon: Clock,
                 },
                 {
                   id: "analytics",
-                  label: `Problem Analytics (${contest.problems.length})`,
+                  label: `Problems (${contest.problems.length})`,
                   icon: BarChart3,
                 },
                 {
                   id: "integrity",
-                  label: `Integrity Logs (${unresolvedAlertsCount})`,
+                  label: `Integrity (${unresolvedAlertsCount})`,
                   icon: ShieldCheck,
+                },
+                {
+                  id: "students",
+                  label: `Students (${enrolledStudents.length})`,
+                  icon: Users,
+                },
+                {
+                  id: "details",
+                  label: "Contest Info",
+                  icon: FileText,
                 },
               ] as const
             ).map((tab) => {
@@ -611,7 +780,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="relative flex-none gap-1.5 rounded-none border-0 bg-transparent px-0 pb-3 pt-1 text-sm font-semibold text-muted-foreground shadow-none after:bg-brand hover:text-foreground data-active:font-bold data-active:text-brand cursor-pointer"
+                  className="flex-none gap-1.5 rounded-none border-0 border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1.5 text-xs sm:text-sm font-medium text-muted-foreground shadow-none after:hidden hover:text-foreground data-active:border-brand data-active:bg-transparent data-active:font-semibold data-active:text-brand cursor-pointer"
                 >
                   <Icon className="size-4" />
                   {tab.label}
@@ -621,10 +790,31 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           </TabsList>
         </Tabs>
 
-        <span className="pb-2 text-xs text-muted-foreground">
+        <span className="pb-2.5 text-xs font-medium text-muted-foreground shrink-0">
           Max: {contest.totalPoints} pts • {contest.scoringModel.toUpperCase()} Scoring
         </span>
       </div>
+
+      {isMonitorError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs text-rose-800">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+            <span>
+              {getErrorMessage(monitorError, "Failed to load live monitor data. Displayed counts may be stale.")}
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => refetchMonitor()}
+            className="h-7 gap-1.5 rounded-lg border-rose-300 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+          >
+            <RefreshCw className="size-3" />
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Active Tab Content */}
       {activeTab === "leaderboard" && (
@@ -814,18 +1004,38 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 </div>
               </div>
 
-              <Button
-                type="button"
-                variant={alert.resolved ? "ghost" : "outline"}
-                size="sm"
-                className="h-8 rounded-lg text-xs font-semibold cursor-pointer"
-                onClick={() => toggleAlertResolved(alert.id)}
-              >
-                {alert.resolved ? "Reviewed" : "Mark Reviewed"}
-              </Button>
+              {canEditContest ? (
+                <Button
+                  type="button"
+                  variant={alert.resolved ? "ghost" : "outline"}
+                  size="sm"
+                  className="h-8 rounded-lg text-xs font-semibold cursor-pointer"
+                  onClick={() => toggleAlertResolved(alert.id)}
+                >
+                  {alert.resolved ? "Reviewed" : "Mark Reviewed"}
+                </Button>
+              ) : (
+                <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                  {alert.resolved ? "Reviewed" : "Pending Review"}
+                </span>
+              )}
             </div>
           ))}
         </div>
+      )}
+
+      {activeTab === "students" && (
+        <ContestStudentsRosterSection
+          enrolledStudents={enrolledStudents}
+          isLoading={isMonitorLoading}
+          isError={isMonitorError}
+          error={monitorError}
+          onRetry={refetchMonitor}
+        />
+      )}
+
+      {activeTab === "details" && (
+        <ContestOverviewSections contest={contest} announcements={announcements} />
       )}
 
       {/* Announcement Dialog */}
@@ -873,6 +1083,133 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
         </DialogContent>
       </Dialog>
 
+      {/* Evaluate Submission Dialog */}
+      <Dialog open={Boolean(evalTarget)} onOpenChange={(open) => !open && setEvalTarget(null)}>
+        <DialogContent className="sm:max-w-[520px] rounded-[24px] border border-border bg-white p-6">
+          <DialogHeader className="gap-1 border-b border-border pb-3">
+            <DialogTitle className="text-[15px] font-bold text-foreground">
+              Evaluate Submission — {evalTarget?.problemCode} ({evalTarget?.studentName})
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Review submitted {evalTarget?.language} code and apply the authoritative verdict.
+            </DialogDescription>
+          </DialogHeader>
+
+          {isSourceLoading ? (
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-muted/30 p-4 text-xs text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-brand" />
+              <span>Loading submitted code...</span>
+            </div>
+          ) : isSourceError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+                <span>{getErrorMessage(sourceError, "Failed to load submitted source code.")}</span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => refetchSource()}
+                className="h-7 gap-1 rounded-lg border-rose-300 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+              >
+                <RefreshCw className="size-3" />
+                Retry
+              </Button>
+            </div>
+          ) : evalSourceCode ? (
+            <pre className="max-h-44 overflow-auto rounded-xl border border-border bg-slate-950 p-3 font-mono text-xs text-slate-100">
+              {evalSourceCode}
+            </pre>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+            <div className="space-y-1">
+              <label className="font-semibold text-foreground">Verdict</label>
+              <select
+                value={evalVerdict}
+                onChange={(e) =>
+                  setEvalVerdict(
+                    e.target.value as
+                      | ""
+                      | "Accepted"
+                      | "Partial"
+                      | "Wrong Answer"
+                      | "Time Limit Exceeded",
+                  )
+                }
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs"
+              >
+                <option value="" disabled>
+                  Select verdict...
+                </option>
+                <option value="Accepted">Accepted</option>
+                <option value="Partial">Partial</option>
+                <option value="Wrong Answer">Wrong Answer</option>
+                <option value="Time Limit Exceeded">Time Limit Exceeded</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-foreground">Score (Partial)</label>
+              <Input
+                type="number"
+                min={0}
+                value={evalScore}
+                onChange={(e) => setEvalScore(e.target.value)}
+                disabled={evalVerdict !== "Partial"}
+                className="h-9 rounded-lg text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-foreground">Runtime (ms)</label>
+              <Input
+                type="number"
+                min={0}
+                value={evalRuntimeMs}
+                onChange={(e) => setEvalRuntimeMs(e.target.value)}
+                className="h-9 rounded-lg text-xs"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEvalTarget(null)}
+              className="h-9 rounded-lg text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={!evalVerdict || evaluateSubmissionMutation.isPending}
+              onClick={async () => {
+                if (!evalTarget || !evalVerdict) return;
+                try {
+                  await evaluateSubmissionMutation.mutateAsync({
+                    slug,
+                    submissionId: evalTarget.id,
+                    verdict: evalVerdict,
+                    score: Number(evalScore) || 0,
+                    runtimeMs: Number(evalRuntimeMs) || 0,
+                  });
+                  toast.success("Submission evaluated and leaderboard updated.");
+                  setEvalTarget(null);
+                } catch (err) {
+                  toast.error(getErrorMessage(err, "Failed to evaluate submission."));
+                }
+              }}
+              className="h-9 rounded-lg bg-brand px-4 text-xs font-bold text-white hover:bg-brand/90 cursor-pointer disabled:opacity-50"
+            >
+              Save Evaluation
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
         <AlertDialogContent className="w-[calc(100%-2rem)]! max-w-[520px]! rounded-2xl p-5">
           <div className="flex items-start gap-4">
@@ -899,9 +1236,13 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             <AlertDialogAction
               className="h-9 rounded-md! bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
               onClick={() => {
-                updateInstituteContestStatus(contest.slug, "ended");
-                setEndConfirmOpen(false);
-                toast.info(`Preview only — ${contest.code} marked ended locally.`);
+                void updateStatusMutation
+                  .mutateAsync({ slug: contest.slug, status: "ended" })
+                  .then(() => {
+                    setEndConfirmOpen(false);
+                    toast.success(`${contest.code} ended.`);
+                  })
+                  .catch((err) => toast.error(getErrorMessage(err, "Failed to end contest.")));
               }}
             >
               End Contest Now

@@ -9,8 +9,8 @@ import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/rout
 import { cn } from "@/lib/utils";
 import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
-import { createInstituteContestEntry, useInstituteContests } from "../hooks/use-institute-contests";
-import type { ContestStatus, RuntimeLanguageOption } from "../types/contest";
+import { getErrorMessage } from "@/services/errors";
+import { useCreateInstituteContestMutation, useInstituteContests } from "../hooks/use-institute-contests";
 import {
   contestStep1Schema,
   contestStep2Schema,
@@ -80,16 +80,25 @@ function slugifyTitle(text: string): string {
 
 export function CreateContestPage() {
   const router = useRouter();
-  const existingContests = useInstituteContests();
+  const { contests: existingContests, totalCount: existingContestCount } = useInstituteContests({
+    page: 1,
+    pageSize: 50,
+  });
+  const createContestMutation = useCreateInstituteContestMutation();
   const { data: batchesData, isLoading: cohortsLoading } = useInstituteBatches();
   const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable({
     page: 1,
     pageSize: 100,
   });
 
-  const courseOptions = useMemo(
-    () => Array.from(new Set((coursesData?.items ?? []).map((c) => c.title).filter(Boolean))),
+  const courseItems = useMemo(
+    () => (coursesData?.items ?? []).filter((c) => Boolean(c.title)),
     [coursesData],
+  );
+
+  const courseOptions = useMemo(
+    () => Array.from(new Set(courseItems.map((c) => c.title))),
+    [courseItems],
   );
 
   const cohorts = useMemo<WizardCohortOption[]>(
@@ -108,7 +117,7 @@ export function CreateContestPage() {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [state, setState] = useState<ContestWizardState>(() =>
-    createInitialWizardState(existingContests.length + 1),
+    createInitialWizardState(existingContestCount + 1),
   );
 
   const patchState = (patch: Partial<ContestWizardState>) => {
@@ -164,89 +173,89 @@ export function CreateContestPage() {
       setCurrentStep((s) => s + 1);
       return;
     }
-    saveContest("upcoming");
+    void saveContest("upcoming");
   };
 
-  const saveContest = (targetStatus: ContestStatus) => {
+  const saveContest = async (targetStatus: "draft" | "upcoming" | "live") => {
     if (!state.title.trim()) {
       toast.error("Please enter a Contest Title.");
       setCurrentStep(1);
       return;
     }
 
-    const selectedCohorts = cohorts.filter((c) =>
-      state.selectedCohortIds.includes(c.id),
-    );
-    const totalEnrolled = selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0);
-    const totalPoints = state.problems.reduce((sum, p) => sum + p.points, 0);
-
     const baseSlug = slugifyTitle(state.title) || `contest-${Date.now()}`;
     const uniqueSlug = existingContests.some((c) => c.slug === baseSlug)
       ? `${baseSlug}-${Date.now().toString().slice(-4)}`
       : baseSlug;
 
-    const proctoringTags = [
-      state.fullScreenEnforcement ? "Fullscreen Lock" : null,
-      state.tabSwitchMonitor ? "Tab Monitor" : null,
-      state.aiPlagiarismScan ? "AST Scan" : null,
-    ].filter(Boolean);
-
-    const mappedLanguages: RuntimeLanguageOption[] = state.languages.map((lang) =>
+    const mappedLanguages = state.languages.map((lang) =>
       lang === "javascript" ? "typescript" : lang,
     );
 
-    const formattedStart = state.startDateTime
-      ? new Date(state.startDateTime).toLocaleString("en-IN", {
-          month: "short",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "Scheduled";
+    const matchedCourse = courseItems.find((c) => c.title === state.courseName);
 
-    createInstituteContestEntry({
-      id: `con-${Date.now()}`,
-      slug: uniqueSlug,
-      code: state.contestCode,
-      title: state.title.trim(),
-      category: state.category,
-      categoryLabel: state.competencyTier,
-      cohortName: selectedCohorts.map((c) => c.name).join(" • ") || "All Cohorts",
-      batchDetail: `${selectedCohorts.length} Cohorts`,
-      enrolledCount: totalEnrolled,
-      activeCount: 0,
-      problemsCount: state.problems.length,
-      totalPoints,
-      durationMinutes: state.durationMinutes,
-      scheduleSummary: targetStatus === "draft" ? "Not Scheduled (Draft)" : `${formattedStart} IST`,
-      startIso: new Date(state.startDateTime || Date.now()).toISOString(),
-      status: targetStatus,
-      proctoringPreset:
-        proctoringTags.length > 0 ? proctoringTags.join(" + ") : "Standard Proctoring",
-      integrityPercent: null,
-      flaggedCount: 0,
-      submissionsCount: 0,
-      acceptanceRate: 0,
-      scoringModel: state.scoringModel,
-      languages: mappedLanguages,
-      virtualReplay: true,
-      freezeLeaderboardMinutes: state.freezeLeaderboard ? 20 : 0,
-      tabSwitchLimit: state.tabSwitchMonitor ? 3 : 0,
-      disableClipboard: state.clipboardLock,
-      winnowingScan: state.aiPlagiarismScan,
-      linkedCourseLabel: state.courseName,
-      problems: state.problems,
-    });
+    try {
+      const response = await createContestMutation.mutateAsync({
+        slug: uniqueSlug,
+        code: state.contestCode,
+        title: state.title.trim(),
+        subtitle: state.contestSubtitle.trim() || null,
+        seriesName: state.seriesName.trim() || null,
+        guidelines: state.guidelines.trim() || null,
+        category: state.category,
+        competencyTier: state.competencyTier,
+        scope: state.scope,
+        domains: state.domains,
+        environments: state.environments,
+        cohortIds: state.selectedCohortIds,
+        programmeCourseId: matchedCourse?.id ?? null,
+        linkedCourseLabel: state.courseName || null,
+        status: targetStatus,
+        startAtUtc: new Date(state.startDateTime || Date.now()).toISOString(),
+        endAtUtc: state.endDateTime ? new Date(state.endDateTime).toISOString() : null,
+        flexibleStartWindow: state.flexibleStartWindow,
+        durationMinutes: state.durationMinutes,
+        sessionType: state.sessionType,
+        gracePeriodEnabled: state.gracePeriodEnabled,
+        languages: mappedLanguages,
+        fullScreenEnforcement: state.fullScreenEnforcement,
+        tabSwitchMonitor: state.tabSwitchMonitor,
+        tabSwitchLimit: state.tabSwitchMonitor ? 3 : 0,
+        aiPlagiarismScan: state.aiPlagiarismScan,
+        clipboardLock: state.clipboardLock,
+        partialCreditEvaluation: state.partialCreditEvaluation,
+        scoringStyle: state.scoringStyle,
+        scoringModel: state.scoringModel,
+        realTimeLeaderboard: state.realTimeLeaderboard,
+        freezeLeaderboardMinutes: state.freezeLeaderboard ? 20 : 0,
+        anonymousHandles: state.anonymousHandles,
+        autoIssueCertificate: state.autoIssueCertificate,
+        completionBenchmark: state.completionBenchmark,
+        virtualReplay: true,
+        problems: state.problems.map((p) => ({
+          code: p.code,
+          title: p.title,
+          difficulty: p.difficulty,
+          points: p.points,
+          testCasesCount: p.testCasesCount,
+          hiddenCasesCount: p.hiddenCasesCount,
+          tags: p.tags,
+        })),
+      });
 
-    toast.info(
-      targetStatus === "draft"
-        ? `Preview only — saved "${state.title.trim()}" as local draft.`
-        : `Preview only — "${state.title.trim()}" added to local preview.`,
-    );
+      const createdSlug = response.data?.slug ?? uniqueSlug;
+      toast.success(
+        targetStatus === "draft"
+          ? `Saved "${state.title.trim()}" as draft.`
+          : `Published "${state.title.trim()}".`,
+      );
 
-    router.push(
-      targetStatus === "draft" ? INSTITUTE_CONTESTS_PATH : instituteContestMonitorPath(uniqueSlug),
-    );
+      router.push(
+        targetStatus === "draft" ? INSTITUTE_CONTESTS_PATH : instituteContestMonitorPath(createdSlug),
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to create contest. Please try again."));
+    }
   };
 
   const completedSteps = WIZARD_STEPS.filter((item) => item.step <= currentStep);
