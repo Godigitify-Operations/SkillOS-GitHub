@@ -333,4 +333,120 @@
   <data name="PASSPORT_006" xml:space="preserve">
     <value>Verified skills cannot be removed manually.</value>
   </data>
+
+  <!-- Institute Contest Errors -->
+  <data name="CONTEST_001" xml:space="preserve">
+    <value>Contest not found.</value>
+  </data>
+  <data name="CONTEST_002" xml:space="preserve">
+    <value>Invalid contest category.</value>
+  </data>
+  <data name="CONTEST_003" xml:space="preserve">
+    <value>Invalid contest scope.</value>
+  </data>
+  <data name="CONTEST_004" xml:space="preserve">
+    <value>New contests can only be created as draft, upcoming, or live.</value>
+  </data>
+  <data name="CONTEST_005" xml:space="preserve">
+    <value>Invalid scoring model.</value>
+  </data>
+  <data name="CONTEST_006" xml:space="preserve">
+    <value>Invalid scoring style.</value>
+  </data>
+  <data name="CONTEST_007" xml:space="preserve">
+    <value>End time must be after start time.</value>
+  </data>
+  <data name="CONTEST_008" xml:space="preserve">
+    <value>Extra minutes must be between 1 and 240.</value>
+  </data>
+  <data name="CONTEST_009" xml:space="preserve">
+    <value>Status must be draft, upcoming, live, or ended.</value>
+  </data>
+  <data name="CONTEST_010" xml:space="preserve">
+    <value>Verdict must be Accepted, Partial, Wrong Answer, or Time Limit Exceeded.</value>
+  </data>
+  <data name="CONTEST_011" xml:space="preserve">
+    <value>Submitted source code exceeds the maximum allowed length.</value>
+  </data>
+  <data name="CONTEST_012" xml:space="preserve">
+    <value>Submission not found.</value>
+  </data>
+  <data name="CONTEST_013" xml:space="preserve">
+    <value>Integrity alert not found.</value>
+  </data>
+  <data name="CONTEST_014" xml:space="preserve">
+    <value>Multiple contests match this slug. Please specify contestId.</value>
+  </data>
+  <data name="CONTEST_015" xml:space="preserve">
+    <value>Contest is currently '{0}' and is not accepting live activity.</value>
+  </data>
+  <data name="CONTEST_016" xml:space="preserve">
+    <value>Contest has not started yet.</value>
+  </data>
+  <data name="CONTEST_017" xml:space="preserve">
+    <value>Contest submission window has ended.</value>
+  </data>
+  <data name="CONTEST_018" xml:space="preserve">
+    <value>Contest duration has expired.</value>
+  </data>
+  <data name="CONTEST_019" xml:space="preserve">
+    <value>A valid invite key or invitation is required for this Public Invitational contest.</value>
+  </data>
+  <data name="CONTEST_020" xml:space="preserve">
+    <value>This contest is restricted to members of the hosting institute.</value>
+  </data>
+  <data name="CONTEST_021" xml:space="preserve">
+    <value>You are not assigned to an eligible cohort for this contest.</value>
+  </data>
+  <data name="CONTEST_022" xml:space="preserve">
+    <value>Your personal contest duration has expired.</value>
+  </data>
+  <data name="CONTEST_023" xml:space="preserve">
+    <value>A contest with slug '{0}' already exists for this institute.</value>
+  </data>
+  <data name="CONTEST_024" xml:space="preserve">
+    <value>One or more selected cohorts do not belong to your institute.</value>
+  </data>
+  <data name="CONTEST_025" xml:space="preserve">
+    <value>Selected course does not belong to your institute.</value>
+  </data>
+  <data name="CONTEST_026" xml:space="preserve">
+    <value>Selected course belongs to multiple programme offerings; please specify the programme course ID.</value>
+  </data>
+  <data name="CONTEST_027" xml:space="preserve">
+    <value>Problem codes within a contest must be unique.</value>
+  </data>
+  <data name="CONTEST_028" xml:space="preserve">
+    <value>Problem '{0}' not found in contest.</value>
+  </data>
+  <data name="CONTEST_029" xml:space="preserve">
+    <value>Language '{0}' is not enabled for this contest.</value>
+  </data>
+  <data name="CONTEST_030" xml:space="preserve">
+    <value>Participant not found.</value>
+  </data>
+  <data name="CONTEST_031" xml:space="preserve">
+    <value>Cannot extend duration of an ended contest.</value>
+  </data>
+  <data name="CONTEST_032" xml:space="preserve">
+    <value>Invalid status transition from '{0}' to '{1}'.</value>
+  </data>
+  <data name="CONTEST_033" xml:space="preserve">
+    <value>Announcement message is required.</value>
+  </data>
+  <data name="CONTEST_034" xml:space="preserve">
+    <value>Announcement message must not exceed 1000 characters.</value>
+  </data>
+  <data name="CONTEST_035" xml:space="preserve">
+    <value>Integrity signal is required.</value>
+  </data>
+  <data name="CONTEST_036" xml:space="preserve">
+    <value>Submitted source code cannot be empty.</value>
+  </data>
+  <data name="CONTEST_037" xml:space="preserve">
+    <value>A contest must have at least one problem before going live.</value>
+  </data>
+  <data name="CONTEST_038" xml:space="preserve">
+    <value>Your account is not associated with an institute.</value>
+  </data>
 </root>

@@ -1,6 +1,7 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Attributes;
 using SkillOS.Api.Features.InstituteContests.Commands.RecordContestIntegrityEvent;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Shared;
@@ -16,6 +17,7 @@ public sealed record RecordContestIntegrityEventRequest(
     Guid? ContestId = null,
     string? InviteKey = null);
 
+[SkillOSAuthenticated]
 public sealed class RecordContestIntegrityEventEndpoint : Endpoint<
     RecordContestIntegrityEventRequest,
     Results<Ok<ApiResponse<ContestIntegrityAlertDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

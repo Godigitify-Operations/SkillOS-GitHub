@@ -1,6 +1,7 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Attributes;
 using SkillOS.Api.Features.InstituteContests.Commands.SubmitContestSolution;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Shared;
@@ -15,6 +16,7 @@ public sealed record SubmitContestSolutionRequest(
     Guid? ContestId = null,
     string? InviteKey = null);
 
+[SkillOSAuthenticated]
 public sealed class SubmitContestSolutionEndpoint : Endpoint<
     SubmitContestSolutionRequest,
     Results<Ok<ApiResponse<ContestSubmissionRowDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

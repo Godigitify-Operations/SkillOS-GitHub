@@ -1,11 +1,12 @@
 using System.Globalization;
 using ErrorOr;
 using MediatR;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.InstituteContests;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteContests.Commands.RecordContestIntegrityEvent;
@@ -22,12 +23,32 @@ public sealed record RecordContestIntegrityEventCommand(
 public sealed class RecordContestIntegrityEventHandler
     : IRequestHandler<RecordContestIntegrityEventCommand, ErrorOr<ContestIntegrityAlertDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestParticipantRepository _participants;
+    private readonly IInstituteContestIntegrityAlertRepository _alerts;
+    private readonly IUserRepository _users;
+    private readonly ILearnerRepository _learners;
+    private readonly IStudentInvitationRepository _invitations;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
-    public RecordContestIntegrityEventHandler(ApplicationDbContext dbContext, UserContext userContext)
+    public RecordContestIntegrityEventHandler(
+        IInstituteContestRepository contests,
+        IInstituteContestParticipantRepository participants,
+        IInstituteContestIntegrityAlertRepository alerts,
+        IUserRepository users,
+        ILearnerRepository learners,
+        IStudentInvitationRepository invitations,
+        IStringLocalizer localizer,
+        UserContext userContext)
     {
-        _dbContext = dbContext;
+        _contests = contests;
+        _participants = participants;
+        _alerts = alerts;
+        _users = users;
+        _learners = learners;
+        _invitations = invitations;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -38,11 +59,16 @@ public sealed class RecordContestIntegrityEventHandler
         var signal = request.Signal?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(signal))
         {
-            return Error.Validation(ErrorCodes.Validation.InvalidRequest, "Integrity signal is required.");
+            return Error.Validation(ErrorCodes.Contest.IntegritySignalRequired, _localizer[ErrorCodes.Contest.IntegritySignalRequired]);
         }
 
         var accessResult = await ContestParticipationHelper.EnsureParticipantAsync(
-            _dbContext,
+            _contests,
+            _participants,
+            _users,
+            _learners,
+            _invitations,
+            _localizer,
             _userContext,
             request.Slug,
             request.ContestId,
@@ -83,8 +109,7 @@ public sealed class RecordContestIntegrityEventHandler
         }
         participant.LastActiveAtUtc = nowUtc;
 
-        await _dbContext.InstituteContestIntegrityAlerts.AddAsync(alert, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _alerts.AddAsync(alert, cancellationToken);
 
         return new ContestIntegrityAlertDto(
             alert.Id,

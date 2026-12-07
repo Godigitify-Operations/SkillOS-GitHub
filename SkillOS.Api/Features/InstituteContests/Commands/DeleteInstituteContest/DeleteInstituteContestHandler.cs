@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
@@ -13,15 +14,18 @@ public sealed class DeleteInstituteContestHandler
 {
     private readonly IInstituteContestRepository _contests;
     private readonly IUserRepository _users;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public DeleteInstituteContestHandler(
         IInstituteContestRepository contests,
         IUserRepository users,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
         _users = users;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -32,6 +36,7 @@ public sealed class DeleteInstituteContestHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -49,7 +54,7 @@ public sealed class DeleteInstituteContestHandler
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
         await _contests.SoftDeleteAsync(contest, cancellationToken);

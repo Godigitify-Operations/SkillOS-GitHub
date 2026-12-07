@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
@@ -18,6 +19,7 @@ public sealed class CreateInstituteContestHandler
     private readonly ICohortRepository _cohorts;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly ILearnerRepository _learners;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public CreateInstituteContestHandler(
@@ -26,6 +28,7 @@ public sealed class CreateInstituteContestHandler
         ICohortRepository cohorts,
         IProgrammeCourseRepository programmeCourses,
         ILearnerRepository learners,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
@@ -33,6 +36,7 @@ public sealed class CreateInstituteContestHandler
         _cohorts = cohorts;
         _programmeCourses = programmeCourses;
         _learners = learners;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -43,6 +47,7 @@ public sealed class CreateInstituteContestHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -60,8 +65,8 @@ public sealed class CreateInstituteContestHandler
         if (slugOrCodeExists)
         {
             return Error.Conflict(
-                ErrorCodes.Validation.InvalidRequest,
-                "A contest with this slug or code already exists for your institute.");
+                ErrorCodes.Contest.SlugAlreadyExists,
+                _localizer[ErrorCodes.Contest.SlugAlreadyExists, slug]);
         }
 
         // Validate referenced cohorts belong to the caller's university.
@@ -76,8 +81,8 @@ public sealed class CreateInstituteContestHandler
         if (cohortEntities.Count != distinctCohortIds.Count)
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "One or more selected cohorts do not belong to your institute.");
+                ErrorCodes.Contest.InvalidCohorts,
+                _localizer[ErrorCodes.Contest.InvalidCohorts]);
         }
 
         // Validate optional ProgrammeCourseId belongs to the caller's university (accepts ProgrammeCourse.Id, or an unambiguous Course.Id).
@@ -114,15 +119,15 @@ public sealed class CreateInstituteContestHandler
                 if (matchedByCourseId.Count == 0)
                 {
                     return Error.Validation(
-                        ErrorCodes.Validation.InvalidRequest,
-                        "Selected course does not belong to your institute.");
+                        ErrorCodes.Contest.InvalidCourse,
+                        _localizer[ErrorCodes.Contest.InvalidCourse]);
                 }
 
                 if (matchedByCourseId.Count > 1)
                 {
                     return Error.Validation(
-                        ErrorCodes.Validation.InvalidRequest,
-                        "Selected course belongs to multiple programme offerings; please specify the programme course ID.");
+                        ErrorCodes.Contest.AmbiguousCourse,
+                        _localizer[ErrorCodes.Contest.AmbiguousCourse]);
                 }
 
                 resolvedProgrammeCourseId = matchedByCourseId[0].Id;
@@ -135,8 +140,8 @@ public sealed class CreateInstituteContestHandler
         if (duplicateProblemCode)
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "Problem codes within a contest must be unique.");
+                ErrorCodes.Contest.DuplicateProblemCode,
+                _localizer[ErrorCodes.Contest.DuplicateProblemCode]);
         }
 
         var contest = new InstituteContest
@@ -157,8 +162,8 @@ public sealed class CreateInstituteContestHandler
             ProgrammeCourseId = resolvedProgrammeCourseId,
             LinkedCourseLabel = string.IsNullOrWhiteSpace(request.LinkedCourseLabel) ? null : request.LinkedCourseLabel.Trim(),
             Status = request.Status.Trim().ToLowerInvariant(),
-            StartAtUtc = request.StartAtUtc == default ? DateTime.UtcNow : DateTime.SpecifyKind(request.StartAtUtc, DateTimeKind.Utc),
-            EndAtUtc = request.EndAtUtc.HasValue ? DateTime.SpecifyKind(request.EndAtUtc.Value, DateTimeKind.Utc) : null,
+            StartAtUtc = request.StartAtUtc == default ? DateTime.UtcNow : NormalizeUtc(request.StartAtUtc),
+            EndAtUtc = request.EndAtUtc.HasValue ? NormalizeUtc(request.EndAtUtc.Value) : null,
             FlexibleStartWindow = request.FlexibleStartWindow,
             DurationMinutes = request.DurationMinutes,
             SessionType = request.SessionType.Trim(),
@@ -209,9 +214,8 @@ public sealed class CreateInstituteContestHandler
             });
         }
 
-        // Atomic save of contest, problems, and cohort links in a single SaveChangesAsync.
+        // Atomic save of contest, problems, and cohort links via AddAsync (which calls SaveChangesAsync).
         await _contests.AddAsync(contest, cancellationToken);
-        await _contests.SaveChangesAsync(cancellationToken);
 
         var cohortCounts = distinctCohortIds.Count == 0
             ? new Dictionary<Guid, int>()
@@ -223,4 +227,9 @@ public sealed class CreateInstituteContestHandler
 
         return InstituteContestMapper.ToDto(contest, cohortCounts);
     }
+
+    private static DateTime NormalizeUtc(DateTime dt) =>
+        dt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(dt, DateTimeKind.Utc)
+            : dt.ToUniversalTime();
 }

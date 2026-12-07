@@ -24,30 +24,25 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
 
         RuleFor(x => x.Category)
             .Must(v => ContestStatusRules.ValidCategories.Contains(v))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("Invalid contest category.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidCategory);
 
         RuleFor(x => x.Scope)
             .Must(v => ContestStatusRules.ValidScopes.Contains(v))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("Invalid contest scope.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidScope);
 
         RuleFor(x => x.Status)
             .Must(v => string.Equals(v, "draft", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(v, "upcoming", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(v, "live", StringComparison.OrdinalIgnoreCase))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("New contests can only be created as draft, upcoming, or live.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidCreateStatus);
 
         RuleFor(x => x.ScoringModel)
             .Must(v => ContestStatusRules.ValidScoringModels.Contains(v))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("Invalid scoring model.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidScoringModel);
 
         RuleFor(x => x.ScoringStyle)
             .Must(v => ContestStatusRules.ValidScoringStyles.Contains(v))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("Invalid scoring style.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidScoringStyle);
 
         RuleFor(x => x.DurationMinutes)
             .InclusiveBetween(5, 1440)
@@ -55,16 +50,15 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
 
         RuleFor(x => x.EndAtUtc)
             .Must((cmd, end) => !end.HasValue || end.Value > cmd.StartAtUtc)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-            .WithMessage("End time must be after start time.");
+            .WithErrorCode(ErrorCodes.Contest.EndBeforeStart);
 
         RuleForEach(x => x.Problems).ChildRules(problem =>
         {
-            problem.RuleFor(p => p.Code).NotEmpty().MaximumLength(20);
-            problem.RuleFor(p => p.Title).NotEmpty().MaximumLength(200);
-            problem.RuleFor(p => p.Points).GreaterThanOrEqualTo(0);
-            problem.RuleFor(p => p.TestCasesCount).GreaterThanOrEqualTo(0);
-            problem.RuleFor(p => p.HiddenCasesCount).GreaterThanOrEqualTo(0);
+            problem.RuleFor(p => p.Code).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.Title).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(200).WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.Points).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            problem.RuleFor(p => p.TestCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            problem.RuleFor(p => p.HiddenCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
         });
     }
 }

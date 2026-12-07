@@ -1,12 +1,14 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Attributes;
 using SkillOS.Api.Features.InstituteContests.Commands.JoinContest;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 
 namespace SkillOS.Api.Features.InstituteContests.Endpoints;
 
+[SkillOSAuthenticated]
 public sealed class JoinContestEndpoint : EndpointWithoutRequest<
     Results<Ok<ApiResponse<JoinContestResultDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {

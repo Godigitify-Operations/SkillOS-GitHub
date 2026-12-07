@@ -1,8 +1,9 @@
 using ErrorOr;
 using MediatR;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteContests.Commands.JoinContest;
 
@@ -15,19 +16,41 @@ public sealed record JoinContestCommand(
 
 public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, ErrorOr<JoinContestResultDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestParticipantRepository _participants;
+    private readonly IUserRepository _users;
+    private readonly ILearnerRepository _learners;
+    private readonly IStudentInvitationRepository _invitations;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
-    public JoinContestHandler(ApplicationDbContext dbContext, UserContext userContext)
+    public JoinContestHandler(
+        IInstituteContestRepository contests,
+        IInstituteContestParticipantRepository participants,
+        IUserRepository users,
+        ILearnerRepository learners,
+        IStudentInvitationRepository invitations,
+        IStringLocalizer localizer,
+        UserContext userContext)
     {
-        _dbContext = dbContext;
+        _contests = contests;
+        _participants = participants;
+        _users = users;
+        _learners = learners;
+        _invitations = invitations;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
     public async Task<ErrorOr<JoinContestResultDto>> Handle(JoinContestCommand request, CancellationToken cancellationToken)
     {
         var result = await ContestParticipationHelper.EnsureParticipantAsync(
-            _dbContext,
+            _contests,
+            _participants,
+            _users,
+            _learners,
+            _invitations,
+            _localizer,
             _userContext,
             request.Slug,
             request.ContestId,
@@ -42,7 +65,7 @@ public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, Err
 
         var (contest, participant) = result.Value;
         participant.LastActiveAtUtc = DateTime.UtcNow;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _participants.SaveChangesAsync(cancellationToken);
 
         return new JoinContestResultDto(contest.Id, participant.Id, contest.Slug, participant.JoinedAtUtc);
     }

@@ -1,6 +1,7 @@
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SkillOS.Api.Attributes;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Queries.GetContestAnnouncements;
 using SkillOS.Api.Shared;
@@ -8,6 +9,7 @@ using SkillOS.Api.Shared.Response;
 
 namespace SkillOS.Api.Features.InstituteContests.Endpoints;
 
+[SkillOSAuthenticated]
 public sealed class GetContestAnnouncementsEndpoint : EndpointWithoutRequest<
     Results<Ok<ApiResponse<IReadOnlyList<ContestAnnouncementDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {

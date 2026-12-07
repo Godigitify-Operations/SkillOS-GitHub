@@ -47,6 +47,7 @@ export function useInstituteContests(params: ListInstituteContestsParams = {}): 
     queryKey: queryKeys.instituteContests.list(params as Record<string, unknown>),
     queryFn: ({ signal }) => api.instituteContests.list(params, signal),
     select: (res) => res.data,
+    placeholderData: (prev) => prev,
     staleTime: 30_000,
   });
   return {
@@ -197,7 +198,7 @@ export function useCreateContestAnnouncementMutation() {
 
 export function useContestSubmissionSource(slug: string, submissionId?: string | null) {
   return useQuery({
-    queryKey: [...queryKeys.instituteContests.monitor(slug), "source", submissionId ?? ""] as const,
+    queryKey: queryKeys.instituteContests.submissionSource(slug, submissionId ?? ""),
     queryFn: ({ signal }) => api.instituteContests.getSubmissionSource(slug, submissionId!, signal),
     select: (res) => res.data?.sourceCode ?? "",
     enabled: Boolean(slug && submissionId),

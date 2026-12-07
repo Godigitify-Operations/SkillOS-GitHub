@@ -16,7 +16,7 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261205171546_AddInstituteContestMonitorTables")]
+    [Migration("20261207081816_AddInstituteContestMonitorTables")]
     partial class AddInstituteContestMonitorTables
     {
         /// <inheritdoc />
@@ -9804,6 +9804,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<int>("Score")
                         .HasColumnType("integer")
                         .HasColumnName("score");
+
+                    b.Property<string>("SourceCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_code");
 
                     b.Property<DateTime>("SubmittedAtUtc")
                         .HasColumnType("timestamp with time zone")

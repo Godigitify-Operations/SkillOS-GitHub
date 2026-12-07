@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
@@ -15,17 +16,20 @@ public sealed class GetInstituteContestBySlugHandler
     private readonly IInstituteContestRepository _contests;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public GetInstituteContestBySlugHandler(
         IInstituteContestRepository contests,
         IUserRepository users,
         ILearnerRepository learners,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
         _users = users;
         _learners = learners;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -36,6 +40,7 @@ public sealed class GetInstituteContestBySlugHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -57,7 +62,7 @@ public sealed class GetInstituteContestBySlugHandler
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
         var cohortIds = contest.Cohorts

@@ -2,10 +2,10 @@ using System.Globalization;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -14,17 +14,23 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.ResolveContestIntegrit
 public sealed class ResolveContestIntegrityAlertHandler
     : IRequestHandler<ResolveContestIntegrityAlertCommand, ErrorOr<ContestIntegrityAlertDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestIntegrityAlertRepository _alerts;
     private readonly IUserRepository _users;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public ResolveContestIntegrityAlertHandler(
-        ApplicationDbContext dbContext,
+        IInstituteContestRepository contests,
+        IInstituteContestIntegrityAlertRepository alerts,
         IUserRepository users,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
-        _dbContext = dbContext;
+        _contests = contests;
+        _alerts = alerts;
         _users = users;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -35,6 +41,7 @@ public sealed class ResolveContestIntegrityAlertHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -44,23 +51,23 @@ public sealed class ResolveContestIntegrityAlertHandler
         var universityId = universityResult.Value;
         var slug = request.Slug.Trim().ToLowerInvariant();
 
-        var contest = await _dbContext.InstituteContests
+        var contest = await _contests.Get()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
-        var alert = await _dbContext.InstituteContestIntegrityAlerts
+        var alert = await _alerts.Get()
             .FirstOrDefaultAsync(
                 a => a.Id == request.AlertId && a.ContestId == contest.Id && !a.IsDeleted,
                 cancellationToken);
 
         if (alert is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Integrity alert not found.");
+            return Error.NotFound(ErrorCodes.Contest.IntegrityAlertNotFound, _localizer[ErrorCodes.Contest.IntegrityAlertNotFound]);
         }
 
         var nextResolved = request.Resolved ?? !alert.IsResolved;
@@ -68,7 +75,7 @@ public sealed class ResolveContestIntegrityAlertHandler
         alert.ResolvedAtUtc = nextResolved ? DateTime.UtcNow : null;
         alert.ResolvedByUserId = nextResolved ? _userContext.UserId : null;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _alerts.SaveChangesAsync(cancellationToken);
 
         return new ContestIntegrityAlertDto(
             alert.Id,

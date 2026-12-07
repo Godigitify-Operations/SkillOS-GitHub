@@ -73,6 +73,8 @@ export const queryKeys = {
     details: () => [...queryKeys.instituteContests.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.instituteContests.details(), slug] as const,
     monitor: (slug: string) => [...queryKeys.instituteContests.all(), "monitor", slug] as const,
+    submissionSource: (slug: string, submissionId: string) =>
+      [...queryKeys.instituteContests.monitor(slug), "source", submissionId] as const,
   },
   invitation: {
     validate: (token: string) => ["invitation", "validate", token] as const,

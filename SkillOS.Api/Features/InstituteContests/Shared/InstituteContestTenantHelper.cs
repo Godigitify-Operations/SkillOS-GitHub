@@ -1,5 +1,6 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -15,11 +16,12 @@ public static class InstituteContestTenantHelper
     public static async Task<ErrorOr<Guid>> ResolveUniversityIdAsync(
         UserContext userContext,
         IUserRepository users,
+        IStringLocalizer localizer,
         CancellationToken ct)
     {
         if (userContext.UserId == Guid.Empty)
         {
-            return Error.Unauthorized(ErrorCodes.User.Unauthorized, "Authentication is required.");
+            return Error.Unauthorized(ErrorCodes.User.Unauthorized, localizer[ErrorCodes.User.Unauthorized]);
         }
 
         var universityId = userContext.UniversityId
@@ -32,8 +34,8 @@ public static class InstituteContestTenantHelper
         if (!universityId.HasValue || universityId.Value == Guid.Empty)
         {
             return Error.Forbidden(
-                ErrorCodes.User.Forbidden,
-                "Your account is not associated with an institute.");
+                ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
         }
 
         return universityId.Value;

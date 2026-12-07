@@ -1,11 +1,12 @@
 using System.Globalization;
 using ErrorOr;
 using MediatR;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.InstituteContests;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteContests.Commands.SubmitContestSolution;
@@ -23,12 +24,32 @@ public sealed class SubmitContestSolutionHandler
 {
     private const int MaxSourceCodeLength = 100_000;
 
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestParticipantRepository _participants;
+    private readonly IInstituteContestSubmissionRepository _submissions;
+    private readonly IUserRepository _users;
+    private readonly ILearnerRepository _learners;
+    private readonly IStudentInvitationRepository _invitations;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
-    public SubmitContestSolutionHandler(ApplicationDbContext dbContext, UserContext userContext)
+    public SubmitContestSolutionHandler(
+        IInstituteContestRepository contests,
+        IInstituteContestParticipantRepository participants,
+        IInstituteContestSubmissionRepository submissions,
+        IUserRepository users,
+        ILearnerRepository learners,
+        IStudentInvitationRepository invitations,
+        IStringLocalizer localizer,
+        UserContext userContext)
     {
-        _dbContext = dbContext;
+        _contests = contests;
+        _participants = participants;
+        _submissions = submissions;
+        _users = users;
+        _learners = learners;
+        _invitations = invitations;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -39,19 +60,24 @@ public sealed class SubmitContestSolutionHandler
         if (string.IsNullOrWhiteSpace(request.SourceCode))
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "Submitted source code cannot be empty.");
+                ErrorCodes.Contest.SourceRequired,
+                _localizer[ErrorCodes.Contest.SourceRequired]);
         }
 
         if (request.SourceCode.Length > MaxSourceCodeLength)
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                $"Submitted source code cannot exceed {MaxSourceCodeLength} characters.");
+                ErrorCodes.Contest.SourceTooLarge,
+                _localizer[ErrorCodes.Contest.SourceTooLarge]);
         }
 
         var accessResult = await ContestParticipationHelper.EnsureParticipantAsync(
-            _dbContext,
+            _contests,
+            _participants,
+            _users,
+            _learners,
+            _invitations,
+            _localizer,
             _userContext,
             request.Slug,
             request.ContestId,
@@ -71,7 +97,7 @@ public sealed class SubmitContestSolutionHandler
 
         if (problem is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, $"Problem '{problemCode}' not found in contest.");
+            return Error.NotFound(ErrorCodes.Contest.ProblemNotFound, _localizer[ErrorCodes.Contest.ProblemNotFound, problemCode]);
         }
 
         var language = string.IsNullOrWhiteSpace(request.Language)
@@ -82,8 +108,8 @@ public sealed class SubmitContestSolutionHandler
             !contest.Languages.Any(l => string.Equals(l, language, StringComparison.OrdinalIgnoreCase)))
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                $"Language '{language}' is not enabled for this contest.");
+                ErrorCodes.Contest.LanguageNotEnabled,
+                _localizer[ErrorCodes.Contest.LanguageNotEnabled, language]);
         }
 
         var nowUtc = DateTime.UtcNow;
@@ -110,8 +136,7 @@ public sealed class SubmitContestSolutionHandler
         };
 
         participant.LastActiveAtUtc = nowUtc;
-        await _dbContext.InstituteContestSubmissions.AddAsync(submission, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _submissions.AddAsync(submission, cancellationToken);
 
         return new ContestSubmissionRowDto(
             submission.Id,

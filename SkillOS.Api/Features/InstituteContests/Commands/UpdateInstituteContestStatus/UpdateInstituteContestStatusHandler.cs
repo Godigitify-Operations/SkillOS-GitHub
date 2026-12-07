@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
@@ -15,17 +16,20 @@ public sealed class UpdateInstituteContestStatusHandler
     private readonly IInstituteContestRepository _contests;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public UpdateInstituteContestStatusHandler(
         IInstituteContestRepository contests,
         IUserRepository users,
         ILearnerRepository learners,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
         _users = users;
         _learners = learners;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -36,6 +40,7 @@ public sealed class UpdateInstituteContestStatusHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -58,21 +63,21 @@ public sealed class UpdateInstituteContestStatusHandler
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
         if (!ContestStatusRules.CanTransition(contest.Status, targetStatus))
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                $"Cannot transition contest from '{contest.Status}' to '{targetStatus}'.");
+                ErrorCodes.Contest.InvalidStatusTransition,
+                _localizer[ErrorCodes.Contest.InvalidStatusTransition, contest.Status, targetStatus]);
         }
 
         if (targetStatus == "live" && contest.Problems.All(p => p.IsDeleted))
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "A contest must have at least one problem before going live.");
+                ErrorCodes.Contest.ProblemsRequiredForLive,
+                _localizer[ErrorCodes.Contest.ProblemsRequiredForLive]);
         }
 
         contest.Status = targetStatus;

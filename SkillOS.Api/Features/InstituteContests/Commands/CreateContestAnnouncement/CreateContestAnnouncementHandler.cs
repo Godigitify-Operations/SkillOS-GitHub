@@ -2,11 +2,11 @@ using System.Globalization;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.InstituteContests;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -15,17 +15,23 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.CreateContestAnnouncem
 public sealed class CreateContestAnnouncementHandler
     : IRequestHandler<CreateContestAnnouncementCommand, ErrorOr<ContestAnnouncementDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestAnnouncementRepository _announcements;
     private readonly IUserRepository _users;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public CreateContestAnnouncementHandler(
-        ApplicationDbContext dbContext,
+        IInstituteContestRepository contests,
+        IInstituteContestAnnouncementRepository announcements,
         IUserRepository users,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
-        _dbContext = dbContext;
+        _contests = contests;
+        _announcements = announcements;
         _users = users;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -37,20 +43,21 @@ public sealed class CreateContestAnnouncementHandler
         if (string.IsNullOrWhiteSpace(message))
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "Announcement message is required.");
+                ErrorCodes.Contest.AnnouncementRequired,
+                _localizer[ErrorCodes.Contest.AnnouncementRequired]);
         }
 
         if (message.Length > 1000)
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "Announcement message must not exceed 1000 characters.");
+                ErrorCodes.Contest.AnnouncementTooLong,
+                _localizer[ErrorCodes.Contest.AnnouncementTooLong]);
         }
 
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -60,13 +67,13 @@ public sealed class CreateContestAnnouncementHandler
         var universityId = universityResult.Value;
         var slug = request.Slug.Trim().ToLowerInvariant();
 
-        var contest = await _dbContext.InstituteContests
+        var contest = await _contests.Get()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
         var announcement = new InstituteContestAnnouncement
@@ -78,8 +85,7 @@ public sealed class CreateContestAnnouncementHandler
             SentAtUtc = DateTime.UtcNow,
         };
 
-        await _dbContext.InstituteContestAnnouncements.AddAsync(announcement, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _announcements.AddAsync(announcement, cancellationToken);
 
         return new ContestAnnouncementDto(
             announcement.Id,

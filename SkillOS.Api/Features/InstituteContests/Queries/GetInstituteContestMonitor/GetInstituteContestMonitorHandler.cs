@@ -2,10 +2,10 @@ using System.Globalization;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -14,26 +14,29 @@ namespace SkillOS.Api.Features.InstituteContests.Queries.GetInstituteContestMoni
 public sealed class GetInstituteContestMonitorHandler
     : IRequestHandler<GetInstituteContestMonitorQuery, ErrorOr<ContestMonitorDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
     private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestSubmissionRepository _submissions;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
     private readonly IStudentInvitationRepository _invitations;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public GetInstituteContestMonitorHandler(
-        ApplicationDbContext dbContext,
         IInstituteContestRepository contests,
+        IInstituteContestSubmissionRepository submissions,
         IUserRepository users,
         ILearnerRepository learners,
         IStudentInvitationRepository invitations,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
-        _dbContext = dbContext;
         _contests = contests;
+        _submissions = submissions;
         _users = users;
         _learners = learners;
         _invitations = invitations;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -44,6 +47,7 @@ public sealed class GetInstituteContestMonitorHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -65,7 +69,7 @@ public sealed class GetInstituteContestMonitorHandler
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
         var cohortIds = contest.Cohorts
@@ -89,7 +93,7 @@ public sealed class GetInstituteContestMonitorHandler
                 .CountAsync(l => !l.IsDeleted && l.UniversityId == universityId, cancellationToken)
             : null;
 
-        var recentSubmissions = await _dbContext.InstituteContestSubmissions
+        var recentSubmissions = await _submissions.Get()
             .AsNoTracking()
             .Where(s => s.ContestId == contest.Id && !s.IsDeleted)
             .OrderByDescending(s => s.SubmittedAtUtc)
@@ -108,7 +112,7 @@ public sealed class GetInstituteContestMonitorHandler
             })
             .ToListAsync(cancellationToken);
 
-        var cellAggregates = await _dbContext.InstituteContestSubmissions
+        var cellAggregates = await _submissions.Get()
             .AsNoTracking()
             .Where(s => s.ContestId == contest.Id && !s.IsDeleted)
             .GroupBy(s => new { s.ParticipantId, s.ProblemId })
@@ -129,7 +133,7 @@ public sealed class GetInstituteContestMonitorHandler
 
         var cellLookup = cellAggregates.ToDictionary(x => (x.ParticipantId, x.ProblemId));
 
-        var subTotals = await _dbContext.InstituteContestSubmissions
+        var subTotals = await _submissions.Get()
             .AsNoTracking()
             .Where(s => s.ContestId == contest.Id && !s.IsDeleted)
             .GroupBy(s => s.ProblemId)

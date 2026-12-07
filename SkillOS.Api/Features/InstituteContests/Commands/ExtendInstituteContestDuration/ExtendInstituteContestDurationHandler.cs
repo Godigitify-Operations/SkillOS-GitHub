@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
@@ -15,17 +16,20 @@ public sealed class ExtendInstituteContestDurationHandler
     private readonly IInstituteContestRepository _contests;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public ExtendInstituteContestDurationHandler(
         IInstituteContestRepository contests,
         IUserRepository users,
         ILearnerRepository learners,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
         _users = users;
         _learners = learners;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -36,6 +40,7 @@ public sealed class ExtendInstituteContestDurationHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -57,14 +62,14 @@ public sealed class ExtendInstituteContestDurationHandler
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
         if (contest.Status == "ended")
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "Cannot extend an ended contest.");
+                ErrorCodes.Contest.CannotExtendEnded,
+                _localizer[ErrorCodes.Contest.CannotExtendEnded]);
         }
 
         contest.DurationMinutes += request.ExtraMinutes;

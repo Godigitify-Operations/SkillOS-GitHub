@@ -13,7 +13,6 @@ public sealed class UpdateInstituteContestStatusValidator : LocalizedValidatorBa
 
         RuleFor(x => x.Status)
             .Must(v => ContestStatusRules.ValidStatuses.Contains(v))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("Status must be draft, upcoming, live, or ended.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidStatus);
     }
 }

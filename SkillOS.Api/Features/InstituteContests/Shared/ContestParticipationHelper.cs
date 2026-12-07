@@ -1,9 +1,10 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.InstituteContests;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteContests.Shared;
@@ -11,7 +12,11 @@ namespace SkillOS.Api.Features.InstituteContests.Shared;
 public static class ContestParticipationHelper
 {
     public static async Task<ErrorOr<InstituteContest>> ValidateAccessAsync(
-        ApplicationDbContext dbContext,
+        IInstituteContestRepository contests,
+        IUserRepository users,
+        ILearnerRepository learners,
+        IStudentInvitationRepository invitations,
+        IStringLocalizer localizer,
         UserContext userContext,
         string slug,
         Guid? contestId,
@@ -21,20 +26,20 @@ public static class ContestParticipationHelper
     {
         if (userContext.UserId == Guid.Empty)
         {
-            return Error.Unauthorized(ErrorCodes.User.NotFound, "Authentication is required.");
+            return Error.Unauthorized(ErrorCodes.User.Unauthorized, localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        var user = await dbContext.Users
+        var user = await users.Get()
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userContext.UserId && !u.IsDeleted, cancellationToken);
 
-        var learner = await dbContext.Learners
+        var learner = await learners.Get()
             .AsNoTracking()
             .Include(l => l.Cohort)
             .FirstOrDefaultAsync(l => l.UserId == userContext.UserId && !l.IsDeleted, cancellationToken);
 
         var normalizedSlug = slug.Trim().ToLowerInvariant();
-        var matchingContests = await dbContext.InstituteContests
+        var matchingContests = await contests.Get()
             .AsSplitQuery()
             .Include(c => c.Cohorts)
             .Include(c => c.Problems)
@@ -43,7 +48,7 @@ public static class ContestParticipationHelper
 
         if (matchingContests.Count == 0)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, localizer[ErrorCodes.Contest.NotFound]);
         }
 
         InstituteContest? contest;
@@ -64,13 +69,13 @@ public static class ContestParticipationHelper
         else
         {
             return Error.Conflict(
-                ErrorCodes.Validation.InvalidRequest,
-                "Multiple contests match this slug. Please specify contestId.");
+                ErrorCodes.Contest.AmbiguousSlug,
+                localizer[ErrorCodes.Contest.AmbiguousSlug]);
         }
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, localizer[ErrorCodes.Contest.NotFound]);
         }
 
         if (requireLive)
@@ -78,16 +83,16 @@ public static class ContestParticipationHelper
             if (!string.Equals(contest.Status, "live", StringComparison.OrdinalIgnoreCase))
             {
                 return Error.Validation(
-                    ErrorCodes.Validation.InvalidRequest,
-                    $"Contest is currently '{contest.Status}' and is not accepting live activity.");
+                    ErrorCodes.Contest.NotAcceptingLiveActivity,
+                    localizer[ErrorCodes.Contest.NotAcceptingLiveActivity, contest.Status]);
             }
 
             var nowUtc = DateTime.UtcNow;
             if (!contest.FlexibleStartWindow && nowUtc < contest.StartAtUtc)
             {
                 return Error.Validation(
-                    ErrorCodes.Validation.InvalidRequest,
-                    "Contest has not started yet.");
+                    ErrorCodes.Contest.NotStarted,
+                    localizer[ErrorCodes.Contest.NotStarted]);
             }
 
             var graceMinutes = contest.GracePeriodEnabled ? 5 : 0;
@@ -96,8 +101,8 @@ public static class ContestParticipationHelper
             if (nowUtc > outerWindowEnd)
             {
                 return Error.Validation(
-                    ErrorCodes.Validation.InvalidRequest,
-                    "Contest submission window has ended.");
+                    ErrorCodes.Contest.SubmissionWindowEnded,
+                    localizer[ErrorCodes.Contest.SubmissionWindowEnded]);
             }
 
             if (!contest.FlexibleStartWindow)
@@ -106,8 +111,8 @@ public static class ContestParticipationHelper
                 if (nowUtc > fixedDurationEnd)
                 {
                     return Error.Validation(
-                        ErrorCodes.Validation.InvalidRequest,
-                        "Contest duration has expired.");
+                        ErrorCodes.Contest.DurationExpired,
+                        localizer[ErrorCodes.Contest.DurationExpired]);
                 }
             }
         }
@@ -118,7 +123,7 @@ public static class ContestParticipationHelper
             var hasMatchingInviteKey = !string.IsNullOrWhiteSpace(inviteKey) &&
                 string.Equals(inviteKey.Trim(), contest.Code, StringComparison.OrdinalIgnoreCase);
 
-            var hasInvitation = user?.Email != null && await dbContext.StudentInvitations
+            var hasInvitation = user?.Email != null && await invitations.Get()
                 .AsNoTracking()
                 .AnyAsync(
                     si => !si.IsDeleted
@@ -133,8 +138,8 @@ public static class ContestParticipationHelper
             if (!hasMatchingInviteKey && !hasInvitation && !isSameInstitute)
             {
                 return Error.Forbidden(
-                    ErrorCodes.Institute.NotFound,
-                    "A valid invite key or invitation is required for this Public Invitational contest.");
+                    ErrorCodes.Contest.PublicInviteRequired,
+                    localizer[ErrorCodes.Contest.PublicInviteRequired]);
             }
         }
         else
@@ -142,8 +147,8 @@ public static class ContestParticipationHelper
             if (learner is null || learner.UniversityId != contest.UniversityId)
             {
                 return Error.Forbidden(
-                    ErrorCodes.Institute.NotFound,
-                    "This contest is restricted to members of the hosting institute.");
+                    ErrorCodes.Contest.InstituteRestricted,
+                    localizer[ErrorCodes.Contest.InstituteRestricted]);
             }
 
             var allowedCohortIds = contest.Cohorts
@@ -154,8 +159,8 @@ public static class ContestParticipationHelper
             if (allowedCohortIds.Count > 0 && (!learner.CohortId.HasValue || !allowedCohortIds.Contains(learner.CohortId.Value)))
             {
                 return Error.Forbidden(
-                    ErrorCodes.Institute.NotFound,
-                    "You are not assigned to an eligible cohort for this contest.");
+                    ErrorCodes.Contest.CohortNotEligible,
+                    localizer[ErrorCodes.Contest.CohortNotEligible]);
             }
         }
 
@@ -163,7 +168,12 @@ public static class ContestParticipationHelper
     }
 
     public static async Task<ErrorOr<(InstituteContest Contest, InstituteContestParticipant Participant)>> EnsureParticipantAsync(
-        ApplicationDbContext dbContext,
+        IInstituteContestRepository contests,
+        IInstituteContestParticipantRepository participants,
+        IUserRepository users,
+        ILearnerRepository learners,
+        IStudentInvitationRepository invitations,
+        IStringLocalizer localizer,
         UserContext userContext,
         string slug,
         Guid? contestId,
@@ -172,7 +182,11 @@ public static class ContestParticipationHelper
         CancellationToken cancellationToken)
     {
         var accessResult = await ValidateAccessAsync(
-            dbContext,
+            contests,
+            users,
+            learners,
+            invitations,
+            localizer,
             userContext,
             slug,
             contestId,
@@ -186,18 +200,18 @@ public static class ContestParticipationHelper
         }
 
         var contest = accessResult.Value;
-        var participant = await dbContext.InstituteContestParticipants
+        var participant = await participants.Get()
             .FirstOrDefaultAsync(
                 p => p.ContestId == contest.Id && p.UserId == userContext.UserId && !p.IsDeleted,
                 cancellationToken);
 
         if (participant is null)
         {
-            var user = await dbContext.Users
+            var user = await users.Get()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == userContext.UserId && !u.IsDeleted, cancellationToken);
 
-            var learner = await dbContext.Learners
+            var learner = await learners.Get()
                 .AsNoTracking()
                 .Include(l => l.Cohort)
                 .FirstOrDefaultAsync(l => l.UserId == userContext.UserId && !l.IsDeleted, cancellationToken);
@@ -207,7 +221,7 @@ public static class ContestParticipationHelper
                 : (!string.IsNullOrWhiteSpace(user?.UserName) ? user.UserName.Trim() : user?.Email ?? "Participant");
 
             var initials = BuildInitials(displayName);
-            var rollNumber = await dbContext.StudentInvitations
+            var rollNumber = await invitations.Get()
                 .AsNoTracking()
                 .Where(si => !si.IsDeleted && si.UniversityId == contest.UniversityId && user != null && si.Email == user.Email)
                 .Select(si => si.RollNumber)
@@ -233,8 +247,7 @@ public static class ContestParticipationHelper
                 IntegrityNote = "Clean",
             };
 
-            await dbContext.InstituteContestParticipants.AddAsync(participant, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await participants.AddAsync(participant, cancellationToken);
         }
 
         if (requireLive && contest.FlexibleStartWindow)
@@ -244,8 +257,8 @@ public static class ContestParticipationHelper
             if (DateTime.UtcNow > participantEndUtc)
             {
                 return Error.Validation(
-                    ErrorCodes.Validation.InvalidRequest,
-                    "Your personal contest duration has expired.");
+                    ErrorCodes.Contest.PersonalDurationExpired,
+                    localizer[ErrorCodes.Contest.PersonalDurationExpired]);
             }
         }
 

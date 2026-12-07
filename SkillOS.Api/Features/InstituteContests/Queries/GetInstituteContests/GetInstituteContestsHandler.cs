@@ -1,10 +1,10 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteContests.Queries.GetInstituteContests;
@@ -12,23 +12,35 @@ namespace SkillOS.Api.Features.InstituteContests.Queries.GetInstituteContests;
 public sealed class GetInstituteContestsHandler
     : IRequestHandler<GetInstituteContestsQuery, ErrorOr<InstituteContestsPageDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
     private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestCohortRepository _contestCohorts;
+    private readonly IInstituteContestParticipantRepository _participants;
+    private readonly IInstituteContestSubmissionRepository _submissions;
+    private readonly IInstituteContestIntegrityAlertRepository _alerts;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public GetInstituteContestsHandler(
-        ApplicationDbContext dbContext,
         IInstituteContestRepository contests,
+        IInstituteContestCohortRepository contestCohorts,
+        IInstituteContestParticipantRepository participants,
+        IInstituteContestSubmissionRepository submissions,
+        IInstituteContestIntegrityAlertRepository alerts,
         IUserRepository users,
         ILearnerRepository learners,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
-        _dbContext = dbContext;
         _contests = contests;
+        _contestCohorts = contestCohorts;
+        _participants = participants;
+        _submissions = submissions;
+        _alerts = alerts;
         _users = users;
         _learners = learners;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -39,6 +51,7 @@ public sealed class GetInstituteContestsHandler
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -59,7 +72,7 @@ public sealed class GetInstituteContestsHandler
         int CountFor(string s) =>
             statusCounts.FirstOrDefault(x => string.Equals(x.Status, s, StringComparison.OrdinalIgnoreCase))?.Count ?? 0;
 
-        var liveParticipants = await _dbContext.InstituteContestParticipants
+        var liveParticipants = await _participants.Get()
             .AsNoTracking()
             .Where(p => !p.IsDeleted && p.Contest != null && !p.Contest.IsDeleted && p.Contest.UniversityId == universityId && p.Contest.Status == "live")
             .CountAsync(cancellationToken);
@@ -70,7 +83,7 @@ public sealed class GetInstituteContestsHandler
             .Select(c => c.Title)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var cohortNames = await _dbContext.Set<SkillOS.Domain.InstituteContests.InstituteContestCohort>()
+        var cohortNames = await _contestCohorts.Get()
             .AsNoTracking()
             .Where(cc => !cc.IsDeleted && cc.Contest != null && !cc.Contest.IsDeleted && cc.Contest.UniversityId == universityId && cc.Cohort != null)
             .Select(cc => cc.Cohort!.Name)
@@ -144,7 +157,7 @@ public sealed class GetInstituteContestsHandler
 
         var totalCount = await query.CountAsync(cancellationToken);
         var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 200);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
         var contests = await query
             .OrderByDescending(c => c.CreatedAt)
@@ -181,7 +194,7 @@ public sealed class GetInstituteContestsHandler
 
         var participantStats = contestIds.Count == 0
             ? new Dictionary<Guid, (int Total, int Clean)>()
-            : (await _dbContext.InstituteContestParticipants
+            : (await _participants.Get()
                 .AsNoTracking()
                 .Where(p => !p.IsDeleted && contestIds.Contains(p.ContestId))
                 .GroupBy(p => p.ContestId)
@@ -196,7 +209,7 @@ public sealed class GetInstituteContestsHandler
 
         var submissionStats = contestIds.Count == 0
             ? new Dictionary<Guid, (int Total, int Accepted)>()
-            : (await _dbContext.InstituteContestSubmissions
+            : (await _submissions.Get()
                 .AsNoTracking()
                 .Where(s => !s.IsDeleted && contestIds.Contains(s.ContestId))
                 .GroupBy(s => s.ContestId)
@@ -211,7 +224,7 @@ public sealed class GetInstituteContestsHandler
 
         var alertStats = contestIds.Count == 0
             ? new Dictionary<Guid, int>()
-            : await _dbContext.InstituteContestIntegrityAlerts
+            : await _alerts.Get()
                 .AsNoTracking()
                 .Where(a => !a.IsDeleted && !a.IsResolved && contestIds.Contains(a.ContestId))
                 .GroupBy(a => a.ContestId)

@@ -195,4 +195,47 @@ public static class ErrorCodes
         public const string SkillNotFound = "PASSPORT_005";
         public const string VerifiedSkillProtected = "PASSPORT_006";
     }
+
+    // Institute Contest errors (CONTEST_xxx)
+    public static class Contest
+    {
+        public const string NotFound = "CONTEST_001";
+        public const string InvalidCategory = "CONTEST_002";
+        public const string InvalidScope = "CONTEST_003";
+        public const string InvalidCreateStatus = "CONTEST_004";
+        public const string InvalidScoringModel = "CONTEST_005";
+        public const string InvalidScoringStyle = "CONTEST_006";
+        public const string EndBeforeStart = "CONTEST_007";
+        public const string InvalidDurationExtension = "CONTEST_008";
+        public const string InvalidStatus = "CONTEST_009";
+        public const string InvalidVerdict = "CONTEST_010";
+        public const string SourceTooLarge = "CONTEST_011";
+        public const string SubmissionNotFound = "CONTEST_012";
+        public const string IntegrityAlertNotFound = "CONTEST_013";
+        public const string AmbiguousSlug = "CONTEST_014";
+        public const string NotAcceptingLiveActivity = "CONTEST_015";
+        public const string NotStarted = "CONTEST_016";
+        public const string SubmissionWindowEnded = "CONTEST_017";
+        public const string DurationExpired = "CONTEST_018";
+        public const string PublicInviteRequired = "CONTEST_019";
+        public const string InstituteRestricted = "CONTEST_020";
+        public const string CohortNotEligible = "CONTEST_021";
+        public const string PersonalDurationExpired = "CONTEST_022";
+        public const string SlugAlreadyExists = "CONTEST_023";
+        public const string InvalidCohorts = "CONTEST_024";
+        public const string InvalidCourse = "CONTEST_025";
+        public const string AmbiguousCourse = "CONTEST_026";
+        public const string DuplicateProblemCode = "CONTEST_027";
+        public const string ProblemNotFound = "CONTEST_028";
+        public const string LanguageNotEnabled = "CONTEST_029";
+        public const string ParticipantNotFound = "CONTEST_030";
+        public const string CannotExtendEnded = "CONTEST_031";
+        public const string InvalidStatusTransition = "CONTEST_032";
+        public const string AnnouncementRequired = "CONTEST_033";
+        public const string AnnouncementTooLong = "CONTEST_034";
+        public const string IntegritySignalRequired = "CONTEST_035";
+        public const string SourceRequired = "CONTEST_036";
+        public const string ProblemsRequiredForLive = "CONTEST_037";
+        public const string AccountNotAssociatedWithInstitute = "CONTEST_038";
+    }
 }

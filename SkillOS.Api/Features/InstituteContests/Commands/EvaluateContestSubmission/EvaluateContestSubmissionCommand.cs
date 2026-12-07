@@ -2,10 +2,10 @@ using System.Globalization;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -29,17 +29,26 @@ public sealed class EvaluateContestSubmissionHandler
         "Time Limit Exceeded",
     };
 
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IInstituteContestRepository _contests;
+    private readonly IInstituteContestSubmissionRepository _submissions;
+    private readonly IInstituteContestParticipantRepository _participants;
     private readonly IUserRepository _users;
+    private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public EvaluateContestSubmissionHandler(
-        ApplicationDbContext dbContext,
+        IInstituteContestRepository contests,
+        IInstituteContestSubmissionRepository submissions,
+        IInstituteContestParticipantRepository participants,
         IUserRepository users,
+        IStringLocalizer localizer,
         UserContext userContext)
     {
-        _dbContext = dbContext;
+        _contests = contests;
+        _submissions = submissions;
+        _participants = participants;
         _users = users;
+        _localizer = localizer;
         _userContext = userContext;
     }
 
@@ -52,13 +61,14 @@ public sealed class EvaluateContestSubmissionHandler
         if (verdict is null)
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRequest,
-                "Verdict must be Accepted, Partial, Wrong Answer, or Time Limit Exceeded.");
+                ErrorCodes.Contest.InvalidVerdict,
+                _localizer[ErrorCodes.Contest.InvalidVerdict]);
         }
 
         var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
             _userContext,
             _users,
+            _localizer,
             cancellationToken);
         if (universityResult.IsError)
         {
@@ -68,34 +78,34 @@ public sealed class EvaluateContestSubmissionHandler
         var universityId = universityResult.Value;
         var slug = request.Slug.Trim().ToLowerInvariant();
 
-        var contest = await _dbContext.InstituteContests
+        var contest = await _contests.Get()
             .AsNoTracking()
             .Include(c => c.Problems)
             .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
 
         if (contest is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Contest not found.");
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
         }
 
-        var submission = await _dbContext.InstituteContestSubmissions
+        var submission = await _submissions.Get()
             .FirstOrDefaultAsync(
                 s => s.Id == request.SubmissionId && s.ContestId == contest.Id && !s.IsDeleted,
                 cancellationToken);
 
         if (submission is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Submission not found.");
+            return Error.NotFound(ErrorCodes.Contest.SubmissionNotFound, _localizer[ErrorCodes.Contest.SubmissionNotFound]);
         }
 
-        var participant = await _dbContext.InstituteContestParticipants
+        var participant = await _participants.Get()
             .FirstOrDefaultAsync(
                 p => p.Id == submission.ParticipantId && p.ContestId == contest.Id && !p.IsDeleted,
                 cancellationToken);
 
         if (participant is null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Participant not found.");
+            return Error.NotFound(ErrorCodes.Contest.ParticipantNotFound, _localizer[ErrorCodes.Contest.ParticipantNotFound]);
         }
 
         var problem = contest.Problems.FirstOrDefault(p => p.Id == submission.ProblemId && !p.IsDeleted);
@@ -107,10 +117,10 @@ public sealed class EvaluateContestSubmissionHandler
             : (verdict == "Partial" ? Math.Clamp(request.Score, 0, maxPoints) : 0);
         submission.RuntimeMs = Math.Max(0, request.RuntimeMs);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _submissions.SaveChangesAsync(cancellationToken);
 
         // Recalculate participant's total score (best score per problem) and ICPC penalty seconds (only for solved problems, counting wrong attempts before first AC).
-        var allParticipantSubs = await _dbContext.InstituteContestSubmissions
+        var allParticipantSubs = await _submissions.Get()
             .AsNoTracking()
             .Where(s => s.ContestId == contest.Id && s.ParticipantId == participant.Id && !s.IsDeleted)
             .ToListAsync(cancellationToken);
@@ -136,7 +146,7 @@ public sealed class EvaluateContestSubmissionHandler
         }
 
         participant.PenaltySeconds = acceptedPenaltySeconds + (wrongAttemptsBeforeAc * 300);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _participants.SaveChangesAsync(cancellationToken);
 
         return new ContestSubmissionRowDto(
             submission.Id,

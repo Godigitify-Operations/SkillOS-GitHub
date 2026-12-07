@@ -12,7 +12,6 @@ public sealed class ExtendInstituteContestDurationValidator : LocalizedValidator
 
         RuleFor(x => x.ExtraMinutes)
             .InclusiveBetween(1, 240)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-            .WithMessage("Extra minutes must be between 1 and 240.");
+            .WithErrorCode(ErrorCodes.Contest.InvalidDurationExtension);
     }
 }
