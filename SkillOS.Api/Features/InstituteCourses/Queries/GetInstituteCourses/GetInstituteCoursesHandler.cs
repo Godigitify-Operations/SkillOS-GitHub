@@ -10,6 +10,7 @@ namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourses;
 public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQuery, ErrorOr<PagedResult<InstituteCourseTableRowDto>>>
 {
     private readonly IProgrammeCourseRepository _programmeCourses;
+    private readonly ICourseDetailRepository _courses;
     private readonly ICourseCurriculumModuleRepository _modules;
     private readonly ICourseLabRepository _labs;
     private readonly ICourseAssignmentRepository _assignments;
@@ -17,12 +18,14 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
 
     public GetInstituteCoursesHandler(
         IProgrammeCourseRepository programmeCourses,
+        ICourseDetailRepository courses,
         ICourseCurriculumModuleRepository modules,
         ICourseLabRepository labs,
         ICourseAssignmentRepository assignments,
         ICourseResourceRepository resources)
     {
         _programmeCourses = programmeCourses;
+        _courses = courses;
         _modules = modules;
         _labs = labs;
         _assignments = assignments;
@@ -67,51 +70,105 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             query = query.Where(pc =>
                 EF.Functions.ILike(pc.Course!.Title, searchPattern) ||
                 EF.Functions.ILike(pc.CourseCode, searchPattern) ||
-                EF.Functions.ILike(pc.Programme!.Name, searchPattern));
+                EF.Functions.ILike(pc.Programme!.Name, searchPattern) ||
+                (pc.Programme!.University != null && EF.Functions.ILike(pc.Programme.University.Name, searchPattern)));
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        var normalizedCourseType = request.CourseType?.Trim().ToLowerInvariant();
+        var includeUniversityCourses = normalizedCourseType != "skillos";
+        var includeStandaloneSkillOs =
+            normalizedCourseType != "university" &&
+            !request.UniversityId.HasValue &&
+            !request.FieldOfStudyId.HasValue &&
+            !request.Semester.HasValue;
+
+        var universityRowsQuery = query.Select(pc => new
+        {
+            Id = pc.Course!.Id,
+            Title = pc.Course.Title,
+            Slug = pc.Course.Slug,
+            CourseCode = pc.CourseCode,
+            DepartmentName = pc.Programme!.Name,
+            UniversityName = pc.Programme.University != null ? pc.Programme.University.Name : (string?)null,
+            IsSkillOsCourse = false,
+            FieldOfStudyId = pc.ProgrammeId,
+            Semester = pc.Semester,
+            DisplayOrder = pc.DisplayOrder,
+            Credits = pc.Credits.HasValue ? (int)pc.Credits.Value : 0,
+            IsActive = pc.IsActive && (pc.Course == null || pc.Course.IsActive),
+        });
+
+        var skillOsQuery = _courses.Get()
+            .AsNoTracking()
+            .Where(c => !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted));
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var searchPattern = $"%{request.Search.Trim()}%";
+            skillOsQuery = skillOsQuery.Where(c =>
+                EF.Functions.ILike(c.Title, searchPattern) ||
+                EF.Functions.ILike(c.Slug, searchPattern));
+        }
+
+        var skillOsRowsQuery = skillOsQuery.Select(c => new
+        {
+            Id = c.Id,
+            Title = c.Title,
+            Slug = c.Slug,
+            CourseCode = "SKILLOS",
+            DepartmentName = "SkillOS",
+            UniversityName = (string?)null,
+            IsSkillOsCourse = true,
+            FieldOfStudyId = 0,
+            Semester = 0,
+            DisplayOrder = 0,
+            Credits = 0,
+            IsActive = c.IsActive,
+        });
+
+        var combinedQuery = includeUniversityCourses && includeStandaloneSkillOs
+            ? universityRowsQuery.Concat(skillOsRowsQuery)
+            : includeUniversityCourses
+                ? universityRowsQuery
+                : includeStandaloneSkillOs
+                    ? skillOsRowsQuery
+                    : universityRowsQuery.Where(_ => false);
+
+        var totalCount = await combinedQuery.CountAsync(cancellationToken);
 
         var descending = string.Equals(request.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
         var sortedQuery = request.SortBy?.Trim().ToLowerInvariant() switch
         {
             "coursecode" => descending
-                ? query.OrderByDescending(pc => pc.CourseCode).ThenBy(pc => pc.Id)
-                : query.OrderBy(pc => pc.CourseCode).ThenBy(pc => pc.Id),
+                ? combinedQuery.OrderByDescending(r => r.CourseCode).ThenBy(r => r.Id)
+                : combinedQuery.OrderBy(r => r.CourseCode).ThenBy(r => r.Id),
             "title" => descending
-                ? query.OrderByDescending(pc => pc.Course!.Title).ThenBy(pc => pc.Id)
-                : query.OrderBy(pc => pc.Course!.Title).ThenBy(pc => pc.Id),
+                ? combinedQuery.OrderByDescending(r => r.Title).ThenBy(r => r.Id)
+                : combinedQuery.OrderBy(r => r.Title).ThenBy(r => r.Id),
             "semester" => descending
-                ? query.OrderByDescending(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder).ThenBy(pc => pc.CourseCode)
-                : query.OrderBy(pc => pc.Semester).ThenBy(pc => pc.DisplayOrder).ThenBy(pc => pc.CourseCode),
+                ? combinedQuery.OrderByDescending(r => r.Semester).ThenBy(r => r.DisplayOrder).ThenBy(r => r.CourseCode)
+                : combinedQuery.OrderBy(r => r.Semester).ThenBy(r => r.DisplayOrder).ThenBy(r => r.CourseCode),
+            "source" => descending
+                ? combinedQuery.OrderByDescending(r => r.IsSkillOsCourse ? "SkillOS" : (r.UniversityName ?? ""))
+                    .ThenBy(r => r.Title)
+                : combinedQuery.OrderBy(r => r.IsSkillOsCourse ? "SkillOS" : (r.UniversityName ?? ""))
+                    .ThenBy(r => r.Title),
             "isactive" => descending
-                ? query.OrderByDescending(pc => pc.IsActive && (pc.Course == null || pc.Course.IsActive))
-                    .ThenBy(pc => pc.Semester)
-                    .ThenBy(pc => pc.CourseCode)
-                : query.OrderBy(pc => pc.IsActive && (pc.Course == null || pc.Course.IsActive))
-                    .ThenBy(pc => pc.Semester)
-                    .ThenBy(pc => pc.CourseCode),
-            _ => query
-                .OrderBy(pc => pc.Semester)
-                .ThenBy(pc => pc.DisplayOrder)
-                .ThenBy(pc => pc.CourseCode),
+                ? combinedQuery.OrderByDescending(r => r.IsActive)
+                    .ThenBy(r => r.Semester)
+                    .ThenBy(r => r.CourseCode)
+                : combinedQuery.OrderBy(r => r.IsActive)
+                    .ThenBy(r => r.Semester)
+                    .ThenBy(r => r.CourseCode),
+            _ => combinedQuery
+                .OrderBy(r => r.Semester)
+                .ThenBy(r => r.DisplayOrder)
+                .ThenBy(r => r.CourseCode),
         };
 
         var pagedRows = await sortedQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(pc => new
-            {
-                Id = pc.Course!.Id,
-                Title = pc.Course.Title,
-                Slug = pc.Course.Slug,
-                CourseCode = pc.CourseCode,
-                DepartmentName = pc.Programme!.Name,
-                FieldOfStudyId = pc.ProgrammeId,
-                Semester = pc.Semester,
-                Credits = pc.Credits.HasValue ? (int)pc.Credits.Value : 0,
-                IsActive = pc.IsActive && (pc.Course == null || pc.Course.IsActive),
-            })
             .ToListAsync(cancellationToken);
 
         if (pagedRows.Count == 0)
@@ -169,6 +226,8 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             Slug = row.Slug,
             CourseCode = row.CourseCode,
             DepartmentName = row.DepartmentName,
+            UniversityName = row.UniversityName,
+            IsSkillOsCourse = row.IsSkillOsCourse,
             FieldOfStudyId = row.FieldOfStudyId,
             Semester = row.Semester,
             Credits = row.Credits,

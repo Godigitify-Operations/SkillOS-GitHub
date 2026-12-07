@@ -27,7 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toSafeResourceUrl } from "../lib/media-url";
 import { getErrorMessage } from "@/services/errors";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import type {
   ModuleContentDto,
   ResourceItemDto,
@@ -63,6 +63,7 @@ function toSafeEmbedUrl(rawUrl?: string | null): string | null {
 }
 
 export function ResourceDetailPage({ slug, resourceId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const { data: course, isLoading, isError } = useCourseContentManagerDetail(slug);
   const deleteResourceMutation = useDeleteCourseResource(slug);
@@ -137,7 +138,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
       await deleteResourceMutation.mutateAsync(currentResource.id);
       toast.success("Resource deleted successfully");
       setIsDeleteDialogOpen(false);
-      router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=resources`);
+      router.push(`${coursesBasePath}/${encodeURIComponent(slug)}?tab=resources`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err) || "Failed to delete resource");
     }
@@ -179,7 +180,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
           The requested resource could not be found or may have been deleted from this course.
         </p>
         <div className="mt-5">
-          <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=resources`}>
+          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=resources`}>
             <Button className="h-9 rounded-xl px-4 text-sm font-semibold gap-1.5">
               <ArrowLeft className="size-4" />
               Back to Resources
@@ -213,7 +214,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link
-            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=resources`}
+            href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=resources`}
             className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3.5" />
@@ -231,7 +232,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
           {/* Sibling navigation */}
           {prevResource ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(prevResource.id)}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(prevResource.id)}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
@@ -247,7 +248,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
 
           {nextResource ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(nextResource.id)}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(nextResource.id)}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
@@ -365,7 +366,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
             )}
 
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(currentResource.id)}/edit`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(currentResource.id)}/edit`}
             >
               <Button
                 variant="outline"
@@ -582,7 +583,7 @@ export function ResourceDetailPage({ slug, resourceId }: Props) {
                   return (
                     <Link
                       key={item.id}
-                      href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(item.id)}`}
+                      href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(item.id)}`}
                       className={cn(
                         "flex items-center justify-between p-2.5 rounded-xl text-sm transition-colors",
                         isCurrent

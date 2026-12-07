@@ -1,4 +1,4 @@
-export type CourseMode = "university" | "skills";
+export type CourseMode = "university" | "all" | "my";
 
 export interface Course {
   id: string;

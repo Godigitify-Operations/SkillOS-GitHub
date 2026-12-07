@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { getErrorMessage } from "@/services/errors";
 import { ContentVisibility } from "@/services/types/enums";
 import {
@@ -50,16 +50,18 @@ interface Props {
 }
 
 export function AddAssignmentPage({ slug, assignmentId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialModuleId = searchParams.get("moduleId") ?? undefined;
+  const initialLectureId = searchParams.get("lectureId") ?? "";
   const returnFrom = searchParams.get("from");
 
   const isEditing = Boolean(assignmentId);
-  const assignmentsTabHref = `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=assignments`;
+  const assignmentsTabHref = `${coursesBasePath}/${encodeURIComponent(slug)}?tab=assignments`;
   const backHref =
     isEditing && assignmentId && returnFrom !== "assignments"
-      ? `${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assignmentId)}`
+      ? `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assignmentId)}`
       : assignmentsTabHref;
 
   const { data: courseDetail } = useCourseContentManagerDetail(slug);
@@ -68,12 +70,19 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
 
   // Form states
   const [selectedModuleId, setSelectedModuleId] = useState<string>("");
+  const [selectedLectureId, setSelectedLectureId] = useState<string>(initialLectureId);
   const [assignmentCode, setAssignmentCode] = useState<string>("");
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [totalPoints, setTotalPoints] = useState<string>("");
   const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [visibility, setVisibility] = useState<ContentVisibility>(ContentVisibility.VisibleToStudents);
+
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
 
   const hasInitializedRef = useRef(false);
 
@@ -85,6 +94,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
     [modules, selectedModuleId]
   );
   const selectedModuleTitle = selectedModule ? selectedModule.title : "Select Module";
+  const moduleLectures = selectedModule?.lectures ?? selectedModule?.lessons ?? [];
 
   // Initialize form when course loads
   useEffect(() => {
@@ -97,6 +107,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
           const found = mod.assignments.find((a) => a.id === assignmentId);
           if (found) {
             setSelectedModuleId(mod.moduleId);
+            setSelectedLectureId(found.lessonId ?? "");
             setAssignmentCode(found.assignmentCode || "");
             setTitle(found.title);
             setDescription(found.description || "");
@@ -147,6 +158,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       dueDate: dueDate ? dueDate.toISOString() : null,
       visibility: overrideVisibility ?? visibility,
       moduleId: parsed.data.moduleId,
+      lectureId: selectedLectureId || null,
     };
 
     try {
@@ -283,7 +295,13 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
               <label className="text-sm font-medium text-foreground">
                 Target Curriculum Module
               </label>
-              <Select value={selectedModuleId} onValueChange={(val) => setSelectedModuleId(val ?? "")}>
+              <Select
+                value={selectedModuleId}
+                onValueChange={(val) => {
+                  setSelectedModuleId(val ?? "");
+                  setSelectedLectureId("");
+                }}
+              >
                 <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium justify-between">
                   <SelectValue placeholder="Select Module">
                     <span className={!selectedModuleId ? "text-muted-foreground font-normal" : "text-foreground font-medium truncate"}>
@@ -297,6 +315,40 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                       {mod.title}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Target Lecture Selector */}
+            <div className="flex flex-col gap-1.5 pt-1">
+              <label className="text-sm font-medium text-foreground">
+                Target Lecture
+              </label>
+              <Select
+                value={selectedLectureId || "none"}
+                disabled={!selectedModuleId}
+                onValueChange={(val) => setSelectedLectureId(val === "none" ? "" : (val ?? ""))}
+              >
+                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium justify-between">
+                  <SelectValue placeholder="Select Lecture (optional)">
+                    <span className={!selectedLectureId ? "text-muted-foreground font-normal" : "text-foreground font-medium truncate"}>
+                      {selectedLectureId
+                        ? moduleLectures.find((l) => (l.lectureId || l.lessonId) === selectedLectureId)?.title || "Select Lecture"
+                        : "Module-level (No specific lecture)"}
+                    </span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="none">Module-level (No specific lecture)</SelectItem>
+                  {moduleLectures.map((lec) => {
+                    const lecId = lec.lectureId || lec.lessonId || "";
+                    return (
+                      <SelectItem key={lecId} value={lecId}>
+                        {lec.lectureNumber || lec.lessonNumber ? `${lec.lectureNumber || lec.lessonNumber} · ` : ""}
+                        {lec.title}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -371,6 +423,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 <DatePicker
                   date={dueDate}
                   onDateChange={setDueDate}
+                  minDate={today}
                   placeholder="Select due date"
                   className="h-10 rounded-xl text-sm font-medium"
                   clearable

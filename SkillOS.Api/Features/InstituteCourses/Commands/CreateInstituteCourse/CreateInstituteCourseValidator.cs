@@ -16,14 +16,17 @@ public class CreateInstituteCourseValidator : LocalizedValidatorBase<CreateInsti
 
         RuleFor(x => x.DepartmentId)
             .GreaterThan(0)
+            .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.Semester)
             .InclusiveBetween(1, 8)
+            .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.Credits)
             .GreaterThan(0)
+            .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         MaximumLength(x => x.Subtitle, 1000);

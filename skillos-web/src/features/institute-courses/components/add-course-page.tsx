@@ -27,19 +27,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
+import { useSession } from "@/lib/auth/use-session";
+import { MenuType } from "@/services/types/enums";
 import {
   useCourseMetadata,
   useCreateInstituteCourse,
   useInstituteDepartments,
 } from "../hooks/use-institute-courses";
 
-const courseSchema = z.object({
+const baseCourseSchema = z.object({
   title: z.string().trim().min(3, "Course title must be at least 3 characters").max(300, "Max 300 characters"),
   courseCode: z.string().trim().min(2, "Course code is required").max(50, "Max 50 characters"),
-  departmentId: z.number().int().positive("Please select a department"),
-  semester: z.number().int().min(1).max(8, "Semester must be between 1 and 8"),
-  credits: z.number().positive("Credits must be greater than 0"),
   durationWeeks: z
     .number()
     .int("Duration must be a whole number")
@@ -52,8 +51,17 @@ const courseSchema = z.object({
     .max(500, "Total hours must be between 1 and 500"),
 });
 
+const universityCourseSchema = baseCourseSchema.extend({
+  departmentId: z.number().int().positive("Please select a department"),
+  semester: z.number().int().min(1).max(8, "Semester must be between 1 and 8"),
+  credits: z.number().positive("Credits must be greater than 0"),
+});
+
 export function AddCoursePage() {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
+  const { canSeeMenu } = useSession();
+  const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
 
   const { data: departments = [], isLoading: isDepartmentsLoading } = useInstituteDepartments();
   const { data: metadata } = useCourseMetadata();
@@ -86,6 +94,8 @@ export function AddCoursePage() {
   }, [metadata]);
 
   // Form states
+  const [courseType, setCourseType] = useState<"university" | "skillos">("university");
+  const isSkillOsCourse = isSuperAdmin && courseType === "skillos";
   const [title, setTitle] = useState("");
   const [courseCode, setCourseCode] = useState("");
   const [departmentId, setDepartmentId] = useState<string>("");
@@ -109,15 +119,22 @@ export function AddCoursePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const parsed = courseSchema.safeParse({
-      title,
-      courseCode,
-      departmentId: Number(departmentId) || 0,
-      semester: Number(semester) || 1,
-      credits: Number(credits) || 0,
-      durationWeeks: Number(durationWeeks) || 0,
-      totalHours: Number(totalHours) || 0,
-    });
+    const parsed = isSkillOsCourse
+      ? baseCourseSchema.safeParse({
+          title,
+          courseCode,
+          durationWeeks: Number(durationWeeks) || 0,
+          totalHours: Number(totalHours) || 0,
+        })
+      : universityCourseSchema.safeParse({
+          title,
+          courseCode,
+          departmentId: Number(departmentId) || 0,
+          semester: Number(semester) || 1,
+          credits: Number(credits) || 0,
+          durationWeeks: Number(durationWeeks) || 0,
+          totalHours: Number(totalHours) || 0,
+        });
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -138,22 +155,23 @@ export function AddCoursePage() {
       const res = await createMutation.mutateAsync({
         title: parsed.data.title,
         courseCode: parsed.data.courseCode.toUpperCase(),
-        departmentId: parsed.data.departmentId,
-        semester: parsed.data.semester,
-        credits: parsed.data.credits,
+        departmentId: isSkillOsCourse ? 0 : Number(departmentId),
+        semester: isSkillOsCourse ? 0 : Number(semester),
+        credits: isSkillOsCourse ? 0 : Number(credits),
         subtitle: subtitle.trim() || undefined,
         category: Number(category),
         difficultyLevel: Number(difficulty),
         durationWeeks: parsed.data.durationWeeks,
         totalHours: parsed.data.totalHours,
         initialModuleName: initialModule.trim() || undefined,
+        isSkillOsCourse,
       });
 
       toast.success("Course registered successfully!");
       if (res.data?.slug) {
-        router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(res.data.slug)}`);
+        router.push(`${coursesBasePath}/${encodeURIComponent(res.data.slug)}`);
       } else {
-        router.push(INSTITUTE_COURSES_PATH);
+        router.push(coursesBasePath);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to register course";
@@ -166,7 +184,7 @@ export function AddCoursePage() {
       {/* Top Breadcrumb & Header */}
       <div className="flex flex-col gap-4">
         <Link
-          href={INSTITUTE_COURSES_PATH}
+          href={coursesBasePath}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
@@ -189,7 +207,7 @@ export function AddCoursePage() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link href={INSTITUTE_COURSES_PATH}>
+            <Link href={coursesBasePath}>
               <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold h-9">
                 Cancel
               </Button>
@@ -231,6 +249,50 @@ export function AddCoursePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            {isSuperAdmin && (
+              <div className="md:col-span-12 flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold text-foreground">
+                  Course Type <span className="text-rose-500">*</span>
+                </Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCourseType("university")}
+                    className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                      courseType === "university"
+                        ? "border-brand bg-brand/5 ring-2 ring-brand/20"
+                        : "border-border bg-background hover:bg-muted/30"
+                    }`}
+                  >
+                    <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "university" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>
+                      <GraduationCap className="size-4" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-semibold text-foreground">University Course</span>
+                      <span className="text-[11px] text-muted-foreground">Mapped to a programme, semester &amp; credits</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCourseType("skillos")}
+                    className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                      courseType === "skillos"
+                        ? "border-brand bg-brand/5 ring-2 ring-brand/20"
+                        : "border-border bg-background hover:bg-muted/30"
+                    }`}
+                  >
+                    <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "skillos" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>
+                      <BookOpen className="size-4" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-semibold text-foreground">SkillOS Course</span>
+                      <span className="text-[11px] text-muted-foreground">Published directly to the All Courses catalog</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Title */}
             <div className="md:col-span-8 flex flex-col gap-1.5">
               <Label htmlFor="course-title" className="text-xs font-semibold text-foreground">
@@ -262,28 +324,30 @@ export function AddCoursePage() {
             </div>
 
             {/* Department */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-foreground">
-                Department / Programme <span className="text-rose-500">*</span>
-              </Label>
-              <Select value={departmentId} onValueChange={(val) => setDepartmentId(val || "")}>
-                <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.departmentId ? "border-destructive" : ""}`}>
-                  <SelectValue placeholder="Select Department">{selectedDepartmentLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent className="max-h-60">
-                  {isDepartmentsLoading ? (
-                    <SelectItem value="loading" disabled>Loading departments...</SelectItem>
-                  ) : (
-                    departments.map((dept) => (
-                      <SelectItem key={dept.id} value={String(dept.id)}>
-                        {dept.name}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
-              {errors.departmentId && <span className="text-[11px] text-destructive">{errors.departmentId}</span>}
-            </div>
+            {!isSkillOsCourse && (
+              <div className="md:col-span-6 flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold text-foreground">
+                  Department / Programme <span className="text-rose-500">*</span>
+                </Label>
+                <Select value={departmentId} onValueChange={(val) => setDepartmentId(val || "")}>
+                  <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.departmentId ? "border-destructive" : ""}`}>
+                    <SelectValue placeholder="Select Department">{selectedDepartmentLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {isDepartmentsLoading ? (
+                      <SelectItem value="loading" disabled>Loading departments...</SelectItem>
+                    ) : (
+                      departments.map((dept) => (
+                        <SelectItem key={dept.id} value={String(dept.id)}>
+                          {dept.name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                {errors.departmentId && <span className="text-[11px] text-destructive">{errors.departmentId}</span>}
+              </div>
+            )}
 
             {/* Discipline Category */}
             <div className="md:col-span-6 flex flex-col gap-1.5">
@@ -311,43 +375,46 @@ export function AddCoursePage() {
               </Select>
             </div>
 
-            {/* Semester */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-foreground">
-                Semester <span className="text-rose-500">*</span>
-              </Label>
-              <Select value={semester} onValueChange={(val) => setSemester(val || "1")}>
-                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
-                  <SelectValue placeholder="Semester">{`Semester ${semester}`}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
-                    <SelectItem key={s} value={String(s)}>
-                      Semester {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Semester & Credits (University Course only) */}
+            {!isSkillOsCourse && (
+              <>
+                <div className="md:col-span-6 flex flex-col gap-1.5">
+                  <Label className="text-xs font-semibold text-foreground">
+                    Semester <span className="text-rose-500">*</span>
+                  </Label>
+                  <Select value={semester} onValueChange={(val) => setSemester(val || "1")}>
+                    <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+                      <SelectValue placeholder="Semester">{`Semester ${semester}`}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
+                        <SelectItem key={s} value={String(s)}>
+                          Semester {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            {/* Credits */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <Label htmlFor="course-credits" className="text-xs font-semibold text-foreground">
-                Credits <span className="text-rose-500">*</span>
-              </Label>
-              <Input
-                id="course-credits"
-                type="number"
-                step="0.5"
-                min="1"
-                max="10"
-                value={credits}
-                placeholder="e.g. 4"
-                onChange={(e) => setCredits(e.target.value)}
-                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.credits ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
-              />
-              {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
-            </div>
+                <div className="md:col-span-6 flex flex-col gap-1.5">
+                  <Label htmlFor="course-credits" className="text-xs font-semibold text-foreground">
+                    Credits <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="course-credits"
+                    type="number"
+                    step="0.5"
+                    min="1"
+                    max="10"
+                    value={credits}
+                    placeholder="e.g. 4"
+                    onChange={(e) => setCredits(e.target.value)}
+                    className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.credits ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                  />
+                  {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
+                </div>
+              </>
+            )}
           </div>
         </Card>
 
@@ -474,7 +541,7 @@ export function AddCoursePage() {
 
         {/* Bottom Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-2">
-          <Link href={INSTITUTE_COURSES_PATH}>
+          <Link href={coursesBasePath}>
             <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold h-9 px-4">
               Cancel
             </Button>

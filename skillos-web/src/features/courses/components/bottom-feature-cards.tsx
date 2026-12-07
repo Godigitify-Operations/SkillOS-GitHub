@@ -119,7 +119,7 @@ export function BottomFeatureCards() {
             width={74}
             height={70}
             priority
-            className="h-full w-full object-contain drop-shadow-sm"
+            className="h-auto w-full object-contain drop-shadow-sm"
           />
         </div>
 

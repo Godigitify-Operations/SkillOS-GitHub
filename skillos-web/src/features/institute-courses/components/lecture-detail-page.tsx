@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
   ArrowLeft,
   BookOpen,
@@ -43,7 +44,12 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { resolveMediaUrl } from "../lib/media-url";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import {
+  formatVideoDurationLabel,
+  getVideoDurationSeconds,
+  getVideoUrlDurationSeconds,
+} from "../lib/video-duration";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { toEmbedUrl } from "@/lib/video-embed";
 import {
   ALLOWED_LECTURE_VIDEO_EXTENSIONS,
@@ -61,10 +67,20 @@ interface Props {
 }
 
 export function LectureDetailPage({ slug, lectureId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const { data: course, isLoading, isError } = useCourseContentManagerDetail(slug);
 
   // Find module, lecture, and sibling lectures
-  const { currentModule, currentLecture, allLecturesInModule, nextLecture, prevLecture, lectureResources } = useMemo(() => {
+  const {
+    currentModule,
+    currentLecture,
+    allLecturesInModule,
+    nextLecture,
+    prevLecture,
+    lectureResources,
+    lectureLabs,
+    lectureAssignments,
+  } = useMemo(() => {
     if (!course?.modules) {
       return {
         currentModule: null,
@@ -73,6 +89,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         nextLecture: null,
         prevLecture: null,
         lectureResources: [],
+        lectureLabs: [],
+        lectureAssignments: [],
       };
     }
 
@@ -96,10 +114,19 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
     const lecs = foundModule ? (foundModule.lectures?.length ? foundModule.lectures : foundModule.lessons ?? []) : [];
     const prev = foundIndex > 0 ? lecs[foundIndex - 1] : null;
     const next = foundIndex >= 0 && foundIndex < lecs.length - 1 ? lecs[foundIndex + 1] : null;
+    const resolvedLectureId = foundLecture ? String(foundLecture.lectureId || foundLecture.lessonId) : lectureId;
 
-    // Filter resources belonging to this lecture
+    // Filter resources, labs, and assignments belonging to this lecture
     const res = foundModule?.resources?.filter(
-      (r) => String(r.lectureId) === lectureId || (foundLecture && String(r.lectureId) === String(foundLecture.lectureId || foundLecture.lessonId))
+      (r) => String(r.lectureId) === lectureId || String(r.lectureId) === resolvedLectureId
+    ) ?? [];
+
+    const labs = foundModule?.labs?.filter(
+      (l) => Boolean(l.labId) && (String(l.lessonId) === lectureId || String(l.lessonId) === resolvedLectureId)
+    ) ?? [];
+
+    const assignments = foundModule?.assignments?.filter(
+      (a) => String(a.lessonId) === lectureId || String(a.lessonId) === resolvedLectureId
     ) ?? [];
 
     return {
@@ -109,6 +136,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
       nextLecture: next,
       prevLecture: prev,
       lectureResources: res,
+      lectureLabs: labs,
+      lectureAssignments: assignments,
     };
   }, [course, lectureId]);
 
@@ -133,8 +162,24 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const [isAttachModalOpen, setIsAttachModalOpen] = useState(false);
   const [attachMode, setAttachMode] = useState<"url" | "file">("url");
   const [videoUrlInput, setVideoUrlInput] = useState("");
+  const debouncedVideoUrlInput = useDebouncedValue(videoUrlInput.trim(), 500);
   const [durationInput, setDurationInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    if (!isAttachModalOpen || attachMode !== "url" || !debouncedVideoUrlInput) return;
+    let cancelled = false;
+
+    void getVideoUrlDurationSeconds(debouncedVideoUrlInput).then((sec) => {
+      if (!cancelled && sec !== null) {
+        setDurationInput(formatVideoDurationLabel(sec));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAttachModalOpen, attachMode, debouncedVideoUrlInput]);
   const [failedVideoUrl, setFailedVideoUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasVideoError = Boolean(resolvedVideoUrl) && failedVideoUrl === resolvedVideoUrl;
@@ -155,14 +200,23 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   };
 
   const handleSaveVideoUrl = async () => {
-    if (!videoUrlInput.trim()) {
+    const trimmedUrl = videoUrlInput.trim();
+    if (!trimmedUrl) {
       toast.error("Please enter a valid video link or streaming URL");
       return;
     }
     try {
+      let resolvedDuration = durationInput.trim();
+      if (!resolvedDuration) {
+        const sec = await getVideoUrlDurationSeconds(trimmedUrl);
+        if (sec !== null) {
+          resolvedDuration = formatVideoDurationLabel(sec);
+          setDurationInput(resolvedDuration);
+        }
+      }
       await updateLectureMutation.mutateAsync({
-        videoBlob: videoUrlInput.trim(),
-        durationFormatted: durationInput.trim() || undefined,
+        videoBlob: trimmedUrl,
+        durationFormatted: resolvedDuration || undefined,
       });
       toast.success("Lecture video saved to curriculum");
       setIsAttachModalOpen(false);
@@ -189,15 +243,22 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
     try {
       setIsUploading(true);
-      const res = await uploadMediaMutation.mutateAsync(file);
+      const [durationSec, res] = await Promise.all([
+        getVideoDurationSeconds(file),
+        uploadMediaMutation.mutateAsync(file),
+      ]);
       const uploadedUrl = res.data?.url;
       if (!uploadedUrl) {
         throw new Error("No URL returned from media upload");
       }
+      const autoDuration = durationSec !== null ? formatVideoDurationLabel(durationSec) : null;
+      if (autoDuration) {
+        setDurationInput(autoDuration);
+      }
       setVideoUrlInput(uploadedUrl);
       await updateLectureMutation.mutateAsync({
         videoBlob: uploadedUrl,
-        durationFormatted: durationInput.trim() || undefined,
+        durationFormatted: autoDuration ?? (durationInput.trim() || undefined),
       });
       toast.success("Video uploaded and saved to curriculum");
       setIsAttachModalOpen(false);
@@ -239,7 +300,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
     return (
       <div className="flex flex-col gap-6 pb-12">
         <Link
-          href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}
+          href={`${coursesBasePath}/${encodeURIComponent(slug)}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
@@ -253,7 +314,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested lecture could not be found in this course curriculum. It may have been relocated or removed.
           </p>
-          <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}>
+          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`}>
             <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
               Return to Course
             </Button>
@@ -269,7 +330,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link
-            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}
+            href={`${coursesBasePath}/${encodeURIComponent(slug)}`}
             className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3.5" />
@@ -287,7 +348,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           {prevLecture ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
@@ -303,7 +364,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
           {nextLecture ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
@@ -361,7 +422,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start md:self-center">
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`}
             >
               <Button
                 variant="outline"
@@ -518,7 +579,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   No learning resources, slide decks, or reference documents have been uploaded for this lecture yet.
                 </p>
                 <Link
-                  href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
+                  href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
                 >
                   <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-semibold">
                     Upload Lecture Slides or Notes
@@ -575,7 +636,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
                 <div className="pt-3 mt-2 border-t border-border/60 flex justify-end">
                   <Link
-                    href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
+                    href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
                   >
                     <Button variant="outline" className="h-9 gap-1.5 px-4 text-sm font-semibold rounded-xl text-brand hover:bg-brand-tint">
                       <Plus className="size-4" />
@@ -583,6 +644,151 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                     </Button>
                   </Link>
                 </div>
+              </div>
+            )}
+          </Card>
+
+          {/* Lecture Labs */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+            <div className="flex items-center justify-between pb-3 border-b border-border/80">
+              <div className="flex items-center gap-2">
+                <Code2 className="size-4 text-brand" />
+                <h3 className="text-base font-semibold text-foreground">Lecture Labs</h3>
+                <Badge variant="secondary" className="text-xs px-2 py-0 font-medium">
+                  {lectureLabs.length}
+                </Badge>
+              </div>
+              <Link
+                href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
+              >
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-xl text-brand hover:bg-brand-tint">
+                  <Plus className="size-3.5" />
+                  Add Lab
+                </Button>
+              </Link>
+            </div>
+
+            {lectureLabs.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                No labs attached to this lecture yet.
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-col gap-2">
+                {lectureLabs.map((lab, idx) => {
+                  const targetLabId = lab.labId || "";
+                  const labUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(targetLabId)}`;
+
+                  return (
+                    <div
+                      key={targetLabId || idx}
+                      className="flex items-center justify-between rounded-xl border border-border/70 p-3 hover:border-brand/50 hover:bg-brand-tint/15 transition-colors"
+                    >
+                      <Link href={labUrl} className="flex flex-1 items-center gap-3 min-w-0 pr-2">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                          <Code2 className="size-4" />
+                        </div>
+                        <div className="flex flex-col min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-xs font-bold text-brand">{lab.labNumber}</span>
+                            <span className="text-sm font-semibold text-foreground truncate">{lab.title}</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground mt-0.5">
+                            {lab.points} Points • {lab.type}
+                          </span>
+                        </div>
+                      </Link>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Link
+                          href={`${labUrl}/edit`}
+                          aria-label={`Edit ${lab.title}`}
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-brand hover:text-brand"
+                          title="Edit Lab"
+                        >
+                          <Pencil className="size-3.5" />
+                        </Link>
+                        <Link
+                          href={labUrl}
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:text-brand"
+                          title="View Lab"
+                        >
+                          <ChevronRight className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          {/* Lecture Assignments */}
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+            <div className="flex items-center justify-between pb-3 border-b border-border/80">
+              <div className="flex items-center gap-2">
+                <BookOpen className="size-4 text-amber-600" />
+                <h3 className="text-base font-semibold text-foreground">Lecture Assignments</h3>
+                <Badge variant="secondary" className="text-xs px-2 py-0 font-medium">
+                  {lectureAssignments.length}
+                </Badge>
+              </div>
+              <Link
+                href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
+              >
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-xl text-brand hover:bg-brand-tint">
+                  <Plus className="size-3.5" />
+                  Add Assignment
+                </Button>
+              </Link>
+            </div>
+
+            {lectureAssignments.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                No assignments attached to this lecture yet.
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-col gap-2">
+                {lectureAssignments.map((assign, idx) => {
+                  const assignmentUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
+
+                  return (
+                    <div
+                      key={assign.id || idx}
+                      className="flex items-center justify-between rounded-xl border border-border/70 p-3 hover:border-amber-400/60 hover:bg-amber-500/5 transition-colors"
+                    >
+                      <Link href={assignmentUrl} className="flex flex-1 items-center gap-3 min-w-0 pr-2">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                          <FileText className="size-4" />
+                        </div>
+                        <div className="flex flex-col min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-xs font-bold text-amber-600">{assign.assignmentCode}</span>
+                            <span className="text-sm font-semibold text-foreground truncate">{assign.title}</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground mt-0.5">
+                            {assign.totalPoints} Points {assign.dueDate ? `• Due ${assign.dueDate}` : ""}
+                          </span>
+                        </div>
+                      </Link>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Link
+                          href={`${assignmentUrl}/edit`}
+                          aria-label={`Edit ${assign.title}`}
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-brand hover:text-brand"
+                          title="Edit Assignment"
+                        >
+                          <Pencil className="size-3.5" />
+                        </Link>
+                        <Link
+                          href={assignmentUrl}
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:text-brand"
+                          title="View Assignment"
+                        >
+                          <ChevronRight className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Card>
@@ -614,7 +820,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                 return (
                   <Link
                     key={targetId || lIdx}
-                    href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(targetId || ""))}`}
+                    href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(targetId || ""))}`}
                     className={`flex items-center justify-between py-2.5 px-2.5 rounded-xl transition-all ${
                       isCurrent
                         ? "bg-brand text-white font-semibold shadow-xs"
@@ -667,7 +873,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                 {currentModule.labs.map((lab) => (
                   <Link
                     key={lab.labId}
-                    href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId || "")}`}
+                    href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId || "")}`}
                     className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 hover:border-brand/60 hover:bg-brand-tint/20 transition-colors"
                   >
                     <div className="flex flex-col min-w-0">
@@ -703,7 +909,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                 {currentModule.assignments.map((assign) => (
                   <Link
                     key={assign.id}
-                    href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit`}
+                    href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`}
                     className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 hover:border-brand/60 hover:bg-brand-tint/20 transition-colors"
                   >
                     <div className="flex flex-col min-w-0">

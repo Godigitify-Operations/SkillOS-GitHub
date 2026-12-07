@@ -9,6 +9,7 @@ namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLab;
 public class UpdateCourseLabCommand : IRequest<ErrorOr<Success>>
 {
     public Guid LabId { get; set; }
+    public Guid? LectureId { get; set; }
     public string CourseSlug { get; set; } = string.Empty;
     public string LabCode { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;

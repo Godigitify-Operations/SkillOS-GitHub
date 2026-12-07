@@ -45,6 +45,7 @@ public class CourseLabConfiguration : IEntityTypeConfiguration<CourseLab>
 
         // LabCode unique ignores soft-deleted rows.
         builder.HasIndex(x => x.ModuleId);
+        builder.HasIndex(x => x.LectureId);
         builder.HasIndex(x => x.LabCode).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ModuleId, x.OrderIndex });
 
@@ -52,5 +53,10 @@ public class CourseLabConfiguration : IEntityTypeConfiguration<CourseLab>
             .WithMany(m => m.Labs)
             .HasForeignKey(x => x.ModuleId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Lecture)
+            .WithMany(l => l.Labs)
+            .HasForeignKey(x => x.LectureId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

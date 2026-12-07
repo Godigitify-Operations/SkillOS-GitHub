@@ -35,7 +35,7 @@ import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getErrorMessage } from "@/services/errors";
 import { resolveMediaUrl } from "../lib/media-url";
 import { comingSoon } from "@/lib/coming-soon";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import {
   ContentVisibility,
   LabCategory,
@@ -72,6 +72,7 @@ const RUNTIME_LANGUAGE_NAMES: Record<number, string> = {
 };
 
 export function LabDetailPage({ slug, labId }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const { data: course, isLoading, isError } = useCourseContentManagerDetail(slug);
   const deleteLabMutation = useDeleteCourseLab(slug);
@@ -150,7 +151,7 @@ export function LabDetailPage({ slug, labId }: Props) {
     return (
       <div className="flex flex-col gap-6 pb-12">
         <Link
-          href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=labs`}
+          href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
@@ -164,7 +165,7 @@ export function LabDetailPage({ slug, labId }: Props) {
           <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested coding lab could not be found in this course curriculum. It may have been relocated or removed.
           </p>
-          <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=labs`}>
+          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`}>
             <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
               Return to Manage Course
             </Button>
@@ -199,7 +200,7 @@ export function LabDetailPage({ slug, labId }: Props) {
       await deleteLabMutation.mutateAsync(currentLab.labId || currentLab.lessonId || "");
       toast.success("Lab deleted successfully");
       setIsDeleteDialogOpen(false);
-      router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=labs`);
+      router.push(`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err) || "Failed to delete lab");
     }
@@ -211,7 +212,7 @@ export function LabDetailPage({ slug, labId }: Props) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link
-            href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}?tab=labs`}
+            href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`}
             className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3.5" />
@@ -229,7 +230,7 @@ export function LabDetailPage({ slug, labId }: Props) {
           {/* Sibling navigation */}
           {prevLab ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(prevLab.labId || prevLab.lessonId || "")}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(prevLab.labId || prevLab.lessonId || "")}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
@@ -245,7 +246,7 @@ export function LabDetailPage({ slug, labId }: Props) {
 
           {nextLab ? (
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(nextLab.labId || nextLab.lessonId || "")}`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(nextLab.labId || nextLab.lessonId || "")}`}
             >
               <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
@@ -357,7 +358,7 @@ export function LabDetailPage({ slug, labId }: Props) {
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start">
             <Link
-              href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
+              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
             >
               <Button
                 variant="outline"
@@ -473,7 +474,7 @@ export function LabDetailPage({ slug, labId }: Props) {
                   No starter code files configured. Students begin with a blank workspace in the target runtime.
                 </p>
                 <Link
-                  href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
+                  href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
                 >
                   <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-semibold">
                     Add Starter Files

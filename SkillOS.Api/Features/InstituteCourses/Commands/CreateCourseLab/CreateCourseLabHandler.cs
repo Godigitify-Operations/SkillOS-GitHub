@@ -44,6 +44,8 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         var course = await _courses.Get()
             .Include(c => c.Modules)
                 .ThenInclude(m => m.Labs)
+            .Include(c => c.Modules)
+                .ThenInclude(m => m.Lectures)
             .FirstOrDefaultAsync(c => c.Slug.ToLower() == normalizedSlug, cancellationToken);
 
         if (course is null)
@@ -52,6 +54,15 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         var module = course.Modules.FirstOrDefault(m => m.Id == request.ModuleId);
         if (module is null)
             return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
+
+        Guid? targetLectureId = null;
+        if (request.LectureId.HasValue && request.LectureId.Value != Guid.Empty)
+        {
+            var lecture = module.Lectures.FirstOrDefault(l => l.Id == request.LectureId.Value && !l.IsDeleted);
+            if (lecture is null)
+                return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+            targetLectureId = lecture.Id;
+        }
 
         var labCode = request.LabCode.Trim();
         var loweredLabCode = labCode.ToLower();
@@ -66,6 +77,7 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         {
             Id = Guid.NewGuid(),
             ModuleId = module.Id,
+            LectureId = targetLectureId,
             LabCode = labCode,
             Title = request.Title.Trim(),
             ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim(),

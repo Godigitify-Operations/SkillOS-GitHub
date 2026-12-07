@@ -31,4 +31,5 @@ public class CreateCourseLabCommand : IRequest<ErrorOr<CourseLabDetailDto>>
     public List<LabTestCaseDto>? TestCases { get; set; }
 
     public Guid ModuleId { get; set; }
+    public Guid? LectureId { get; set; }
 }

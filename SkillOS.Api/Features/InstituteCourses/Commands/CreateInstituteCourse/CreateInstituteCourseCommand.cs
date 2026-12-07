@@ -19,4 +19,5 @@ public class CreateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public int DurationWeeks { get; set; } = 16;
     public int TotalHours { get; set; } = 60;
     public string? InitialModuleName { get; set; }
+    public bool IsSkillOsCourse { get; set; }
 }

@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { getErrorMessage } from "@/services/errors";
 import type {
   CourseMetadataDto,
@@ -55,6 +55,7 @@ interface EditCoursePageProps {
 }
 
 export function EditCoursePage({ slug }: EditCoursePageProps) {
+  const coursesBasePath = useCoursesBasePath();
   const { data: course, isLoading: isCourseLoading, isError: isCourseError } = useCourseContentManagerDetail(slug);
   const { data: departments = [], isLoading: isDepartmentsLoading } = useInstituteDepartments();
   const { data: metadata } = useCourseMetadata();
@@ -74,7 +75,7 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
       <div className="flex flex-col items-center justify-center p-12 text-center">
         <h3 className="text-base font-semibold text-foreground">Course not found</h3>
         <p className="mt-1 text-xs text-muted-foreground">The requested course could not be loaded for editing.</p>
-        <Link href={INSTITUTE_COURSES_PATH} className="mt-4">
+        <Link href={coursesBasePath} className="mt-4">
           <Button variant="outline" size="sm">Back to Courses</Button>
         </Link>
       </div>
@@ -108,6 +109,7 @@ function EditCourseForm({
   isDepartmentsLoading,
   metadata,
 }: EditCourseFormProps) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const updateMutation = useUpdateInstituteCourse(slug);
 
@@ -207,7 +209,7 @@ function EditCourseForm({
       });
 
       toast.success("Course updated successfully!");
-      router.push(INSTITUTE_COURSES_PATH);
+      router.push(coursesBasePath);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "Failed to update course"));
     }
@@ -218,7 +220,7 @@ function EditCourseForm({
       {/* Top Breadcrumb & Header */}
       <div className="flex flex-col gap-4">
         <Link
-          href={INSTITUTE_COURSES_PATH}
+          href={coursesBasePath}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
@@ -241,7 +243,7 @@ function EditCourseForm({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link href={INSTITUTE_COURSES_PATH}>
+            <Link href={coursesBasePath}>
               <Button type="button" variant="outline" className="rounded-xl text-xs h-9.5 px-4">
                 Cancel
               </Button>
@@ -481,7 +483,7 @@ function EditCourseForm({
 
         {/* Bottom Actions */}
         <div className="flex items-center justify-end gap-3 pt-3">
-          <Link href={INSTITUTE_COURSES_PATH}>
+          <Link href={coursesBasePath}>
             <Button type="button" variant="outline" className="rounded-xl text-xs h-10 px-5">
               Cancel
             </Button>

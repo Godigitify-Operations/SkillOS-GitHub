@@ -173,6 +173,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                 moduleDto.Labs.Add(new LessonLabItemDto
                 {
                     ModuleId = mod.Id,
+                    LessonId = lab.LectureId,
                     LabId = lab.Id,
                     LabNumber = !string.IsNullOrWhiteSpace(lab.LabCode) ? lab.LabCode : string.Empty,
                     Title = lab.Title,
@@ -201,10 +202,15 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             foreach (var assign in mod.Assignments.OrderBy(a => a.OrderIndex))
             {
                 totalAssignments++;
+                var assignedLecture = assign.LectureId.HasValue
+                    ? mod.Lectures.FirstOrDefault(l => l.Id == assign.LectureId.Value)
+                    : null;
                 moduleDto.Assignments.Add(new AssignmentItemDto
                 {
                     Id = assign.Id,
                     ModuleId = mod.Id,
+                    LessonId = assign.LectureId,
+                    LessonTitle = assignedLecture?.Title,
                     AssignmentCode = assign.AssignmentCode,
                     Title = assign.Title,
                     Description = assign.Description,

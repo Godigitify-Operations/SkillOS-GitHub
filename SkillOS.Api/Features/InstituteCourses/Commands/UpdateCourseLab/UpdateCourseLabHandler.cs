@@ -14,17 +14,20 @@ namespace SkillOS.Api.Features.InstituteCourses.Commands.UpdateCourseLab;
 public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, ErrorOr<Success>>
 {
     private readonly ICourseLabRepository _labs;
+    private readonly ICourseCurriculumLectureRepository _lectures;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _publicContainer;
     private readonly IStringLocalizer _localizer;
 
     public UpdateCourseLabHandler(
         ICourseLabRepository labs,
+        ICourseCurriculumLectureRepository lectures,
         IBlobStorageService blobStorage,
         AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _labs = labs;
+        _lectures = lectures;
         _blobStorage = blobStorage;
         _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
@@ -47,6 +50,24 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
             cancellationToken);
         if (labCodeTaken)
             return Error.Conflict(ErrorCodes.Course.LabCodeAlreadyExists, _localizer[ErrorCodes.Course.LabCodeAlreadyExists, labCode]);
+
+        if (request.LectureId.HasValue)
+        {
+            if (request.LectureId.Value == Guid.Empty)
+            {
+                lab.LectureId = null;
+            }
+            else
+            {
+                var lectureExists = await _lectures.ExistsAsync(
+                    l => l.Id == request.LectureId.Value && l.ModuleId == lab.ModuleId && !l.IsDeleted,
+                    cancellationToken);
+                if (!lectureExists)
+                    return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+
+                lab.LectureId = request.LectureId.Value;
+            }
+        }
 
         lab.LabCode = labCode;
         lab.Title = request.Title.Trim();

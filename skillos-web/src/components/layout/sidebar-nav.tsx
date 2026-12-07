@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/sidebar";
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
+import { ADMIN_COURSES_PATH, INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { MenuType } from "@/services/types/enums";
 import type { NavRow } from "@/lib/auth/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ICON } from "./nav-row";
@@ -191,12 +193,31 @@ function NavSkeleton() {
 }
 
 export function SidebarNav({ onNavigate }: Props) {
-  const { navigation, isLoading } = useSession();
+  const { navigation, canSeeMenu, isLoading } = useSession();
+  const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
+
+  const resolveRow = (row: NavRow): NavRow => ({
+    ...row,
+    route:
+      isSuperAdmin && row.route === INSTITUTE_COURSES_PATH
+        ? ADMIN_COURSES_PATH
+        : row.route,
+    children: row.children.map(resolveRow),
+  });
+
+  const resolvedNavigation = {
+    portal: navigation.portal.map(resolveRow),
+    console: navigation.console.map((group) => ({
+      ...group,
+      rows: group.rows.map(resolveRow),
+    })),
+    pinned: navigation.pinned.map(resolveRow),
+  };
 
   const allRows = [
-    ...navigation.portal,
-    ...navigation.console.flatMap((group) => group.rows),
-    ...navigation.pinned,
+    ...resolvedNavigation.portal,
+    ...resolvedNavigation.console.flatMap((group) => group.rows),
+    ...resolvedNavigation.pinned,
   ];
   const routes = allRows
     .flatMap((row) => [row, ...row.children])
@@ -225,15 +246,15 @@ export function SidebarNav({ onNavigate }: Props) {
 
   return (
     <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-      {navigation.portal.length > 0 && (
+      {resolvedNavigation.portal.length > 0 && (
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>{navigation.portal.map(renderRow)}</SidebarMenu>
+            <SidebarMenu>{resolvedNavigation.portal.map(renderRow)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       )}
 
-      {navigation.console.map((group) => {
+      {resolvedNavigation.console.map((group) => {
         const headingId = `nav-group-${group.moduleId}`;
         return (
           <SidebarGroup
@@ -255,10 +276,10 @@ export function SidebarNav({ onNavigate }: Props) {
         );
       })}
 
-      {navigation.pinned.length > 0 && (
+      {resolvedNavigation.pinned.length > 0 && (
         <SidebarGroup className="mt-auto border-t border-white/15 bg-black/10 pt-3">
           <SidebarGroupContent>
-            <SidebarMenu>{navigation.pinned.map(renderRow)}</SidebarMenu>
+            <SidebarMenu>{resolvedNavigation.pinned.map(renderRow)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       )}

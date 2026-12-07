@@ -55,6 +55,9 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         // ids 30-31: InstituteContests (appended after SkillPassport)
         (SeedData.InstituteAdminRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
         (SeedData.AdminRoleId,          MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+
+        // id 32: SuperAdmin — Courses
+        (SeedData.AdminRoleId,          MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

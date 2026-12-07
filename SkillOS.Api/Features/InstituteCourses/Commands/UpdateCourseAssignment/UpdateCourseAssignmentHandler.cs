@@ -14,15 +14,18 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
 {
     private readonly ICourseAssignmentRepository _assignments;
     private readonly ICourseCurriculumModuleRepository _modules;
+    private readonly ICourseCurriculumLectureRepository _lectures;
     private readonly IStringLocalizer _localizer;
 
     public UpdateCourseAssignmentHandler(
         ICourseAssignmentRepository assignments,
         ICourseCurriculumModuleRepository modules,
+        ICourseCurriculumLectureRepository lectures,
         IStringLocalizer localizer)
     {
         _assignments = assignments;
         _modules = modules;
+        _lectures = lectures;
         _localizer = localizer;
     }
 
@@ -66,6 +69,25 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
                 return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
 
             assignment.ModuleId = newModule.Id;
+            assignment.LectureId = null;
+        }
+
+        if (request.LectureId.HasValue)
+        {
+            if (request.LectureId.Value == Guid.Empty)
+            {
+                assignment.LectureId = null;
+            }
+            else
+            {
+                var lectureExists = await _lectures.ExistsAsync(
+                    l => l.Id == request.LectureId.Value && l.ModuleId == assignment.ModuleId && !l.IsDeleted,
+                    cancellationToken);
+                if (!lectureExists)
+                    return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+
+                assignment.LectureId = request.LectureId.Value;
+            }
         }
 
         assignment.AssignmentCode = assignmentCode;

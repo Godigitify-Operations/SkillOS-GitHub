@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import {
   useCourseContentManagerDetail,
   useCreateCourseModule,
@@ -57,6 +57,7 @@ interface LectureDraft {
 }
 
 export function AddModulePage({ slug }: Props) {
+  const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const { data: courseDetail } = useCourseContentManagerDetail(slug);
   const createModuleMutation = useCreateCourseModule(slug);
@@ -193,7 +194,7 @@ export function AddModulePage({ slug }: Props) {
       });
 
       toast.success("Module and lectures created successfully!");
-      router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`);
+      router.push(`${coursesBasePath}/${encodeURIComponent(slug)}`);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to create module."));
     }
@@ -206,7 +207,7 @@ export function AddModulePage({ slug }: Props) {
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col gap-3">
         <Link
-          href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}
+          href={`${coursesBasePath}/${encodeURIComponent(slug)}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
           <ArrowLeft className="size-3.5" />
@@ -237,7 +238,7 @@ export function AddModulePage({ slug }: Props) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Link href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(slug)}`}>
+            <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`}>
               <Button
                 type="button"
                 variant="outline"
