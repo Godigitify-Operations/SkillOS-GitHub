@@ -15,6 +15,8 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
     private readonly ICourseLabRepository _labs;
     private readonly ICourseAssignmentRepository _assignments;
     private readonly ICourseResourceRepository _resources;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly UserContext _userContext;
 
     public GetInstituteCoursesHandler(
         IProgrammeCourseRepository programmeCourses,
@@ -22,7 +24,9 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         ICourseCurriculumModuleRepository modules,
         ICourseLabRepository labs,
         ICourseAssignmentRepository assignments,
-        ICourseResourceRepository resources)
+        ICourseResourceRepository resources,
+        IUserRoleRepository userRoles,
+        UserContext userContext)
     {
         _programmeCourses = programmeCourses;
         _courses = courses;
@@ -30,6 +34,8 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         _labs = labs;
         _assignments = assignments;
         _resources = resources;
+        _userRoles = userRoles;
+        _userContext = userContext;
     }
 
     public async Task<ErrorOr<PagedResult<InstituteCourseTableRowDto>>> Handle(
@@ -74,9 +80,14 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
                 (pc.Programme!.University != null && EF.Functions.ILike(pc.Programme.University.Name, searchPattern)));
         }
 
+        var isSuperAdmin = await _userRoles.ExistsAsync(
+            ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.Administrator && !ur.IsDeleted && ur.IsActive,
+            cancellationToken);
+
         var normalizedCourseType = request.CourseType?.Trim().ToLowerInvariant();
         var includeUniversityCourses = normalizedCourseType != "skillos";
         var includeStandaloneSkillOs =
+            isSuperAdmin &&
             normalizedCourseType != "university" &&
             !request.UniversityId.HasValue &&
             !request.FieldOfStudyId.HasValue &&

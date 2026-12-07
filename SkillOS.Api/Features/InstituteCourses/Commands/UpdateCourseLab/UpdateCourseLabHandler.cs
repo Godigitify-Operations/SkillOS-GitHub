@@ -51,22 +51,19 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
         if (labCodeTaken)
             return Error.Conflict(ErrorCodes.Course.LabCodeAlreadyExists, _localizer[ErrorCodes.Course.LabCodeAlreadyExists, labCode]);
 
-        if (request.LectureId.HasValue)
+        if (!request.LectureId.HasValue || request.LectureId.Value == Guid.Empty)
         {
-            if (request.LectureId.Value == Guid.Empty)
-            {
-                lab.LectureId = null;
-            }
-            else
-            {
-                var lectureExists = await _lectures.ExistsAsync(
-                    l => l.Id == request.LectureId.Value && l.ModuleId == lab.ModuleId && !l.IsDeleted,
-                    cancellationToken);
-                if (!lectureExists)
-                    return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+            lab.LectureId = null;
+        }
+        else
+        {
+            var lectureExists = await _lectures.ExistsAsync(
+                l => l.Id == request.LectureId.Value && l.ModuleId == lab.ModuleId && !l.IsDeleted,
+                cancellationToken);
+            if (!lectureExists)
+                return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
 
-                lab.LectureId = request.LectureId.Value;
-            }
+            lab.LectureId = request.LectureId.Value;
         }
 
         lab.LabCode = labCode;

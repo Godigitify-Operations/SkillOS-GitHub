@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
@@ -20,6 +21,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
     private readonly IProgrammeRepository _programmes;
     private readonly IInstructorRepository _instructors;
     private readonly ICourseCurriculumModuleRepository _modules;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
     public CreateInstituteCourseHandler(
@@ -28,6 +31,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         IProgrammeRepository programmes,
         IInstructorRepository instructors,
         ICourseCurriculumModuleRepository modules,
+        IUserRoleRepository userRoles,
+        UserContext userContext,
         IStringLocalizer localizer)
     {
         _courses = courses;
@@ -35,6 +40,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         _programmes = programmes;
         _instructors = instructors;
         _modules = modules;
+        _userRoles = userRoles;
+        _userContext = userContext;
         _localizer = localizer;
     }
 
@@ -42,6 +49,17 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         CreateInstituteCourseCommand request,
         CancellationToken cancellationToken)
     {
+        if (request.IsSkillOsCourse)
+        {
+            var isSuperAdmin = await _userRoles.ExistsAsync(
+                ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.Administrator && !ur.IsDeleted && ur.IsActive,
+                cancellationToken);
+            if (!isSuperAdmin)
+            {
+                return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+            }
+        }
+
         Programme? programme = null;
         var normalizedCode = request.CourseCode.Trim().ToUpperInvariant();
 

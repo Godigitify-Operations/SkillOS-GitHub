@@ -370,6 +370,7 @@ export interface UpdateInstituteCourseRequest {
   difficultyLevel?: number;
   durationWeeks?: number;
   totalHours?: number;
+  isSkillOsCourse?: boolean;
 }
 
 export interface CreatedInstituteCourseDto {

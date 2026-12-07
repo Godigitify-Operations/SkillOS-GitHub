@@ -42,8 +42,11 @@ import {
   useUpdateInstituteCourse,
 } from "../hooks/use-institute-courses";
 
-const courseSchema = z.object({
+const baseCourseSchema = z.object({
   title: z.string().trim().min(3, "Course title must be at least 3 characters").max(300, "Max 300 characters"),
+});
+
+const universityCourseSchema = baseCourseSchema.extend({
   courseCode: z.string().trim().min(2, "Course code is required").max(50, "Max 50 characters"),
   departmentId: z.number().int().positive("Please select a department"),
   semester: z.number().int().min(1).max(8, "Semester must be between 1 and 8"),
@@ -112,6 +115,7 @@ function EditCourseForm({
   const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const updateMutation = useUpdateInstituteCourse(slug);
+  const isSkillOsCourse = !course.departmentId;
 
   const categories = useMemo(() => {
     if (metadata?.categories && metadata.categories.length > 0) {
@@ -171,13 +175,15 @@ function EditCourseForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const parsed = courseSchema.safeParse({
-      title,
-      courseCode,
-      departmentId: Number(departmentId) || 0,
-      semester: Number(semester) || 1,
-      credits: Number(credits) || 0,
-    });
+    const parsed = isSkillOsCourse
+      ? baseCourseSchema.safeParse({ title })
+      : universityCourseSchema.safeParse({
+          title,
+          courseCode,
+          departmentId: Number(departmentId) || 0,
+          semester: Number(semester) || 1,
+          credits: Number(credits) || 0,
+        });
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -197,15 +203,16 @@ function EditCourseForm({
     try {
       await updateMutation.mutateAsync({
         title: title.trim(),
-        courseCode: courseCode.trim().toUpperCase(),
-        departmentId: Number(departmentId),
-        semester: Number(semester),
-        credits: Number(credits),
+        courseCode: isSkillOsCourse ? "SKILLOS" : courseCode.trim().toUpperCase(),
+        departmentId: isSkillOsCourse ? 0 : Number(departmentId),
+        semester: isSkillOsCourse ? 0 : Number(semester),
+        credits: isSkillOsCourse ? 0 : Number(credits),
         subtitle: subtitle.trim(),
         category: Number(category),
         difficultyLevel: Number(difficulty),
         durationWeeks: Number(durationWeeks) || 16,
         totalHours: Number(totalHours) || 60,
+        isSkillOsCourse,
       });
 
       toast.success("Course updated successfully!");
@@ -234,7 +241,7 @@ function EditCourseForm({
                 Edit Course: {course.title}
               </h1>
               <Badge variant="secondary" className="font-semibold text-brand">
-                Academic Curriculum
+                {isSkillOsCourse ? "SkillOS Course" : "Academic Curriculum"}
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground">
@@ -280,7 +287,7 @@ function EditCourseForm({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             {/* Title */}
-            <div className="md:col-span-8 flex flex-col gap-1.5">
+            <div className={`${isSkillOsCourse ? "md:col-span-12" : "md:col-span-8"} flex flex-col gap-1.5`}>
               <Label htmlFor="course-title" className="text-xs font-semibold text-foreground">
                 Course Title <span className="text-rose-500">*</span>
               </Label>
@@ -294,44 +301,48 @@ function EditCourseForm({
               {errors.title && <span className="text-[11px] text-destructive">{errors.title}</span>}
             </div>
 
-            {/* Course Code */}
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="course-code" className="text-xs font-semibold text-foreground">
-                Course Code <span className="text-rose-500">*</span>
-              </Label>
-              <Input
-                id="course-code"
-                value={courseCode}
-                onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
-                placeholder="e.g. CS401"
-                className={`h-10 w-full rounded-xl text-sm font-medium uppercase placeholder:normal-case placeholder:font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.courseCode ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
-              />
-              {errors.courseCode && <span className="text-[11px] text-destructive">{errors.courseCode}</span>}
-            </div>
+            {!isSkillOsCourse && (
+              <>
+                {/* Course Code */}
+                <div className="md:col-span-4 flex flex-col gap-1.5">
+                  <Label htmlFor="course-code" className="text-xs font-semibold text-foreground">
+                    Course Code <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="course-code"
+                    value={courseCode}
+                    onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. CS401"
+                    className={`h-10 w-full rounded-xl text-sm font-medium uppercase placeholder:normal-case placeholder:font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.courseCode ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                  />
+                  {errors.courseCode && <span className="text-[11px] text-destructive">{errors.courseCode}</span>}
+                </div>
 
-            {/* Department */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-foreground">
-                Department / Programme <span className="text-rose-500">*</span>
-              </Label>
-              <Select value={departmentId} onValueChange={(val) => setDepartmentId(val || "")}>
-                <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.departmentId ? "border-destructive" : ""}`}>
-                  <SelectValue placeholder="Select Department">{selectedDepartmentLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent className="max-h-60">
-                  {isDepartmentsLoading ? (
-                    <SelectItem value="loading" disabled>Loading departments...</SelectItem>
-                  ) : (
-                    departments.map((dept) => (
-                      <SelectItem key={dept.id} value={String(dept.id)}>
-                        {dept.name}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
-              {errors.departmentId && <span className="text-[11px] text-destructive">{errors.departmentId}</span>}
-            </div>
+                {/* Department */}
+                <div className="md:col-span-6 flex flex-col gap-1.5">
+                  <Label className="text-xs font-semibold text-foreground">
+                    Department / Programme <span className="text-rose-500">*</span>
+                  </Label>
+                  <Select value={departmentId} onValueChange={(val) => setDepartmentId(val || "")}>
+                    <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.departmentId ? "border-destructive" : ""}`}>
+                      <SelectValue placeholder="Select Department">{selectedDepartmentLabel}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {isDepartmentsLoading ? (
+                        <SelectItem value="loading" disabled>Loading departments...</SelectItem>
+                      ) : (
+                        departments.map((dept) => (
+                          <SelectItem key={dept.id} value={String(dept.id)}>
+                            {dept.name}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                  {errors.departmentId && <span className="text-[11px] text-destructive">{errors.departmentId}</span>}
+                </div>
+              </>
+            )}
 
             {/* Discipline Category */}
             <div className="md:col-span-6 flex flex-col gap-1.5">
@@ -359,42 +370,46 @@ function EditCourseForm({
               </Select>
             </div>
 
-            {/* Semester */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-foreground">
-                Semester <span className="text-rose-500">*</span>
-              </Label>
-              <Select value={semester} onValueChange={(val) => setSemester(val || "1")}>
-                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
-                  <SelectValue placeholder="Semester">{`Semester ${semester}`}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
-                    <SelectItem key={s} value={String(s)}>
-                      Semester {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {!isSkillOsCourse && (
+              <>
+                {/* Semester */}
+                <div className="md:col-span-6 flex flex-col gap-1.5">
+                  <Label className="text-xs font-semibold text-foreground">
+                    Semester <span className="text-rose-500">*</span>
+                  </Label>
+                  <Select value={semester} onValueChange={(val) => setSemester(val || "1")}>
+                    <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+                      <SelectValue placeholder="Semester">{`Semester ${semester}`}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
+                        <SelectItem key={s} value={String(s)}>
+                          Semester {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            {/* Credits */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <Label htmlFor="course-credits" className="text-xs font-semibold text-foreground">
-                Credits <span className="text-rose-500">*</span>
-              </Label>
-              <Input
-                id="course-credits"
-                type="number"
-                step="0.5"
-                min="1"
-                max="10"
-                value={credits}
-                onChange={(e) => setCredits(e.target.value)}
-                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.credits ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
-              />
-              {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
-            </div>
+                {/* Credits */}
+                <div className="md:col-span-6 flex flex-col gap-1.5">
+                  <Label htmlFor="course-credits" className="text-xs font-semibold text-foreground">
+                    Credits <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="course-credits"
+                    type="number"
+                    step="0.5"
+                    min="1"
+                    max="10"
+                    value={credits}
+                    onChange={(e) => setCredits(e.target.value)}
+                    className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.credits ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                  />
+                  {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
+                </div>
+              </>
+            )}
           </div>
         </Card>
 

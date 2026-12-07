@@ -72,22 +72,21 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
             assignment.LectureId = null;
         }
 
-        if (request.LectureId.HasValue)
+        string? targetLectureTitle = null;
+        if (!request.LectureId.HasValue || request.LectureId.Value == Guid.Empty)
         {
-            if (request.LectureId.Value == Guid.Empty)
-            {
-                assignment.LectureId = null;
-            }
-            else
-            {
-                var lectureExists = await _lectures.ExistsAsync(
-                    l => l.Id == request.LectureId.Value && l.ModuleId == assignment.ModuleId && !l.IsDeleted,
-                    cancellationToken);
-                if (!lectureExists)
-                    return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
+            assignment.LectureId = null;
+        }
+        else
+        {
+            var lecture = await _lectures.FindFirstAsync(
+                l => l.Id == request.LectureId.Value && l.ModuleId == assignment.ModuleId && !l.IsDeleted,
+                cancellationToken);
+            if (lecture is null)
+                return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
 
-                assignment.LectureId = request.LectureId.Value;
-            }
+            assignment.LectureId = lecture.Id;
+            targetLectureTitle = lecture.Title;
         }
 
         assignment.AssignmentCode = assignmentCode;
@@ -100,6 +99,8 @@ public class UpdateCourseAssignmentHandler : IRequestHandler<UpdateCourseAssignm
 
         await _assignments.UpdateAsync(assignment, cancellationToken);
 
-        return assignment.Adapt<CourseAssignmentDetailDto>();
+        var dto = assignment.Adapt<CourseAssignmentDetailDto>();
+        dto.LectureTitle = targetLectureTitle;
+        return dto;
     }
 }
