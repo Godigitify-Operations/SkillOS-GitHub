@@ -7,7 +7,6 @@ import { ChevronDown } from "lucide-react";
 import {
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -254,27 +253,15 @@ export function SidebarNav({ onNavigate }: Props) {
         </SidebarGroup>
       )}
 
-      {resolvedNavigation.console.map((group) => {
-        const headingId = `nav-group-${group.moduleId}`;
-        return (
-          <SidebarGroup
-            key={group.moduleId}
-            role="group"
-            aria-labelledby={headingId}
-          >
-            <SidebarGroupLabel
-              id={headingId}
-              className="gap-2.5 px-3 text-[11px] font-bold tracking-[0.08em] text-white/60 uppercase"
-            >
-              <span className="shrink-0">{group.label}</span>
-              <span className="h-px flex-1 bg-white/15" aria-hidden="true" />
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>{group.rows.map(renderRow)}</SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        );
-      })}
+      {resolvedNavigation.console.some((group) => group.rows.length > 0) && (
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {resolvedNavigation.console.flatMap((group) => group.rows).map(renderRow)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      )}
 
       {resolvedNavigation.pinned.length > 0 && (
         <SidebarGroup className="mt-auto border-t border-white/15 bg-black/10 pt-3">
