@@ -449,4 +449,70 @@
   <data name="CONTEST_038" xml:space="preserve">
     <value>Your account is not associated with an institute.</value>
   </data>
+  <data name="COHORT_001" xml:space="preserve">
+    <value>Cohort not found.</value>
+  </data>
+  <data name="COHORT_002" xml:space="preserve">
+    <value>Code already in use.</value>
+  </data>
+  <data name="COHORT_003" xml:space="preserve">
+    <value>Slug already in use.</value>
+  </data>
+  <data name="COHORT_004" xml:space="preserve">
+    <value>Programme must belong to the selected university.</value>
+  </data>
+  <data name="COHORT_005" xml:space="preserve">
+    <value>University is required for university cohorts.</value>
+  </data>
+  <data name="COHORT_006" xml:space="preserve">
+    <value>Programme is required for university cohorts.</value>
+  </data>
+  <data name="COHORT_007" xml:space="preserve">
+    <value>Course is required for public cohorts.</value>
+  </data>
+  <data name="COHORT_008" xml:space="preserve">
+    <value>URL slug is required for public cohorts.</value>
+  </data>
+  <data name="COHORT_009" xml:space="preserve">
+    <value>Enrollment open and close dates are required.</value>
+  </data>
+  <data name="COHORT_010" xml:space="preserve">
+    <value>Enrollment close must be on or after enrollment opens.</value>
+  </data>
+  <data name="COHORT_011" xml:space="preserve">
+    <value>Enrollment must close before the cohort starts.</value>
+  </data>
+  <data name="COHORT_012" xml:space="preserve">
+    <value>Cannot add students to a cancelled cohort.</value>
+  </data>
+  <data name="COHORT_013" xml:space="preserve">
+    <value>At least one student email is required.</value>
+  </data>
+  <data name="COHORT_014" xml:space="preserve">
+    <value>No registered learners found for the provided email(s). Use Invite for new users.</value>
+  </data>
+  <data name="COHORT_015" xml:space="preserve">
+    <value>Adding these students would exceed the cohort's max seats.</value>
+  </data>
+  <data name="COHORT_016" xml:space="preserve">
+    <value>Cohort member not found.</value>
+  </data>
+  <data name="COHORT_017" xml:space="preserve">
+    <value>Only active members can be modified.</value>
+  </data>
+  <data name="COHORT_018" xml:space="preserve">
+    <value>Target cohort must be different from the current cohort.</value>
+  </data>
+  <data name="COHORT_019" xml:space="preserve">
+    <value>Target cohort not found.</value>
+  </data>
+  <data name="COHORT_020" xml:space="preserve">
+    <value>Cannot transfer to a cancelled cohort.</value>
+  </data>
+  <data name="COHORT_021" xml:space="preserve">
+    <value>Student is already an active member of the target cohort.</value>
+  </data>
+  <data name="COHORT_022" xml:space="preserve">
+    <value>Target cohort has reached its max seats.</value>
+  </data>
 </root>

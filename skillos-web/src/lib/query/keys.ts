@@ -66,6 +66,23 @@ export const queryKeys = {
     batches: () => [...queryKeys.instituteStudents.all(), "batches"] as const,
     list: (params?: Record<string, unknown>) => [...queryKeys.instituteStudents.all(), "list", params] as const,
   },
+  adminLearners: {
+    all: () => ["admin-learners"] as const,
+    batches: (universityId?: string) => [...queryKeys.adminLearners.all(), "batches", universityId] as const,
+    list: (params?: Record<string, unknown>) => [...queryKeys.adminLearners.all(), "list", params] as const,
+  },
+  cohorts: {
+    all: () => ["cohorts"] as const,
+    list: (params?: Record<string, unknown>) => [...queryKeys.cohorts.all(), "list", params] as const,
+    lookups: () => [...queryKeys.cohorts.all(), "lookups"] as const,
+    checkLearners: (emailsKey: string) => [...queryKeys.cohorts.all(), "check-learners", emailsKey] as const,
+    detail: (id: string) => [...queryKeys.cohorts.all(), "detail", id] as const,
+    publicBySlug: (slug: string) => [...queryKeys.cohorts.all(), "public", slug] as const,
+    members: (cohortId: string, params?: Record<string, unknown>) =>
+      params !== undefined
+        ? ([...queryKeys.cohorts.all(), "members", cohortId, params] as const)
+        : ([...queryKeys.cohorts.all(), "members", cohortId] as const),
+  },
   instituteContests: {
     all: () => ["institute-contests"] as const,
     lists: () => [...queryKeys.instituteContests.all(), "list"] as const,

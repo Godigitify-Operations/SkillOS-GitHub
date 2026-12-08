@@ -330,6 +330,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<CourseResource> CourseResources { get; set; } = null!;
     public DbSet<StudentInvitation> StudentInvitations { get; set; } = null!;
     public DbSet<Cohort> Cohorts { get; set; } = null!;
+    public DbSet<CohortMember> CohortMembers { get; set; } = null!;
 
     public DbSet<SkillPassport> SkillPassports { get; set; } = null!;
     public DbSet<LearnerBadge> LearnerBadges { get; set; } = null!;

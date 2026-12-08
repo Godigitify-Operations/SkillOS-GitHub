@@ -90,10 +90,15 @@ export const LANDING_PATH = "/";
  */
 export const ADMIN_PATH = "/admin";
 export const ADMIN_COURSES_PATH = "/admin/courses";
+export const ADMIN_LEARNERS_PATH = "/admin/learners";
 export const INSTITUTE_ADMIN_PATH = "/institute-admin";
 export const INSTITUTE_COURSES_PATH = "/institute-admin/courses";
 export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
 export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
+
+export function instituteBatchDetailPath(id: string): string {
+  return `${INSTITUTE_STUDENTS_PATH}/${encodeURIComponent(id)}`;
+}
 
 export function instituteContestMonitorPath(slug: string): string {
   return `${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(slug)}`;

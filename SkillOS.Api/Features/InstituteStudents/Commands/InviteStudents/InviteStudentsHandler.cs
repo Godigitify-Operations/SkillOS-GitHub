@@ -8,6 +8,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Domain.Common;
@@ -29,9 +30,11 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
     private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IUserRepository _userRepository;
     private readonly ILearnerRepository _learnerRepository;
+    private readonly ICohortMemberRepository _cohortMemberRepository;
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IStringLocalizer _localizer;
     private readonly ILogger<InviteStudentsHandler> _logger;
 
     public InviteStudentsHandler(
@@ -40,9 +43,11 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         IStudentInvitationRepository studentInvitationRepository,
         IUserRepository userRepository,
         ILearnerRepository learnerRepository,
+        ICohortMemberRepository cohortMemberRepository,
         UserContext userContext,
         AppConfiguration configuration,
         IServiceScopeFactory serviceScopeFactory,
+        IStringLocalizer localizer,
         ILogger<InviteStudentsHandler> logger)
     {
         _universityRepository = universityRepository;
@@ -50,9 +55,11 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         _studentInvitationRepository = studentInvitationRepository;
         _userRepository = userRepository;
         _learnerRepository = learnerRepository;
+        _cohortMemberRepository = cohortMemberRepository;
         _userContext = userContext;
         _configuration = configuration;
         _serviceScopeFactory = serviceScopeFactory;
+        _localizer = localizer;
         _logger = logger;
     }
 
@@ -71,18 +78,27 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         }
 
         // 1. Resolve target University
-        var universityQuery = _universityRepository.Get().Where(u => !u.IsDeleted);
+        Domain.Universities.University? university = null;
         if (request.UniversityId.HasValue)
         {
-            universityQuery = universityQuery.Where(u => u.Id == request.UniversityId.Value);
+            university = await _universityRepository.Get()
+                .FirstOrDefaultAsync(u => !u.IsDeleted && u.Id == request.UniversityId.Value, cancellationToken);
+
+            if (university == null)
+            {
+                return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
+            }
         }
-
-        var university = await universityQuery.FirstOrDefaultAsync(cancellationToken)
-                         ?? await _universityRepository.Get().FirstOrDefaultAsync(cancellationToken);
-
-        if (university == null)
+        else if (request.CohortId.HasValue)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "Target university could not be determined.");
+            var targetCohort = await _cohortRepository.Get()
+                .Include(c => c.University)
+                .FirstOrDefaultAsync(c => c.Id == request.CohortId.Value && !c.IsDeleted, cancellationToken);
+            university = targetCohort?.University;
+        }
+        else
+        {
+            return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
         }
 
         var baseUrl = !string.IsNullOrWhiteSpace(_configuration.SiteUrl)
@@ -99,7 +115,10 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         if (!cohortId.HasValue && !string.IsNullOrWhiteSpace(batchName))
         {
             var matchedCohort = await _cohortRepository.Get()
-                .FirstOrDefaultAsync(c => c.UniversityId == university.Id && c.Name == batchName && !c.IsDeleted, cancellationToken);
+                .FirstOrDefaultAsync(c =>
+                    (university != null ? c.UniversityId == university.Id : c.UniversityId == null) &&
+                    c.Name == batchName &&
+                    !c.IsDeleted, cancellationToken);
             if (matchedCohort != null)
             {
                 cohortId = matchedCohort.Id;
@@ -125,9 +144,10 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             .Distinct()
             .ToList();
 
-        // Fetch existing invitations for these emails in this university to avoid duplicate records
+        // Fetch existing invitations for these emails in this university (or global pool) to avoid duplicate records
+        var targetUniversityId = university?.Id;
         var existingInvitations = await _studentInvitationRepository.Get()
-            .Where(si => si.UniversityId == university.Id && !si.IsDeleted && candidateEmails.Contains(si.Email.ToLower()))
+            .Where(si => si.UniversityId == targetUniversityId && !si.IsDeleted && candidateEmails.Contains(si.Email.ToLower()))
             .ToListAsync(cancellationToken);
 
         // Fetch existing users & learners to detect students who are already enrolled
@@ -154,17 +174,36 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             var existingUser = existingUsers.FirstOrDefault(u => string.Equals(u.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase));
             var existingInvite = existingInvitations.FirstOrDefault(si => string.Equals(si.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase));
 
-            // Check if student is already an active enrolled learner in this university
+            // Check if student is already an active enrolled learner in this university (or globally on SkillOS)
             var isAlreadyEnrolled = existingInvite?.Status == InvitationStatus.Accepted
-                || (existingUser?.Learner != null && existingUser.Learner.UniversityId == university.Id);
+                || (existingUser?.Learner != null && (university == null || existingUser.Learner.UniversityId == university.Id));
 
             if (isAlreadyEnrolled)
             {
                 // Update cohort if admin is moving an already enrolled student to a new cohort
-                if (existingUser?.Learner != null && cohortId.HasValue && existingUser.Learner.CohortId != cohortId)
+                if (existingUser?.Learner != null && cohortId.HasValue)
                 {
-                    existingUser.Learner.CohortId = cohortId;
-                    await _learnerRepository.SaveChangesAsync(cancellationToken);
+                    if (existingUser.Learner.CohortId != cohortId)
+                    {
+                        existingUser.Learner.CohortId = cohortId;
+                        await _learnerRepository.SaveChangesAsync(cancellationToken);
+                    }
+
+                    var alreadyMember = await _cohortMemberRepository.Get()
+                        .AnyAsync(m => m.CohortId == cohortId.Value && m.LearnerId == existingUser.Learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
+                    if (!alreadyMember)
+                    {
+                        await _cohortMemberRepository.AddAsync(new CohortMember
+                        {
+                            Id = Guid.CreateVersion7(),
+                            CohortId = cohortId.Value,
+                            LearnerId = existingUser.Learner.Id,
+                            Status = CohortMemberStatus.Active,
+                            JoinedAt = now,
+                            EnrollmentSource = CohortEnrollmentSource.Invite,
+                            IsActive = true,
+                        }, cancellationToken);
+                    }
                 }
 
                 var studentDisplayName = student.FullName ?? existingInvite?.FullName ?? existingUser?.Learner?.FullName ?? normalizedEmail;
@@ -176,7 +215,9 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     RollNumber = student.RollNumber ?? existingInvite?.RollNumber,
                     BatchName = effectiveBatchName,
                     Status = "Already Enrolled",
-                    Message = $"{studentDisplayName} is already an active enrolled student in {university.Name}.",
+                    Message = university != null
+                        ? $"{studentDisplayName} is already an active enrolled student in {university.Name}."
+                        : $"{studentDisplayName} is already an active enrolled student on SkillOS.",
                     ActivationUrl = string.Empty,
                     ExpiresAt = existingInvite?.ExpiresAt ?? now
                 });
@@ -221,7 +262,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                 var invitation = new StudentInvitation
                 {
                     Id = Guid.CreateVersion7(),
-                    UniversityId = university.Id,
+                    UniversityId = university?.Id,
                     CohortId = cohortId,
                     BatchName = effectiveBatchName,
                     ProgrammeId = request.ProgrammeId,
@@ -261,7 +302,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
 
         // Dispatches emails asynchronously (in background scope, error-tolerant)
         var scopeFactory = _serviceScopeFactory;
-        var universityName = university.Name;
+        var universityName = university?.Name ?? "SkillOS";
         var cohortBatchName = batchName ?? effectiveBatchName;
 
         _ = Task.Run(async () =>

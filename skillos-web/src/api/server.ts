@@ -2,6 +2,7 @@ import "server-only";
 
 import { StatusCodes } from "http-status-codes";
 import { createAnonymousAuthApi, createAuthApi } from "@/services/auth-api";
+import { createCohortsApi } from "@/services/cohorts-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createGoogleApi } from "@/services/google-api";
 import { createGitHubApi } from "@/services/github-api";
@@ -76,6 +77,10 @@ export const anonymousApi = {
   skillPassports: (() => {
     const { getPublicByHandle } = createSkillPassportApi(anonymousHttp());
     return { getPublicByHandle };
+  })(),
+  cohorts: (() => {
+    const { getPublicBySlug } = createCohortsApi(anonymousHttp());
+    return { getPublicBySlug };
   })(),
 };
 

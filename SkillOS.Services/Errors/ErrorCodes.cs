@@ -238,4 +238,30 @@ public static class ErrorCodes
         public const string ProblemsRequiredForLive = "CONTEST_037";
         public const string AccountNotAssociatedWithInstitute = "CONTEST_038";
     }
+
+    public static class Cohort
+    {
+        public const string NotFound = "COHORT_001";
+        public const string CodeInUse = "COHORT_002";
+        public const string SlugInUse = "COHORT_003";
+        public const string ProgrammeUniversityMismatch = "COHORT_004";
+        public const string UniversityRequired = "COHORT_005";
+        public const string ProgrammeRequired = "COHORT_006";
+        public const string CourseRequired = "COHORT_007";
+        public const string SlugRequired = "COHORT_008";
+        public const string EnrollmentWindowRequired = "COHORT_009";
+        public const string EnrollmentWindowInvalid = "COHORT_010";
+        public const string EnrollmentClosesAfterStart = "COHORT_011";
+        public const string Cancelled = "COHORT_012";
+        public const string EmailsRequired = "COHORT_013";
+        public const string LearnersNotFound = "COHORT_014";
+        public const string Full = "COHORT_015";
+        public const string MemberNotFound = "COHORT_016";
+        public const string MemberNotActive = "COHORT_017";
+        public const string SameCohort = "COHORT_018";
+        public const string TargetNotFound = "COHORT_019";
+        public const string TargetCancelled = "COHORT_020";
+        public const string AlreadyInTarget = "COHORT_021";
+        public const string TargetFull = "COHORT_022";
+    }
 }

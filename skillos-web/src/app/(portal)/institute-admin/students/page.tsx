@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { InstituteStudentsPage } from "@/features/institute-students/components/institute-students-page";
+import { StudentBatchesPage } from "@/features/cohorts/components/student-batches-page";
 
 export const metadata: Metadata = {
-  title: "Institute Students & Cohorts",
-  description: "Manage university students, batches, and send bulk onboarding invitations.",
+  title: "Student Batches & Cohorts",
+  description: "Create and manage academic batches, assign students, faculty and courses.",
 };
 
 export default function Page() {
-  return <InstituteStudentsPage />;
+  return <StudentBatchesPage />;
 }

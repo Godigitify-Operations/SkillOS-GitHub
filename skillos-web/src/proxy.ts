@@ -77,6 +77,11 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Public Cohort pages (/cohorts/{slug}): reachable by anyone without sign-in
+  if (pathname.startsWith("/cohorts/")) {
+    return NextResponse.next();
+  }
+
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (!signedIn && !isPublic) {
