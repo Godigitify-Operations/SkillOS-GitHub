@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Loader2, Send, Users } from "lucide-react";
 import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -26,19 +26,21 @@ export function StepReviewInvitations({
   onBack,
   existingStudents = [],
 }: Props) {
-  const [foundEmails, setFoundEmails] = useState<Set<string>>(new Set());
-  const [isChecking, setIsChecking] = useState(true);
+  const emails = useMemo(
+    () => students.map((s) => s.email.trim().toLowerCase()).filter(Boolean),
+    [students],
+  );
+  const emailsKey = emails.join(",");
+
+  const [checkResult, setCheckResult] = useState<{
+    key: string;
+    foundEmails: Set<string>;
+  } | null>(null);
 
   useEffect(() => {
-    const emails = students.map((s) => s.email.trim().toLowerCase()).filter(Boolean);
-    if (emails.length === 0) {
-      setFoundEmails(new Set());
-      setIsChecking(false);
-      return;
-    }
+    if (emails.length === 0) return;
 
     let cancelled = false;
-    setIsChecking(true);
     api.cohorts
       .checkLearners(emails)
       .then((res) => {
@@ -46,23 +48,27 @@ export function StepReviewInvitations({
         const matched = new Set(
           (res.data ?? []).filter((r) => r.found).map((r) => r.email.toLowerCase()),
         );
-        setFoundEmails(matched);
+        setCheckResult({ key: emailsKey, foundEmails: matched });
       })
       .catch(() => {
         // Ignore transient lookup errors
-      })
-      .finally(() => {
-        if (!cancelled) setIsChecking(false);
+        if (!cancelled) {
+          setCheckResult({ key: emailsKey, foundEmails: new Set() });
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [students]);
+  }, [emails, emailsKey]);
 
-  const foundCount = students.filter((s) =>
-    foundEmails.has(s.email.trim().toLowerCase()),
-  ).length;
+  const isChecking = emails.length > 0 && checkResult?.key !== emailsKey;
+  const foundCount =
+    checkResult?.key === emailsKey
+      ? students.filter((s) =>
+          checkResult.foundEmails.has(s.email.trim().toLowerCase()),
+        ).length
+      : 0;
 
   return (
     <div className="flex flex-col gap-6">
