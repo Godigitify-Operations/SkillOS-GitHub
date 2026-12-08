@@ -26,12 +26,14 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
         CancellationToken cancellationToken)
     {
         var learnersQuery = _learnerRepository.Get()
+            .AsNoTracking()
             .Include(l => l.User)
             .Include(l => l.University)
             .Include(l => l.Cohort)
             .Where(l => !l.IsDeleted);
 
         var invitationsQuery = _studentInvitationRepository.Get()
+            .AsNoTracking()
             .Include(si => si.University)
             .Include(si => si.Cohort)
             .Where(si => !si.IsDeleted);

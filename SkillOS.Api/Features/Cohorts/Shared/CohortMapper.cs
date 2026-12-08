@@ -65,41 +65,43 @@ public static class CohortMapper
         return $"Day {currentDay} of {totalDays}";
     }
 
+    private static void PopulateBaseFields(Cohort cohort, CohortListItemDto dto)
+    {
+        dto.Id = cohort.Id;
+        dto.CohortType = cohort.CohortType;
+        dto.Name = cohort.Name;
+        dto.Code = cohort.Code;
+        dto.Slug = cohort.Slug;
+        dto.Status = cohort.Status;
+        dto.DeliveryMode = cohort.DeliveryMode;
+        dto.Visibility = cohort.Visibility;
+        dto.StartDate = cohort.StartDate;
+        dto.EndDate = cohort.EndDate;
+        dto.Timezone = cohort.Timezone;
+        dto.UniversityId = cohort.UniversityId;
+        dto.UniversityName = cohort.University?.Name;
+        dto.ProgrammeId = cohort.ProgrammeId;
+        dto.ProgrammeName = cohort.Programme?.Name;
+        dto.Department = cohort.Department;
+        dto.Section = cohort.Section;
+        dto.CurrentSemester = cohort.CurrentSemester;
+        dto.StartYear = cohort.StartYear;
+        dto.EndYear = cohort.EndYear;
+        dto.CourseId = cohort.CourseId;
+        dto.CourseName = cohort.Course?.Name;
+        dto.Price = cohort.Price;
+        dto.Currency = cohort.Currency;
+        dto.LeadInstructorId = cohort.LeadInstructorId;
+        dto.LeadInstructorName = cohort.LeadInstructor?.Name;
+        dto.MaxSeats = cohort.MaxSeats;
+        dto.MinSeats = cohort.MinSeats;
+        dto.CreatedAt = cohort.CreatedAt;
+    }
+
     public static CohortListItemDto ToListItemDto(Cohort cohort, int enrolledCount, DateTime utcNow)
     {
-        var dto = new CohortListItemDto
-        {
-            Id = cohort.Id,
-            CohortType = cohort.CohortType,
-            Name = cohort.Name,
-            Code = cohort.Code,
-            Slug = cohort.Slug,
-            Status = cohort.Status,
-            DeliveryMode = cohort.DeliveryMode,
-            Visibility = cohort.Visibility,
-            StartDate = cohort.StartDate,
-            EndDate = cohort.EndDate,
-            Timezone = cohort.Timezone,
-            UniversityId = cohort.UniversityId,
-            UniversityName = cohort.University?.Name,
-            ProgrammeId = cohort.ProgrammeId,
-            ProgrammeName = cohort.Programme?.Name,
-            Department = cohort.Department,
-            Section = cohort.Section,
-            CurrentSemester = cohort.CurrentSemester,
-            StartYear = cohort.StartYear,
-            EndYear = cohort.EndYear,
-            CourseId = cohort.CourseId,
-            CourseName = cohort.Course?.Name,
-            Price = cohort.Price,
-            Currency = cohort.Currency,
-            LeadInstructorId = cohort.LeadInstructorId,
-            LeadInstructorName = cohort.LeadInstructor?.Name,
-            MaxSeats = cohort.MaxSeats,
-            MinSeats = cohort.MinSeats,
-            CreatedAt = cohort.CreatedAt,
-        };
-
+        var dto = new CohortListItemDto();
+        PopulateBaseFields(cohort, dto);
         PopulateComputedFields(cohort, dto, enrolledCount, utcNow);
         return dto;
     }
@@ -108,44 +110,16 @@ public static class CohortMapper
     {
         var dto = new CohortDetailDto
         {
-            Id = cohort.Id,
-            CohortType = cohort.CohortType,
-            Name = cohort.Name,
-            Code = cohort.Code,
-            Slug = cohort.Slug,
             Description = cohort.Description,
-            Status = cohort.Status,
-            DeliveryMode = cohort.DeliveryMode,
-            Visibility = cohort.Visibility,
-            StartDate = cohort.StartDate,
-            EndDate = cohort.EndDate,
-            Timezone = cohort.Timezone,
-            UniversityId = cohort.UniversityId,
-            UniversityName = cohort.University?.Name,
-            ProgrammeId = cohort.ProgrammeId,
-            ProgrammeName = cohort.Programme?.Name,
-            Department = cohort.Department,
-            Section = cohort.Section,
-            CurrentSemester = cohort.CurrentSemester,
-            StartYear = cohort.StartYear,
-            EndYear = cohort.EndYear,
-            CourseId = cohort.CourseId,
-            CourseName = cohort.Course?.Name,
-            Price = cohort.Price,
-            Currency = cohort.Currency,
             EnrollmentOpensAt = cohort.EnrollmentOpensAt,
             EnrollmentClosesAt = cohort.EnrollmentClosesAt,
             RefundPolicy = cohort.RefundPolicy,
             LiveSessionLink = cohort.LiveSessionLink,
             CommunityLink = cohort.CommunityLink,
             IssueCertificate = cohort.IssueCertificate,
-            LeadInstructorId = cohort.LeadInstructorId,
-            LeadInstructorName = cohort.LeadInstructor?.Name,
-            MaxSeats = cohort.MaxSeats,
-            MinSeats = cohort.MinSeats,
-            CreatedAt = cohort.CreatedAt,
         };
 
+        PopulateBaseFields(cohort, dto);
         PopulateComputedFields(cohort, dto, enrolledCount, utcNow);
         return dto;
     }

@@ -78,7 +78,9 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.cohorts.all(), "detail", id] as const,
     publicBySlug: (slug: string) => [...queryKeys.cohorts.all(), "public", slug] as const,
     members: (cohortId: string, params?: Record<string, unknown>) =>
-      [...queryKeys.cohorts.all(), "members", cohortId, params] as const,
+      params !== undefined
+        ? ([...queryKeys.cohorts.all(), "members", cohortId, params] as const)
+        : ([...queryKeys.cohorts.all(), "members", cohortId] as const),
   },
   instituteContests: {
     all: () => ["institute-contests"] as const,

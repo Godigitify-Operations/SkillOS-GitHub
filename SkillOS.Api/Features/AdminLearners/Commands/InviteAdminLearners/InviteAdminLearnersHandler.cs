@@ -2,6 +2,7 @@ using ErrorOr;
 using MediatR;
 using SkillOS.Api.Features.InstituteStudents.Commands.InviteStudents;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
+using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.AdminLearners.Commands.InviteAdminLearners;
 
@@ -20,7 +21,7 @@ public class InviteAdminLearnersHandler : IRequestHandler<InviteAdminLearnersCom
     {
         if (request.UniversityId == Guid.Empty)
         {
-            return Error.Validation("UNIVERSITY_REQUIRED", "A target institution is required to invite students.");
+            return Error.Validation(ErrorCodes.Cohort.UniversityRequired, "A target institution is required to invite students.");
         }
 
         return await _mediator.Send(new InviteStudentsCommand

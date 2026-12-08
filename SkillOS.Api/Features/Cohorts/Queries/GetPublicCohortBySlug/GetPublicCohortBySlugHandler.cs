@@ -28,6 +28,7 @@ public class GetPublicCohortBySlugHandler : IRequestHandler<GetPublicCohortBySlu
     {
         var slug = request.Slug.Trim().ToLowerInvariant();
         var cohort = await _cohortRepository.Get()
+            .AsNoTracking()
             .Include(c => c.University)
             .Include(c => c.Programme)
             .Include(c => c.Course)

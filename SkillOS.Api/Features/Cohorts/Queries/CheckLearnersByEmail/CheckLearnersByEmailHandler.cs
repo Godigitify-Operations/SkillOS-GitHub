@@ -31,6 +31,7 @@ public class CheckLearnersByEmailHandler : IRequestHandler<CheckLearnersByEmailQ
         }
 
         var matched = await _learnerRepository.Get()
+            .AsNoTracking()
             .Include(l => l.User)
             .Where(l => !l.IsDeleted && l.User != null && l.User.Email != null && normalized.Contains(l.User.Email.ToLower()))
             .Select(l => new

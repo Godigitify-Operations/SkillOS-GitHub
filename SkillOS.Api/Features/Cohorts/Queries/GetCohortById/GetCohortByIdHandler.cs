@@ -27,6 +27,7 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
         CancellationToken cancellationToken)
     {
         var cohort = await _cohortRepository.Get()
+            .AsNoTracking()
             .Include(c => c.University)
             .Include(c => c.Programme)
             .Include(c => c.Course)

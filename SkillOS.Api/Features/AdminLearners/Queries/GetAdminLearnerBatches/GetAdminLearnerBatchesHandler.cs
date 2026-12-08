@@ -55,6 +55,7 @@ public class GetAdminLearnerBatchesHandler : IRequestHandler<GetAdminLearnerBatc
         var selectedUniversityId = selected?.Id;
 
         var configuredCohorts = await _cohortRepository.Get()
+            .AsNoTracking()
             .Where(c => !c.IsDeleted && c.IsActive &&
                 (selectedUniversityId.HasValue
                     ? c.UniversityId == selectedUniversityId.Value

@@ -26,6 +26,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         CancellationToken cancellationToken)
     {
         var query = _cohortRepository.Get()
+            .AsNoTracking()
             .Include(c => c.University)
             .Include(c => c.Programme)
             .Include(c => c.Course)
@@ -41,6 +42,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         var activeCounts = cohortIds.Count == 0
             ? new Dictionary<Guid, int>()
             : await _memberRepository.Get()
+                .AsNoTracking()
                 .Where(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && cohortIds.Contains(m.CohortId))
                 .GroupBy(m => m.CohortId)
                 .Select(g => new { CohortId = g.Key, Count = g.Count() })

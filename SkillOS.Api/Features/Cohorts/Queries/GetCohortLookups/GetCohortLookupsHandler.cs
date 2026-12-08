@@ -30,11 +30,13 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
         CancellationToken cancellationToken)
     {
         var universities = await _universityRepository.Get()
+            .AsNoTracking()
             .Where(u => !u.IsDeleted)
             .OrderBy(u => u.Name)
             .ToListAsync(cancellationToken);
 
         var programmes = await _programmeRepository.Get()
+            .AsNoTracking()
             .Where(p => !p.IsDeleted)
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
@@ -51,6 +53,7 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
                 }).ToList());
 
         var courses = await _courseRepository.Get()
+            .AsNoTracking()
             .Where(c => !c.IsDeleted)
             .OrderBy(c => c.Name)
             .Select(c => new CohortCourseLookupDto
@@ -62,6 +65,7 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
             .ToListAsync(cancellationToken);
 
         var instructors = await _instructorRepository.Get()
+            .AsNoTracking()
             .Where(i => !i.IsDeleted)
             .OrderBy(i => i.Name)
             .Select(i => new CohortInstructorLookupDto

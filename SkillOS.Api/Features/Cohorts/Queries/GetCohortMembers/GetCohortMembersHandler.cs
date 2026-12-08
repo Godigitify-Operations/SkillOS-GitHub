@@ -34,6 +34,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
         }
 
         var query = _memberRepository.Get()
+            .AsNoTracking()
             .Include(m => m.Learner)
                 .ThenInclude(l => l!.User)
             .Include(m => m.TransferredToCohort)
