@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
+import { useSession } from "@/lib/auth/use-session";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import { useAdminLearnerBatches, useAdminLearners } from "../data/queries";
 import { OnboardInviteWizardModal } from "./invite-modal/onboard-invite-wizard-modal";
 import { StudentsRosterTable } from "./students-roster-table";
@@ -53,6 +55,8 @@ export function AdminLearnersPageSkeleton() {
 }
 
 export function AdminLearnersPage() {
+  const { can } = useSession();
+  const canInviteLearners = can(MenuType.ManageLearners, PermissionType.Add);
   const { data: batchData, isLoading: isBatchesLoading, refetch: refetchBatches } = useAdminLearnerBatches();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
@@ -93,14 +97,16 @@ export function AdminLearnersPage() {
         </div>
 
         {/* CTA Trigger for Onboard & Invite Wizard */}
-        <Button
-          type="button"
-          onClick={() => setIsInviteModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand/90 cursor-pointer"
-        >
-          <UserPlus className="size-4" />
-          <span>Onboard &amp; Invite Students</span>
-        </Button>
+        {canInviteLearners && (
+          <Button
+            type="button"
+            onClick={() => setIsInviteModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand/90 cursor-pointer"
+          >
+            <UserPlus className="size-4" />
+            <span>Onboard &amp; Invite Students</span>
+          </Button>
+        )}
       </div>
 
       {/* 2. Metric Cards */}

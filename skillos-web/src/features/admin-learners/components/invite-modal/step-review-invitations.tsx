@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { CheckCircle2, Loader2, Send, Users } from "lucide-react";
-import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
+import { useCheckLearnersByEmail } from "@/features/cohorts/data/queries";
 import type {
   InstituteStudentTableRowDto,
   StudentInviteItemDto,
@@ -30,44 +30,20 @@ export function StepReviewInvitations({
     () => students.map((s) => s.email.trim().toLowerCase()).filter(Boolean),
     [students],
   );
-  const emailsKey = emails.join(",");
 
-  const [checkResult, setCheckResult] = useState<{
-    key: string;
-    foundEmails: Set<string>;
-  } | null>(null);
+  const { data: checkResults, isLoading: isChecking } = useCheckLearnersByEmail(emails);
 
-  useEffect(() => {
-    if (emails.length === 0) return;
+  const foundEmails = useMemo(
+    () =>
+      new Set(
+        (checkResults ?? []).filter((r) => r.found).map((r) => r.email.toLowerCase()),
+      ),
+    [checkResults],
+  );
 
-    let cancelled = false;
-    api.cohorts
-      .checkLearners(emails)
-      .then((res) => {
-        if (cancelled) return;
-        const matched = new Set(
-          (res.data ?? []).filter((r) => r.found).map((r) => r.email.toLowerCase()),
-        );
-        setCheckResult({ key: emailsKey, foundEmails: matched });
-      })
-      .catch(() => {
-        // Ignore transient lookup errors
-        if (!cancelled) {
-          setCheckResult({ key: emailsKey, foundEmails: new Set() });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [emails, emailsKey]);
-
-  const isChecking = emails.length > 0 && checkResult?.key !== emailsKey;
   const foundCount =
-    checkResult?.key === emailsKey
-      ? students.filter((s) =>
-          checkResult.foundEmails.has(s.email.trim().toLowerCase()),
-        ).length
+    emails.length > 0 && !isChecking
+      ? students.filter((s) => foundEmails.has(s.email.trim().toLowerCase())).length
       : 0;
 
   return (

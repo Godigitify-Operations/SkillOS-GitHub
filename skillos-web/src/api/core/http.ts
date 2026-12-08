@@ -62,11 +62,11 @@ function toEnvelope<TData>(status: number, payload: unknown): ApiResponse<TData>
 }
 
 export function createHttp(transport: Transport) {
-  async function request<TData>(
+  async function sendWithRetry(
     method: HttpMethod,
     path: string,
     options: RequestOptions = {},
-  ): Promise<ApiResponse<TData>> {
+  ): Promise<Response> {
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const body = isFormData
       ? (options.body as FormData)
@@ -106,19 +106,33 @@ export function createHttp(transport: Transport) {
       if (await transport.recoverFromUnauthorized()) response = await send();
     }
 
-    const payload = await readBody(response);
-
     if (!response.ok) {
       if (response.status === StatusCodes.UNAUTHORIZED) transport.onUnauthorized?.();
+      const payload = await readBody(response);
       throw parseApiError(response.status, payload);
     }
 
+    return response;
+  }
+
+  async function request<TData>(
+    method: HttpMethod,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<ApiResponse<TData>> {
+    const response = await sendWithRetry(method, path, options);
+    const payload = await readBody(response);
     return toEnvelope<TData>(response.status, payload);
   }
 
   return {
     get: <TData>(path: string, params?: RequestOptions["params"], signal?: AbortSignal): Promise<ApiOkResponse<TData>> =>
       request<TData>("GET", path, { params, signal }),
+
+    getBlob: async (path: string, params?: RequestOptions["params"], signal?: AbortSignal): Promise<Blob> => {
+      const response = await sendWithRetry("GET", path, { params, signal });
+      return response.blob();
+    },
 
     getById: <TData>(path: PathWithId, id: string, params?: RequestOptions["params"], signal?: AbortSignal): Promise<ApiOkResponse<TData>> =>
       request<TData>("GET", withId(path, id), { params, signal }),

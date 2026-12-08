@@ -6,7 +6,7 @@ namespace SkillOS.Api.Features.AdminLearners.Commands.InviteAdminLearners;
 
 public class InviteAdminLearnersCommand : IRequest<ErrorOr<List<StudentInvitationDto>>>
 {
-    public Guid UniversityId { get; set; }
+    public Guid? UniversityId { get; set; }
     public Guid? CohortId { get; set; }
     public string? BatchName { get; set; }
     public int? ProgrammeId { get; set; }

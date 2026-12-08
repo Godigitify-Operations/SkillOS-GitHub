@@ -4,6 +4,7 @@ import { BookOpen, Calendar, CheckCircle2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { CohortDetailDto } from "@/services/cohorts-api";
 import { usePublicCohortBySlug } from "../data/queries";
 import { CohortStatusBadge, deliveryModeLabel } from "./cohort-badges";
 
@@ -19,10 +20,17 @@ function formatDate(iso: string): string {
   }
 }
 
-export function PublicCohortPage({ slug }: { slug: string }) {
-  const { data: cohort, isLoading, isError } = usePublicCohortBySlug(slug);
+export function PublicCohortPage({
+  slug,
+  initialCohort,
+}: {
+  slug: string;
+  initialCohort?: CohortDetailDto | null;
+}) {
+  const { data: queryCohort, isLoading, isError } = usePublicCohortBySlug(slug, initialCohort);
+  const cohort = queryCohort ?? initialCohort ?? undefined;
 
-  if (isLoading) {
+  if (isLoading && !cohort) {
     return (
       <div className="max-w-4xl mx-auto p-6 sm:p-10 flex flex-col gap-6">
         <Skeleton className="h-12 w-2/3 rounded-xl" />

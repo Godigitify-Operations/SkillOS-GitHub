@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
@@ -13,13 +14,16 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly IStringLocalizer _localizer;
 
     public TransferCohortMemberHandler(
         ICohortRepository cohortRepository,
-        ICohortMemberRepository memberRepository)
+        ICohortMemberRepository memberRepository,
+        IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<CohortMemberDto>> Handle(
@@ -28,22 +32,23 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
     {
         if (request.CohortId == request.TargetCohortId)
         {
-            return Error.Validation(ErrorCodes.Cohort.SameCohort, "Target cohort must be different from the current cohort.");
+            return Error.Validation(ErrorCodes.Cohort.SameCohort, _localizer[ErrorCodes.Cohort.SameCohort]);
         }
 
         var member = await _memberRepository.Get()
+            .AsTracking()
             .Include(m => m.Learner)
                 .ThenInclude(l => l!.User)
             .FirstOrDefaultAsync(m => m.Id == request.MemberId && m.CohortId == request.CohortId && !m.IsDeleted, cancellationToken);
 
         if (member == null)
         {
-            return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, "Cohort member not found.");
+            return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
         }
 
         if (member.Status != CohortMemberStatus.Active)
         {
-            return Error.Validation(ErrorCodes.Cohort.MemberNotActive, "Only active members can be transferred.");
+            return Error.Validation(ErrorCodes.Cohort.MemberNotActive, _localizer[ErrorCodes.Cohort.MemberNotActive]);
         }
 
         var targetCohort = await _cohortRepository.Get()
@@ -51,12 +56,12 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
 
         if (targetCohort == null)
         {
-            return Error.NotFound(ErrorCodes.Cohort.TargetNotFound, "Target cohort not found.");
+            return Error.NotFound(ErrorCodes.Cohort.TargetNotFound, _localizer[ErrorCodes.Cohort.TargetNotFound]);
         }
 
         if (targetCohort.Status == CohortStatus.Cancelled)
         {
-            return Error.Validation(ErrorCodes.Cohort.TargetCancelled, "Cannot transfer to a cancelled cohort.");
+            return Error.Validation(ErrorCodes.Cohort.TargetCancelled, _localizer[ErrorCodes.Cohort.TargetCancelled]);
         }
 
         var alreadyActiveInTarget = await _memberRepository.Get()
@@ -64,7 +69,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
 
         if (alreadyActiveInTarget)
         {
-            return Error.Conflict(ErrorCodes.Cohort.AlreadyInTarget, "Student is already an active member of the target cohort.");
+            return Error.Conflict(ErrorCodes.Cohort.AlreadyInTarget, _localizer[ErrorCodes.Cohort.AlreadyInTarget]);
         }
 
         if (targetCohort.MaxSeats.HasValue)
@@ -73,7 +78,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
                 .CountAsync(m => m.CohortId == targetCohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
             if (targetActiveCount >= targetCohort.MaxSeats.Value)
             {
-                return Error.Validation(ErrorCodes.Cohort.TargetFull, "Target cohort has reached its max seats.");
+                return Error.Validation(ErrorCodes.Cohort.TargetFull, _localizer[ErrorCodes.Cohort.TargetFull]);
             }
         }
 
@@ -102,7 +107,6 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
         }
 
         await _memberRepository.AddAsync(newMember, cancellationToken);
-        await _memberRepository.SaveChangesAsync(cancellationToken);
 
         return new CohortMemberDto
         {

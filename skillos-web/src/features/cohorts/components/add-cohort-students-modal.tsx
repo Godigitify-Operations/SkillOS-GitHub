@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { api } from "@/api/client";
-import { queryKeys } from "@/lib/query/keys";
 import type {
   StudentInvitationDto,
   StudentInviteItemDto,
 } from "@/services/institute-students-api";
+import { useInviteCohortStudentsMutation } from "../data/mutations";
 import {
   StepChooseInviteMethod,
   type InviteMethod,
@@ -35,26 +33,13 @@ export function AddCohortStudentsModal({
   cohortName,
   onSuccess,
 }: Props) {
-  const queryClient = useQueryClient();
   const [step, setStep] = useState<WizardStep>(1);
   const [method, setMethod] = useState<InviteMethod>("csv");
   const [students, setStudents] = useState<StudentInviteItemDto[]>([]);
   const [dispatchedLinks, setDispatchedLinks] = useState<StudentInvitationDto[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const inviteMutation = useMutation({
-    mutationFn: (items: StudentInviteItemDto[]) =>
-      api.instituteStudents.inviteStudents({
-        cohortId,
-        batchName: cohortName,
-        students: items,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
-    },
-  });
+  const inviteMutation = useInviteCohortStudentsMutation(cohortId, cohortName);
 
   const handleReset = () => {
     setStep(1);

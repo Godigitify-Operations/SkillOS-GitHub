@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
@@ -11,10 +12,14 @@ namespace SkillOS.Api.Features.Cohorts.Commands.WithdrawCohortMember;
 public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberCommand, ErrorOr<CohortMemberDto>>
 {
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly IStringLocalizer _localizer;
 
-    public WithdrawCohortMemberHandler(ICohortMemberRepository memberRepository)
+    public WithdrawCohortMemberHandler(
+        ICohortMemberRepository memberRepository,
+        IStringLocalizer localizer)
     {
         _memberRepository = memberRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<CohortMemberDto>> Handle(
@@ -22,18 +27,19 @@ public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberC
         CancellationToken cancellationToken)
     {
         var member = await _memberRepository.Get()
+            .AsTracking()
             .Include(m => m.Learner)
                 .ThenInclude(l => l!.User)
             .FirstOrDefaultAsync(m => m.Id == request.MemberId && m.CohortId == request.CohortId && !m.IsDeleted, cancellationToken);
 
         if (member == null)
         {
-            return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, "Cohort member not found.");
+            return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
         }
 
         if (member.Status != CohortMemberStatus.Active)
         {
-            return Error.Validation(ErrorCodes.Cohort.MemberNotActive, "Only active members can be withdrawn.");
+            return Error.Validation(ErrorCodes.Cohort.MemberNotActive, _localizer[ErrorCodes.Cohort.MemberNotActive]);
         }
 
         member.Status = CohortMemberStatus.Withdrawn;

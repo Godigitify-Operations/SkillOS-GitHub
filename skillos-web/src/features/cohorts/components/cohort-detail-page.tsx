@@ -34,8 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { INSTITUTE_COURSES_PATH, INSTITUTE_STUDENTS_PATH } from "@/lib/routes";
-import { publicEnv } from "@/env.public";
-import { getAccessToken } from "@/lib/auth/access-token";
+import { useSession } from "@/lib/auth/use-session";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import {
   CohortMemberStatus,
   CohortStatus,
@@ -43,7 +43,11 @@ import {
   type CohortMemberDto,
 } from "@/services/cohorts-api";
 import { useCohortDetail, useCohortMembers, useCohorts } from "../data/queries";
-import { useTransferCohortMemberMutation, useWithdrawCohortMemberMutation } from "../data/mutations";
+import {
+  useExportCohortMembersMutation,
+  useTransferCohortMemberMutation,
+  useWithdrawCohortMemberMutation,
+} from "../data/mutations";
 import {
   CohortStatusBadge,
   CohortTypeBadge,
@@ -78,6 +82,11 @@ function getInitials(name: string): string {
 }
 
 export function CohortDetailPage({ cohortId }: { cohortId: string }) {
+  const { can } = useSession();
+  const canAddMembers = can(MenuType.InstituteStudents, PermissionType.Add);
+  const canEditCohort = can(MenuType.InstituteStudents, PermissionType.Edit);
+  const canDeleteMembers = can(MenuType.InstituteStudents, PermissionType.Delete);
+
   const [tab, setTab] = useState<DetailTab>("students");
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -93,6 +102,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
 
   const withdrawMutation = useWithdrawCohortMemberMutation(cohortId);
   const transferMutation = useTransferCohortMemberMutation(cohortId);
+  const exportMutation = useExportCohortMembersMutation(cohortId);
 
   const otherCohorts = (allCohortsData?.items ?? []).filter(
     (c) => c.id !== cohortId && c.status !== CohortStatus.Cancelled,
@@ -100,12 +110,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
 
   const handleExportCsv = async () => {
     try {
-      const token = await getAccessToken();
-      const res = await fetch(`${publicEnv.apiBaseUrl}/api/cohorts/${encodeURIComponent(cohortId)}/members/export`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!res.ok) throw new Error("Export failed");
-      const blob = await res.blob();
+      const blob = await exportMutation.mutateAsync();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -234,7 +239,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                 <span>Public Page</span>
               </Link>
             )}
-            {!isCancelled && (
+            {!isCancelled && canEditCohort && (
               <Button
                 type="button"
                 variant="outline"
@@ -320,7 +325,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                 <Download className="size-3.5 mr-1.5" />
                 Export
               </Button>
-              {!isCancelled && (
+              {!isCancelled && canAddMembers && (
                 <Button
                   type="button"
                   onClick={() => setIsAddStudentOpen(true)}
@@ -343,7 +348,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               <Users className="size-8 text-slate-400" />
               <div className="text-sm font-semibold text-slate-800">No students in this cohort yet</div>
               <p className="text-xs text-slate-500">Add students individually or upload a CSV to enroll learners.</p>
-              {!isCancelled && (
+              {!isCancelled && canAddMembers && (
                 <Button
                   type="button"
                   onClick={() => setIsAddStudentOpen(true)}
@@ -389,28 +394,32 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                       </td>
                       <td className="py-3 px-3 text-xs text-slate-700">{enrollmentSourceLabel(m.enrollmentSource)}</td>
                       <td className="py-3 px-4 text-right">
-                        {m.status === CohortMemberStatus.Active && !isCancelled && (
+                        {m.status === CohortMemberStatus.Active && !isCancelled && (canEditCohort || canDeleteMembers) && (
                           <div className="inline-flex items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setTransferTarget(m)}
-                              className="h-8 rounded-lg text-xs cursor-pointer"
-                            >
-                              <ArrowRightLeft className="size-3.5 mr-1" />
-                              Transfer
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setWithdrawTarget(m)}
-                              className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
-                            >
-                              <UserMinus className="size-3.5 mr-1" />
-                              Withdraw
-                            </Button>
+                            {canEditCohort && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setTransferTarget(m)}
+                                className="h-8 rounded-lg text-xs cursor-pointer"
+                              >
+                                <ArrowRightLeft className="size-3.5 mr-1" />
+                                Transfer
+                              </Button>
+                            )}
+                            {canDeleteMembers && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setWithdrawTarget(m)}
+                                className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
+                              >
+                                <UserMinus className="size-3.5 mr-1" />
+                                Withdraw
+                              </Button>
+                            )}
                           </div>
                         )}
                       </td>
@@ -461,7 +470,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
             <h2 className="text-base font-bold text-slate-900">Cohort Settings</h2>
             <p className="text-xs sm:text-sm text-slate-500">Update dates, seat limits, visibility, or status.</p>
           </div>
-          {!isCancelled && (
+          {!isCancelled && canEditCohort && (
             <Button type="button" onClick={() => setIsEditOpen(true)} className="rounded-xl bg-brand text-white hover:bg-brand/90 cursor-pointer">
               Edit Settings
             </Button>

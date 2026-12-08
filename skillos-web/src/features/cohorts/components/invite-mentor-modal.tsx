@@ -59,7 +59,7 @@ export function InviteMentorModal({ open, onOpenChange, cohortName }: Props) {
                 key={email}
                 type="button"
                 onClick={() => handleAddExample(email)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#eef1ff] px-3 py-1 text-xs font-medium text-slate-600 hover:bg-indigo-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-3 py-1 text-xs font-medium text-slate-600 hover:bg-indigo-100 cursor-pointer"
               >
                 <span>{email}</span>
                 <X className="size-3 text-slate-500" />
@@ -76,7 +76,7 @@ export function InviteMentorModal({ open, onOpenChange, cohortName }: Props) {
           />
 
           <div className="flex justify-end">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d1f2dd] bg-[#ebf8f0] px-3 py-1 text-xs font-semibold text-[#16a34a]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="size-3.5" />
               {emails.length} {emails.length === 1 ? "mentor" : "mentors"} ready to invite
             </span>

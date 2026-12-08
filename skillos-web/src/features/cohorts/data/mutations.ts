@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
+import type { StudentInviteItemDto } from "@/services/institute-students-api";
 import type {
   CohortEnrollmentSource,
   CreateCohortPayload,
@@ -61,6 +62,29 @@ export function useTransferCohortMemberMutation(cohortId: string) {
   return useMutation({
     mutationFn: ({ memberId, targetCohortId, reason }: { memberId: string; targetCohortId: string; reason?: string }) =>
       api.cohorts.transferMember(cohortId, memberId, targetCohortId, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
+    },
+  });
+}
+
+export function useExportCohortMembersMutation(cohortId: string) {
+  return useMutation({
+    mutationFn: () => api.cohorts.exportMembers(cohortId),
+  });
+}
+
+export function useInviteCohortStudentsMutation(cohortId: string, cohortName: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: StudentInviteItemDto[]) =>
+      api.instituteStudents.inviteStudents({
+        cohortId,
+        batchName: cohortName,
+        students: items,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });

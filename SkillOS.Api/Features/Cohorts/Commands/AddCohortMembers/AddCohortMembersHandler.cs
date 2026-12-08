@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
@@ -14,15 +15,18 @@ public class AddCohortMembersHandler : IRequestHandler<AddCohortMembersCommand, 
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
     private readonly ILearnerRepository _learnerRepository;
+    private readonly IStringLocalizer _localizer;
 
     public AddCohortMembersHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
-        ILearnerRepository learnerRepository)
+        ILearnerRepository learnerRepository,
+        IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
         _learnerRepository = learnerRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<List<CohortMemberDto>>> Handle(
@@ -34,12 +38,12 @@ public class AddCohortMembersHandler : IRequestHandler<AddCohortMembersCommand, 
 
         if (cohort == null)
         {
-            return Error.NotFound(ErrorCodes.Cohort.NotFound, "Cohort not found.");
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
         if (cohort.Status == CohortStatus.Cancelled)
         {
-            return Error.Validation(ErrorCodes.Cohort.Cancelled, "Cannot add students to a cancelled cohort.");
+            return Error.Validation(ErrorCodes.Cohort.Cancelled, _localizer[ErrorCodes.Cohort.Cancelled]);
         }
 
         var normalizedEmails = (request.Emails ?? new List<string>())
@@ -50,17 +54,18 @@ public class AddCohortMembersHandler : IRequestHandler<AddCohortMembersCommand, 
 
         if (normalizedEmails.Count == 0)
         {
-            return Error.Validation(ErrorCodes.Cohort.EmailsRequired, "At least one student email is required.");
+            return Error.Validation(ErrorCodes.Cohort.EmailsRequired, _localizer[ErrorCodes.Cohort.EmailsRequired]);
         }
 
         var learners = await _learnerRepository.Get()
+            .AsTracking()
             .Include(l => l.User)
             .Where(l => !l.IsDeleted && l.User != null && l.User.Email != null && normalizedEmails.Contains(l.User.Email.ToLower()))
             .ToListAsync(cancellationToken);
 
         if (learners.Count == 0)
         {
-            return Error.NotFound(ErrorCodes.Cohort.LearnersNotFound, "No registered learners found for the provided email(s). Use Invite for new users.");
+            return Error.NotFound(ErrorCodes.Cohort.LearnersNotFound, _localizer[ErrorCodes.Cohort.LearnersNotFound]);
         }
 
         var activeLearnerIds = await _memberRepository.Get()
@@ -73,7 +78,7 @@ public class AddCohortMembersHandler : IRequestHandler<AddCohortMembersCommand, 
 
         if (cohort.MaxSeats.HasValue && activeLearnerIds.Count + toAdd.Count > cohort.MaxSeats.Value)
         {
-            return Error.Validation(ErrorCodes.Cohort.Full, "Adding these students would exceed the cohort's max seats.");
+            return Error.Validation(ErrorCodes.Cohort.Full, _localizer[ErrorCodes.Cohort.Full]);
         }
 
         var now = DateTime.UtcNow;
@@ -103,7 +108,6 @@ public class AddCohortMembersHandler : IRequestHandler<AddCohortMembersCommand, 
         if (addedMembers.Count > 0)
         {
             await _memberRepository.BulkAddAsync(addedMembers, cancellationToken);
-            await _memberRepository.SaveChangesAsync(cancellationToken);
         }
 
         var learnerById = learners.ToDictionary(l => l.Id);

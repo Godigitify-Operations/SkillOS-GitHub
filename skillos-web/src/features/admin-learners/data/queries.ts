@@ -10,6 +10,7 @@ export function useAdminLearners(params?: GetAdminLearnersParams) {
     queryKey: queryKeys.adminLearners.list(params as Record<string, unknown>),
     queryFn: ({ signal }) => api.adminLearners.getLearners(params, signal),
     select: (res) => res.data,
+    placeholderData: (prev) => prev,
     staleTime: 60 * 1000,
   });
 }

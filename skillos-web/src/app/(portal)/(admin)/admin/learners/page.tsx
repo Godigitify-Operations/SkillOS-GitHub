@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { AccessGate } from "@/components/shared/access-gate";
 import { AdminLearnersPage } from "@/features/admin-learners/components/admin-learners-page";
+import { MenuType, PermissionType } from "@/services/types/enums";
 
 export const metadata: Metadata = {
   title: "Manage Learners & Onboarding",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AdminLearnersPage />;
+  return (
+    <AccessGate menu={MenuType.ManageLearners} permission={PermissionType.View}>
+      <AdminLearnersPage />
+    </AccessGate>
+  );
 }

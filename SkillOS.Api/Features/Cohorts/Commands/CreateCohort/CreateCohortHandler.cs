@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Domain.Enum;
@@ -14,13 +15,16 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly IProgrammeRepository _programmeRepository;
+    private readonly IStringLocalizer _localizer;
 
     public CreateCohortHandler(
         ICohortRepository cohortRepository,
-        IProgrammeRepository programmeRepository)
+        IProgrammeRepository programmeRepository,
+        IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _programmeRepository = programmeRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<CohortDetailDto>> Handle(
@@ -32,7 +36,7 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             .AnyAsync(c => !c.IsDeleted && c.Code.ToLower() == normalizedCode.ToLower(), cancellationToken);
         if (codeExists)
         {
-            return Error.Conflict(ErrorCodes.Cohort.CodeInUse, "Code already in use.");
+            return Error.Conflict(ErrorCodes.Cohort.CodeInUse, _localizer[ErrorCodes.Cohort.CodeInUse]);
         }
 
         if (request.CohortType == CohortType.University && request.UniversityId.HasValue && request.ProgrammeId.HasValue)
@@ -41,7 +45,7 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
                 .AnyAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == request.UniversityId.Value && !p.IsDeleted, cancellationToken);
             if (!programmeBelongs)
             {
-                return Error.Validation(ErrorCodes.Cohort.ProgrammeUniversityMismatch, "Programme must belong to the selected university.");
+                return Error.Validation(ErrorCodes.Cohort.ProgrammeUniversityMismatch, _localizer[ErrorCodes.Cohort.ProgrammeUniversityMismatch]);
             }
         }
 
@@ -53,7 +57,7 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
                 .AnyAsync(c => !c.IsDeleted && c.Slug != null && c.Slug.ToLower() == normalizedSlug, cancellationToken);
             if (slugExists)
             {
-                return Error.Conflict(ErrorCodes.Cohort.SlugInUse, "Slug already in use.");
+                return Error.Conflict(ErrorCodes.Cohort.SlugInUse, _localizer[ErrorCodes.Cohort.SlugInUse]);
             }
         }
 
@@ -64,8 +68,8 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             Name = request.Name.Trim(),
             Code = normalizedCode,
             Description = request.Description?.Trim(),
-            StartDate = DateTime.SpecifyKind(request.StartDate, DateTimeKind.Utc),
-            EndDate = DateTime.SpecifyKind(request.EndDate, DateTimeKind.Utc),
+            StartDate = NormalizeUtc(request.StartDate),
+            EndDate = NormalizeUtc(request.EndDate),
             Timezone = string.IsNullOrWhiteSpace(request.Timezone) ? "Asia/Kolkata" : request.Timezone.Trim(),
             DeliveryMode = request.DeliveryMode,
             Visibility = request.Visibility,
@@ -85,10 +89,10 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             Price = request.CohortType == CohortType.Public ? (request.Price ?? 0) : null,
             Currency = request.CohortType == CohortType.Public ? (request.Currency?.Trim() ?? "INR") : null,
             EnrollmentOpensAt = request.CohortType == CohortType.Public && request.EnrollmentOpensAt.HasValue
-                ? DateTime.SpecifyKind(request.EnrollmentOpensAt.Value, DateTimeKind.Utc)
+                ? NormalizeUtc(request.EnrollmentOpensAt.Value)
                 : null,
             EnrollmentClosesAt = request.CohortType == CohortType.Public && request.EnrollmentClosesAt.HasValue
-                ? DateTime.SpecifyKind(request.EnrollmentClosesAt.Value, DateTimeKind.Utc)
+                ? NormalizeUtc(request.EnrollmentClosesAt.Value)
                 : null,
             RefundPolicy = request.CohortType == CohortType.Public ? request.RefundPolicy?.Trim() : null,
             LiveSessionLink = request.CohortType == CohortType.Public ? request.LiveSessionLink?.Trim() : null,
@@ -98,7 +102,6 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
         };
 
         await _cohortRepository.AddAsync(cohort, cancellationToken);
-        await _cohortRepository.SaveChangesAsync(cancellationToken);
 
         var created = await _cohortRepository.Get()
             .Include(c => c.University)
@@ -109,4 +112,9 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
 
         return CohortMapper.ToDetailDto(created, 0, DateTime.UtcNow);
     }
+
+    private static DateTime NormalizeUtc(DateTime dt) =>
+        dt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(dt, DateTimeKind.Utc)
+            : dt.ToUniversalTime();
 }

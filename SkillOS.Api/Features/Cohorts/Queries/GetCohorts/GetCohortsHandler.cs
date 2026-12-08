@@ -25,79 +25,87 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         GetCohortsQuery request,
         CancellationToken cancellationToken)
     {
-        var query = _cohortRepository.Get()
+        var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
+            .Where(c => !c.IsDeleted);
+
+        var totalBatches = await baseQuery.CountAsync(cancellationToken);
+        var totalStudents = await _memberRepository.Get()
+            .AsNoTracking()
+            .Where(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && m.Cohort != null && !m.Cohort.IsDeleted)
+            .CountAsync(cancellationToken);
+        var assignedFaculty = await baseQuery
+            .Where(c => c.LeadInstructorId.HasValue)
+            .Select(c => c.LeadInstructorId!.Value)
+            .Distinct()
+            .CountAsync(cancellationToken);
+        var activeSemesters = await baseQuery
+            .Where(c => c.CurrentSemester.HasValue && c.Status != CohortStatus.Cancelled)
+            .Select(c => c.CurrentSemester!.Value)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+        var summary = new CohortSummaryDto
+        {
+            TotalBatches = totalBatches,
+            TotalStudents = totalStudents,
+            AssignedFaculty = assignedFaculty,
+            ActiveSemesters = activeSemesters,
+        };
+
+        var filteredQuery = baseQuery
             .Include(c => c.University)
             .Include(c => c.Programme)
             .Include(c => c.Course)
             .Include(c => c.LeadInstructor)
-            .Where(c => !c.IsDeleted);
-
-        var allCohorts = await query
-            .OrderByDescending(c => c.CreatedAt)
-            .ToListAsync(cancellationToken);
-
-        var cohortIds = allCohorts.Select(c => c.Id).ToList();
-
-        var activeCounts = cohortIds.Count == 0
-            ? new Dictionary<Guid, int>()
-            : await _memberRepository.Get()
-                .AsNoTracking()
-                .Where(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && cohortIds.Contains(m.CohortId))
-                .GroupBy(m => m.CohortId)
-                .Select(g => new { CohortId = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
-
-        var summary = new CohortSummaryDto
-        {
-            TotalBatches = allCohorts.Count,
-            TotalStudents = activeCounts.Values.Sum(),
-            AssignedFaculty = allCohorts
-                .Where(c => c.LeadInstructorId.HasValue)
-                .Select(c => c.LeadInstructorId!.Value)
-                .Distinct()
-                .Count(),
-            ActiveSemesters = allCohorts
-                .Where(c => c.CurrentSemester.HasValue && c.Status != CohortStatus.Cancelled)
-                .Select(c => c.CurrentSemester!.Value)
-                .Distinct()
-                .Count(),
-        };
-
-        IEnumerable<SkillOS.Domain.Universities.Cohort> filtered = allCohorts;
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var s = request.Search.Trim().ToLowerInvariant();
-            filtered = filtered.Where(c =>
-                c.Name.ToLowerInvariant().Contains(s) ||
-                c.Code.ToLowerInvariant().Contains(s) ||
-                (c.Programme?.Name.ToLowerInvariant().Contains(s) ?? false) ||
-                (c.University?.Name.ToLowerInvariant().Contains(s) ?? false) ||
-                (c.Course?.Name.ToLowerInvariant().Contains(s) ?? false));
+            var pattern = $"%{request.Search.Trim()}%";
+            filteredQuery = filteredQuery.Where(c =>
+                EF.Functions.ILike(c.Name, pattern) ||
+                EF.Functions.ILike(c.Code, pattern) ||
+                (c.Programme != null && EF.Functions.ILike(c.Programme.Name, pattern)) ||
+                (c.University != null && EF.Functions.ILike(c.University.Name, pattern)) ||
+                (c.Course != null && EF.Functions.ILike(c.Course.Name, pattern)));
         }
 
         if (request.CohortType.HasValue)
-            filtered = filtered.Where(c => c.CohortType == request.CohortType.Value);
+            filteredQuery = filteredQuery.Where(c => c.CohortType == request.CohortType.Value);
 
         if (request.ProgrammeId.HasValue)
-            filtered = filtered.Where(c => c.ProgrammeId == request.ProgrammeId.Value);
+            filteredQuery = filteredQuery.Where(c => c.ProgrammeId == request.ProgrammeId.Value);
 
         if (request.Semester.HasValue)
-            filtered = filtered.Where(c => c.CurrentSemester == request.Semester.Value);
+            filteredQuery = filteredQuery.Where(c => c.CurrentSemester == request.Semester.Value);
 
         if (request.Status.HasValue)
-            filtered = filtered.Where(c => c.Status == request.Status.Value);
+            filteredQuery = filteredQuery.Where(c => c.Status == request.Status.Value);
 
-        var filteredList = filtered.ToList();
-        var totalCount = filteredList.Count;
+        var totalCount = await filteredQuery.CountAsync(cancellationToken);
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var utcNow = DateTime.UtcNow;
 
-        var items = filteredList
+        var pagedCohorts = await filteredQuery
+            .OrderByDescending(c => c.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var pagedCohortIds = pagedCohorts.Select(c => c.Id).ToList();
+
+        var activeCounts = pagedCohortIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _memberRepository.Get()
+                .AsNoTracking()
+                .Where(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && pagedCohortIds.Contains(m.CohortId))
+                .GroupBy(m => m.CohortId)
+                .Select(g => new { CohortId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
+
+        var items = pagedCohorts
             .Select(c => CohortMapper.ToListItemDto(c, activeCounts.GetValueOrDefault(c.Id, 0), utcNow))
             .ToList();
 

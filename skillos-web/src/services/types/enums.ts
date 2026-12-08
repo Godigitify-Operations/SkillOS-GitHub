@@ -128,3 +128,49 @@ export const SkillCategory = {
 } as const;
 export type SkillCategory = (typeof SkillCategory)[keyof typeof SkillCategory];
 
+// ── Cohorts — mirror SkillOS.Domain/Enum/CohortEnums.cs ──
+export const CohortType = {
+  University: 1,
+  Public: 2,
+} as const;
+export type CohortType = (typeof CohortType)[keyof typeof CohortType];
+
+export const CohortDeliveryMode = {
+  Online: 1,
+  Offline: 2,
+  Hybrid: 3,
+} as const;
+export type CohortDeliveryMode = (typeof CohortDeliveryMode)[keyof typeof CohortDeliveryMode];
+
+export const CohortVisibility = {
+  Private: 1,
+  Unlisted: 2,
+  Public: 3,
+} as const;
+export type CohortVisibility = (typeof CohortVisibility)[keyof typeof CohortVisibility];
+
+export const CohortStatus = {
+  Draft: 1,
+  Open: 2,
+  InProgress: 3,
+  Completed: 4,
+  Cancelled: 5,
+} as const;
+export type CohortStatus = (typeof CohortStatus)[keyof typeof CohortStatus];
+
+export const CohortMemberStatus = {
+  Active: 1,
+  Completed: 2,
+  Withdrawn: 3,
+  Transferred: 4,
+} as const;
+export type CohortMemberStatus = (typeof CohortMemberStatus)[keyof typeof CohortMemberStatus];
+
+export const CohortEnrollmentSource = {
+  Payment: 1,
+  AdminAdded: 2,
+  BulkImport: 3,
+  Invite: 4,
+} as const;
+export type CohortEnrollmentSource = (typeof CohortEnrollmentSource)[keyof typeof CohortEnrollmentSource];
+

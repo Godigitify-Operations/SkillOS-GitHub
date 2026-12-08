@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Domain.Enum;
@@ -13,13 +14,16 @@ public class GetPublicCohortBySlugHandler : IRequestHandler<GetPublicCohortBySlu
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly IStringLocalizer _localizer;
 
     public GetPublicCohortBySlugHandler(
         ICohortRepository cohortRepository,
-        ICohortMemberRepository memberRepository)
+        ICohortMemberRepository memberRepository,
+        IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<CohortDetailDto>> Handle(
@@ -37,18 +41,23 @@ public class GetPublicCohortBySlugHandler : IRequestHandler<GetPublicCohortBySlu
                 !c.IsDeleted &&
                 c.CohortType == CohortType.Public &&
                 c.Visibility != CohortVisibility.Private &&
+                c.Status != CohortStatus.Draft &&
+                c.Status != CohortStatus.Cancelled &&
                 c.Slug != null &&
                 c.Slug.ToLower() == slug,
                 cancellationToken);
 
         if (cohort == null)
         {
-            return Error.NotFound(ErrorCodes.Cohort.NotFound, "Public cohort not found.");
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
         var enrolledCount = await _memberRepository.Get()
             .CountAsync(m => m.CohortId == cohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
 
-        return CohortMapper.ToDetailDto(cohort, enrolledCount, DateTime.UtcNow);
+        var dto = CohortMapper.ToDetailDto(cohort, enrolledCount, DateTime.UtcNow);
+        dto.LiveSessionLink = null;
+        dto.CommunityLink = null;
+        return dto;
     }
 }

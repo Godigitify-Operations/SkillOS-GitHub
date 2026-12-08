@@ -13,33 +13,42 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
         MaximumLength(x => x.Name, 200);
         NotEmpty(x => x.Code);
         MaximumLength(x => x.Code, 50);
+        MaximumLength(x => x.Description, 2000);
         NotEmpty(x => x.Timezone);
         MaximumLength(x => x.Timezone, 64);
+        MaximumLength(x => x.Department, 100);
+        MaximumLength(x => x.Section, 50);
+        MaximumLength(x => x.RefundPolicy, 2000);
+        MaximumLength(x => x.LiveSessionLink, 500);
+        MaximumLength(x => x.CommunityLink, 500);
+
+        RuleFor(x => x.CohortType).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
+        RuleFor(x => x.DeliveryMode).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
+        RuleFor(x => x.Visibility).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
+        RuleFor(x => x.Status).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
         NotEmpty(x => x.StartDate)
             .Must(d => d.Date >= DateTime.UtcNow.Date)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-            .WithMessage("Start date must be today or a future date.");
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
         NotEmpty(x => x.EndDate)
             .GreaterThan(x => x.StartDate)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-            .WithMessage("End date must be after start date.");
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.MinSeats)
             .LessThanOrEqualTo(x => x.MaxSeats!.Value)
             .When(x => x.MinSeats.HasValue && x.MaxSeats.HasValue)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-            .WithMessage("Min seats can't exceed max seats.");
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         When(x => x.CohortType == CohortType.University, () =>
         {
-            NotEmpty(x => x.UniversityId).WithMessage("University is required for university cohorts.");
-            NotNull(x => x.ProgrammeId).WithMessage("Programme is required for university cohorts.");
+            NotEmpty(x => x.UniversityId);
+            NotNull(x => x.ProgrammeId);
         });
 
         When(x => x.CohortType == CohortType.Public, () =>
         {
-            NotEmpty(x => x.CourseId).WithMessage("Course is required for public cohorts.");
-            NotEmpty(x => x.Slug).WithMessage("URL slug is required for public cohorts.");
+            NotEmpty(x => x.CourseId);
+            NotEmpty(x => x.Slug);
             MaximumLength(x => x.Slug, 200);
             NotEmpty(x => x.Currency);
             MaximumLength(x => x.Currency, 10);
@@ -47,18 +56,16 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
                 .GreaterThanOrEqualTo(0)
                 .When(x => x.Price.HasValue)
                 .WithErrorCode(ErrorCodes.Validation.InvalidRange);
-            NotNull(x => x.EnrollmentOpensAt).WithMessage("Enrollment opens date is required.");
-            NotNull(x => x.EnrollmentClosesAt).WithMessage("Enrollment closes date is required.");
+            NotNull(x => x.EnrollmentOpensAt);
+            NotNull(x => x.EnrollmentClosesAt);
             RuleFor(x => x.EnrollmentClosesAt)
                 .GreaterThanOrEqualTo(x => x.EnrollmentOpensAt!.Value)
                 .When(x => x.EnrollmentOpensAt.HasValue && x.EnrollmentClosesAt.HasValue)
-                .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-                .WithMessage("Enrollment close must be on or after enrollment opens.");
+                .WithErrorCode(ErrorCodes.Cohort.EnrollmentWindowInvalid);
             RuleFor(x => x.EnrollmentClosesAt)
                 .LessThan(x => x.StartDate)
                 .When(x => x.EnrollmentClosesAt.HasValue)
-                .WithErrorCode(ErrorCodes.Validation.InvalidRange)
-                .WithMessage("Enrollment must close before the cohort starts.");
+                .WithErrorCode(ErrorCodes.Cohort.EnrollmentClosesAfterStart);
         });
     }
 }

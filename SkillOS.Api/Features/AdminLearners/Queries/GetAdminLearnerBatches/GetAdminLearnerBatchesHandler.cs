@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.AdminLearners.DTOs;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Domain.Enum;
@@ -15,17 +16,20 @@ public class GetAdminLearnerBatchesHandler : IRequestHandler<GetAdminLearnerBatc
     private readonly ICohortRepository _cohortRepository;
     private readonly ILearnerRepository _learnerRepository;
     private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IStringLocalizer _localizer;
 
     public GetAdminLearnerBatchesHandler(
         IUniversityRepository universityRepository,
         ICohortRepository cohortRepository,
         ILearnerRepository learnerRepository,
-        IStudentInvitationRepository studentInvitationRepository)
+        IStudentInvitationRepository studentInvitationRepository,
+        IStringLocalizer localizer)
     {
         _universityRepository = universityRepository;
         _cohortRepository = cohortRepository;
         _learnerRepository = learnerRepository;
         _studentInvitationRepository = studentInvitationRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<GetAdminLearnerBatchesResponseDto>> Handle(
@@ -49,7 +53,7 @@ public class GetAdminLearnerBatchesHandler : IRequestHandler<GetAdminLearnerBatc
 
         if (request.UniversityId.HasValue && selected == null)
         {
-            return Error.NotFound(ErrorCodes.Institute.NotFound, "University not found.");
+            return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
         }
 
         var selectedUniversityId = selected?.Id;

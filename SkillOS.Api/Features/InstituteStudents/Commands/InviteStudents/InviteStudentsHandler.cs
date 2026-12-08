@@ -207,7 +207,6 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                             EnrollmentSource = CohortEnrollmentSource.Invite,
                             IsActive = true,
                         }, cancellationToken);
-                        await _cohortMemberRepository.SaveChangesAsync(cancellationToken);
                     }
                 }
 
