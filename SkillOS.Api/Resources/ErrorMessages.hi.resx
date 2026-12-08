@@ -449,4 +449,70 @@
   <data name="CONTEST_038" xml:space="preserve">
     <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
   </data>
+  <data name="COHORT_001" xml:space="preserve">
+    <value>कोहोर्ट नहीं मिला।</value>
+  </data>
+  <data name="COHORT_002" xml:space="preserve">
+    <value>कोड पहले से उपयोग में है।</value>
+  </data>
+  <data name="COHORT_003" xml:space="preserve">
+    <value>स्लग पहले से उपयोग में है।</value>
+  </data>
+  <data name="COHORT_004" xml:space="preserve">
+    <value>प्रोग्राम चयनित विश्वविद्यालय से संबंधित होना चाहिए।</value>
+  </data>
+  <data name="COHORT_005" xml:space="preserve">
+    <value>विश्वविद्यालय कोहोर्ट के लिए विश्वविद्यालय आवश्यक है।</value>
+  </data>
+  <data name="COHORT_006" xml:space="preserve">
+    <value>विश्वविद्यालय कोहोर्ट के लिए प्रोग्राम आवश्यक है।</value>
+  </data>
+  <data name="COHORT_007" xml:space="preserve">
+    <value>सार्वजनिक कोहोर्ट के लिए कोर्स आवश्यक है।</value>
+  </data>
+  <data name="COHORT_008" xml:space="preserve">
+    <value>सार्वजनिक कोहोर्ट के लिए URL स्लग आवश्यक है।</value>
+  </data>
+  <data name="COHORT_009" xml:space="preserve">
+    <value>नामांकन खुलने और बंद होने की तिथियां आवश्यक हैं।</value>
+  </data>
+  <data name="COHORT_010" xml:space="preserve">
+    <value>नामांकन बंद होने की तिथि खुलने की तिथि के बाद या बराबर होनी चाहिए।</value>
+  </data>
+  <data name="COHORT_011" xml:space="preserve">
+    <value>कोहोर्ट शुरू होने से पहले नामांकन बंद होना चाहिए।</value>
+  </data>
+  <data name="COHORT_012" xml:space="preserve">
+    <value>रद्द किए गए कोहोर्ट में छात्र नहीं जोड़े जा सकते।</value>
+  </data>
+  <data name="COHORT_013" xml:space="preserve">
+    <value>कम से कम एक छात्र का ईमेल आवश्यक है।</value>
+  </data>
+  <data name="COHORT_014" xml:space="preserve">
+    <value>दिए गए ईमेल के लिए कोई पंजीकृत शिक्षार्थी नहीं मिला। नए उपयोगकर्ताओं के लिए आमंत्रण का उपयोग करें।</value>
+  </data>
+  <data name="COHORT_015" xml:space="preserve">
+    <value>इन छात्रों को जोड़ने से कोहोर्ट की अधिकतम सीटें पार हो जाएंगी।</value>
+  </data>
+  <data name="COHORT_016" xml:space="preserve">
+    <value>कोहोर्ट सदस्य नहीं मिला।</value>
+  </data>
+  <data name="COHORT_017" xml:space="preserve">
+    <value>केवल सक्रिय सदस्यों को संशोधित किया जा सकता है।</value>
+  </data>
+  <data name="COHORT_018" xml:space="preserve">
+    <value>लक्ष्य कोहोर्ट वर्तमान कोहोर्ट से भिन्न होना चाहिए।</value>
+  </data>
+  <data name="COHORT_019" xml:space="preserve">
+    <value>लक्ष्य कोहोर्ट नहीं मिला।</value>
+  </data>
+  <data name="COHORT_020" xml:space="preserve">
+    <value>रद्द किए गए कोहोर्ट में स्थानांतरित नहीं किया जा सकता।</value>
+  </data>
+  <data name="COHORT_021" xml:space="preserve">
+    <value>छात्र पहले से ही लक्ष्य कोहोर्ट का सक्रिय सदस्य है।</value>
+  </data>
+  <data name="COHORT_022" xml:space="preserve">
+    <value>लक्ष्य कोहोर्ट अपनी अधिकतम सीटों पर पहुंच गया है।</value>
+  </data>
 </root>

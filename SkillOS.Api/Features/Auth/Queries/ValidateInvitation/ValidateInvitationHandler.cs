@@ -61,7 +61,7 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
         {
             FullName = invitation.FullName ?? string.Empty,
             Email = invitation.Email,
-            UniversityName = invitation.University?.Name ?? "University",
+            UniversityName = invitation.University?.Name ?? "SkillOS",
             UniversityLogoUrl = invitation.University?.LogoUrl,
             BatchName = invitation.BatchName
         };

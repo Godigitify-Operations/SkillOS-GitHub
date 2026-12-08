@@ -1,0 +1,87 @@
+using ErrorOr;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using SkillOS.Api.Features.Cohorts.DTOs;
+using SkillOS.Persistance.Interfaces;
+
+namespace SkillOS.Api.Features.Cohorts.Queries.GetCohortLookups;
+
+public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, ErrorOr<CohortLookupsDto>>
+{
+    private readonly IUniversityRepository _universityRepository;
+    private readonly IProgrammeRepository _programmeRepository;
+    private readonly ICourseRepository _courseRepository;
+    private readonly IInstructorRepository _instructorRepository;
+
+    public GetCohortLookupsHandler(
+        IUniversityRepository universityRepository,
+        IProgrammeRepository programmeRepository,
+        ICourseRepository courseRepository,
+        IInstructorRepository instructorRepository)
+    {
+        _universityRepository = universityRepository;
+        _programmeRepository = programmeRepository;
+        _courseRepository = courseRepository;
+        _instructorRepository = instructorRepository;
+    }
+
+    public async Task<ErrorOr<CohortLookupsDto>> Handle(
+        GetCohortLookupsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var universities = await _universityRepository.Get()
+            .Where(u => !u.IsDeleted)
+            .OrderBy(u => u.Name)
+            .ToListAsync(cancellationToken);
+
+        var programmes = await _programmeRepository.Get()
+            .Where(p => !p.IsDeleted)
+            .OrderBy(p => p.Name)
+            .ToListAsync(cancellationToken);
+
+        var programmesByUniv = programmes
+            .GroupBy(p => p.UniversityId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(p => new CohortProgrammeLookupDto
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    Code = p.Code,
+                }).ToList());
+
+        var courses = await _courseRepository.Get()
+            .Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Name)
+            .Select(c => new CohortCourseLookupDto
+            {
+                Id = c.Id,
+                Title = c.Name,
+                Slug = c.Code,
+            })
+            .ToListAsync(cancellationToken);
+
+        var instructors = await _instructorRepository.Get()
+            .Where(i => !i.IsDeleted)
+            .OrderBy(i => i.Name)
+            .Select(i => new CohortInstructorLookupDto
+            {
+                Id = i.Id,
+                Name = i.Name,
+                Title = i.Title,
+            })
+            .ToListAsync(cancellationToken);
+
+        return new CohortLookupsDto
+        {
+            Universities = universities.Select(u => new CohortUniversityLookupDto
+            {
+                Id = u.Id,
+                Name = u.Name,
+                Programmes = programmesByUniv.GetValueOrDefault(u.Id, new List<CohortProgrammeLookupDto>()),
+            }).ToList(),
+            Courses = courses,
+            Instructors = instructors,
+        };
+    }
+}

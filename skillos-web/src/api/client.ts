@@ -1,4 +1,6 @@
+import { createAdminLearnersApi } from "@/services/admin-learners-api";
 import { createAuthApi } from "@/services/auth-api";
+import { createCohortsApi } from "@/services/cohorts-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createInstituteContestsApi } from "@/services/institute-contests-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
@@ -35,6 +37,8 @@ export const api = {
   instituteCourses: createInstituteCoursesApi(directHttp),
   instituteContests: createInstituteContestsApi(directHttp),
   instituteStudents: createInstituteStudentsApi(directHttp),
+  adminLearners: createAdminLearnersApi(directHttp),
+  cohorts: createCohortsApi(directHttp),
   skillPassports: createSkillPassportApi(directHttp),
 };
 
@@ -65,5 +69,9 @@ export const publicApi = {
   skillPassports: (() => {
     const { getPublicByHandle } = createSkillPassportApi(publicDirectHttp);
     return { getPublicByHandle };
+  })(),
+  cohorts: (() => {
+    const { getPublicBySlug } = createCohortsApi(publicDirectHttp);
+    return { getPublicBySlug };
   })(),
 };

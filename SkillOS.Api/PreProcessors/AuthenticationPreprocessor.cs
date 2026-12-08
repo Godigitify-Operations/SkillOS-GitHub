@@ -52,9 +52,9 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         // FastEndpoints doesn't copy class attributes into the metadata, so read them by reflection.
         var endpointDef = endpoint?.Metadata.GetMetadata<EndpointDefinition>();
         var endpointType = endpointDef?.EndpointType;
-        var authorizeAttr = endpointType?.GetCustomAttribute<SkillOSAccessAttribute>(inherit: true);
+        var authorizeAttrs = endpointType?.GetCustomAttributes<SkillOSAccessAttribute>(inherit: true).ToArray() ?? [];
         var authenticatedAttr = endpointType?.GetCustomAttribute<SkillOSAuthenticatedAttribute>(inherit: true);
-        if (authorizeAttr == null && authenticatedAttr == null)
+        if (authorizeAttrs.Length == 0 && authenticatedAttr == null)
             return;
 
         var user = await ValidateAuthenticationAsync(ctx.HttpContext, ct);
@@ -67,11 +67,18 @@ public class AuthenticationPreprocessor : IGlobalPreProcessor
         await SetUserContextAndLocalizationAsync(ctx.HttpContext, user, ct);
 
         // [SkillOSAuthenticated] only needs a valid token. SkillOSAccess wins if both are present.
-        if (authorizeAttr == null)
+        if (authorizeAttrs.Length == 0)
             return;
 
-        var isAuthorized = await CheckPermissionsAsync(ctx.HttpContext, user,
-            authorizeAttr.Permission, authorizeAttr.Menu, ct);
+        var isAuthorized = false;
+        foreach (var attr in authorizeAttrs)
+        {
+            if (await CheckPermissionsAsync(ctx.HttpContext, user, attr.Permission, attr.Menu, ct))
+            {
+                isAuthorized = true;
+                break;
+            }
+        }
         if (!isAuthorized)
         {
             await ForbiddenResponse(ctx.HttpContext, "Insufficient permissions");

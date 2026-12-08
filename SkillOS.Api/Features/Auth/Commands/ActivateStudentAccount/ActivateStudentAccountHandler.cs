@@ -12,6 +12,7 @@ using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Api.Utilities;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
+using SkillOS.Domain.Universities;
 using SkillOS.Domain.User;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Persistance.Common;
@@ -25,17 +26,20 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
     private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IUserRepository _userRepository;
     private readonly ILearnerRepository _learnerRepository;
+    private readonly ICohortMemberRepository _cohortMemberRepository;
     private readonly AppConfiguration _configuration;
 
     public ActivateStudentAccountHandler(
         IStudentInvitationRepository studentInvitationRepository,
         IUserRepository userRepository,
         ILearnerRepository learnerRepository,
+        ICohortMemberRepository cohortMemberRepository,
         AppConfiguration configuration)
     {
         _studentInvitationRepository = studentInvitationRepository;
         _userRepository = userRepository;
         _learnerRepository = learnerRepository;
+        _cohortMemberRepository = cohortMemberRepository;
         _configuration = configuration;
     }
 
@@ -157,6 +161,20 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
 
                 await _userRepository.AddAsync(user, cancellationToken);
                 await _learnerRepository.AddAsync(learner, cancellationToken);
+
+                if (invitation.CohortId.HasValue)
+                {
+                    await _cohortMemberRepository.AddAsync(new CohortMember
+                    {
+                        Id = Guid.CreateVersion7(),
+                        CohortId = invitation.CohortId.Value,
+                        LearnerId = learner.Id,
+                        Status = CohortMemberStatus.Active,
+                        JoinedAt = now,
+                        EnrollmentSource = CohortEnrollmentSource.Invite,
+                        IsActive = true,
+                    }, cancellationToken);
+                }
             }
             else
             {
@@ -185,6 +203,21 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                     if (invitation.CohortId.HasValue)
                     {
                         existingLearner.CohortId = invitation.CohortId;
+                        var alreadyMember = await _cohortMemberRepository.Get()
+                            .AnyAsync(m => m.CohortId == invitation.CohortId.Value && m.LearnerId == existingLearner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
+                        if (!alreadyMember)
+                        {
+                            await _cohortMemberRepository.AddAsync(new CohortMember
+                            {
+                                Id = Guid.CreateVersion7(),
+                                CohortId = invitation.CohortId.Value,
+                                LearnerId = existingLearner.Id,
+                                Status = CohortMemberStatus.Active,
+                                JoinedAt = now,
+                                EnrollmentSource = CohortEnrollmentSource.Invite,
+                                IsActive = true,
+                            }, cancellationToken);
+                        }
                     }
                     await _learnerRepository.UpdateAsync(existingLearner, cancellationToken);
                 }

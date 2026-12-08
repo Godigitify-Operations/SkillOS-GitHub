@@ -8,7 +8,7 @@ namespace SkillOS.Domain.Universities;
 [Table("tbl_student_invitations")]
 public class StudentInvitation : AuditableGuidBase
 {
-    public Guid UniversityId { get; set; }
+    public Guid? UniversityId { get; set; }
     public University? University { get; set; }
 
     public Guid? CohortId { get; set; }

@@ -22,7 +22,7 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         (SeedData.AdminRoleId,   MenuTypes.ManageUserPermissions, PermissionTypeExtensions.ViewAddEdit),
         (SeedData.AdminRoleId,   MenuTypes.ActivityLogs,          PermissionTypeExtensions.ViewOnly),
         (SeedData.AdminRoleId,   MenuTypes.AdminDashboard,        PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,   MenuTypes.ManageLearners,        PermissionTypeExtensions.ViewOnly),
+        (SeedData.AdminRoleId,   MenuTypes.ManageLearners,        PermissionTypeExtensions.AllPermission),
         (SeedData.AdminRoleId,   MenuTypes.Settings,              PermissionTypeExtensions.ViewOnly),
         (SeedData.AdminRoleId,   MenuTypes.SettingsAccount,       PermissionTypeExtensions.ViewOnly),
         (SeedData.AdminRoleId,   MenuTypes.SettingsNotifications, PermissionTypeExtensions.ViewOnly),

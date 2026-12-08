@@ -8,7 +8,7 @@ namespace SkillOS.Api.Attributes;
 /// <see cref="PreProcessors.AuthenticationPreprocessor"/>. There is no role bypass: some role must be
 /// granted the menu.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
 public class SkillOSAccessAttribute : Attribute
 {
     public MenuTypes Menu { get; set; }

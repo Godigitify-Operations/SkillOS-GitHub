@@ -135,6 +135,25 @@ export const API_PATH = {
     INVITATION_TEMPLATE: "institute/students/invitation-template",
   },
 
+  ADMIN_LEARNERS: {
+    LIST: "admin/learners",
+    BATCHES: "admin/learners/batches",
+    INVITE: "admin/learners/invite",
+    INVITATION_TEMPLATE: "admin/learners/invitation-template",
+  },
+
+  COHORTS: {
+    LIST: "cohorts",
+    LOOKUPS: "cohorts/lookups",
+    CHECK_LEARNERS: "cohorts/check-learners",
+    BY_ID: "cohorts/{id}",
+    PUBLIC_BY_SLUG: "cohorts/public/{slug}",
+    MEMBERS: "cohorts/{cohortId}/members",
+    WITHDRAW_MEMBER: "cohorts/{cohortId}/members/{memberId}/withdraw",
+    TRANSFER_MEMBER: "cohorts/{cohortId}/members/{memberId}/transfer",
+    EXPORT_MEMBERS: "cohorts/{cohortId}/members/export",
+  },
+
   INSTITUTE_CONTESTS: {
     LIST: "institute/contests",
     BY_SLUG: "institute/contests/{slug}",
