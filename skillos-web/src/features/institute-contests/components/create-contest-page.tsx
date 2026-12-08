@@ -90,7 +90,7 @@ export function CreateContestPage() {
     pageSize: 50,
   });
   const createContestMutation = useCreateInstituteContestMutation();
-  const { data: batchesData, isLoading: batchesLoading } = useInstituteBatches();
+  const { data: batchesData, isLoading: batchesLoading } = useInstituteBatches({ enabled: !isAdminConsole });
   const { data: institutions = [], isLoading: institutionsLoading } = useContestInstitutions(isAdminConsole);
   const [currentStep, setCurrentStep] = useState(1);
   const [state, setState] = useState<ContestWizardState>(() =>

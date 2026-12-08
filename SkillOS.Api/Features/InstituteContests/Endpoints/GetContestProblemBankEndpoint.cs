@@ -2,6 +2,7 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
+using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Queries.GetContestProblemBank;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
@@ -22,7 +23,7 @@ public sealed class GetContestProblemBankEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("problem-bank");
+        Get("lookups/problem-bank");
         Group<InstituteContestsGroup>();
         Summary(s =>
         {

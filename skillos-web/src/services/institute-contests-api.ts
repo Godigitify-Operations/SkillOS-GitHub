@@ -144,8 +144,9 @@ export function createInstituteContestsApi(http: Http) {
 
     delete: (slug: string, contestId?: string) =>
       http.del(
-        withContestId(API_PATH.INSTITUTE_CONTESTS.BY_ID, contestId) as typeof API_PATH.INSTITUTE_CONTESTS.BY_ID,
+        API_PATH.INSTITUTE_CONTESTS.BY_ID,
         encodeURIComponent(slug),
+        contestId ? { contestId } : undefined,
       ),
 
     getMonitor: (slug: string, contestId?: string, signal?: AbortSignal) =>

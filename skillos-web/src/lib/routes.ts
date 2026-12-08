@@ -110,11 +110,3 @@ export function contestDetailsPath(basePath: string, slug: string, contestId?: s
   const path = `${basePath}/${encodeURIComponent(slug)}/details`;
   return contestId ? `${path}?contestId=${encodeURIComponent(contestId)}` : path;
 }
-
-export function instituteContestMonitorPath(slug: string, contestId?: string): string {
-  return contestMonitorPath(INSTITUTE_CONTESTS_PATH, slug, contestId);
-}
-
-export function instituteContestDetailsPath(slug: string, contestId?: string): string {
-  return contestDetailsPath(INSTITUTE_CONTESTS_PATH, slug, contestId);
-}

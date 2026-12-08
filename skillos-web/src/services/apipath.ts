@@ -156,8 +156,8 @@ export const API_PATH = {
 
   INSTITUTE_CONTESTS: {
     LIST: "institute/contests",
-    INSTITUTIONS: "institute/contests/institutions",
-    PROBLEM_BANK: "institute/contests/problem-bank",
+    INSTITUTIONS: "institute/contests/lookups/institutions",
+    PROBLEM_BANK: "institute/contests/lookups/problem-bank",
     BY_SLUG: "institute/contests/{slug}",
     BY_ID: "institute/contests/{id}",
     STATUS: "institute/contests/{slug}/status",

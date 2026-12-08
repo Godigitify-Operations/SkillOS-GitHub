@@ -159,8 +159,8 @@ export function createHttp(transport: Transport) {
       request<undefined>("PATCH", withId(path, id), { body }),
 
     /** Soft-delete server-side; answers 204. */
-    del: (path: PathWithId, id: string): Promise<ApiNoContentResponse> =>
-      request<undefined>("DELETE", withId(path, id), {}),
+    del: (path: PathWithId, id: string, params?: RequestOptions["params"]): Promise<ApiNoContentResponse> =>
+      request<undefined>("DELETE", withId(path, id), { params }),
   };
 }
 
