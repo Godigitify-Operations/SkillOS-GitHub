@@ -9,8 +9,9 @@ public class InviteAdminLearnersValidator : LocalizedValidatorBase<InviteAdminLe
     public InviteAdminLearnersValidator()
     {
         RuleFor(x => x.UniversityId)
-            .Must(id => !id.HasValue || id.Value != Guid.Empty)
-            .WithErrorCode(ErrorCodes.Validation.InvalidGuid);
+            .NotNull()
+            .NotEqual(Guid.Empty)
+            .WithErrorCode(ErrorCodes.Cohort.UniversityRequired);
 
         MaximumLength(x => x.BatchName, 200);
 

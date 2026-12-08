@@ -43,9 +43,14 @@ public class CohortConfiguration : IEntityTypeConfiguration<Cohort>
         builder.HasIndex(x => x.Status);
         builder.HasIndex(x => x.CourseId);
 
+        builder.HasIndex(x => new { x.UniversityId, x.Code })
+            .IsUnique()
+            .HasFilter("university_id IS NOT NULL AND is_deleted = false");
+
         builder.HasIndex(x => x.Code)
             .IsUnique()
-            .HasFilter("is_deleted = false");
+            .HasDatabaseName("IX_tbl_cohorts_public_code")
+            .HasFilter("university_id IS NULL AND is_deleted = false");
 
         builder.HasIndex(x => x.Slug)
             .IsUnique()

@@ -2,6 +2,8 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.Cohorts.DTOs;
+using SkillOS.Api.Features.Cohorts.Shared;
+using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.Cohorts.Queries.GetCohortLookups;
@@ -12,32 +14,42 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
     private readonly IProgrammeRepository _programmeRepository;
     private readonly ICourseRepository _courseRepository;
     private readonly IInstructorRepository _instructorRepository;
+    private readonly ICohortTenantScope _tenantScope;
 
     public GetCohortLookupsHandler(
         IUniversityRepository universityRepository,
         IProgrammeRepository programmeRepository,
         ICourseRepository courseRepository,
-        IInstructorRepository instructorRepository)
+        IInstructorRepository instructorRepository,
+        ICohortTenantScope tenantScope)
     {
         _universityRepository = universityRepository;
         _programmeRepository = programmeRepository;
         _courseRepository = courseRepository;
         _instructorRepository = instructorRepository;
+        _tenantScope = tenantScope;
     }
 
     public async Task<ErrorOr<CohortLookupsDto>> Handle(
         GetCohortLookupsQuery request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
         var universities = await _universityRepository.Get()
             .AsNoTracking()
-            .Where(u => !u.IsDeleted)
+            .Where(u => !u.IsDeleted && (!scopedUniversityId.HasValue || u.Id == scopedUniversityId.Value))
             .OrderBy(u => u.Name)
             .ToListAsync(cancellationToken);
 
         var programmes = await _programmeRepository.Get()
             .AsNoTracking()
-            .Where(p => !p.IsDeleted)
+            .Where(p => !p.IsDeleted && (!scopedUniversityId.HasValue || p.UniversityId == scopedUniversityId.Value))
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
 

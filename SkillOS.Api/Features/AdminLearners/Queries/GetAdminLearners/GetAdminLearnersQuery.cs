@@ -1,11 +1,10 @@
 using ErrorOr;
 using MediatR;
 using SkillOS.Api.Features.AdminLearners.DTOs;
-using SkillOS.Domain.Common;
 
 namespace SkillOS.Api.Features.AdminLearners.Queries.GetAdminLearners;
 
-public class GetAdminLearnersQuery : IRequest<ErrorOr<PagedResult<AdminLearnerTableRowDto>>>
+public class GetAdminLearnersQuery : IRequest<ErrorOr<AdminLearnersPagedResult>>
 {
     public string? Search { get; set; }
     public Guid? UniversityId { get; set; }

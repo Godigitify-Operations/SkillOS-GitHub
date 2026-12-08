@@ -66,14 +66,17 @@ export function StepReviewInvitations({
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-bold text-slate-900">
-              {isChecking
-                ? "Checking learners..."
-                : foundCount > 0
-                  ? `${foundCount} Student${foundCount !== 1 ? "s" : ""} Found`
-                  : "No Student Record Found"}
+              {students.length} Student{students.length !== 1 ? "s" : ""}
             </span>
             <span className="text-xs text-slate-500">
-              Enrolling into: <strong className="text-slate-700">{batchName}</strong>
+              {isChecking
+                ? "Checking learners..."
+                : `${foundCount} already registered, ${students.length - foundCount} new invitation${students.length - foundCount !== 1 ? "s" : ""} · `}
+              {!isChecking && (
+                <>
+                  Enrolling into: <strong className="text-slate-700">{batchName}</strong>
+                </>
+              )}
             </span>
           </div>
         </div>

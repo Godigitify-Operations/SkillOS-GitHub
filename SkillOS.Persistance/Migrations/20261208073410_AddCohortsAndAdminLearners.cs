@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -209,6 +209,9 @@ namespace SkillOS.Persistance.Migrations
                 nullable: false,
                 defaultValue: 1);
 
+            migrationBuilder.Sql(
+                "UPDATE tbl_cohorts SET start_date = created_at, end_date = created_at + interval '6 months' WHERE start_date = '0001-01-01'");
+
             migrationBuilder.CreateTable(
                 name: "tbl_cohort_members",
                 columns: table => new
@@ -280,11 +283,18 @@ namespace SkillOS.Persistance.Migrations
                 value: new[] { 1, 2, 3, 4 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_tbl_cohorts_code",
+                name: "IX_tbl_cohorts_university_id_code",
+                table: "tbl_cohorts",
+                columns: new[] { "university_id", "code" },
+                unique: true,
+                filter: "university_id IS NOT NULL AND is_deleted = false");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_tbl_cohorts_public_code",
                 table: "tbl_cohorts",
                 column: "code",
                 unique: true,
-                filter: "is_deleted = false");
+                filter: "university_id IS NULL AND is_deleted = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_tbl_cohorts_cohort_type",
@@ -382,7 +392,11 @@ namespace SkillOS.Persistance.Migrations
                 name: "tbl_cohort_members");
 
             migrationBuilder.DropIndex(
-                name: "IX_tbl_cohorts_code",
+                name: "IX_tbl_cohorts_university_id_code",
+                table: "tbl_cohorts");
+
+            migrationBuilder.DropIndex(
+                name: "IX_tbl_cohorts_public_code",
                 table: "tbl_cohorts");
 
             migrationBuilder.DropIndex(

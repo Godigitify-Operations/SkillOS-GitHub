@@ -5,7 +5,6 @@ import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { StudentInviteItemDto } from "@/services/institute-students-api";
 import type {
-  CohortEnrollmentSource,
   CreateCohortPayload,
   UpdateCohortPayload,
 } from "@/services/cohorts-api";
@@ -27,19 +26,6 @@ export function useUpdateCohortMutation() {
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(vars.id) });
-    },
-  });
-}
-
-export function useAddCohortMembersMutation(cohortId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ emails, enrollmentSource }: { emails: string[]; enrollmentSource?: CohortEnrollmentSource }) =>
-      api.cohorts.addMembers(cohortId, emails, enrollmentSource),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
     },
   });
 }

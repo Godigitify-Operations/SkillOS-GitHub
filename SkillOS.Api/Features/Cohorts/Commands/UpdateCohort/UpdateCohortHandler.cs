@@ -15,17 +15,20 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
     private readonly IProgrammeRepository _programmeRepository;
+    private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public UpdateCohortHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
         IProgrammeRepository programmeRepository,
+        ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
         _programmeRepository = programmeRepository;
+        _tenantScope = tenantScope;
         _localizer = localizer;
     }
 
@@ -33,18 +36,34 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
         UpdateCohortCommand request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Edit, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
         var cohort = await _cohortRepository.Get()
             .AsTracking()
             .FirstOrDefaultAsync(c => c.Id == request.Id && !c.IsDeleted, cancellationToken);
 
-        if (cohort == null)
+        if (cohort == null || (scopedUniversityId.HasValue && cohort.UniversityId != scopedUniversityId.Value))
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
+        if (scopedUniversityId.HasValue &&
+            request.UniversityId.HasValue &&
+            request.UniversityId.Value != scopedUniversityId.Value)
+        {
+            return Error.Forbidden(
+                ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
+        }
+
         var normalizedCode = request.Code.Trim();
         var codeExists = await _cohortRepository.Get()
-            .AnyAsync(c => !c.IsDeleted && c.Id != cohort.Id && c.Code.ToLower() == normalizedCode.ToLower(), cancellationToken);
+            .AnyAsync(c => !c.IsDeleted && c.Id != cohort.Id && c.UniversityId == cohort.UniversityId && c.Code.ToLower() == normalizedCode.ToLower(), cancellationToken);
         if (codeExists)
         {
             return Error.Conflict(ErrorCodes.Cohort.CodeInUse, _localizer[ErrorCodes.Cohort.CodeInUse]);
@@ -52,17 +71,18 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
 
         if (cohort.CohortType == CohortType.University)
         {
-            if (!request.UniversityId.HasValue)
+            var targetUniversityId = scopedUniversityId ?? request.UniversityId;
+            if (!targetUniversityId.HasValue)
                 return Error.Validation(ErrorCodes.Cohort.UniversityRequired, _localizer[ErrorCodes.Cohort.UniversityRequired]);
             if (!request.ProgrammeId.HasValue)
                 return Error.Validation(ErrorCodes.Cohort.ProgrammeRequired, _localizer[ErrorCodes.Cohort.ProgrammeRequired]);
 
             var programmeBelongs = await _programmeRepository.Get()
-                .AnyAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == request.UniversityId.Value && !p.IsDeleted, cancellationToken);
+                .AnyAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == targetUniversityId.Value && !p.IsDeleted, cancellationToken);
             if (!programmeBelongs)
                 return Error.Validation(ErrorCodes.Cohort.ProgrammeUniversityMismatch, _localizer[ErrorCodes.Cohort.ProgrammeUniversityMismatch]);
 
-            cohort.UniversityId = request.UniversityId;
+            cohort.UniversityId = targetUniversityId;
             cohort.ProgrammeId = request.ProgrammeId;
             cohort.StartYear = request.StartYear;
             cohort.EndYear = request.EndYear;

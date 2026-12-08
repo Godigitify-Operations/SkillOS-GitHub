@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import Link from "next/link";
 import {
   BookOpen,
@@ -30,10 +31,16 @@ import { CohortStatusBadge } from "./cohort-badges";
 
 interface Props {
   items: CohortListItemDto[];
+  totalCount: number;
   isLoading: boolean;
+  pagination: PaginationState;
+  onPaginationChange: OnChangeFn<PaginationState>;
+  globalFilter: string;
+  onGlobalFilterChange: OnChangeFn<string>;
+  columnFilters: ColumnFiltersState;
+  onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onCreateBatch: () => void;
   onAddStudent: (item: CohortListItemDto) => void;
-  onAddMentor: (item: CohortListItemDto) => void;
   onEditBatch: (item: CohortListItemDto) => void;
 }
 
@@ -51,10 +58,16 @@ function formatShortDate(iso: string): string {
 
 export function BatchesDataTable({
   items,
+  totalCount,
   isLoading,
+  pagination,
+  onPaginationChange,
+  globalFilter,
+  onGlobalFilterChange,
+  columnFilters,
+  onColumnFiltersChange,
   onCreateBatch,
   onAddStudent,
-  onAddMentor,
   onEditBatch,
 }: Props) {
   const { data: lookups } = useCohortLookups();
@@ -139,13 +152,7 @@ export function BatchesDataTable({
           return item.leadInstructorName ? (
             <span className="text-xs sm:text-sm text-slate-700">{item.leadInstructorName}</span>
           ) : (
-            <button
-              type="button"
-              onClick={() => onAddMentor(item)}
-              className="text-xs sm:text-sm font-semibold text-brand underline underline-offset-2 hover:text-brand/80 cursor-pointer"
-            >
-              +Add Mentor
-            </button>
+            <span className="text-xs text-slate-400">—</span>
           );
         },
       },
@@ -208,15 +215,14 @@ export function BatchesDataTable({
                   <DropdownMenuItem onClick={() => onAddStudent(item)}>
                     + Add Student
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onAddMentor(item)}>
-                    + Add Mentor
-                  </DropdownMenuItem>
                   <DropdownMenuItem render={<Link href={INSTITUTE_COURSES_PATH} />}>
                     + Add Course
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onEditBatch(item)}>
-                    Edit Batch
-                  </DropdownMenuItem>
+                  {item.cohortType !== CohortType.Public && (
+                    <DropdownMenuItem onClick={() => onEditBatch(item)}>
+                      Edit Batch
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -224,29 +230,24 @@ export function BatchesDataTable({
         },
       },
     ],
-    [onAddMentor, onAddStudent, onEditBatch],
+    [onAddStudent, onEditBatch],
   );
 
   const columnFilterConfig = useMemo<Record<string, ColumnFilterConfig>>(() => {
-    const lookupPrograms = (lookups?.universities ?? []).flatMap((u) =>
-      u.programmes.map((p) => p.name),
+    const seenIds = new Set<number>();
+    const programOptions = (lookups?.universities ?? []).flatMap((u) =>
+      u.programmes.reduce<{ label: string; value: string }[]>((acc, p) => {
+        if (!seenIds.has(p.id)) {
+          seenIds.add(p.id);
+          acc.push({ label: p.name, value: String(p.id) });
+        }
+        return acc;
+      }, []),
     );
-    const itemPrograms = items
-      .map((i) =>
-        i.cohortType === CohortType.University
-          ? (i.programmeName || i.universityName)
-          : i.courseName,
-      )
-      .filter((v): v is string => Boolean(v));
-
-    const programOptions = Array.from(new Set([...lookupPrograms, ...itemPrograms])).map((p) => ({
-      label: p,
-      value: p,
-    }));
 
     const semesterOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => ({
       label: `Sem ${s}`,
-      value: `Sem ${s}`,
+      value: String(s),
     }));
 
     return {
@@ -285,7 +286,7 @@ export function BatchesDataTable({
             Academic Batches &amp; Cohorts
           </h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-            {items.length} total
+            {totalCount} total
           </span>
         </div>
       </div>
@@ -298,6 +299,14 @@ export function BatchesDataTable({
         columns={columns}
         data={items}
         isLoading={isLoading}
+        manualPagination={true}
+        manualFiltering={true}
+        rowCount={totalCount}
+        pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
+        state={{ pagination, globalFilter, columnFilters }}
+        onPaginationChange={onPaginationChange}
+        onGlobalFilterChange={onGlobalFilterChange}
+        onColumnFiltersChange={onColumnFiltersChange}
         header={tableHeader}
         searchPlaceholder="Search batches by name, program or semester..."
         searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
@@ -307,7 +316,7 @@ export function BatchesDataTable({
         showToolbar={true}
         showToolbarSearch={true}
         showPagination={true}
-        pageSize={10}
+        pageSize={pagination.pageSize}
         pageSizeOptions={[10, 20, 50, 100]}
         showPageSizeSelect={true}
         enableDensity={true}

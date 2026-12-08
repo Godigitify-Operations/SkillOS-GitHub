@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
+using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
@@ -14,15 +15,18 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public TransferCohortMemberHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
+        ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _tenantScope = tenantScope;
         _localizer = localizer;
     }
 
@@ -30,6 +34,13 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
         TransferCohortMemberCommand request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Edit, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
         if (request.CohortId == request.TargetCohortId)
         {
             return Error.Validation(ErrorCodes.Cohort.SameCohort, _localizer[ErrorCodes.Cohort.SameCohort]);
@@ -37,11 +48,12 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
 
         var member = await _memberRepository.Get()
             .AsTracking()
+            .Include(m => m.Cohort)
             .Include(m => m.Learner)
                 .ThenInclude(l => l!.User)
             .FirstOrDefaultAsync(m => m.Id == request.MemberId && m.CohortId == request.CohortId && !m.IsDeleted, cancellationToken);
 
-        if (member == null)
+        if (member == null || (scopedUniversityId.HasValue && member.Cohort?.UniversityId != scopedUniversityId.Value))
         {
             return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
         }
@@ -54,7 +66,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
         var targetCohort = await _cohortRepository.Get()
             .FirstOrDefaultAsync(c => c.Id == request.TargetCohortId && !c.IsDeleted, cancellationToken);
 
-        if (targetCohort == null)
+        if (targetCohort == null || (scopedUniversityId.HasValue && targetCohort.UniversityId != scopedUniversityId.Value))
         {
             return Error.NotFound(ErrorCodes.Cohort.TargetNotFound, _localizer[ErrorCodes.Cohort.TargetNotFound]);
         }

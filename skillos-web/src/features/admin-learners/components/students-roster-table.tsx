@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import {
   Calendar,
   CheckCircle2,
@@ -26,8 +27,15 @@ interface CohortSummary {
 
 interface Props {
   students: InstituteStudentTableRowDto[];
+  totalCount: number;
   cohorts?: CohortSummary[];
   isLoading: boolean;
+  pagination: PaginationState;
+  onPaginationChange: OnChangeFn<PaginationState>;
+  globalFilter: string;
+  onGlobalFilterChange: OnChangeFn<string>;
+  columnFilters: ColumnFiltersState;
+  onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onOpenInviteModal?: () => void;
 }
 
@@ -47,8 +55,15 @@ function formatDate(dateStr?: string | null): string {
 
 export function StudentsRosterTable({
   students,
+  totalCount,
   cohorts = [],
   isLoading,
+  pagination,
+  onPaginationChange,
+  globalFilter,
+  onGlobalFilterChange,
+  columnFilters,
+  onColumnFiltersChange,
   onOpenInviteModal,
 }: Props) {
   const columns = useMemo<ColumnDef<InstituteStudentTableRowDto>[]>(
@@ -232,7 +247,7 @@ export function StudentsRosterTable({
             Enrolled &amp; Invited Students
           </h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-            {students.length} total
+            {totalCount} total
           </span>
         </div>
       </div>
@@ -245,6 +260,14 @@ export function StudentsRosterTable({
         columns={columns}
         data={students}
         isLoading={isLoading}
+        manualPagination={true}
+        manualFiltering={true}
+        rowCount={totalCount}
+        pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
+        state={{ pagination, globalFilter, columnFilters }}
+        onPaginationChange={onPaginationChange}
+        onGlobalFilterChange={onGlobalFilterChange}
+        onColumnFiltersChange={onColumnFiltersChange}
         header={tableHeader}
         searchPlaceholder="Search student by name, email, or roll number..."
         searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
@@ -254,7 +277,7 @@ export function StudentsRosterTable({
         showToolbar={true}
         showToolbarSearch={true}
         showPagination={true}
-        pageSize={10}
+        pageSize={pagination.pageSize}
         pageSizeOptions={[10, 20, 50, 100]}
         showPageSizeSelect={true}
         enableDensity={true}

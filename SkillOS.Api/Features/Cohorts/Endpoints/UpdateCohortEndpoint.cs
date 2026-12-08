@@ -14,7 +14,7 @@ namespace SkillOS.Api.Features.Cohorts.Endpoints;
 [SkillOSAccess(MenuTypes.ManageLearners, PermissionType.Edit)]
 public class UpdateCohortEndpoint : Endpoint<
     UpdateCohortCommand,
-    Results<Ok<ApiResponse<CohortDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Ok<ApiResponse<CohortDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
 
@@ -33,11 +33,11 @@ public class UpdateCohortEndpoint : Endpoint<
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<CohortDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Ok<ApiResponse<CohortDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         UpdateCohortCommand req,
         CancellationToken ct)
     {
         var result = await _mediator.Send(req, ct);
-        return ResponseHandler.ProcessErrorOrOk(result);
+        return ResponseHandler.ProcessErrorOrOkWithConflict(result);
     }
 }

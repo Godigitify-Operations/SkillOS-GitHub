@@ -2,13 +2,12 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.AdminLearners.DTOs;
-using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.AdminLearners.Queries.GetAdminLearners;
 
-public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, ErrorOr<PagedResult<AdminLearnerTableRowDto>>>
+public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, ErrorOr<AdminLearnersPagedResult>>
 {
     private readonly ILearnerRepository _learnerRepository;
     private readonly IStudentInvitationRepository _studentInvitationRepository;
@@ -21,7 +20,7 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
         _studentInvitationRepository = studentInvitationRepository;
     }
 
-    public async Task<ErrorOr<PagedResult<AdminLearnerTableRowDto>>> Handle(
+    public async Task<ErrorOr<AdminLearnersPagedResult>> Handle(
         GetAdminLearnersQuery request,
         CancellationToken cancellationToken)
     {
@@ -31,7 +30,12 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
 
         var invitationsQuery = _studentInvitationRepository.Get()
             .AsNoTracking()
-            .Where(si => !si.IsDeleted);
+            .Where(si => !si.IsDeleted &&
+                !_learnerRepository.Get().Any(l =>
+                    !l.IsDeleted &&
+                    l.User != null &&
+                    l.User.Email != null &&
+                    l.User.Email.ToLower() == si.Email.ToLower()));
 
         if (request.UniversityId.HasValue)
         {
@@ -64,162 +68,142 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
         }
 
         var now = DateTime.UtcNow;
-        var hasStatusFilter = !string.IsNullOrWhiteSpace(request.Status)
-            && !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase);
 
-        if (hasStatusFilter)
+        var learnerRows = learnersQuery.Select(l => new AdminLearnerTableRowDto
         {
-            var status = request.Status!.Trim();
-            if (string.Equals(status, "Invited", StringComparison.OrdinalIgnoreCase))
-            {
-                learnersQuery = learnersQuery.Where(_ => false);
-                invitationsQuery = invitationsQuery.Where(si => si.Status == InvitationStatus.Pending && si.ExpiresAt >= now);
-            }
-            else if (string.Equals(status, "Expired", StringComparison.OrdinalIgnoreCase))
-            {
-                learnersQuery = learnersQuery.Where(_ => false);
-                invitationsQuery = invitationsQuery.Where(si => si.Status == InvitationStatus.Pending && si.ExpiresAt < now);
-            }
-            else if (string.Equals(status, "Revoked", StringComparison.OrdinalIgnoreCase))
-            {
-                learnersQuery = learnersQuery.Where(_ => false);
-                invitationsQuery = invitationsQuery.Where(si => si.Status == InvitationStatus.Revoked);
-            }
-            else if (string.Equals(status, "Enrolled", StringComparison.OrdinalIgnoreCase))
-            {
-                invitationsQuery = invitationsQuery.Where(si => si.Status == InvitationStatus.Accepted);
-            }
+            Id = l.Id,
+            Email = l.User!.Email!,
+            FullName = l.FullName,
+            RollNumber = null,
+            UniversityId = l.UniversityId,
+            UniversityName = l.University != null ? l.University.Name : null,
+            CohortId = l.CohortId,
+            CohortName = l.Cohort != null
+                ? l.Cohort.Name
+                : (l.UniversityId != null ? "General Pool" : "Public / Independent"),
+            Status = "Enrolled",
+            CreatedAt = l.CreatedAt,
+            ActivatedAt = (DateTime?)l.CreatedAt
+        });
+
+        var invitationRows = invitationsQuery.Select(si => new AdminLearnerTableRowDto
+        {
+            Id = si.Id,
+            Email = si.Email,
+            FullName = si.FullName ?? si.Email,
+            RollNumber = si.RollNumber,
+            UniversityId = si.UniversityId,
+            UniversityName = si.University != null ? si.University.Name : null,
+            CohortId = si.CohortId,
+            CohortName = si.Cohort != null ? si.Cohort.Name : (si.BatchName ?? "General Pool"),
+            Status = si.Status == InvitationStatus.Pending && si.ExpiresAt < now
+                ? "Expired"
+                : si.Status == InvitationStatus.Pending
+                    ? "Invited"
+                    : si.Status == InvitationStatus.Accepted
+                        ? "Enrolled"
+                        : si.Status == InvitationStatus.Revoked
+                            ? "Revoked"
+                            : "Unknown",
+            CreatedAt = si.CreatedAt,
+            ActivatedAt = si.AcceptedAt
+        });
+
+        var combined = learnerRows.Concat(invitationRows);
+
+        if (!request.CohortId.HasValue &&
+            !string.IsNullOrWhiteSpace(request.BatchName) &&
+            !string.Equals(request.BatchName, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var batchName = request.BatchName.Trim();
+            combined = combined.Where(r => r.CohortName != null && EF.Functions.ILike(r.CohortName, batchName));
         }
 
-        var enrolledLearners = await learnersQuery
-            .Select(l => new
-            {
-                l.Id,
-                Email = l.User!.Email!,
-                l.FullName,
-                l.UniversityId,
-                UniversityName = l.University != null ? l.University.Name : null,
-                l.CohortId,
-                CohortName = l.Cohort != null ? l.Cohort.Name : null,
-                l.CreatedAt,
-            })
-            .ToListAsync(cancellationToken);
-
-        var invitations = await invitationsQuery
-            .Select(si => new
-            {
-                si.Id,
-                si.Email,
-                si.FullName,
-                si.RollNumber,
-                si.UniversityId,
-                UniversityName = si.University != null ? si.University.Name : null,
-                si.CohortId,
-                CohortName = si.Cohort != null ? si.Cohort.Name : null,
-                si.BatchName,
-                si.Status,
-                si.ExpiresAt,
-                si.CreatedAt,
-                si.AcceptedAt,
-            })
-            .ToListAsync(cancellationToken);
-
-        var inviteByEmail = new Dictionary<string, (string? FullName, string? RollNumber, Guid? UniversityId, string? UniversityName, Guid? CohortId, string? BatchName, DateTime CreatedAt, DateTime? AcceptedAt)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var inv in invitations)
+        if (!string.IsNullOrWhiteSpace(request.Status) &&
+            !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
         {
-            if (!string.IsNullOrWhiteSpace(inv.Email) && !inviteByEmail.ContainsKey(inv.Email))
-            {
-                inviteByEmail[inv.Email] = (inv.FullName, inv.RollNumber, inv.UniversityId, inv.UniversityName, inv.CohortId, inv.BatchName, inv.CreatedAt, inv.AcceptedAt);
-            }
+            var statusLower = request.Status.Trim().ToLower();
+            combined = combined.Where(r => r.Status.ToLower() == statusLower);
         }
 
-        var rows = new List<AdminLearnerTableRowDto>(enrolledLearners.Count + invitations.Count);
-        var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var l in enrolledLearners)
-        {
-            var email = l.Email;
-            if (string.IsNullOrWhiteSpace(email)) continue;
-
-            inviteByEmail.TryGetValue(email, out var matchingInvite);
-
-            rows.Add(new AdminLearnerTableRowDto
-            {
-                Id = l.Id,
-                Email = email,
-                FullName = !string.IsNullOrWhiteSpace(l.FullName)
-                    ? l.FullName
-                    : (!string.IsNullOrWhiteSpace(matchingInvite.FullName) ? matchingInvite.FullName! : email.Split('@')[0]),
-                RollNumber = matchingInvite.RollNumber,
-                UniversityId = l.UniversityId ?? matchingInvite.UniversityId,
-                UniversityName = l.UniversityName ?? matchingInvite.UniversityName,
-                CohortId = l.CohortId ?? matchingInvite.CohortId,
-                CohortName = l.CohortName ?? matchingInvite.BatchName ?? (l.UniversityId.HasValue ? "General Pool" : "Public / Independent"),
-                Status = "Enrolled",
-                CreatedAt = matchingInvite.CreatedAt != default ? matchingInvite.CreatedAt : l.CreatedAt,
-                ActivatedAt = matchingInvite.AcceptedAt ?? l.CreatedAt
-            });
-
-            seenEmails.Add(email);
-        }
-
-        foreach (var inv in invitations)
-        {
-            if (seenEmails.Contains(inv.Email)) continue;
-
-            var statusText = inv.Status switch
-            {
-                InvitationStatus.Pending when inv.ExpiresAt < now => "Expired",
-                InvitationStatus.Pending => "Invited",
-                InvitationStatus.Accepted => "Enrolled",
-                InvitationStatus.Revoked => "Revoked",
-                _ => inv.Status.ToString()
-            };
-
-            rows.Add(new AdminLearnerTableRowDto
-            {
-                Id = inv.Id,
-                Email = inv.Email,
-                FullName = !string.IsNullOrWhiteSpace(inv.FullName) ? inv.FullName : inv.Email.Split('@')[0],
-                RollNumber = inv.RollNumber,
-                UniversityId = inv.UniversityId,
-                UniversityName = inv.UniversityName,
-                CohortId = inv.CohortId,
-                CohortName = inv.CohortName ?? inv.BatchName ?? "General Pool",
-                Status = statusText,
-                CreatedAt = inv.CreatedAt,
-                ActivatedAt = inv.AcceptedAt
-            });
-
-            seenEmails.Add(inv.Email);
-        }
-
-        if (!request.CohortId.HasValue && !string.IsNullOrWhiteSpace(request.BatchName) && !string.Equals(request.BatchName, "all", StringComparison.OrdinalIgnoreCase))
-        {
-            rows = rows.Where(r => string.Equals(r.CohortName, request.BatchName, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
-        if (hasStatusFilter)
-        {
-            rows = rows.Where(r => string.Equals(r.Status, request.Status, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
-        var totalCount = rows.Count;
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var pagedRows = rows
+        var totalCount = await combined.CountAsync(cancellationToken);
+
+        var pagedRows = await combined
             .OrderByDescending(r => r.ActivatedAt ?? r.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var enrolledEmails = pagedRows
+            .Where(r => r.Status == "Enrolled" && r.RollNumber == null)
+            .Select(r => r.Email.ToLower())
+            .Distinct()
             .ToList();
 
-        return new PagedResult<AdminLearnerTableRowDto>
+        if (enrolledEmails.Count > 0)
+        {
+            var matchingInvites = await _studentInvitationRepository.Get()
+                .AsNoTracking()
+                .Where(si => !si.IsDeleted && enrolledEmails.Contains(si.Email.ToLower()))
+                .Select(si => new
+                {
+                    si.Email,
+                    si.FullName,
+                    si.RollNumber,
+                    si.CreatedAt,
+                    si.AcceptedAt
+                })
+                .ToListAsync(cancellationToken);
+
+            var inviteByEmail = matchingInvites
+                .GroupBy(i => i.Email, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var row in pagedRows)
+            {
+                if (row.Status != "Enrolled") continue;
+                if (string.IsNullOrWhiteSpace(row.FullName))
+                {
+                    row.FullName = inviteByEmail.TryGetValue(row.Email, out var inv) && !string.IsNullOrWhiteSpace(inv.FullName)
+                        ? inv.FullName!
+                        : row.Email.Split('@')[0];
+                }
+                if (inviteByEmail.TryGetValue(row.Email, out var matched))
+                {
+                    row.RollNumber ??= matched.RollNumber;
+                    if (matched.CreatedAt != default) row.CreatedAt = matched.CreatedAt;
+                    if (matched.AcceptedAt.HasValue) row.ActivatedAt = matched.AcceptedAt;
+                }
+            }
+        }
+
+        foreach (var row in pagedRows)
+        {
+            if (row.FullName == row.Email && row.Email.Contains('@'))
+            {
+                row.FullName = row.Email.Split('@')[0];
+            }
+        }
+
+        var totalEnrolled = await _learnerRepository.Get()
+            .AsNoTracking()
+            .CountAsync(l => !l.IsDeleted && l.User != null && l.User.Email != null, cancellationToken);
+
+        var totalPending = await _studentInvitationRepository.Get()
+            .AsNoTracking()
+            .CountAsync(si => !si.IsDeleted && si.Status == InvitationStatus.Pending && si.ExpiresAt >= now, cancellationToken);
+
+        return new AdminLearnersPagedResult
         {
             Items = pagedRows,
             TotalCount = totalCount,
             Page = page,
-            PageSize = pageSize
+            PageSize = pageSize,
+            TotalEnrolled = totalEnrolled,
+            TotalPending = totalPending
         };
     }
 }

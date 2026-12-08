@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ColumnFiltersState, PaginationState } from "@tanstack/react-table";
 import {
   BookOpen,
   FileText,
@@ -10,12 +11,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { CohortListItemDto } from "@/services/cohorts-api";
+import type { CohortListItemDto, CohortStatus } from "@/services/cohorts-api";
 import { useCohorts } from "../data/queries";
 import { BatchesDataTable } from "./batches-data-table";
 import { CohortFormModal } from "./cohort-form-modal";
 import { AddCohortStudentsModal } from "./add-cohort-students-modal";
-import { InviteMentorModal } from "./invite-mentor-modal";
 
 type TabKey = "overview" | "batches" | "roster" | "mentors" | "tests";
 
@@ -24,16 +24,39 @@ export function StudentBatchesPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCohort, setEditingCohort] = useState<CohortListItemDto | null>(null);
   const [addStudentTarget, setAddStudentTarget] = useState<CohortListItemDto | null>(null);
-  const [inviteMentorTarget, setInviteMentorTarget] = useState<CohortListItemDto | null>(null);
 
-  const { data, isLoading, refetch } = useCohorts({ pageSize: 100 });
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [globalFilter, setGlobalFilter] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(globalFilter.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [globalFilter]);
+
+  const programFilter = columnFilters.find((f) => f.id === "program")?.value;
+  const semesterFilter = columnFilters.find((f) => f.id === "semester")?.value;
+  const statusFilter = columnFilters.find((f) => f.id === "status")?.value;
+
+  const { data, isLoading, refetch } = useCohorts({
+    page: pagination.pageIndex + 1,
+    pageSize: pagination.pageSize,
+    search: debouncedSearch || undefined,
+    programmeId: typeof programFilter === "string" && programFilter !== "__all__" ? Number(programFilter) : undefined,
+    semester: typeof semesterFilter === "string" && semesterFilter !== "__all__" ? Number(semesterFilter) : undefined,
+    status: typeof statusFilter === "string" && statusFilter !== "__all__" ? (Number(statusFilter) as CohortStatus) : undefined,
+  });
 
   const summary = data?.summary;
   const items = data?.items ?? [];
+  const totalCount = data?.totalCount ?? 0;
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: "overview", label: "Overview" },
-    { key: "batches", label: `Student Batches (${summary?.totalBatches ?? items.length})` },
+    { key: "batches", label: `Student Batches (${summary?.totalBatches ?? totalCount})` },
     { key: "roster", label: `Student Roster (${summary?.totalStudents ?? 0})` },
     { key: "mentors", label: `Faculty Mentors (${summary?.assignedFaculty ?? 0})` },
     { key: "tests", label: "Skill Tests (0)" },
@@ -136,10 +159,22 @@ export function StudentBatchesPage() {
       {/* 4. Batches DataTable */}
       <BatchesDataTable
         items={items}
+        totalCount={totalCount}
         isLoading={isLoading}
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        globalFilter={globalFilter}
+        onGlobalFilterChange={(updater) => {
+          setGlobalFilter(updater);
+          setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+        }}
+        columnFilters={columnFilters}
+        onColumnFiltersChange={(updater) => {
+          setColumnFilters(updater);
+          setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+        }}
         onCreateBatch={() => setIsCreateOpen(true)}
         onAddStudent={(item) => setAddStudentTarget(item)}
-        onAddMentor={(item) => setInviteMentorTarget(item)}
         onEditBatch={(item) => setEditingCohort(item)}
       />
 
@@ -154,7 +189,7 @@ export function StudentBatchesPage() {
         <CohortFormModal
           open={Boolean(editingCohort)}
           onOpenChange={(o) => !o && setEditingCohort(null)}
-          cohort={{ ...editingCohort, issueCertificate: false }}
+          cohort={editingCohort}
           onSuccess={() => {
             setEditingCohort(null);
             refetch();
@@ -168,14 +203,6 @@ export function StudentBatchesPage() {
           onOpenChange={(o) => !o && setAddStudentTarget(null)}
           cohortId={addStudentTarget.id}
           cohortName={addStudentTarget.name}
-        />
-      )}
-
-      {inviteMentorTarget && (
-        <InviteMentorModal
-          open={Boolean(inviteMentorTarget)}
-          onOpenChange={(o) => !o && setInviteMentorTarget(null)}
-          cohortName={inviteMentorTarget.name}
         />
       )}
     </div>

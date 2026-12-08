@@ -54,9 +54,18 @@ public class ExportCohortMembersEndpoint : Endpoint<ExportCohortMembersRequest, 
         var sb = new StringBuilder();
         sb.AppendLine("FullName,Email,JoinedOn,Status,EnrollmentSource");
 
+        static string Esc(string? v)
+        {
+            var s = v ?? string.Empty;
+            if (s.Length > 0 && "=+-@\t\r".Contains(s[0]))
+            {
+                s = "'" + s;
+            }
+            return $"\"{s.Replace("\"", "\"\"")}\"";
+        }
+
         foreach (var m in result.Value)
         {
-            static string Esc(string? v) => $"\"{(v ?? string.Empty).Replace("\"", "\"\"")}\"";
             sb.AppendLine($"{Esc(m.FullName)},{Esc(m.Email)},{m.JoinedAt:yyyy-MM-dd},{m.Status},{m.EnrollmentSource}");
         }
 

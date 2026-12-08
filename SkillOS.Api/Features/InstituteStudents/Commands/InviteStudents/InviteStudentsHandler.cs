@@ -8,6 +8,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Domain.Common;
@@ -33,6 +34,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IStringLocalizer _localizer;
     private readonly ILogger<InviteStudentsHandler> _logger;
 
     public InviteStudentsHandler(
@@ -45,6 +47,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         UserContext userContext,
         AppConfiguration configuration,
         IServiceScopeFactory serviceScopeFactory,
+        IStringLocalizer localizer,
         ILogger<InviteStudentsHandler> logger)
     {
         _universityRepository = universityRepository;
@@ -56,6 +59,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         _userContext = userContext;
         _configuration = configuration;
         _serviceScopeFactory = serviceScopeFactory;
+        _localizer = localizer;
         _logger = logger;
     }
 
@@ -82,7 +86,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
 
             if (university == null)
             {
-                return Error.NotFound(ErrorCodes.Institute.NotFound, "Target university could not be determined.");
+                return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
             }
         }
         else if (request.CohortId.HasValue)
@@ -94,15 +98,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         }
         else
         {
-            university = await _universityRepository.Get()
-                .Where(u => !u.IsDeleted)
-                .FirstOrDefaultAsync(cancellationToken)
-                ?? await _universityRepository.Get().FirstOrDefaultAsync(cancellationToken);
-
-            if (university == null)
-            {
-                return Error.NotFound(ErrorCodes.Institute.NotFound, "Target university could not be determined.");
-            }
+            return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
         }
 
         var baseUrl = !string.IsNullOrWhiteSpace(_configuration.SiteUrl)

@@ -10907,7 +10907,12 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique()
-                        .HasFilter("is_deleted = false");
+                        .HasDatabaseName("IX_tbl_cohorts_public_code")
+                        .HasFilter("university_id IS NULL AND is_deleted = false");
+
+                    b.HasIndex("UniversityId", "Code")
+                        .IsUnique()
+                        .HasFilter("university_id IS NOT NULL AND is_deleted = false");
 
                     b.HasIndex("CohortType");
 

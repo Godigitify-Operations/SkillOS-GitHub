@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -85,7 +85,6 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
   const { can } = useSession();
   const canAddMembers = can(MenuType.InstituteStudents, PermissionType.Add);
   const canEditCohort = can(MenuType.InstituteStudents, PermissionType.Edit);
-  const canDeleteMembers = can(MenuType.InstituteStudents, PermissionType.Delete);
 
   const [tab, setTab] = useState<DetailTab>("students");
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
@@ -95,10 +94,22 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
   const [transferTarget, setTransferTarget] = useState<CohortMemberDto | null>(null);
   const [targetCohortId, setTargetCohortId] = useState("");
   const [transferReason, setTransferReason] = useState("");
+  const [transferCohortSearch, setTransferCohortSearch] = useState("");
+  const [debouncedTransferSearch, setDebouncedTransferSearch] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedTransferSearch(transferCohortSearch.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [transferCohortSearch]);
 
   const { data: cohort, isLoading, refetch } = useCohortDetail(cohortId);
   const { data: members = [], isLoading: isMembersLoading } = useCohortMembers(cohortId);
-  const { data: allCohortsData } = useCohorts({ pageSize: 100 });
+  const { data: allCohortsData } = useCohorts({
+    search: debouncedTransferSearch || undefined,
+    pageSize: 20,
+  });
 
   const withdrawMutation = useWithdrawCohortMemberMutation(cohortId);
   const transferMutation = useTransferCohortMemberMutation(cohortId);
@@ -239,7 +250,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                 <span>Public Page</span>
               </Link>
             )}
-            {!isCancelled && canEditCohort && (
+            {!isCancelled && canEditCohort && cohort.cohortType !== CohortType.Public && (
               <Button
                 type="button"
                 variant="outline"
@@ -394,32 +405,28 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                       </td>
                       <td className="py-3 px-3 text-xs text-slate-700">{enrollmentSourceLabel(m.enrollmentSource)}</td>
                       <td className="py-3 px-4 text-right">
-                        {m.status === CohortMemberStatus.Active && !isCancelled && (canEditCohort || canDeleteMembers) && (
+                        {m.status === CohortMemberStatus.Active && !isCancelled && canEditCohort && (
                           <div className="inline-flex items-center gap-2">
-                            {canEditCohort && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setTransferTarget(m)}
-                                className="h-8 rounded-lg text-xs cursor-pointer"
-                              >
-                                <ArrowRightLeft className="size-3.5 mr-1" />
-                                Transfer
-                              </Button>
-                            )}
-                            {canDeleteMembers && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setWithdrawTarget(m)}
-                                className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
-                              >
-                                <UserMinus className="size-3.5 mr-1" />
-                                Withdraw
-                              </Button>
-                            )}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setTransferTarget(m)}
+                              className="h-8 rounded-lg text-xs cursor-pointer"
+                            >
+                              <ArrowRightLeft className="size-3.5 mr-1" />
+                              Transfer
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setWithdrawTarget(m)}
+                              className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
+                            >
+                              <UserMinus className="size-3.5 mr-1" />
+                              Withdraw
+                            </Button>
                           </div>
                         )}
                       </td>
@@ -527,7 +534,15 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
       </Dialog>
 
       {/* Transfer Dialog */}
-      <Dialog open={Boolean(transferTarget)} onOpenChange={(o) => !o && setTransferTarget(null)}>
+      <Dialog
+        open={Boolean(transferTarget)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setTransferTarget(null);
+            setTransferCohortSearch("");
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[440px] rounded-2xl p-6">
           <DialogHeader>
             <DialogTitle>Transfer Student</DialogTitle>
@@ -538,12 +553,21 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs font-semibold text-slate-600">Target Cohort</Label>
+              <Input
+                value={transferCohortSearch}
+                onChange={(e) => setTransferCohortSearch(e.target.value)}
+                placeholder="Search cohorts by name or code..."
+              />
               <Select value={targetCohortId} onValueChange={(v) => setTargetCohortId(v ?? "")}>
                 <SelectTrigger><SelectValue placeholder="Select target cohort" /></SelectTrigger>
                 <SelectContent>
-                  {otherCohorts.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name} ({c.code})</SelectItem>
-                  ))}
+                  {otherCohorts.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-slate-500">No matching cohorts</div>
+                  ) : (
+                    otherCohorts.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.name} ({c.code})</SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </div>

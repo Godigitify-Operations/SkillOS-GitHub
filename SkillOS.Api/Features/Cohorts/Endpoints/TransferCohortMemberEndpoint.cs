@@ -14,7 +14,7 @@ namespace SkillOS.Api.Features.Cohorts.Endpoints;
 [SkillOSAccess(MenuTypes.ManageLearners, PermissionType.Edit)]
 public class TransferCohortMemberEndpoint : Endpoint<
     TransferCohortMemberCommand,
-    Results<Ok<ApiResponse<CohortMemberDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Ok<ApiResponse<CohortMemberDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
 
@@ -33,11 +33,11 @@ public class TransferCohortMemberEndpoint : Endpoint<
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<CohortMemberDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Ok<ApiResponse<CohortMemberDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         TransferCohortMemberCommand req,
         CancellationToken ct)
     {
         var result = await _mediator.Send(req, ct);
-        return ResponseHandler.ProcessErrorOrOk(result);
+        return ResponseHandler.ProcessErrorOrOkWithConflict(result);
     }
 }

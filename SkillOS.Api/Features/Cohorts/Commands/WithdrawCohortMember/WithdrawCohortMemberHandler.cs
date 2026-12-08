@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
+using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -12,13 +13,16 @@ namespace SkillOS.Api.Features.Cohorts.Commands.WithdrawCohortMember;
 public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberCommand, ErrorOr<CohortMemberDto>>
 {
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public WithdrawCohortMemberHandler(
         ICohortMemberRepository memberRepository,
+        ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _memberRepository = memberRepository;
+        _tenantScope = tenantScope;
         _localizer = localizer;
     }
 
@@ -26,13 +30,21 @@ public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberC
         WithdrawCohortMemberCommand request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Edit, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
         var member = await _memberRepository.Get()
             .AsTracking()
+            .Include(m => m.Cohort)
             .Include(m => m.Learner)
                 .ThenInclude(l => l!.User)
             .FirstOrDefaultAsync(m => m.Id == request.MemberId && m.CohortId == request.CohortId && !m.IsDeleted, cancellationToken);
 
-        if (member == null)
+        if (member == null || (scopedUniversityId.HasValue && member.Cohort?.UniversityId != scopedUniversityId.Value))
         {
             return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
         }

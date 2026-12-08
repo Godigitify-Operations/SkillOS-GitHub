@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Code2, Laptop } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, fieldAria } from "@/components/form/field";
+import { applyApiFieldErrors } from "@/components/form/api-field-errors";
 import {
   Select,
   SelectContent,
@@ -20,14 +24,16 @@ import {
   CohortType,
   CohortVisibility,
   type CohortDetailDto,
+  type CohortListItemDto,
 } from "@/services/cohorts-api";
-import { useCohortLookups } from "../data/queries";
+import { getErrorMessage } from "@/services/errors";
+import { useCohortDetail, useCohortLookups } from "../data/queries";
 import { useCreateCohortMutation, useUpdateCohortMutation } from "../data/mutations";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  cohort?: CohortDetailDto | null;
+  cohort?: CohortDetailDto | CohortListItemDto | null;
   onSuccess?: () => void;
 }
 
@@ -61,24 +67,86 @@ function addMonthsIso(dateStr: string, months: number): string {
   return d.toISOString();
 }
 
+function createCohortFormSchema(isEditing: boolean, today: string) {
+  return z.object({
+    programmeId: z.string().min(1, "Program is required."),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Batch / Cohort name is required.")
+      .max(200, "Batch / Cohort name must be at most 200 characters."),
+    maxSeats: z
+      .string()
+      .trim()
+      .refine(
+        (val) => !val || (Number.isInteger(Number(val)) && Number(val) >= 1),
+        "Max student capacity must be at least 1.",
+      ),
+    startDate: z
+      .string()
+      .min(1, "Start date is required.")
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date.")
+      .refine(
+        (val) => isEditing || val >= today,
+        "Start date must be today or a future date.",
+      ),
+    currentSemester: z.string(),
+  });
+}
+
+type CohortFormValues = z.infer<ReturnType<typeof createCohortFormSchema>>;
+
+const API_FIELDS: readonly (keyof CohortFormValues)[] = [
+  "programmeId",
+  "name",
+  "maxSeats",
+  "startDate",
+  "currentSemester",
+];
+
+const LABEL_CLASS = "text-[11px] font-bold uppercase tracking-wider text-slate-800";
+const ERROR_CLASS = "text-xs text-rose-600";
+
 export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props) {
   const isEditing = Boolean(cohort);
+  const today = todayDateInput();
   const { data: lookups } = useCohortLookups();
+  const { data: fullCohort, isLoading: isDetailLoading } = useCohortDetail(
+    open && cohort?.id ? cohort.id : "",
+  );
+  const detailCohort = fullCohort ?? cohort;
   const createMutation = useCreateCohortMutation();
   const updateMutation = useUpdateCohortMutation();
+
+  const schema = useMemo(() => createCohortFormSchema(isEditing, today), [isEditing, today]);
+
+  const form = useForm<CohortFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      programmeId: detailCohort?.programmeId?.toString() ?? "",
+      name: detailCohort?.name ?? "",
+      maxSeats: detailCohort?.maxSeats?.toString() ?? "",
+      startDate: toDateInput(detailCohort?.startDate),
+      currentSemester: detailCohort?.currentSemester?.toString() ?? "",
+    },
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    form.reset({
+      programmeId: detailCohort?.programmeId?.toString() ?? "",
+      name: detailCohort?.name ?? "",
+      maxSeats: detailCohort?.maxSeats?.toString() ?? "",
+      startDate: toDateInput(detailCohort?.startDate),
+      currentSemester: detailCohort?.currentSemester?.toString() ?? "",
+    });
+  }, [open, detailCohort, form]);
 
   const defaultUniversity =
     lookups?.universities.find((u) => u.programmes.length > 0) ?? lookups?.universities?.[0];
 
-  const [name, setName] = useState(cohort?.name ?? "");
-  const [startDate, setStartDate] = useState(toDateInput(cohort?.startDate));
-  const [maxSeats, setMaxSeats] = useState(cohort?.maxSeats?.toString() ?? "");
-  const [programmeId, setProgrammeId] = useState(cohort?.programmeId?.toString() ?? "");
-  const [currentSemester, setCurrentSemester] = useState(cohort?.currentSemester?.toString() ?? "");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const selectedUniversity = cohort?.universityId
-    ? lookups?.universities.find((u) => u.id === cohort.universityId) ?? defaultUniversity
+  const selectedUniversity = detailCohort?.universityId
+    ? lookups?.universities.find((u) => u.id === detailCohort.universityId) ?? defaultUniversity
     : defaultUniversity;
 
   const allProgrammes = (lookups?.universities ?? []).flatMap((u) =>
@@ -89,58 +157,47 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       ? selectedUniversity.programmes.map((p) => ({ ...p, universityId: selectedUniversity.id }))
       : allProgrammes;
 
-  const selectedProgramme = programmes.find((p) => String(p.id) === programmeId);
+  const watchedProgrammeId = form.watch("programmeId");
+  const selectedProgramme = programmes.find((p) => String(p.id) === watchedProgrammeId);
   const effectiveUniversityId = selectedProgramme?.universityId ?? selectedUniversity?.id ?? "";
 
-  const today = todayDateInput();
-
-  const validate = (): boolean => {
-    const nextErrors: Record<string, string> = {};
-    if (!programmeId) nextErrors.programmeId = "Program is required.";
-    if (!name.trim()) nextErrors.name = "Batch / Cohort name is required.";
-    if (maxSeats && (!Number.isInteger(Number(maxSeats)) || Number(maxSeats) < 1)) {
-      nextErrors.maxSeats = "Max student capacity must be at least 1.";
-    }
-    if (!startDate) {
-      nextErrors.startDate = "Start date is required.";
-    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-      nextErrors.startDate = "Please enter a valid date.";
-    } else if (!isEditing && startDate < today) {
-      nextErrors.startDate = "Start date must be today or a future date.";
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
-
+  const onSubmit = async (values: CohortFormValues) => {
+    const existingDetail = fullCohort ?? (cohort && "issueCertificate" in cohort ? cohort : null);
     const basePayload = {
-      name: name.trim(),
-      code: cohort?.code ?? generateCodeFromName(name),
-      description: cohort?.description ?? undefined,
-      startDate: new Date(startDate).toISOString(),
-      endDate: cohort?.endDate ?? addMonthsIso(startDate, 6),
-      timezone: cohort?.timezone ?? "Asia/Kolkata",
-      deliveryMode: cohort?.deliveryMode ?? CohortDeliveryMode.Online,
-      visibility: cohort?.visibility ?? CohortVisibility.Private,
-      maxSeats: maxSeats ? Number(maxSeats) : null,
-      minSeats: cohort?.minSeats ?? null,
-      leadInstructorId: cohort?.leadInstructorId ?? null,
-      status: cohort?.status ?? CohortStatus.Open,
+      name: values.name.trim(),
+      code: detailCohort?.code ?? generateCodeFromName(values.name),
+      description: existingDetail?.description ?? undefined,
+      startDate: new Date(values.startDate).toISOString(),
+      endDate: detailCohort?.endDate ?? addMonthsIso(values.startDate, 6),
+      timezone: detailCohort?.timezone ?? "Asia/Kolkata",
+      deliveryMode: detailCohort?.deliveryMode ?? CohortDeliveryMode.Online,
+      visibility: detailCohort?.visibility ?? CohortVisibility.Private,
+      maxSeats: values.maxSeats ? Number(values.maxSeats) : null,
+      minSeats: existingDetail?.minSeats ?? null,
+      leadInstructorId: existingDetail?.leadInstructorId ?? null,
+      status: detailCohort?.status ?? CohortStatus.Open,
       universityId: effectiveUniversityId || null,
-      programmeId: programmeId ? Number(programmeId) : null,
-      startYear: cohort?.startYear ?? null,
-      endYear: cohort?.endYear ?? null,
-      department: cohort?.department ?? null,
-      section: cohort?.section ?? null,
-      currentSemester: currentSemester ? Number(currentSemester) : null,
+      programmeId: values.programmeId ? Number(values.programmeId) : null,
+      startYear: existingDetail?.startYear ?? null,
+      endYear: existingDetail?.endYear ?? null,
+      department: existingDetail?.department ?? null,
+      section: existingDetail?.section ?? null,
+      currentSemester: values.currentSemester ? Number(values.currentSemester) : null,
+      courseId: existingDetail?.courseId ?? null,
+      slug: existingDetail?.slug ?? null,
+      price: existingDetail?.price ?? null,
+      currency: existingDetail?.currency ?? null,
+      enrollmentOpensAt: existingDetail?.enrollmentOpensAt ?? null,
+      enrollmentClosesAt: existingDetail?.enrollmentClosesAt ?? null,
+      refundPolicy: existingDetail?.refundPolicy ?? null,
+      liveSessionLink: existingDetail?.liveSessionLink ?? null,
+      communityLink: existingDetail?.communityLink ?? null,
+      issueCertificate: existingDetail?.issueCertificate ?? false,
     };
 
     try {
-      if (isEditing && cohort) {
-        await updateMutation.mutateAsync({ id: cohort.id, ...basePayload });
+      if (isEditing && detailCohort) {
+        await updateMutation.mutateAsync({ id: detailCohort.id, ...basePayload });
         toast.success("Batch updated successfully.");
       } else {
         await createMutation.mutateAsync({ cohortType: CohortType.University, ...basePayload });
@@ -149,11 +206,13 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       onSuccess?.();
       onOpenChange(false);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to save batch.");
+      applyApiFieldErrors(err, form.setError, API_FIELDS);
+      toast.error(getErrorMessage(err, "Failed to save batch."));
     }
   };
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const { errors } = form.formState;
+  const isPending = createMutation.isPending || updateMutation.isPending || (isEditing && isDetailLoading);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -174,116 +233,140 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mt-6 flex flex-col gap-5">
           {/* Program Name (Full Width) */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-              Program Name
-            </Label>
-            <Select
-              value={programmeId}
-              onValueChange={(v) => {
-                setProgrammeId(v ?? "");
-                setErrors((prev) => ({ ...prev, programmeId: "" }));
-              }}
-            >
-              <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 text-sm">
-                <SelectValue placeholder="Select Program">
-                  {selectedProgramme?.name || "Select Program"}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {programmes.length === 0 ? (
-                  <div className="px-3 py-2 text-xs text-slate-500">No programs available</div>
-                ) : (
-                  programmes.map((p) => (
-                    <SelectItem key={p.id} value={String(p.id)}>
-                      {p.name}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
-            {errors.programmeId && <span className="text-xs text-rose-600">{errors.programmeId}</span>}
-          </div>
+          <Field
+            label="Program Name"
+            htmlFor="cohort-programmeId"
+            error={errors.programmeId?.message}
+            className="gap-1.5"
+            labelClassName={LABEL_CLASS}
+            errorClassName={ERROR_CLASS}
+          >
+            <Controller
+              control={form.control}
+              name="programmeId"
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                  <SelectTrigger
+                    id="cohort-programmeId"
+                    {...fieldAria("cohort-programmeId", errors.programmeId?.message)}
+                    className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                  >
+                    <SelectValue placeholder="Select Program">
+                      {selectedProgramme?.name || "Select Program"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {programmes.length === 0 ? (
+                      <div className="px-3 py-2 text-xs text-slate-500">No programs available</div>
+                    ) : (
+                      programmes.map((p) => (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {p.name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
 
           {/* Batch + Max Student Capacity */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                Batch
-              </Label>
+            <Field
+              label="Batch"
+              htmlFor="cohort-name"
+              error={errors.name?.message}
+              className="gap-1.5"
+              labelClassName={LABEL_CLASS}
+              errorClassName={ERROR_CLASS}
+            >
               <Input
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setErrors((prev) => ({ ...prev, name: "" }));
-                }}
+                id="cohort-name"
                 maxLength={200}
                 placeholder="Enter Batch/ Cohort Name"
                 className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                {...fieldAria("cohort-name", errors.name?.message)}
+                {...form.register("name")}
               />
-              {errors.name && <span className="text-xs text-rose-600">{errors.name}</span>}
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                Max Student Capacity
-              </Label>
+            <Field
+              label="Max Student Capacity"
+              htmlFor="cohort-maxSeats"
+              error={errors.maxSeats?.message}
+              className="gap-1.5"
+              labelClassName={LABEL_CLASS}
+              errorClassName={ERROR_CLASS}
+            >
               <Input
+                id="cohort-maxSeats"
                 type="number"
                 min={1}
-                value={maxSeats}
-                onChange={(e) => {
-                  setMaxSeats(e.target.value);
-                  setErrors((prev) => ({ ...prev, maxSeats: "" }));
-                }}
                 placeholder="eg- 100"
                 className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                {...fieldAria("cohort-maxSeats", errors.maxSeats?.message)}
+                {...form.register("maxSeats")}
               />
-              {errors.maxSeats && <span className="text-xs text-rose-600">{errors.maxSeats}</span>}
-            </div>
+            </Field>
           </div>
 
           {/* Start Date + Select Semester */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                Start Date
-              </Label>
+            <Field
+              label="Start Date"
+              htmlFor="cohort-startDate"
+              error={errors.startDate?.message}
+              className="gap-1.5"
+              labelClassName={LABEL_CLASS}
+              errorClassName={ERROR_CLASS}
+            >
               <Input
+                id="cohort-startDate"
                 type="date"
                 min={isEditing ? undefined : today}
                 max="2099-12-31"
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setErrors((prev) => ({ ...prev, startDate: "" }));
-                }}
                 className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                {...fieldAria("cohort-startDate", errors.startDate?.message)}
+                {...form.register("startDate")}
               />
-              {errors.startDate && <span className="text-xs text-rose-600">{errors.startDate}</span>}
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                Select Semester
-              </Label>
-              <Select value={currentSemester} onValueChange={(v) => setCurrentSemester(v ?? "")}>
-                <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 text-sm">
-                  <SelectValue placeholder="Select">
-                    {currentSemester ? `Semester ${currentSemester}` : "Select"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                    <SelectItem key={sem} value={String(sem)}>
-                      Semester {sem}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <Field
+              label="Select Semester"
+              htmlFor="cohort-currentSemester"
+              error={errors.currentSemester?.message}
+              className="gap-1.5"
+              labelClassName={LABEL_CLASS}
+              errorClassName={ERROR_CLASS}
+            >
+              <Controller
+                control={form.control}
+                name="currentSemester"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <SelectTrigger
+                      id="cohort-currentSemester"
+                      {...fieldAria("cohort-currentSemester", errors.currentSemester?.message)}
+                      className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                    >
+                      <SelectValue placeholder="Select">
+                        {field.value ? `Semester ${field.value}` : "Select"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                        <SelectItem key={sem} value={String(sem)}>
+                          Semester {sem}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
           </div>
 
           {/* Footer */}

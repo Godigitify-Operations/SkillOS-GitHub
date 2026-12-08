@@ -20,7 +20,15 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
         MaximumLength(x => x.Section, 50);
         MaximumLength(x => x.RefundPolicy, 2000);
         MaximumLength(x => x.LiveSessionLink, 500);
+        RuleFor(x => x.LiveSessionLink)
+            .Must(IsHttpOrHttpsUrl)
+            .When(x => !string.IsNullOrWhiteSpace(x.LiveSessionLink))
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
         MaximumLength(x => x.CommunityLink, 500);
+        RuleFor(x => x.CommunityLink)
+            .Must(IsHttpOrHttpsUrl)
+            .When(x => !string.IsNullOrWhiteSpace(x.CommunityLink))
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
 
         RuleFor(x => x.CohortType).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
         RuleFor(x => x.DeliveryMode).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
@@ -50,6 +58,10 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
             NotEmpty(x => x.CourseId);
             NotEmpty(x => x.Slug);
             MaximumLength(x => x.Slug, 200);
+            RuleFor(x => x.Slug)
+                .Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$")
+                .When(x => !string.IsNullOrWhiteSpace(x.Slug))
+                .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
             NotEmpty(x => x.Currency);
             MaximumLength(x => x.Currency, 10);
             RuleFor(x => x.Price)
@@ -67,5 +79,11 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
                 .When(x => x.EnrollmentClosesAt.HasValue)
                 .WithErrorCode(ErrorCodes.Cohort.EnrollmentClosesAfterStart);
         });
+    }
+
+    private static bool IsHttpOrHttpsUrl(string? value)
+    {
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
     }
 }

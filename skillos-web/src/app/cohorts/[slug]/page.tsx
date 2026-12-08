@@ -22,6 +22,10 @@ export async function generateMetadata({
   return {
     title: cohort?.name ?? "Public Cohort",
     description: cohort?.description ?? "View cohort details, schedule, seats, and enroll.",
+    robots: {
+      index: false,
+      follow: false,
+    },
   };
 }
 

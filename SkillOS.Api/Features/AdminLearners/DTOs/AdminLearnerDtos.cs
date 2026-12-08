@@ -1,6 +1,13 @@
 using SkillOS.Api.Features.InstituteStudents.DTOs;
+using SkillOS.Domain.Common;
 
 namespace SkillOS.Api.Features.AdminLearners.DTOs;
+
+public class AdminLearnersPagedResult : PagedResult<AdminLearnerTableRowDto>
+{
+    public int TotalEnrolled { get; set; }
+    public int TotalPending { get; set; }
+}
 
 public class AdminLearnerTableRowDto
 {

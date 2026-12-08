@@ -1,7 +1,9 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
+using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -12,25 +14,41 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortTenantScope _tenantScope;
+    private readonly IStringLocalizer _localizer;
 
     public GetCohortMembersHandler(
         ICohortRepository cohortRepository,
-        ICohortMemberRepository memberRepository)
+        ICohortMemberRepository memberRepository,
+        ICohortTenantScope tenantScope,
+        IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _tenantScope = tenantScope;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<List<CohortMemberDto>>> Handle(
         GetCohortMembersQuery request,
         CancellationToken cancellationToken)
     {
-        var cohortExists = await _cohortRepository.Get()
-            .AnyAsync(c => c.Id == request.CohortId && !c.IsDeleted, cancellationToken);
-
-        if (!cohortExists)
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        if (scopeResult.IsError)
         {
-            return Error.NotFound(ErrorCodes.Cohort.NotFound, "Cohort not found.");
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
+        var cohort = await _cohortRepository.Get()
+            .AsNoTracking()
+            .Where(c => c.Id == request.CohortId && !c.IsDeleted)
+            .Select(c => new { c.Id, c.UniversityId })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (cohort == null || (scopedUniversityId.HasValue && cohort.UniversityId != scopedUniversityId.Value))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
         var query = _memberRepository.Get()

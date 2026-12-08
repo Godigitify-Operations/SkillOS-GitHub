@@ -185,12 +185,6 @@ export function createCohortsApi(http: Http) {
         signal,
       ),
 
-    addMembers: (cohortId: string, emails: string[], enrollmentSource: CohortEnrollmentSource = CohortEnrollmentSource.AdminAdded) =>
-      http.post<CohortMemberDto[]>(
-        API_PATH.COHORTS.MEMBERS.replace("{cohortId}", encodeURIComponent(cohortId)),
-        { cohortId, emails, enrollmentSource },
-      ),
-
     withdrawMember: (cohortId: string, memberId: string, reason?: string) =>
       http.post<CohortMemberDto>(
         API_PATH.COHORTS.WITHDRAW_MEMBER

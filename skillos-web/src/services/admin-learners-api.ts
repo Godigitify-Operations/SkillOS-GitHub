@@ -38,7 +38,14 @@ export interface InviteAdminLearnersRequestDto extends InviteStudentsRequestDto 
 export function createAdminLearnersApi(http: Http) {
   return {
     getLearners: (params?: GetAdminLearnersParams, signal?: AbortSignal) =>
-      http.get<{ items: AdminLearnerTableRowDto[]; totalCount: number; page: number; pageSize: number }>(
+      http.get<{
+        items: AdminLearnerTableRowDto[];
+        totalCount: number;
+        page: number;
+        pageSize: number;
+        totalEnrolled: number;
+        totalPending: number;
+      }>(
         API_PATH.ADMIN_LEARNERS.LIST,
         params as QueryParams | undefined,
         signal,

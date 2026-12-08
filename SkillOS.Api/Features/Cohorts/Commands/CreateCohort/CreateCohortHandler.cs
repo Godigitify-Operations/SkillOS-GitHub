@@ -15,15 +15,18 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly IProgrammeRepository _programmeRepository;
+    private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public CreateCohortHandler(
         ICohortRepository cohortRepository,
         IProgrammeRepository programmeRepository,
+        ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _programmeRepository = programmeRepository;
+        _tenantScope = tenantScope;
         _localizer = localizer;
     }
 
@@ -31,18 +34,45 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
         CreateCohortCommand request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Add, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
+        if (scopedUniversityId.HasValue)
+        {
+            if (request.CohortType != CohortType.University)
+            {
+                return Error.Forbidden(
+                    ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                    _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
+            }
+
+            if (request.UniversityId.HasValue && request.UniversityId.Value != scopedUniversityId.Value)
+            {
+                return Error.Forbidden(
+                    ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                    _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
+            }
+        }
+
         var normalizedCode = request.Code.Trim();
+        var targetUniversityId = request.CohortType == CohortType.University
+            ? (scopedUniversityId ?? request.UniversityId)
+            : null;
         var codeExists = await _cohortRepository.Get()
-            .AnyAsync(c => !c.IsDeleted && c.Code.ToLower() == normalizedCode.ToLower(), cancellationToken);
+            .AnyAsync(c => !c.IsDeleted && c.UniversityId == targetUniversityId && c.Code.ToLower() == normalizedCode.ToLower(), cancellationToken);
         if (codeExists)
         {
             return Error.Conflict(ErrorCodes.Cohort.CodeInUse, _localizer[ErrorCodes.Cohort.CodeInUse]);
         }
 
-        if (request.CohortType == CohortType.University && request.UniversityId.HasValue && request.ProgrammeId.HasValue)
+        if (request.CohortType == CohortType.University && targetUniversityId.HasValue && request.ProgrammeId.HasValue)
         {
             var programmeBelongs = await _programmeRepository.Get()
-                .AnyAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == request.UniversityId.Value && !p.IsDeleted, cancellationToken);
+                .AnyAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == targetUniversityId.Value && !p.IsDeleted, cancellationToken);
             if (!programmeBelongs)
             {
                 return Error.Validation(ErrorCodes.Cohort.ProgrammeUniversityMismatch, _localizer[ErrorCodes.Cohort.ProgrammeUniversityMismatch]);
@@ -77,7 +107,7 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             MinSeats = request.MinSeats,
             LeadInstructorId = request.LeadInstructorId,
             Status = request.Status,
-            UniversityId = request.CohortType == CohortType.University ? request.UniversityId : null,
+            UniversityId = targetUniversityId,
             ProgrammeId = request.CohortType == CohortType.University ? request.ProgrammeId : null,
             StartYear = request.CohortType == CohortType.University ? request.StartYear : null,
             EndYear = request.CohortType == CohortType.University ? request.EndYear : null,

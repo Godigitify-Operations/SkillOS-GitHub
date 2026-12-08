@@ -1,7 +1,6 @@
 "use client";
 
 import { BookOpen, Calendar, CheckCircle2, Users } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CohortDetailDto } from "@/services/cohorts-api";
@@ -122,16 +121,13 @@ export function PublicCohortPage({
 
           <Button
             type="button"
-            disabled={!isOpen}
-            onClick={() => toast.info("Enrollment flow will open here.")}
-            className="rounded-xl bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-50 cursor-pointer"
+            disabled
+            className="rounded-xl bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-50"
           >
             {cohort.enrollmentState === "Full"
               ? "Full"
               : isOpen
-                ? isFree
-                  ? "Enroll for Free"
-                  : "Enroll Now"
+                ? "Coming soon"
                 : cohort.enrollmentState}
           </Button>
         </div>

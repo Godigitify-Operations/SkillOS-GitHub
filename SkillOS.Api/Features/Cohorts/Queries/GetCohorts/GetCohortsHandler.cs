@@ -12,27 +12,41 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortTenantScope _tenantScope;
 
     public GetCohortsHandler(
         ICohortRepository cohortRepository,
-        ICohortMemberRepository memberRepository)
+        ICohortMemberRepository memberRepository,
+        ICohortTenantScope tenantScope)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _tenantScope = tenantScope;
     }
 
     public async Task<ErrorOr<CohortListResponseDto>> Handle(
         GetCohortsQuery request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted);
+            .Where(c => !c.IsDeleted && (!scopedUniversityId.HasValue || c.UniversityId == scopedUniversityId.Value));
 
         var totalBatches = await baseQuery.CountAsync(cancellationToken);
         var totalStudents = await _memberRepository.Get()
             .AsNoTracking()
-            .Where(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && m.Cohort != null && !m.Cohort.IsDeleted)
+            .Where(m => !m.IsDeleted &&
+                m.Status == CohortMemberStatus.Active &&
+                m.Cohort != null &&
+                !m.Cohort.IsDeleted &&
+                (!scopedUniversityId.HasValue || m.Cohort.UniversityId == scopedUniversityId.Value))
             .CountAsync(cancellationToken);
         var assignedFaculty = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)

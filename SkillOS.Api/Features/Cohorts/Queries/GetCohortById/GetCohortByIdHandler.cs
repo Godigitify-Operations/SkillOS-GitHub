@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Domain.Enum;
@@ -13,19 +14,32 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortTenantScope _tenantScope;
+    private readonly IStringLocalizer _localizer;
 
     public GetCohortByIdHandler(
         ICohortRepository cohortRepository,
-        ICohortMemberRepository memberRepository)
+        ICohortMemberRepository memberRepository,
+        ICohortTenantScope tenantScope,
+        IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _tenantScope = tenantScope;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<CohortDetailDto>> Handle(
         GetCohortByIdQuery request,
         CancellationToken cancellationToken)
     {
+        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        if (scopeResult.IsError)
+        {
+            return scopeResult.Errors;
+        }
+        var scopedUniversityId = scopeResult.Value;
+
         var cohort = await _cohortRepository.Get()
             .AsNoTracking()
             .Include(c => c.University)
@@ -34,9 +48,9 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
             .Include(c => c.LeadInstructor)
             .FirstOrDefaultAsync(c => c.Id == request.Id && !c.IsDeleted, cancellationToken);
 
-        if (cohort == null)
+        if (cohort == null || (scopedUniversityId.HasValue && cohort.UniversityId != scopedUniversityId.Value))
         {
-            return Error.NotFound(ErrorCodes.Cohort.NotFound, "Cohort not found.");
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
         var enrolledCount = await _memberRepository.Get()

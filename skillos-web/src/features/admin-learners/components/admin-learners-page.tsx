@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ColumnFiltersState, PaginationState } from "@tanstack/react-table";
 import {
   GraduationCap,
   Mail,
@@ -60,18 +61,38 @@ export function AdminLearnersPage() {
   const { data: batchData, isLoading: isBatchesLoading, refetch: refetchBatches } = useAdminLearnerBatches();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [globalFilter, setGlobalFilter] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(globalFilter.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [globalFilter]);
+
+  const batchFilter = columnFilters.find((f) => f.id === "cohortName")?.value;
+  const statusFilter = columnFilters.find((f) => f.id === "status")?.value;
+
   const {
     data: studentsData,
     isLoading: isStudentsLoading,
     refetch: refetchStudents,
-  } = useAdminLearners();
+  } = useAdminLearners({
+    page: pagination.pageIndex + 1,
+    pageSize: pagination.pageSize,
+    search: debouncedSearch || undefined,
+    batchName: typeof batchFilter === "string" && batchFilter !== "__all__" ? batchFilter : undefined,
+    status: typeof statusFilter === "string" && statusFilter !== "__all__" ? statusFilter : undefined,
+  });
 
   const batches = batchData?.batches || [];
   const students = studentsData?.items || [];
-  const totalEnrolled = students.filter((s) => s.status.toLowerCase() === "enrolled").length;
-  const totalPending = students.filter(
-    (s) => s.status.toLowerCase() === "pending" || s.status.toLowerCase() === "invited"
-  ).length;
+  const totalCount = studentsData?.totalCount ?? 0;
+  const totalEnrolled = studentsData?.totalEnrolled ?? 0;
+  const totalPending = studentsData?.totalPending ?? 0;
 
   const handleRefreshAll = () => {
     refetchBatches();
@@ -137,7 +158,7 @@ export function AdminLearnersPage() {
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Enrolled Students
             </span>
-            {isBatchesLoading ? (
+            {isStudentsLoading ? (
               <Skeleton className="h-7 w-16 rounded-md mt-1" />
             ) : (
               <span className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -169,8 +190,21 @@ export function AdminLearnersPage() {
       {/* 3. Students Roster DataTable (Section 2 - Central Focus) */}
       <StudentsRosterTable
         students={students}
+        totalCount={totalCount}
         cohorts={batches}
         isLoading={isStudentsLoading}
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        globalFilter={globalFilter}
+        onGlobalFilterChange={(updater) => {
+          setGlobalFilter(updater);
+          setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+        }}
+        columnFilters={columnFilters}
+        onColumnFiltersChange={(updater) => {
+          setColumnFilters(updater);
+          setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+        }}
         onOpenInviteModal={() => setIsInviteModalOpen(true)}
       />
 

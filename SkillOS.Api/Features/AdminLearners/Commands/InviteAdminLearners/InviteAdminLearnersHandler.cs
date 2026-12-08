@@ -24,7 +24,7 @@ public class InviteAdminLearnersHandler : IRequestHandler<InviteAdminLearnersCom
         InviteAdminLearnersCommand request,
         CancellationToken cancellationToken)
     {
-        if (request.UniversityId == Guid.Empty)
+        if (!request.UniversityId.HasValue || request.UniversityId.Value == Guid.Empty)
         {
             return Error.Validation(ErrorCodes.Cohort.UniversityRequired, _localizer[ErrorCodes.Cohort.UniversityRequired]);
         }
