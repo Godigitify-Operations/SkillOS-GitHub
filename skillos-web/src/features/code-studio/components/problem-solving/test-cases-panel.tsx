@@ -27,7 +27,7 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
   const activeCase = testCases.find((tc) => tc.id === selectedCaseId) || testCases[0];
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-studio-panel-border bg-studio-card-header text-slate-200 shadow-xl">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-studio-panel-border bg-[#272252] text-slate-200 shadow-xl">
       {/* 1. Panel Tab Bar (#452:2107) */}
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-studio-panel-border bg-studio-card-header px-4 text-xs font-semibold">
         <div className="flex items-center gap-6">

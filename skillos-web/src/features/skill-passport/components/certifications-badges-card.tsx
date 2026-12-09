@@ -92,7 +92,7 @@ export function CertificationsBadgesCard({
     <>
       <section
         aria-label="Certifications and Badges"
-        className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs"
+        className="border border-[#D9D9D9] bg-white/90 p-5 sm:p-6 dark:border-border dark:bg-card"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
@@ -101,7 +101,7 @@ export function CertificationsBadgesCard({
               <Award className="size-4.5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-brand-deep">
+              <h2 className="text-base font-semibold text-[#15142E] dark:text-foreground">
                 Certifications &amp; Badges
               </h2>
               <p className="text-xs text-ink-secondary">

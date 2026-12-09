@@ -81,12 +81,12 @@ export function ProfessionalQuickStart({
             >
               {/* Left: 36x36 Icon + Text */}
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#313D9D] text-white shadow-2xs transition-transform group-hover:scale-105">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-2xs transition-transform group-hover:scale-105">
                   <Icon className="size-4.5" />
                 </div>
 
                 <div className="min-w-0 space-y-0.5">
-                  <h3 className="truncate text-xs font-semibold text-[#1E293B] group-hover:text-[#313D9D] sm:text-sm">
+                  <h3 className="truncate text-xs font-semibold text-[#1E293B] group-hover:text-brand sm:text-sm">
                     {item.title}
                   </h3>
                   <p className="text-[11px] text-[#94A3B8] sm:text-xs">
@@ -96,7 +96,7 @@ export function ProfessionalQuickStart({
               </div>
 
               {/* Right Chevron */}
-              <div className="shrink-0 text-slate-400 group-hover:text-[#313D9D]">
+              <div className="shrink-0 text-slate-400 group-hover:text-brand">
                 <ChevronRight className="size-4.5 transition-transform group-hover:translate-x-0.5" />
               </div>
             </Link>

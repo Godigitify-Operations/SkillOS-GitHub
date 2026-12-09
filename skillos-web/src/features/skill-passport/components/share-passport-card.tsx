@@ -128,7 +128,7 @@ export function SharePassportCard({
   return (
     <section
       aria-label="Share My Skill Passport"
-      className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-course-green-border bg-status-success-soft p-5 sm:p-6 shadow-xs"
+      className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#198541] bg-[#EDF9F2] p-5 sm:p-6 dark:border-course-green-border dark:bg-status-success-soft"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
@@ -137,7 +137,7 @@ export function SharePassportCard({
             <Share2 className="size-4.5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-brand-deep sm:text-lg">
+            <h2 className="text-base font-semibold text-[#15142E] dark:text-foreground">
               Share My Skill Passport™
             </h2>
             <p className="mt-0.5 text-xs text-ink-secondary">

@@ -216,7 +216,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-[600px] max-h-[90vh] overflow-y-auto rounded-3xl p-7 sm:p-9 bg-card text-card-foreground border border-border shadow-2xl">
+      <DialogContent className="w-full sm:max-w-[512px] max-h-[90vh] overflow-y-auto rounded-[14px] p-6 sm:p-9 bg-card text-card-foreground border border-border shadow-2xl">
         {/* Centered Header matching Figma 1368:1806 */}
         <div className="flex flex-col items-center text-center gap-2">
           <div className="relative flex size-14 items-center justify-center rounded-2xl bg-brand/10 text-brand dark:bg-brand/20">

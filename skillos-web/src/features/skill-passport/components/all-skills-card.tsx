@@ -187,7 +187,7 @@ export function AllSkillsCard({
     <>
       <section
         aria-label="All My Skills"
-        className="rounded-2xl border border-violet-200/80 bg-gradient-to-b from-tint-lavender/60 via-violet-50/40 to-card p-5 sm:p-6 shadow-xs"
+        className="rounded-2xl border border-[#EFEDF8] bg-[#EDE9FF] p-5 sm:p-6 dark:border-violet-900/50 dark:bg-tint-lavender"
       >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -196,7 +196,7 @@ export function AllSkillsCard({
               <Code className="size-4.5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-brand-deep">All My Skills</h2>
+              <h2 className="text-base font-semibold text-[#15142E] dark:text-foreground">All My Skills</h2>
               <p className="text-xs text-ink-secondary">
                 Technical skills and tools across your stack.
               </p>
