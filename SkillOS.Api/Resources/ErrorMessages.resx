@@ -449,6 +449,9 @@
   <data name="CONTEST_038" xml:space="preserve">
     <value>Your account is not associated with an institute.</value>
   </data>
+  <data name="CONTEST_039" xml:space="preserve">
+    <value>Integrity event limit reached for this contest.</value>
+  </data>
   <data name="COHORT_001" xml:space="preserve">
     <value>Cohort not found.</value>
   </data>

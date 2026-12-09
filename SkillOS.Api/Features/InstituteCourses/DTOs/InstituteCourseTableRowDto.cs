@@ -5,6 +5,7 @@ namespace SkillOS.Api.Features.InstituteCourses.DTOs;
 public class InstituteCourseTableRowDto
 {
     public Guid Id { get; set; }
+    public Guid? ProgrammeCourseId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;

@@ -36,7 +36,8 @@ public sealed class GetContestSubmissionSourceEndpoint : EndpointWithoutRequest<
     {
         var slug = Route<string>("slug") ?? string.Empty;
         var submissionId = Route<Guid>("submissionId");
-        var result = await _mediator.Send(new GetContestSubmissionSourceQuery(slug, submissionId), ct);
+        var contestId = Query<Guid?>("contestId", isRequired: false);
+        var result = await _mediator.Send(new GetContestSubmissionSourceQuery(slug, submissionId, contestId), ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

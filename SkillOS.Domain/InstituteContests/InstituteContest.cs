@@ -7,7 +7,7 @@ namespace SkillOS.Domain.InstituteContests;
 [Table("tbl_institute_contests")]
 public class InstituteContest : AuditableGuidBase
 {
-    public Guid UniversityId { get; set; }
+    public Guid? UniversityId { get; set; }
     public University? University { get; set; }
 
     public string Slug { get; set; } = string.Empty;

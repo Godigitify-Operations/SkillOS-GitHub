@@ -26,10 +26,12 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import type { ContestInstitutionOption } from "@/services/institute-contests-api";
 import {
   type CompetencyTier,
   type ContestWizardState,
   type WizardCohortOption,
+  type WizardCourseOption,
   WIZARD_DOMAINS,
 } from "./contest-wizard-types";
 
@@ -38,9 +40,12 @@ interface Step1Props {
   onChange: (patch: Partial<ContestWizardState>) => void;
   cohorts: WizardCohortOption[];
   cohortsLoading?: boolean;
-  courses: string[];
+  courses: WizardCourseOption[];
   coursesLoading?: boolean;
   hostInstitutionName: string;
+  isAdminConsole?: boolean;
+  institutions?: ContestInstitutionOption[];
+  institutionsLoading?: boolean;
 }
 
 const AVAILABLE_ENVS = ["C++20", "Java", "Python", "JavaScript", "Go", "Rust"] as const;
@@ -54,6 +59,9 @@ export function Step1BasicInfo({
   courses,
   coursesLoading,
   hostInstitutionName,
+  isAdminConsole = false,
+  institutions = [],
+  institutionsLoading = false,
 }: Step1Props) {
   const [envInput, setEnvInput] = useState("");
 
@@ -253,11 +261,28 @@ export function Step1BasicInfo({
                 Course Name <span className="text-rose-500">*</span>
               </Label>
               <Select
-                value={state.courseName}
-                onValueChange={(val) => val && onChange({ courseName: val })}
+                value={state.programmeCourseId ?? ""}
+                onValueChange={(val) => {
+                  const selected = courses.find((c) => c.id === val);
+                  if (selected) {
+                    onChange({ programmeCourseId: selected.id, courseName: selected.courseName });
+                  }
+                }}
+                disabled={isAdminConsole && !state.universityId}
               >
                 <SelectTrigger className="mt-1.5 h-10 w-full rounded-full text-sm">
-                  <SelectValue placeholder={coursesLoading ? "Loading courses..." : "Select a course (optional)"} />
+                  <SelectValue
+                    placeholder={
+                      isAdminConsole && !state.universityId
+                        ? "Select a specific institution to link a course"
+                        : coursesLoading
+                          ? "Loading courses..."
+                          : "Select a course (optional)"
+                    }
+                  >
+                    {courses.find((c) => c.id === state.programmeCourseId)?.label ??
+                      (state.courseName || undefined)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {courses.length === 0 ? (
@@ -266,8 +291,8 @@ export function Step1BasicInfo({
                     </SelectItem>
                   ) : (
                     courses.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.label}
                       </SelectItem>
                     ))
                   )}
@@ -447,30 +472,123 @@ export function Step1BasicInfo({
           </CardContent>
         </Card>
 
-        {/* Host Institution */}
+        {/* Host Institution / Global Contest Target */}
         <Card className="gap-3.5 rounded-[18px] border border-border bg-white py-5 ring-0 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
           <CardHeader className="flex flex-row items-center gap-3 space-y-0 px-5">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white shadow-xs">
               <FileText className="size-4" />
             </div>
             <CardTitle className="text-[15px] font-bold text-foreground">
-              Host Institution
+              {isAdminConsole ? "Contest Hosting Scope" : "Host Institution"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-5">
-            <div className="flex items-center gap-3 rounded-[12px] border border-border/70 bg-muted/40 px-3.5 py-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-sm font-bold text-brand">
-                {hostInitial}
+          <CardContent className="flex flex-col gap-3 px-5">
+            {isAdminConsole ? (
+              <>
+                <RadioGroup
+                  value={state.universityId ? "institution" : "global"}
+                  onValueChange={(value) => {
+                    if (value === "global") {
+                      onChange({ universityId: null, selectedCohortIds: [], scope: "public", programmeCourseId: null, courseName: "" });
+                    } else if (value === "institution") {
+                      const firstId = institutions[0]?.id ?? null;
+                      onChange({ universityId: firstId, selectedCohortIds: [], scope: "private", programmeCourseId: null, courseName: "" });
+                    }
+                  }}
+                  className="flex flex-col gap-2"
+                >
+                  {[
+                    {
+                      id: "global",
+                      title: "Global Contest",
+                      subtitle: "Open to all learners across SkillOS",
+                    },
+                    {
+                      id: "institution",
+                      title: "Specific Institution",
+                      subtitle: "Restrict to a single college & its cohorts",
+                    },
+                  ].map((option) => {
+                    const selected =
+                      option.id === "global" ? !state.universityId : Boolean(state.universityId);
+                    return (
+                      <label
+                        key={option.id}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-2.5 text-left transition-all",
+                          selected
+                            ? "border-[1.5px] border-brand bg-brand-tint/75"
+                            : "border-transparent bg-muted/40 hover:border-border",
+                        )}
+                      >
+                        <RadioGroupItem
+                          value={option.id}
+                          className={cn(
+                            "size-[18px] shrink-0 border-[1.5px] bg-white data-checked:border-brand data-checked:bg-white [&_[data-slot=radio-group-indicator]]:size-full [&_[data-slot=radio-group-indicator]>span]:size-2.5 [&_[data-slot=radio-group-indicator]>span]:bg-brand",
+                            selected ? "border-brand" : "border-border",
+                          )}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[13px] leading-tight font-bold text-foreground">
+                            {option.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {option.subtitle}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </RadioGroup>
+
+                {state.universityId !== null && (
+                  <div>
+                    <Label className="text-xs font-semibold text-foreground">
+                      Select Institution
+                    </Label>
+                    <Select
+                      value={state.universityId}
+                      onValueChange={(value) =>
+                        onChange({ universityId: value, selectedCohortIds: [], scope: "private", programmeCourseId: null, courseName: "" })
+                      }
+                      disabled={institutionsLoading || institutions.length === 0}
+                    >
+                      <SelectTrigger className="mt-1.5 h-10 w-full !rounded-lg">
+                        <SelectValue
+                          placeholder={
+                            institutionsLoading ? "Loading institutions..." : "Choose an institution"
+                          }
+                        >
+                          {institutions.find((inst) => inst.id === state.universityId)?.name ??
+                            (institutionsLoading ? "Loading institutions..." : "Choose an institution")}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {institutions.map((inst) => (
+                          <SelectItem key={inst.id} value={inst.id}>
+                            {inst.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex items-center gap-3 rounded-[12px] border border-border/70 bg-muted/40 px-3.5 py-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-sm font-bold text-brand">
+                  {hostInitial}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] leading-tight font-bold text-foreground">
+                    {hostInstitutionName}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    Host Institution
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] leading-tight font-bold text-foreground">
-                  {hostInstitutionName}
-                </p>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  Host Institution
-                </p>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
@@ -487,10 +605,12 @@ export function Step1BasicInfo({
 
           <CardContent className="px-5">
             <RadioGroup
-              value={state.scope}
+              value={isAdminConsole ? (state.universityId ? "private" : "public") : state.scope}
               onValueChange={(value) => {
-                if (value === "private" || value === "public") {
-                  onChange({ scope: value });
+                if (value === "private" && !(isAdminConsole && !state.universityId)) {
+                  onChange({ scope: "private" });
+                } else if (value === "public" && !(isAdminConsole && state.universityId)) {
+                  onChange({ scope: "public" });
                 }
               }}
               className="flex flex-col gap-2.5"
@@ -499,27 +619,42 @@ export function Step1BasicInfo({
                 {
                   id: "private" as const,
                   title: "Private to Host Institution",
-                  subtitle: "Campus SSO required",
+                  subtitle:
+                    isAdminConsole && !state.universityId
+                      ? "Disabled for global contests"
+                      : "Campus SSO required",
                 },
                 {
                   id: "public" as const,
                   title: "Public Invitational",
-                  subtitle: "External invite keys",
+                  subtitle:
+                    isAdminConsole && state.universityId
+                      ? "Disabled when restricted to a specific institution"
+                      : "External invite keys",
                 },
               ].map((option) => {
-                const selected = state.scope === option.id;
+                const isDisabled =
+                  isAdminConsole &&
+                  ((option.id === "public" && Boolean(state.universityId)) ||
+                    (option.id === "private" && !state.universityId));
+                const selected =
+                  (isAdminConsole ? (state.universityId ? "private" : "public") : state.scope) === option.id;
                 return (
                   <label
                     key={option.id}
                     className={cn(
-                      "flex cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-3 text-left transition-all",
-                      selected
+                      "flex items-center gap-3 rounded-[12px] border px-3.5 py-3 text-left transition-all",
+                      isDisabled
+                        ? "cursor-not-allowed border-transparent bg-muted/30 opacity-55"
+                        : "cursor-pointer",
+                      !isDisabled && selected
                         ? "border-[1.5px] border-brand bg-brand-tint/75"
-                        : "border-transparent bg-muted/40 hover:border-border",
+                        : !isDisabled && "border-transparent bg-muted/40 hover:border-border",
                     )}
                   >
                     <RadioGroupItem
                       value={option.id}
+                      disabled={isDisabled}
                       className={cn(
                         "size-[18px] shrink-0 border-[1.5px] bg-white data-checked:border-brand data-checked:bg-white [&_[data-slot=radio-group-indicator]]:size-full [&_[data-slot=radio-group-indicator]>span]:size-2.5 [&_[data-slot=radio-group-indicator]>span]:bg-brand",
                         selected ? "border-brand" : "border-border",
@@ -552,7 +687,11 @@ export function Step1BasicInfo({
           </CardHeader>
 
           <CardContent className="flex flex-col gap-2.5 px-5">
-            {cohortsLoading ? (
+            {isAdminConsole && !state.universityId ? (
+              <p className="rounded-[12px] bg-muted/40 px-3.5 py-4 text-center text-xs text-muted-foreground">
+                Global contest — open to all learners (no cohort restriction).
+              </p>
+            ) : cohortsLoading ? (
               <p className="rounded-[12px] bg-muted/40 px-3.5 py-4 text-center text-xs text-muted-foreground">
                 Loading institute cohorts...
               </p>

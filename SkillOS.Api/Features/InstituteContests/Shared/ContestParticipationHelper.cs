@@ -95,7 +95,7 @@ public static class ContestParticipationHelper
                     localizer[ErrorCodes.Contest.NotStarted]);
             }
 
-            var graceMinutes = contest.GracePeriodEnabled ? 5 : 0;
+            var graceMinutes = ContestStatusRules.GetGraceMinutes(contest.GracePeriodEnabled);
             var outerWindowEnd = contest.EndAtUtc
                 ?? contest.StartAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes);
             if (nowUtc > outerWindowEnd)
@@ -118,7 +118,25 @@ public static class ContestParticipationHelper
         }
 
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
-        if (isPublic)
+        var isGlobal = !contest.UniversityId.HasValue;
+        if (isGlobal)
+        {
+            if (!isPublic)
+            {
+                return Error.Forbidden(
+                    ErrorCodes.Contest.InstituteRestricted,
+                    localizer[ErrorCodes.Contest.InstituteRestricted]);
+            }
+
+            if (!string.IsNullOrWhiteSpace(inviteKey) &&
+                !string.Equals(inviteKey.Trim(), contest.Code, StringComparison.OrdinalIgnoreCase))
+            {
+                return Error.Forbidden(
+                    ErrorCodes.Contest.PublicInviteRequired,
+                    localizer[ErrorCodes.Contest.PublicInviteRequired]);
+            }
+        }
+        else if (isPublic)
         {
             var hasMatchingInviteKey = !string.IsNullOrWhiteSpace(inviteKey) &&
                 string.Equals(inviteKey.Trim(), contest.Code, StringComparison.OrdinalIgnoreCase);
@@ -127,7 +145,7 @@ public static class ContestParticipationHelper
                 .AsNoTracking()
                 .AnyAsync(
                     si => !si.IsDeleted
-                       && si.UniversityId == contest.UniversityId
+                       && si.UniversityId == contest.UniversityId!.Value
                        && si.Email == user.Email
                        && (si.Status == InvitationStatus.Accepted
                            || (si.Status == InvitationStatus.Pending && si.ExpiresAt >= DateTime.UtcNow)),
@@ -221,14 +239,16 @@ public static class ContestParticipationHelper
                 : (!string.IsNullOrWhiteSpace(user?.UserName) ? user.UserName.Trim() : user?.Email ?? "Participant");
 
             var initials = BuildInitials(displayName);
-            var rollNumber = await invitations.Get()
-                .AsNoTracking()
-                .Where(si => !si.IsDeleted && si.UniversityId == contest.UniversityId && user != null && si.Email == user.Email)
-                .Select(si => si.RollNumber)
-                .FirstOrDefaultAsync(cancellationToken) ?? "EXT";
+            var rollNumber = contest.UniversityId.HasValue
+                ? (await invitations.Get()
+                    .AsNoTracking()
+                    .Where(si => !si.IsDeleted && si.UniversityId == contest.UniversityId.Value && user != null && si.Email == user.Email)
+                    .Select(si => si.RollNumber)
+                    .FirstOrDefaultAsync(cancellationToken) ?? "EXT")
+                : "GLOBAL";
 
             var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
-            var section = learner?.Cohort?.Name ?? (isPublic ? "Public" : "Institute");
+            var section = learner?.Cohort?.Name ?? (!contest.UniversityId.HasValue ? "Global" : (isPublic ? "Public" : "Institute"));
 
             participant = new InstituteContestParticipant
             {
@@ -252,7 +272,7 @@ public static class ContestParticipationHelper
 
         if (requireLive && contest.FlexibleStartWindow)
         {
-            var graceMinutes = contest.GracePeriodEnabled ? 5 : 0;
+            var graceMinutes = ContestStatusRules.GetGraceMinutes(contest.GracePeriodEnabled);
             var participantEndUtc = participant.JoinedAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes);
             if (DateTime.UtcNow > participantEndUtc)
             {

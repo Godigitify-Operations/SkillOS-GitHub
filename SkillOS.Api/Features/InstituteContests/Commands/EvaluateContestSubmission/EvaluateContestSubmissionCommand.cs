@@ -16,7 +16,8 @@ public sealed record EvaluateContestSubmissionCommand(
     Guid SubmissionId,
     string Verdict,
     int Score,
-    int RuntimeMs) : IRequest<ErrorOr<ContestSubmissionRowDto>>;
+    int RuntimeMs,
+    Guid? ContestId = null) : IRequest<ErrorOr<ContestSubmissionRowDto>>;
 
 public sealed class EvaluateContestSubmissionHandler
     : IRequestHandler<EvaluateContestSubmissionCommand, ErrorOr<ContestSubmissionRowDto>>
@@ -33,6 +34,7 @@ public sealed class EvaluateContestSubmissionHandler
     private readonly IInstituteContestSubmissionRepository _submissions;
     private readonly IInstituteContestParticipantRepository _participants;
     private readonly IUserRepository _users;
+    private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -41,6 +43,7 @@ public sealed class EvaluateContestSubmissionHandler
         IInstituteContestSubmissionRepository submissions,
         IInstituteContestParticipantRepository participants,
         IUserRepository users,
+        IUserRoleRepository userRoles,
         IStringLocalizer localizer,
         UserContext userContext)
     {
@@ -48,6 +51,7 @@ public sealed class EvaluateContestSubmissionHandler
         _submissions = submissions;
         _participants = participants;
         _users = users;
+        _userRoles = userRoles;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -65,28 +69,33 @@ public sealed class EvaluateContestSubmissionHandler
                 _localizer[ErrorCodes.Contest.InvalidVerdict]);
         }
 
-        var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
+        var tenantResult = await InstituteContestTenantHelper.ResolveTenantContextAsync(
             _userContext,
             _users,
+            _userRoles,
             _localizer,
             cancellationToken);
-        if (universityResult.IsError)
+        if (tenantResult.IsError)
         {
-            return universityResult.Errors;
+            return tenantResult.Errors;
         }
 
-        var universityId = universityResult.Value;
-        var slug = request.Slug.Trim().ToLowerInvariant();
+        var tenant = tenantResult.Value;
 
-        var contest = await _contests.Get()
-            .AsNoTracking()
-            .Include(c => c.Problems)
-            .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
+        var contestResult = await InstituteContestTenantHelper.ResolveAdminContestAsync(
+            _contests.Get().AsNoTracking().Include(c => c.Problems),
+            tenant,
+            request.Slug,
+            request.ContestId,
+            _localizer,
+            cancellationToken);
 
-        if (contest is null)
+        if (contestResult.IsError)
         {
-            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+            return contestResult.Errors;
         }
+
+        var contest = contestResult.Value;
 
         var submission = await _submissions.Get()
             .FirstOrDefaultAsync(
@@ -112,14 +121,12 @@ public sealed class EvaluateContestSubmissionHandler
         var maxPoints = problem?.Points ?? 100;
 
         submission.Verdict = verdict;
-        submission.Score = verdict == "Accepted"
-            ? maxPoints
-            : (verdict == "Partial" ? Math.Clamp(request.Score, 0, maxPoints) : 0);
+        submission.Score = ContestStatusRules.ComputeSubmissionScore(contest.ScoringStyle, verdict, request.Score, maxPoints);
         submission.RuntimeMs = Math.Max(0, request.RuntimeMs);
 
         await _submissions.SaveChangesAsync(cancellationToken);
 
-        // Recalculate participant's total score (best score per problem) and ICPC penalty seconds (only for solved problems, counting wrong attempts before first AC).
+        // Recalculate participant's total score (best score per problem) and penalty seconds per contest ScoringStyle.
         var allParticipantSubs = await _submissions.Get()
             .AsNoTracking()
             .Where(s => s.ContestId == contest.Id && s.ParticipantId == participant.Id && !s.IsDeleted)
@@ -145,7 +152,10 @@ public sealed class EvaluateContestSubmissionHandler
                   && s.SubmittedAtUtc < firstAc.SubmittedAtUtc);
         }
 
-        participant.PenaltySeconds = acceptedPenaltySeconds + (wrongAttemptsBeforeAc * 300);
+        participant.PenaltySeconds = ContestStatusRules.ComputePenaltySeconds(
+            contest.ScoringStyle,
+            acceptedPenaltySeconds,
+            wrongAttemptsBeforeAc);
         await _participants.SaveChangesAsync(cancellationToken);
 
         return new ContestSubmissionRowDto(

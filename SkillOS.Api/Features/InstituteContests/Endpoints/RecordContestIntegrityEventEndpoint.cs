@@ -10,10 +10,8 @@ using SkillOS.Api.Shared.Response;
 namespace SkillOS.Api.Features.InstituteContests.Endpoints;
 
 public sealed record RecordContestIntegrityEventRequest(
-    string Severity,
     string Signal,
     string Detail,
-    bool IncrementTabSwitch = true,
     Guid? ContestId = null,
     string? InviteKey = null);
 
@@ -46,7 +44,7 @@ public sealed class RecordContestIntegrityEventEndpoint : Endpoint<
     {
         var slug = Route<string>("slug") ?? string.Empty;
         var result = await _mediator.Send(
-            new RecordContestIntegrityEventCommand(slug, req.Severity, req.Signal, req.Detail, req.IncrementTabSwitch, req.ContestId, req.InviteKey),
+            new RecordContestIntegrityEventCommand(slug, req.Signal, req.Detail, req.ContestId, req.InviteKey),
             ct);
         return ResponseHandler.ProcessErrorOrOk(result, "Integrity event recorded");
     }

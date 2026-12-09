@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -53,7 +54,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { INSTITUTE_CONTESTS_PATH, instituteContestDetailsPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestDetailsPath } from "@/lib/routes";
+import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import {
   CONTEST_STATUS_META,
@@ -126,6 +128,10 @@ function ProblemMatrixBadge({ cell }: { cell: ProblemCellScore }) {
 }
 
 export function LiveContestMonitorPage({ slug }: { slug: string }) {
+  const searchParams = useSearchParams();
+  const contestId = searchParams.get("contestId") ?? undefined;
+  const contestsBasePath = useContestsBasePath();
+  const consoleLabel = contestsBasePath === ADMIN_CONTESTS_PATH ? "Contests" : "Institute Contests";
   const { can } = useSession();
   const canEditContest = can(MenuType.InstituteContests, PermissionType.Edit);
   const {
@@ -134,7 +140,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     isError: isContestError,
     error: contestError,
     refetch: refetchContest,
-  } = useInstituteContestBySlug(slug);
+  } = useInstituteContestBySlug(slug, contestId);
   const {
     leaderboardRows,
     submissions,
@@ -145,7 +151,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     isError: isMonitorError,
     error: monitorError,
     refetch: refetchMonitor,
-  } = useContestMonitorData(slug);
+  } = useContestMonitorData(slug, contestId);
   const updateStatusMutation = useUpdateContestStatusMutation();
   const extendDurationMutation = useExtendContestDurationMutation();
   const resolveAlertMutation = useResolveContestIntegrityAlertMutation();
@@ -169,7 +175,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     isError: isSourceError,
     error: sourceError,
     refetch: refetchSource,
-  } = useContestSubmissionSource(slug, evalTarget?.id);
+  } = useContestSubmissionSource(slug, evalTarget?.id, contestId ?? contest?.id);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
@@ -457,7 +463,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             Retry
           </Button>
           <Link
-            href={INSTITUTE_CONTESTS_PATH}
+            href={contestsBasePath}
             className={cn(buttonVariants({ variant: "outline" }), "rounded-xl")}
           >
             Back to Contests
@@ -476,7 +482,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           No contest matched slug &ldquo;{slug}&rdquo;. Return to the catalog to select a contest.
         </p>
         <Link
-          href={INSTITUTE_CONTESTS_PATH}
+          href={contestsBasePath}
           className={cn(buttonVariants({ variant: "default" }), "mt-4 rounded-xl bg-brand text-white hover:bg-brand/90")}
         >
           Back to Contests
@@ -493,7 +499,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
 
   const toggleAlertResolved = async (alertId: string) => {
     try {
-      await resolveAlertMutation.mutateAsync({ slug, alertId });
+      await resolveAlertMutation.mutateAsync({ slug, alertId, contestId: contestId ?? contest.id });
       toast.success("Integrity alert updated");
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to update integrity alert."));
@@ -507,7 +513,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       return;
     }
     try {
-      await createAnnouncementMutation.mutateAsync({ slug, message });
+      await createAnnouncementMutation.mutateAsync({ slug, message, contestId: contestId ?? contest.id });
       toast.success(`Announcement sent for ${contest.title}.`);
       setAnnouncementText("");
       setAnnouncementOpen(false);
@@ -521,11 +527,11 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          href={INSTITUTE_CONTESTS_PATH}
+          href={contestsBasePath}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           <ArrowLeft className="size-3.5" />
-          Institute Contests / {contest.code} / Live Monitor
+          {consoleLabel} / {contest.code} / Live Monitor
         </Link>
 
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
@@ -601,7 +607,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer"
                 onClick={() => {
                   void extendDurationMutation
-                    .mutateAsync({ slug: contest.slug, extraMinutes: 15 })
+                    .mutateAsync({ slug: contest.slug, extraMinutes: 15, contestId: contest.id })
                     .then(() => toast.success(`Extended ${contest.code} by +15 minutes.`))
                     .catch((err) => toast.error(getErrorMessage(err, "Failed to extend contest.")));
                 }}
@@ -612,7 +618,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             )}
 
             <Link
-              href={instituteContestDetailsPath(contest.slug)}
+              href={contestDetailsPath(contestsBasePath, contest.slug, contest.id)}
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
                 "h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer",
@@ -654,7 +660,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   className="h-9 gap-1.5 rounded-md! bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
                   onClick={() => {
                     void updateStatusMutation
-                      .mutateAsync({ slug: contest.slug, status: "live" })
+                      .mutateAsync({ slug: contest.slug, status: "live", contestId: contest.id })
                       .then(() => toast.success(`${contest.code} is now live.`))
                       .catch((err) => toast.error(getErrorMessage(err, "Failed to start contest.")));
                   }}
@@ -871,7 +877,13 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       )}
 
       {activeTab === "submissions" && (
-        <DataTable
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
+            <span>
+              Learner submissions are saved as <span className="font-semibold">Pending</span> for manual organizer review. Use <span className="font-semibold">Evaluate</span> on any row to apply a verdict, score, and runtime.
+            </span>
+          </div>
+          <DataTable
           columns={submissionColumns}
           data={submissions}
           getRowId={(row) => row.id}
@@ -886,6 +898,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           className="rounded-2xl border-border/80 shadow-xs [&_th]:!px-4 [&_td]:!px-4 [&_td]:!py-3 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
           headerClassName="bg-slate-50/90 dark:bg-muted/40 [&_th]:!bg-transparent"
         />
+        </div>
       )}
 
       {activeTab === "analytics" && (
@@ -1195,6 +1208,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                     verdict: evalVerdict,
                     score: Number(evalScore) || 0,
                     runtimeMs: Number(evalRuntimeMs) || 0,
+                    contestId: contestId ?? contest.id,
                   });
                   toast.success("Submission evaluated and leaderboard updated.");
                   setEvalTarget(null);
@@ -1237,7 +1251,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               className="h-9 rounded-md! bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
               onClick={() => {
                 void updateStatusMutation
-                  .mutateAsync({ slug: contest.slug, status: "ended" })
+                  .mutateAsync({ slug: contest.slug, status: "ended", contestId: contest.id })
                   .then(() => {
                     setEndConfirmOpen(false);
                     toast.success(`${contest.code} ended.`);

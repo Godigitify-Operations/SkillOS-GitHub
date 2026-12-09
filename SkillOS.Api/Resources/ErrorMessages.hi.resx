@@ -449,6 +449,9 @@
   <data name="CONTEST_038" xml:space="preserve">
     <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
   </data>
+  <data name="CONTEST_039" xml:space="preserve">
+    <value>इस प्रतियोगिता के लिए अखंडता इवेंट सीमा पूरी हो गई है।</value>
+  </data>
   <data name="COHORT_001" xml:space="preserve">
     <value>कोहोर्ट नहीं मिला।</value>
   </data>

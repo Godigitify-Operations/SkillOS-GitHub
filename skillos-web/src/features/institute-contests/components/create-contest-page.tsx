@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FluidArrowLeft, FluidArrowRight } from "@/components/ui/fluid-arrow";
-import { INSTITUTE_CONTESTS_PATH, instituteContestMonitorPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
+import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
 import { getErrorMessage } from "@/services/errors";
+import { useContestInstitutions } from "../data/queries";
 import { useCreateInstituteContestMutation, useInstituteContests } from "../hooks/use-institute-contests";
 import {
   contestStep1Schema,
@@ -19,6 +21,7 @@ import {
   type ContestWizardState,
   createInitialWizardState,
   type WizardCohortOption,
+  type WizardCourseOption,
 } from "./wizard/contest-wizard-types";
 import { Step1BasicInfo } from "./wizard/step-1-basic-info";
 import { Step2Schedule } from "./wizard/step-2-schedule";
@@ -80,45 +83,89 @@ function slugifyTitle(text: string): string {
 
 export function CreateContestPage() {
   const router = useRouter();
+  const contestsBasePath = useContestsBasePath();
+  const isAdminConsole = contestsBasePath === ADMIN_CONTESTS_PATH;
   const { contests: existingContests, totalCount: existingContestCount } = useInstituteContests({
     page: 1,
     pageSize: 50,
   });
   const createContestMutation = useCreateInstituteContestMutation();
-  const { data: batchesData, isLoading: cohortsLoading } = useInstituteBatches();
-  const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable({
-    page: 1,
-    pageSize: 100,
-  });
-
-  const courseItems = useMemo(
-    () => (coursesData?.items ?? []).filter((c) => Boolean(c.title)),
-    [coursesData],
+  const { data: batchesData, isLoading: batchesLoading } = useInstituteBatches({ enabled: !isAdminConsole });
+  const { data: institutions = [], isLoading: institutionsLoading } = useContestInstitutions(isAdminConsole);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [state, setState] = useState<ContestWizardState>(() =>
+    createInitialWizardState(existingContestCount + 1, isAdminConsole ? "public" : "private"),
   );
 
-  const courseOptions = useMemo(
-    () => Array.from(new Set(courseItems.map((c) => c.title))),
-    [courseItems],
+  const shouldLoadCourses = !isAdminConsole || Boolean(state.universityId);
+  const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable(
+    {
+      page: 1,
+      pageSize: 100,
+      universityId: isAdminConsole ? (state.universityId ?? undefined) : undefined,
+    },
+    { enabled: shouldLoadCourses },
+  );
+
+  const courseItems = useMemo(
+    () => (shouldLoadCourses ? (coursesData?.items ?? []).filter((c) => Boolean(c.title)) : []),
+    [coursesData, shouldLoadCourses],
+  );
+
+  const courseOptions = useMemo<WizardCourseOption[]>(() => {
+    const titleCounts = new Map<string, number>();
+    for (const item of courseItems) {
+      titleCounts.set(item.title, (titleCounts.get(item.title) ?? 0) + 1);
+    }
+
+    return courseItems.map((item) => {
+      const offeringId = item.programmeCourseId ?? item.id;
+      const isDuplicateTitle = (titleCounts.get(item.title) ?? 0) > 1;
+      const contextParts = [
+        item.courseCode || null,
+        item.departmentName || null,
+        item.semester > 0 ? `Sem ${item.semester}` : null,
+      ].filter(Boolean);
+
+      return {
+        id: offeringId,
+        label:
+          isDuplicateTitle && contextParts.length > 0
+            ? `${item.title} (${contextParts.join(" • ")})`
+            : item.title,
+        courseName: item.title,
+      };
+    });
+  }, [courseItems]);
+
+  const selectedInstitution = useMemo(
+    () => institutions.find((inst) => inst.id === state.universityId) ?? null,
+    [institutions, state.universityId],
   );
 
   const cohorts = useMemo<WizardCohortOption[]>(
     () =>
-      (batchesData?.batches ?? []).map((batch, index) => ({
-        id: batch.id ?? batch.code ?? batch.name,
-        name: batch.name,
-        shortLabel: batch.code || batch.name,
-        enrolled: batch.studentCount,
-        badgeNote: `${batch.studentCount} enrolled`,
-        ...(index < 0 ? {} : {}),
-      })),
-    [batchesData],
+      isAdminConsole
+        ? (selectedInstitution?.cohorts ?? []).map((c) => ({
+            id: c.id,
+            name: c.name,
+            shortLabel: c.code || c.name,
+            enrolled: 0,
+            badgeNote: c.code || "Cohort",
+          }))
+        : (batchesData?.batches ?? []).map((batch) => ({
+            id: batch.id ?? batch.code ?? batch.name,
+            name: batch.name,
+            shortLabel: batch.code || batch.name,
+            enrolled: batch.studentCount,
+            badgeNote: `${batch.studentCount} enrolled`,
+          })),
+    [isAdminConsole, selectedInstitution, batchesData],
   );
-  const hostInstitutionName = batchesData?.universityName || "Your Institution";
-
-  const [currentStep, setCurrentStep] = useState(1);
-  const [state, setState] = useState<ContestWizardState>(() =>
-    createInitialWizardState(existingContestCount + 1),
-  );
+  const cohortsLoading = isAdminConsole ? institutionsLoading : batchesLoading;
+  const hostInstitutionName = isAdminConsole
+    ? (selectedInstitution?.name ?? "Global Contest (All Learners)")
+    : (batchesData?.universityName || "Your Institution");
 
   const patchState = (patch: Partial<ContestWizardState>) => {
     setState((prev) => ({ ...prev, ...patch }));
@@ -161,7 +208,7 @@ export function CreateContestPage() {
 
   const handleBack = () => {
     if (currentStep === 1) {
-      router.push(INSTITUTE_CONTESTS_PATH);
+      router.push(contestsBasePath);
       return;
     }
     setCurrentStep((s) => Math.max(1, s - 1));
@@ -192,8 +239,6 @@ export function CreateContestPage() {
       lang === "javascript" ? "typescript" : lang,
     );
 
-    const matchedCourse = courseItems.find((c) => c.title === state.courseName);
-
     try {
       const response = await createContestMutation.mutateAsync({
         slug: uniqueSlug,
@@ -208,7 +253,8 @@ export function CreateContestPage() {
         domains: state.domains,
         environments: state.environments,
         cohortIds: state.selectedCohortIds,
-        programmeCourseId: matchedCourse?.id ?? null,
+        universityId: isAdminConsole ? state.universityId : undefined,
+        programmeCourseId: state.programmeCourseId,
         linkedCourseLabel: state.courseName || null,
         status: targetStatus,
         startAtUtc: new Date(state.startDateTime || Date.now()).toISOString(),
@@ -244,6 +290,7 @@ export function CreateContestPage() {
       });
 
       const createdSlug = response.data?.slug ?? uniqueSlug;
+      const createdId = response.data?.id;
       toast.success(
         targetStatus === "draft"
           ? `Saved "${state.title.trim()}" as draft.`
@@ -251,7 +298,7 @@ export function CreateContestPage() {
       );
 
       router.push(
-        targetStatus === "draft" ? INSTITUTE_CONTESTS_PATH : instituteContestMonitorPath(createdSlug),
+        targetStatus === "draft" ? contestsBasePath : contestMonitorPath(contestsBasePath, createdSlug, createdId),
       );
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to create contest. Please try again."));
@@ -383,6 +430,9 @@ export function CreateContestPage() {
           courses={courseOptions}
           coursesLoading={coursesLoading}
           hostInstitutionName={hostInstitutionName}
+          isAdminConsole={isAdminConsole}
+          institutions={institutions}
+          institutionsLoading={institutionsLoading}
         />
       )}
       {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} />}

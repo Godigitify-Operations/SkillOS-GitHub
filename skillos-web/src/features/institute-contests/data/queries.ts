@@ -7,19 +7,20 @@ import type {
   CreateInstituteContestPayload,
   ListInstituteContestsParams,
 } from "@/services/institute-contests-api";
-import { CONTEST_STATUS_META, PROBLEM_BANK_PRESETS } from "./mock-contests";
+import { CONTEST_STATUS_META } from "./mock-contests";
 import type {
   ContestAnnouncement,
   ContestEnrolledStudent,
   ContestIntegrityAlert,
   ContestLeaderboardRow,
+  ContestProblemConfig,
   ContestStatus,
   ContestSubmissionRow,
   InstituteContest,
   InstituteContestsSummary,
 } from "../types/contest";
 
-export { CONTEST_STATUS_META, PROBLEM_BANK_PRESETS };
+export { CONTEST_STATUS_META };
 
 const EMPTY_SUMMARY: InstituteContestsSummary = {
   totalAll: 0,
@@ -28,6 +29,8 @@ const EMPTY_SUMMARY: InstituteContestsSummary = {
   draftCount: 0,
   endedCount: 0,
   liveParticipants: 0,
+  totalEnrolled: 0,
+  avgIntegrity: 100,
   nextUpcomingTitle: null,
   cohortOptions: [],
 };
@@ -63,7 +66,31 @@ export function useInstituteContests(params: ListInstituteContestsParams = {}): 
   };
 }
 
-export function useInstituteContestBySlug(slug: string): {
+export function useContestInstitutions(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.instituteContests.institutions(),
+    queryFn: ({ signal }) => api.instituteContests.listInstitutions(signal),
+    select: (res) => res.data ?? [],
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useContestProblemBank(universityId?: string | null) {
+  return useQuery({
+    queryKey: queryKeys.instituteContests.problemBank(universityId),
+    queryFn: ({ signal }) => api.instituteContests.listProblemBank(universityId, signal),
+    select: (res): ContestProblemConfig[] =>
+      (res.data ?? []).map((item) => ({
+        ...item,
+        solvedCount: 0,
+        attemptsCount: 0,
+      })),
+    staleTime: 60_000,
+  });
+}
+
+export function useInstituteContestBySlug(slug: string, contestId?: string): {
   contest: InstituteContest | undefined;
   isLoading: boolean;
   isError: boolean;
@@ -71,8 +98,8 @@ export function useInstituteContestBySlug(slug: string): {
   refetch: () => void;
 } {
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: queryKeys.instituteContests.detail(slug),
-    queryFn: ({ signal }) => api.instituteContests.getBySlug(slug, signal),
+    queryKey: queryKeys.instituteContests.detail(slug, contestId),
+    queryFn: ({ signal }) => api.instituteContests.getBySlug(slug, contestId, signal),
     select: (res) => res.data,
     enabled: Boolean(slug),
     staleTime: 30_000,
@@ -88,7 +115,7 @@ export function useCreateInstituteContestMutation() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
       if (res.data?.slug) {
-        queryClient.setQueryData(queryKeys.instituteContests.detail(res.data.slug), res);
+        queryClient.setQueryData(queryKeys.instituteContests.detail(res.data.slug, res.data.id), res);
       }
     },
   });
@@ -97,11 +124,11 @@ export function useCreateInstituteContestMutation() {
 export function useUpdateContestStatusMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, status }: { slug: string; status: ContestStatus }) =>
-      api.instituteContests.updateStatus(slug, status),
+    mutationFn: ({ slug, status, contestId }: { slug: string; status: ContestStatus; contestId?: string }) =>
+      api.instituteContests.updateStatus(slug, status, contestId),
     onSuccess: (res, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
-      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug), res);
+      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug, vars.contestId), res);
     },
   });
 }
@@ -109,11 +136,11 @@ export function useUpdateContestStatusMutation() {
 export function useExtendContestDurationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, extraMinutes }: { slug: string; extraMinutes: number }) =>
-      api.instituteContests.extendDuration(slug, extraMinutes),
+    mutationFn: ({ slug, extraMinutes, contestId }: { slug: string; extraMinutes: number; contestId?: string }) =>
+      api.instituteContests.extendDuration(slug, extraMinutes, contestId),
     onSuccess: (res, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
-      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug), res);
+      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug, vars.contestId), res);
     },
   });
 }
@@ -121,15 +148,16 @@ export function useExtendContestDurationMutation() {
 export function useDeleteInstituteContestMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (slug: string) => api.instituteContests.delete(slug),
-    onSuccess: (_res, slug) => {
+    mutationFn: ({ slug, contestId }: { slug: string; contestId?: string }) =>
+      api.instituteContests.delete(slug, contestId),
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
-      queryClient.removeQueries({ queryKey: queryKeys.instituteContests.detail(slug) });
+      queryClient.removeQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug, vars.contestId) });
     },
   });
 }
 
-export function useContestMonitorData(slug: string): {
+export function useContestMonitorData(slug: string, contestId?: string): {
   contest: InstituteContest | undefined;
   leaderboardRows: ContestLeaderboardRow[];
   submissions: ContestSubmissionRow[];
@@ -142,8 +170,8 @@ export function useContestMonitorData(slug: string): {
   refetch: () => void;
 } {
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: queryKeys.instituteContests.monitor(slug),
-    queryFn: ({ signal }) => api.instituteContests.getMonitor(slug, signal),
+    queryKey: queryKeys.instituteContests.monitor(slug, contestId),
+    queryFn: ({ signal }) => api.instituteContests.getMonitor(slug, contestId, signal),
     select: (res) => res.data,
     enabled: Boolean(slug),
     staleTime: 10_000,
@@ -172,14 +200,16 @@ export function useResolveContestIntegrityAlertMutation() {
       slug,
       alertId,
       resolved,
+      contestId,
     }: {
       slug: string;
       alertId: string;
       resolved?: boolean;
-    }) => api.instituteContests.resolveIntegrityAlert(slug, alertId, resolved),
+      contestId?: string;
+    }) => api.instituteContests.resolveIntegrityAlert(slug, alertId, resolved, contestId),
     onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug, vars.contestId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug, vars.contestId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
     },
   });
@@ -188,18 +218,18 @@ export function useResolveContestIntegrityAlertMutation() {
 export function useCreateContestAnnouncementMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, message }: { slug: string; message: string }) =>
-      api.instituteContests.sendAnnouncement(slug, message),
+    mutationFn: ({ slug, message, contestId }: { slug: string; message: string; contestId?: string }) =>
+      api.instituteContests.sendAnnouncement(slug, message, contestId),
     onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug, vars.contestId) });
     },
   });
 }
 
-export function useContestSubmissionSource(slug: string, submissionId?: string | null) {
+export function useContestSubmissionSource(slug: string, submissionId?: string | null, contestId?: string) {
   return useQuery({
-    queryKey: queryKeys.instituteContests.submissionSource(slug, submissionId ?? ""),
-    queryFn: ({ signal }) => api.instituteContests.getSubmissionSource(slug, submissionId!, signal),
+    queryKey: queryKeys.instituteContests.submissionSource(slug, submissionId ?? "", contestId),
+    queryFn: ({ signal }) => api.instituteContests.getSubmissionSource(slug, submissionId!, contestId, signal),
     select: (res) => res.data?.sourceCode ?? "",
     enabled: Boolean(slug && submissionId),
     staleTime: 60_000,
@@ -215,21 +245,28 @@ export function useEvaluateContestSubmissionMutation() {
       verdict,
       score,
       runtimeMs,
+      contestId,
     }: {
       slug: string;
       submissionId: string;
       verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded";
       score: number;
       runtimeMs: number;
+      contestId?: string;
     }) =>
-      api.instituteContests.evaluateSubmission(slug, submissionId, {
-        verdict,
-        score,
-        runtimeMs,
-      }),
+      api.instituteContests.evaluateSubmission(
+        slug,
+        submissionId,
+        {
+          verdict,
+          score,
+          runtimeMs,
+        },
+        contestId,
+      ),
     onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug, vars.contestId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug, vars.contestId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
     },
   });

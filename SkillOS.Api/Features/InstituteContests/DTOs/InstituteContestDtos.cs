@@ -142,6 +142,8 @@ public sealed record InstituteContestsSummaryDto(
     int DraftCount,
     int EndedCount,
     int LiveParticipants,
+    int TotalEnrolled,
+    double AvgIntegrity,
     string? NextUpcomingTitle,
     IReadOnlyList<string> CohortOptions);
 
@@ -151,3 +153,21 @@ public sealed record InstituteContestsPageDto(
     int Page,
     int PageSize,
     InstituteContestsSummaryDto Summary);
+
+public sealed record ContestInstitutionCohortDto(Guid Id, string Name, string Code);
+
+public sealed record ContestInstitutionOptionDto(
+    Guid Id,
+    string Name,
+    string Slug,
+    IReadOnlyList<ContestInstitutionCohortDto> Cohorts);
+
+public sealed record ContestProblemBankItemDto(
+    Guid Id,
+    string Code,
+    string Title,
+    string Difficulty,
+    int Points,
+    int TestCasesCount,
+    int HiddenCasesCount,
+    IReadOnlyList<string> Tags);

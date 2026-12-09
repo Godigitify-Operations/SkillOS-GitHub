@@ -35,7 +35,8 @@ public sealed class DeleteInstituteContestEndpoint : EndpointWithoutRequest<
         CancellationToken ct)
     {
         var slug = Route<string>("slug") ?? string.Empty;
-        var result = await _mediator.Send(new DeleteInstituteContestCommand(slug), ct);
+        var contestId = Query<Guid?>("contestId", isRequired: false);
+        var result = await _mediator.Send(new DeleteInstituteContestCommand(slug, contestId), ct);
         return ResponseHandler.ProcessErrorOrNoContent(result);
     }
 }

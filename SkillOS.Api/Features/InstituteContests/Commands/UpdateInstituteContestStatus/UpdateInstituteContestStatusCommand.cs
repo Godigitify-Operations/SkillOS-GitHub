@@ -6,4 +6,5 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.UpdateInstituteContest
 
 public sealed record UpdateInstituteContestStatusCommand(
     string Slug,
-    string Status) : IRequest<ErrorOr<InstituteContestDto>>;
+    string Status,
+    Guid? ContestId = null) : IRequest<ErrorOr<InstituteContestDto>>;

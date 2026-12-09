@@ -6,4 +6,5 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.CreateContestAnnouncem
 
 public sealed record CreateContestAnnouncementCommand(
     string Slug,
-    string Message) : IRequest<ErrorOr<ContestAnnouncementDto>>;
+    string Message,
+    Guid? ContestId = null) : IRequest<ErrorOr<ContestAnnouncementDto>>;

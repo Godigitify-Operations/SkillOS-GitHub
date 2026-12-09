@@ -21,6 +21,10 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
         MaximumLength(x => x.Subtitle, 250);
         MaximumLength(x => x.SeriesName, 120);
         MaximumLength(x => x.LinkedCourseLabel, 200);
+        NotEmpty(x => x.CompetencyTier);
+        MaximumLength(x => x.CompetencyTier, 30);
+        NotEmpty(x => x.SessionType);
+        MaximumLength(x => x.SessionType, 60);
 
         RuleFor(x => x.Category)
             .Must(v => ContestStatusRules.ValidCategories.Contains(v))
@@ -48,14 +52,26 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
             .InclusiveBetween(5, 1440)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
+        RuleFor(x => x.CohortIds).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.Domains).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.Environments).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.Languages).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.Problems).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+
         RuleFor(x => x.EndAtUtc)
-            .Must((cmd, end) => !end.HasValue || end.Value > cmd.StartAtUtc)
+            .Must((cmd, end) =>
+            {
+                if (!end.HasValue) return true;
+                var effectiveStart = cmd.StartAtUtc == default ? DateTime.UtcNow : ContestStatusRules.NormalizeUtc(cmd.StartAtUtc);
+                return ContestStatusRules.NormalizeUtc(end.Value) > effectiveStart;
+            })
             .WithErrorCode(ErrorCodes.Contest.EndBeforeStart);
 
         RuleForEach(x => x.Problems).ChildRules(problem =>
         {
             problem.RuleFor(p => p.Code).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Title).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(200).WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.Difficulty).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Points).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
             problem.RuleFor(p => p.TestCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
             problem.RuleFor(p => p.HiddenCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
