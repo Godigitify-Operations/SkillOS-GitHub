@@ -74,13 +74,13 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
       {/* Left 8 cols */}
       <div className="flex flex-col gap-5 lg:col-span-8">
         {/* 01 Ranking & Scoring Model */}
-        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand font-mono text-xs font-bold text-white">
               01
             </span>
             <div>
-              <CardTitle className="text-[15px] font-bold text-foreground">
+              <CardTitle className="text-[17px] font-bold text-foreground">
                 Ranking &amp; Scoring Model
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -177,13 +177,13 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* 02 Leaderboard Visibility & Freeze */}
-        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand font-mono text-xs font-bold text-white">
               02
             </span>
             <div>
-              <CardTitle className="text-[15px] font-bold text-foreground">
+              <CardTitle className="text-[17px] font-bold text-foreground">
                 Leaderboard Visibility &amp; Freeze
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -250,13 +250,13 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* 03 Student Certification & Badges */}
-        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand font-mono text-xs font-bold text-white">
               03
             </span>
             <div>
-              <CardTitle className="text-[15px] font-bold text-foreground">
+              <CardTitle className="text-[17px] font-bold text-foreground">
                 Student Certification &amp; Badges
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -411,7 +411,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
       {/* Right 4 cols */}
       <div className="flex flex-col gap-4 lg:col-span-4">
         {/* Live Standings Preview */}
-        <Card className="gap-3 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-3 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <div className="flex items-center gap-2 text-[13px] font-bold text-foreground">
             <span className="size-2 rounded-full bg-emerald-500" />
             Live Standings Preview
@@ -446,7 +446,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* Certificate Mockup */}
-        <Card className="gap-3.5 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <div className="flex items-center gap-2 text-[14px] font-bold text-foreground">
             <Award className="size-4 text-brand" />
             Certificate Mockup
@@ -574,7 +574,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
         </Card>
 
         {/* Anti-Plagiarism & Code Review */}
-        <Card className="rounded-[18px] border border-border bg-white p-4 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="rounded-[18px] border border-[#EDEBF8] bg-white p-4 ring-0 shadow-none">
           <div className="flex items-start gap-2.5">
             <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
               <ShieldCheck className="size-4" />

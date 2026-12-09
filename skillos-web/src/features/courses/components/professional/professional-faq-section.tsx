@@ -74,7 +74,7 @@ export function ProfessionalFaqSection() {
       </div>
 
       {/* Accordion Container Matching Page Layout Width */}
-      <div className="w-full divide-y divide-[#C1CBDB] rounded-2xl border border-[#C1CBDB] bg-white shadow-xs">
+      <div className="w-full divide-y divide-[#C1CBDB] border-y border-[#C1CBDB]">
         {FAQS.map((faq) => {
           const isOpen = openIds.includes(faq.id);
 
@@ -83,7 +83,7 @@ export function ProfessionalFaqSection() {
               <button
                 type="button"
                 onClick={() => toggleItem(faq.id)}
-                className="flex w-full items-center gap-4 rounded-xl px-4 py-4 text-left transition-colors hover:bg-slate-50 cursor-pointer sm:px-6 sm:py-4.5"
+                className="flex min-h-[47px] w-full items-center gap-4 px-2 py-3 text-left transition-colors hover:bg-slate-50 cursor-pointer sm:px-3"
                 aria-expanded={isOpen}
               >
                 <ChevronDown

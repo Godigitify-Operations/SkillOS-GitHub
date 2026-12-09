@@ -92,13 +92,13 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
       {/* Left 7 cols */}
       <div className="flex flex-col gap-5 lg:col-span-7">
         {/* Card 1: Time Window & Duration */}
-        <Card className="gap-5 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-5 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
               <Calendar className="size-4" />
             </div>
             <div>
-              <CardTitle className="text-[15px] font-bold text-foreground">
+              <CardTitle className="text-[17px] font-bold text-foreground">
                 Time Window &amp; Duration
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -118,7 +118,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   type="datetime-local"
                   value={state.startDateTime}
                   onChange={(e) => onChange({ startDateTime: e.target.value })}
-                  className="mt-1.5 h-10 rounded-lg border-border text-xs"
+                  className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs"
                 />
               </div>
 
@@ -131,7 +131,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   type="datetime-local"
                   value={state.endDateTime}
                   onChange={(e) => onChange({ endDateTime: e.target.value })}
-                  className="mt-1.5 h-10 rounded-lg border-border text-xs"
+                  className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs"
                 />
               </div>
             </div>
@@ -180,7 +180,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   value={String(state.durationMinutes)}
                   onValueChange={(val) => onChange({ durationMinutes: Number(val) || 120 })}
                 >
-                  <SelectTrigger className="mt-1.5 h-10 w-full rounded-lg border-border text-xs font-medium">
+                  <SelectTrigger className="mt-1.5 h-9 w-full rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs font-medium">
                     <div className="flex items-center gap-2">
                       <Clock className="size-3.5 text-muted-foreground" />
                       <SelectValue />
@@ -201,7 +201,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   value={state.sessionType}
                   onValueChange={(val) => val && onChange({ sessionType: val })}
                 >
-                  <SelectTrigger className="mt-1.5 h-10 w-full rounded-lg border-border text-xs font-medium">
+                  <SelectTrigger className="mt-1.5 h-9 w-full rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs font-medium">
                     <div className="flex items-center gap-2">
                       <Layers className="size-3.5 text-muted-foreground" />
                       <SelectValue />
@@ -246,14 +246,14 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
         </Card>
 
         {/* Card 2: Allowed Programming Languages & Runtime */}
-        <Card className="gap-5 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-5 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-0">
             <div className="flex items-start gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
                 <Code2 className="size-4" />
               </div>
               <div>
-                <CardTitle className="text-[15px] font-bold text-foreground">
+                <CardTitle className="text-[17px] font-bold text-foreground">
                   Allowed Programming Languages &amp; Runtime
                 </CardTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -309,13 +309,13 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
 
       {/* Right 5 cols: TechLearns Shield */}
       <div className="lg:col-span-5">
-        <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
               <Shield className="size-4" />
             </div>
             <div>
-              <CardTitle className="text-[15px] font-bold text-foreground">
+              <CardTitle className="text-[17px] font-bold text-foreground">
                 TechLearns Shield™
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">

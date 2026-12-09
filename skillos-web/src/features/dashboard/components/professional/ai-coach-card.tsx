@@ -19,7 +19,7 @@ interface Props {
  */
 export function AICoachCard({ recommendation }: Props) {
   return (
-    <div className="relative flex h-full min-h-[295px] flex-col justify-between overflow-hidden rounded-2xl border border-[#DEE3FA] bg-[#EDE9FF] p-5 sm:p-5.5 shadow-xs lg:h-[295px]">
+    <div className="relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-[#DEE3FA] bg-[#EDE9FF] p-5 sm:p-5.5 shadow-xs">
       {/* 1. Header: AI Classify Icon + Title + Beta Badge */}
       <div className="flex items-center gap-2.5">
         <div className="relative size-6 shrink-0">

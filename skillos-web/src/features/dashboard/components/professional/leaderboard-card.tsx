@@ -16,11 +16,11 @@ export function LeaderboardCard({ globalRank, friendsRank }: Props) {
   const activeRank = tab === "global" ? globalRank : friendsRank;
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-3xl border border-[#E2E8F0] bg-[#E5F8EF] p-5 shadow-xs sm:p-6">
+    <div className="flex h-full flex-col justify-between rounded-[18px] border border-[#E2E8F0] bg-[#E5F8EF] p-5 shadow-xs sm:p-6">
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#149D4A] text-white shadow-xs">
+          <div className="flex size-[46px] shrink-0 items-center justify-center rounded-[9px] bg-[#149D4A] text-white shadow-xs">
             <Trophy className="size-5" />
           </div>
           <h2 className="font-heading text-base font-bold text-[#0F172A] sm:text-lg">

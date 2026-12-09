@@ -350,3 +350,11 @@ Blockers from §9 step 1, decided one at a time. **Nothing below is implemented 
 5. **Missing screens** (§7) as separate feature work.
 
 _No code was modified for this audit._
+
+## 10. Implementation status (pass 1)
+
+Applied on this branch in three commits — tokens, shared components, pages. Verified with `tsc --noEmit`, `eslint` (0 errors) and `next build`; `/auth` checked in the browser (Plus Jakarta Sans, `--radius-xl` 12px, `--radius-2xl` 16px). **Logged-in portals were not visually checked** — the local API could not reach its configured database, so no session was available.
+
+**Done:** D1 font; radius scale (§3.0); `--portal-theme-blue` → brand; S2–S6, S8–S10, S12 student shell; S9/IA5 all three search bars; D2 flat-brand admin sidebar at 256px (SA2, IA2); D3 institute pill; DataTable header 48px/semibold + 32px pagination (B7, B9); batches table card/header/name cell (B5, B7, B8); batches title/CTA/tabs/stat cards (B1–B4); admin pop-ups 512/r14 (P1); Code Studio pop-ups 384/r24 (CS12); dashboard D2–D5, D10, D12 (heights now minimums, not fixed); course card D6 polish (C7); course-details hero (CD2); courses hero CTA, promo radius, FAQ (C3, C10, C11); Code Studio CS3, CS4, CS6 test panel, CS10, CS11; Skill Passport SP1–SP4, SP6, SP7; contest wizard SA5, SA6, SA7, SA8, SA11.
+
+**Not done in this pass:** IA3 admin nav-item metrics (needs measuring from the blue frames); IA6/IA7 admin top-bar height and 1240px content cap; S7 nested sidebar groups; S11 profile kebab; B6 toolbar dropdown check; CD4 fixed 729/348 grid; C5, C8; CS7 editor toolbar; SA9, SA10; L1/L2 add-content sub-header and labels; P2–P6 per-step dialog type; the optional D7 auth button tweaks; all §7 missing screens.

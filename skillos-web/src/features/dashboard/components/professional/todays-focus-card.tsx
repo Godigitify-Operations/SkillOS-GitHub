@@ -41,7 +41,7 @@ const BADGE_VARIANTS: Record<string, string> = {
  */
 export function TodaysFocusCard({ tasks }: Props) {
   return (
-    <div className="flex h-full min-h-[295px] flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-white p-5.5 shadow-xs lg:h-[295px]">
+    <div className="flex h-full min-h-[240px] flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-white p-5.5 shadow-xs">
       {/* Header */}
       <div>
         <div className="flex items-center justify-between">
@@ -57,7 +57,7 @@ export function TodaysFocusCard({ tasks }: Props) {
             </div>
 
             <div>
-              <h2 className="text-base font-bold text-[#0D1538]">
+              <h2 className="text-base font-semibold text-[#0D1538]">
                 Today&apos;s Focus
               </h2>
               <p className="text-xs text-[#5E6789]">
@@ -69,7 +69,7 @@ export function TodaysFocusCard({ tasks }: Props) {
           <button
             type="button"
             onClick={() => toast.info("Today's Focus tasks coming soon")}
-            className="whitespace-nowrap shrink-0 text-xs font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
+            className="whitespace-nowrap shrink-0 text-base font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All →
           </button>
@@ -155,7 +155,7 @@ export function TodaysFocusCard({ tasks }: Props) {
                   type="button"
                   onClick={() => toast.info(`${task.title} coming soon`)}
                   className={cn(
-                    "flex h-8 w-[88px] sm:w-[115px] shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all cursor-pointer",
+                    "flex h-[30px] w-[88px] sm:w-[126px] shrink-0 items-center justify-center rounded-md text-xs font-semibold transition-all cursor-pointer",
                     isPrimary
                       ? "bg-[#3749E8] text-white shadow-2xs hover:bg-[#2e3ec4]"
                       : "border border-[#DEE3FA] bg-white text-[#3749E8] hover:bg-slate-50"

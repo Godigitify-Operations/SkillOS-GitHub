@@ -131,7 +131,7 @@ export function PassportProfileBanner({
     <>
       <section
         aria-label="Learner Passport Summary"
-        className="relative flex h-full min-w-0 flex-col justify-between rounded-2xl bg-gradient-to-br from-portal-theme-blue via-brand to-brand-hover p-5 sm:p-6 text-white shadow-md"
+        className="relative flex h-full min-w-0 flex-col justify-between rounded-2xl bg-[#3445CA] p-5 sm:p-6 text-white"
       >
         {/* Edit Handle / Visibility Trigger */}
         {!readOnly && onUpdateSettings && (

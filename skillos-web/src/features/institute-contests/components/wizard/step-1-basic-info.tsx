@@ -112,13 +112,13 @@ export function Step1BasicInfo({
       {/* Left 8 Columns */}
       <div className="flex flex-col gap-5 lg:col-span-8">
         {/* Card 1: Identity & Description */}
-        <section className="rounded-[18px] border border-border bg-white p-6 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
+        <section className="rounded-[18px] border border-[#EDEBF8] bg-white p-6 shadow-none">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
               <Compass className="size-4" />
             </div>
             <div>
-              <h2 className="text-[15px] font-bold text-foreground">Identity &amp; Description</h2>
+              <h2 className="text-[17px] font-bold text-foreground">Identity &amp; Description</h2>
               <p className="text-xs text-muted-foreground">
                 Set a clear title, guidelines and execution environment for the contest.
               </p>
@@ -141,7 +141,7 @@ export function Step1BasicInfo({
                 value={state.title}
                 onChange={(e) => onChange({ title: e.target.value })}
                 placeholder="e.g., Annual Collegiate Coding Sprint 2025"
-                className="mt-1.5 h-10 rounded-xl"
+                className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
               />
             </div>
 
@@ -240,13 +240,13 @@ export function Step1BasicInfo({
         </section>
 
         {/* Card 2: Curriculum Domain & Difficulty */}
-        <section className="rounded-[18px] border border-border bg-white p-6 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
+        <section className="rounded-[18px] border border-[#EDEBF8] bg-white p-6 shadow-none">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
               <FolderKanban className="size-4" />
             </div>
             <div>
-              <h2 className="text-[15px] font-bold text-foreground">
+              <h2 className="text-[17px] font-bold text-foreground">
                 Curriculum Domain &amp; Difficulty
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -364,13 +364,13 @@ export function Step1BasicInfo({
         </section>
 
         {/* Card 3: Contest Banner & Visual Identity */}
-        <section className="rounded-[18px] border border-border bg-white p-6 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
+        <section className="rounded-[18px] border border-[#EDEBF8] bg-white p-6 shadow-none">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
               <Palette className="size-4" />
             </div>
             <div>
-              <h2 className="text-[15px] font-bold text-foreground">
+              <h2 className="text-[17px] font-bold text-foreground">
                 Contest Banner &amp; Visual Identity
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -388,7 +388,7 @@ export function Step1BasicInfo({
                 id="wiz-series"
                 value={state.seriesName}
                 onChange={(e) => onChange({ seriesName: e.target.value })}
-                className="mt-1.5 h-10 rounded-xl"
+                className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
               />
             </div>
 
@@ -400,7 +400,7 @@ export function Step1BasicInfo({
                 id="wiz-subtitle"
                 value={state.contestSubtitle}
                 onChange={(e) => onChange({ contestSubtitle: e.target.value })}
-                className="mt-1.5 h-10 rounded-xl"
+                className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
               />
             </div>
           </div>
@@ -473,12 +473,12 @@ export function Step1BasicInfo({
         </Card>
 
         {/* Host Institution / Global Contest Target */}
-        <Card className="gap-3.5 rounded-[18px] border border-border bg-white py-5 ring-0 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
+        <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white py-5 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-center gap-3 space-y-0 px-5">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white shadow-xs">
               <FileText className="size-4" />
             </div>
-            <CardTitle className="text-[15px] font-bold text-foreground">
+            <CardTitle className="text-[17px] font-bold text-foreground">
               {isAdminConsole ? "Contest Hosting Scope" : "Host Institution"}
             </CardTitle>
           </CardHeader>
@@ -593,12 +593,12 @@ export function Step1BasicInfo({
         </Card>
 
         {/* Access & Contest Scope */}
-        <Card className="gap-3.5 rounded-[18px] border border-border bg-white py-5 ring-0 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
+        <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white py-5 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-center gap-3 space-y-0 px-5">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white shadow-xs">
               <Trophy className="size-4" />
             </div>
-            <CardTitle className="text-[15px] font-bold text-foreground">
+            <CardTitle className="text-[17px] font-bold text-foreground">
               Access &amp; Contest Scope
             </CardTitle>
           </CardHeader>
@@ -676,12 +676,12 @@ export function Step1BasicInfo({
         </Card>
 
         {/* Target Student Cohorts */}
-        <Card className="gap-3.5 rounded-[18px] border border-border bg-white py-5 ring-0 shadow-[0px_4px_16px_0px_rgba(77,51,204,0.06)]">
+        <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white py-5 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-center gap-3 space-y-0 px-5">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white shadow-xs">
               <Users className="size-4" />
             </div>
-            <CardTitle className="text-[15px] font-bold text-foreground">
+            <CardTitle className="text-[17px] font-bold text-foreground">
               Target Student Cohorts
             </CardTitle>
           </CardHeader>
