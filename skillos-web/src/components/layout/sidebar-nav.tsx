@@ -245,17 +245,22 @@ export function SidebarNav({ onNavigate }: Props) {
       />
     );
 
-  const topRows = [
-    ...resolvedNavigation.portal,
-    ...resolvedNavigation.console.flatMap((group) => group.rows),
-  ];
-
   return (
-    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col pt-4">
-      {topRows.length > 0 && (
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+      {resolvedNavigation.portal.length > 0 && (
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>{topRows.map(renderRow)}</SidebarMenu>
+            <SidebarMenu>{resolvedNavigation.portal.map(renderRow)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      )}
+
+      {resolvedNavigation.console.some((group) => group.rows.length > 0) && (
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {resolvedNavigation.console.flatMap((group) => group.rows).map(renderRow)}
+            </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       )}

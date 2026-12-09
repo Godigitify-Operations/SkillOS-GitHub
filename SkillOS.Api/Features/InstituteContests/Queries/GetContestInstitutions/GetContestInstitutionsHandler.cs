@@ -66,9 +66,9 @@ public sealed class GetContestInstitutionsHandler
             ? new Dictionary<Guid, List<ContestInstitutionCohortDto>>()
             : (await _cohorts.Get()
                 .AsNoTracking()
-                .Where(c => !c.IsDeleted && c.IsActive && universityIds.Contains(c.UniversityId))
+                .Where(c => !c.IsDeleted && c.IsActive && c.UniversityId.HasValue && universityIds.Contains(c.UniversityId.Value))
                 .OrderBy(c => c.Name)
-                .Select(c => new { c.UniversityId, c.Id, c.Name, c.Code })
+                .Select(c => new { UniversityId = c.UniversityId!.Value, c.Id, c.Name, c.Code })
                 .ToListAsync(cancellationToken))
                 .GroupBy(c => c.UniversityId)
                 .ToDictionary(

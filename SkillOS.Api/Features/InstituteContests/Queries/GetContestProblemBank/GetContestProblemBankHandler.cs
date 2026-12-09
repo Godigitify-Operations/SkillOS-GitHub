@@ -68,7 +68,11 @@ public sealed class GetContestProblemBankHandler
                 || l.Module.Course.ProgrammeCourses.Any(pc =>
                     !pc.IsDeleted && pc.Programme != null && !pc.Programme.IsDeleted && pc.Programme.UniversityId == uniId));
         }
-        else if (!tenant.IsSuperAdmin)
+        else if (tenant.IsSuperAdmin)
+        {
+            query = query.Where(l => !l.Module!.Course!.ProgrammeCourses.Any(pc => !pc.IsDeleted));
+        }
+        else
         {
             return Array.Empty<ContestProblemBankItemDto>();
         }
@@ -100,7 +104,7 @@ public sealed class GetContestProblemBankHandler
         return rows
             .Select(r => new ContestProblemBankItemDto(
                 r.Id,
-                string.IsNullOrWhiteSpace(r.LabCode) ? "LAB" : r.LabCode,
+                NormalizeContestProblemCode(r.LabCode),
                 r.Title,
                 MapDifficulty(r.Category, r.TotalPoints),
                 Math.Clamp(r.TotalPoints, 10, 500),
@@ -108,6 +112,13 @@ public sealed class GetContestProblemBankHandler
                 r.HiddenCasesCount,
                 string.IsNullOrWhiteSpace(r.CourseTitle) ? Array.Empty<string>() : new[] { r.CourseTitle }))
             .ToList();
+    }
+
+    private static string NormalizeContestProblemCode(string? labCode)
+    {
+        var trimmed = labCode?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(trimmed)) return "LAB";
+        return trimmed.Length > 20 ? trimmed[..20] : trimmed;
     }
 
     private static string MapDifficulty(LabCategory category, int totalPoints)

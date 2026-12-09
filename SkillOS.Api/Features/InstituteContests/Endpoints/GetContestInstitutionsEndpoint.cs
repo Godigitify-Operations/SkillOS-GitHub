@@ -23,8 +23,8 @@ public sealed class GetContestInstitutionsEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("lookups/institutions");
-        Group<InstituteContestsGroup>();
+        Get("institutions");
+        Group<InstituteContestLookupsGroup>();
         Summary(s =>
         {
             s.Summary = "List institutions available for hosting contests";

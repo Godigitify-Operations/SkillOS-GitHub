@@ -50,6 +50,9 @@ public static class ContestStatusRules
         "public",
     };
 
+    public const int IntegrityEventCooldownSeconds = 10;
+    public const int MaxIntegrityAlertsPerParticipant = 100;
+
     public static readonly Dictionary<string, (string Severity, bool IncrementTabSwitch)> IntegritySignalPolicies =
         new(StringComparer.OrdinalIgnoreCase)
         {

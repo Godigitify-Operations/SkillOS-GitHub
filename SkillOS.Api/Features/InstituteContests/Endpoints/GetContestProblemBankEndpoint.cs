@@ -23,8 +23,8 @@ public sealed class GetContestProblemBankEndpoint : EndpointWithoutRequest<
 
     public override void Configure()
     {
-        Get("lookups/problem-bank");
-        Group<InstituteContestsGroup>();
+        Get("problem-bank");
+        Group<InstituteContestLookupsGroup>();
         Summary(s =>
         {
             s.Summary = "List coding problems available for contests";

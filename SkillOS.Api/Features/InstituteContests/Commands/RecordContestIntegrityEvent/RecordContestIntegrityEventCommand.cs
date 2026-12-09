@@ -84,7 +84,7 @@ public sealed class RecordContestIntegrityEventHandler
         var (severity, incrementTabSwitch) = ContestStatusRules.ResolveIntegrityPolicy(signal);
 
         var nowUtc = DateTime.UtcNow;
-        var cooldownCutoff = nowUtc.AddSeconds(-10);
+        var cooldownCutoff = nowUtc.AddSeconds(-ContestStatusRules.IntegrityEventCooldownSeconds);
 
         // Deduplicate rapid repeated browser signals within the cooldown window.
         var recentDuplicate = await _alerts.Get()
@@ -110,16 +110,24 @@ public sealed class RecordContestIntegrityEventHandler
                 Resolved: recentDuplicate.IsResolved);
         }
 
+        if (incrementTabSwitch)
+        {
+            participant.TabSwitches += 1;
+            participant.IntegrityNote = $"{participant.TabSwitches} {(participant.TabSwitches == 1 ? "switch" : "switches")}";
+        }
+        participant.LastActiveAtUtc = nowUtc;
+        await _participants.UpdateAsync(participant, cancellationToken);
+
         var alertCount = await _alerts.Get()
             .AsNoTracking()
             .CountAsync(
                 a => a.ContestId == contest.Id && a.ParticipantId == participant.Id && !a.IsDeleted,
                 cancellationToken);
-        if (alertCount >= 100)
+        if (alertCount >= ContestStatusRules.MaxIntegrityAlertsPerParticipant)
         {
             return Error.Validation(
-                ErrorCodes.Validation.InvalidRange,
-                "Integrity event limit reached for this contest.");
+                ErrorCodes.Contest.IntegrityEventLimitReached,
+                _localizer[ErrorCodes.Contest.IntegrityEventLimitReached]);
         }
 
         var alert = new InstituteContestIntegrityAlert
@@ -136,13 +144,6 @@ public sealed class RecordContestIntegrityEventHandler
             DetectedAtUtc = nowUtc,
             IsResolved = false,
         };
-
-        if (incrementTabSwitch)
-        {
-            participant.TabSwitches += 1;
-            participant.IntegrityNote = $"{participant.TabSwitches} {(participant.TabSwitches == 1 ? "switch" : "switches")}";
-        }
-        participant.LastActiveAtUtc = nowUtc;
 
         await _alerts.AddAsync(alert, cancellationToken);
 

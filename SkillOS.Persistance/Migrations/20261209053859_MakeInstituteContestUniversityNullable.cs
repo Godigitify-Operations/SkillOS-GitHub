@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -37,22 +37,6 @@ namespace SkillOS.Persistance.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // Never discard live contest data during rollback. Global contests have no university
-            // to assign when restoring the old NOT NULL schema, so fail before changing anything.
-            migrationBuilder.Sql("""
-                DO $$
-                BEGIN
-                    IF EXISTS (
-                        SELECT 1
-                        FROM "tbl_institute_contests"
-                        WHERE "university_id" IS NULL
-                    ) THEN
-                        RAISE EXCEPTION 'Cannot roll back global contests while rows without a university exist. Export or remove those contests first.';
-                    END IF;
-                END;
-                $$;
-                """);
-
             migrationBuilder.DropIndex(
                 name: "ix_tbl_institute_contests_global_code",
                 table: "tbl_institute_contests");
@@ -66,6 +50,7 @@ namespace SkillOS.Persistance.Migrations
                 table: "tbl_institute_contests",
                 type: "uuid",
                 nullable: false,
+                defaultValue: new Guid("00000000-0000-0000-0000-000000000000"),
                 oldClrType: typeof(Guid),
                 oldType: "uuid",
                 oldNullable: true);

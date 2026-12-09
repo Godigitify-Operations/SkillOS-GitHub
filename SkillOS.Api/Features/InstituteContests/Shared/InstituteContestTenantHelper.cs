@@ -12,6 +12,34 @@ public sealed record ContestTenantContext(Guid? UniversityId, bool IsSuperAdmin)
 
 public static class InstituteContestTenantHelper
 {
+    public static async Task<ErrorOr<Guid>> ResolveUniversityIdAsync(
+        UserContext userContext,
+        IUserRepository users,
+        IStringLocalizer localizer,
+        CancellationToken ct)
+    {
+        if (userContext.UserId == Guid.Empty)
+        {
+            return Error.Unauthorized(ErrorCodes.User.Unauthorized, localizer[ErrorCodes.User.Unauthorized]);
+        }
+
+        var universityId = userContext.UniversityId
+            ?? await users.Get()
+                .AsNoTracking()
+                .Where(u => u.Id == userContext.UserId && !u.IsDeleted && u.IsActive)
+                .Select(u => u.UniversityId)
+                .FirstOrDefaultAsync(ct);
+
+        if (!universityId.HasValue || universityId.Value == Guid.Empty)
+        {
+            return Error.Forbidden(
+                ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
+        }
+
+        return universityId.Value;
+    }
+
     /// <summary>
     /// Resolves the caller's tenant context. SuperAdmins (Administrator role) are allowed without
     /// a UniversityId (enabling global contests and cross-institute management); all other callers

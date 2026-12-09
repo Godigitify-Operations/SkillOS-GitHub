@@ -10920,10 +10920,6 @@ namespace SkillOS.Persistance.Migrations
                         .HasDatabaseName("IX_tbl_cohorts_public_code")
                         .HasFilter("university_id IS NULL AND is_deleted = false");
 
-                    b.HasIndex("UniversityId", "Code")
-                        .IsUnique()
-                        .HasFilter("university_id IS NOT NULL AND is_deleted = false");
-
                     b.HasIndex("CohortType");
 
                     b.HasIndex("CourseId")
@@ -10947,6 +10943,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasDatabaseName("ix_tbl_cohorts_university_id");
 
                     b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("UniversityId", "Code")
+                        .IsUnique()
+                        .HasFilter("university_id IS NOT NULL AND is_deleted = false");
 
                     b.ToTable("tbl_cohorts");
                 });
