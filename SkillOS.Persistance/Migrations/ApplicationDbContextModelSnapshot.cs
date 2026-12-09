@@ -9299,7 +9299,7 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
 
-                    b.Property<Guid>("UniversityId")
+                    b.Property<Guid?>("UniversityId")
                         .HasColumnType("uuid")
                         .HasColumnName("university_id");
 
@@ -9317,10 +9317,20 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tbl_institute_contests_global_code")
+                        .HasFilter("is_deleted = false AND university_id IS NULL");
+
                     b.HasIndex("CreatedBy");
 
                     b.HasIndex("ProgrammeCourseId")
                         .HasDatabaseName("ix_tbl_institute_contests_programme_course_id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tbl_institute_contests_global_slug")
+                        .HasFilter("is_deleted = false AND university_id IS NULL");
 
                     b.HasIndex("UpdatedBy");
 
@@ -13850,7 +13860,6 @@ namespace SkillOS.Persistance.Migrations
                         .WithMany()
                         .HasForeignKey("UniversityId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_tbl_institute_contests_tbl_universities_university_id");
 
                     b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")

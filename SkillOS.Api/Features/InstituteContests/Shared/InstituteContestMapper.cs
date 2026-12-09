@@ -70,18 +70,19 @@ public static class InstituteContestMapper
         var activeCount = metrics?.ActiveCount ?? activeParticipants.Count;
         var cleanCount = metrics?.CleanParticipantsCount ?? activeParticipants.Count(p => p.TabSwitches == 0);
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
+        var isGlobal = !contest.UniversityId.HasValue;
 
         var enrolledCount = cohorts.Count > 0
             ? (cohortEnrolledCounts is null ? 0 : cohorts.Sum(c => cohortEnrolledCounts.GetValueOrDefault(c.Id, 0)))
-            : (isPublic ? activeCount : (instituteTotalLearners ?? activeCount));
+            : (isGlobal || isPublic ? activeCount : (instituteTotalLearners ?? activeCount));
 
         var cohortName = cohorts.Count > 0
             ? string.Join(" • ", cohorts.Select(c => c.Name))
-            : (isPublic ? "Public Invitational" : "All Cohorts");
+            : (isGlobal ? "Global Contest" : (isPublic ? "Public Invitational" : "All Cohorts"));
 
         var batchDetail = cohorts.Count > 0
             ? $"{cohorts.Count} {(cohorts.Count == 1 ? "Cohort" : "Cohorts")}"
-            : (isPublic ? "External / Open" : "Institute-wide");
+            : (isGlobal ? "Global / Open" : (isPublic ? "External / Open" : "Institute-wide"));
 
         var proctoringTags = new List<string>();
         if (contest.FullScreenEnforcement) proctoringTags.Add("Fullscreen");

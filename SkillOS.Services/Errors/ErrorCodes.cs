@@ -237,6 +237,7 @@ public static class ErrorCodes
         public const string SourceRequired = "CONTEST_036";
         public const string ProblemsRequiredForLive = "CONTEST_037";
         public const string AccountNotAssociatedWithInstitute = "CONTEST_038";
+        public const string IntegrityEventLimitReached = "CONTEST_039";
     }
 
     public static class Cohort

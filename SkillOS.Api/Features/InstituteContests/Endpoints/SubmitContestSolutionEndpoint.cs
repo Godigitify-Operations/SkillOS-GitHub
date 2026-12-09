@@ -35,7 +35,7 @@ public sealed class SubmitContestSolutionEndpoint : Endpoint<
         Summary(s =>
         {
             s.Summary = "Submit a contest solution";
-            s.Description = "Queues a participant's source code submission for a live contest problem.";
+            s.Description = "Saves a participant's source code submission as Pending for manual organizer evaluation via the contest monitor.";
         });
     }
 
@@ -47,6 +47,6 @@ public sealed class SubmitContestSolutionEndpoint : Endpoint<
         var result = await _mediator.Send(
             new SubmitContestSolutionCommand(slug, req.ProblemCode, req.Language, req.SourceCode, req.ContestId, req.InviteKey),
             ct);
-        return ResponseHandler.ProcessErrorOrOk(result, "Submission queued");
+        return ResponseHandler.ProcessErrorOrOk(result, "Submission saved for manual evaluation");
     }
 }

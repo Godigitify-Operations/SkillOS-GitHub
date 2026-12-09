@@ -9,5 +9,6 @@ public sealed record GetInstituteContestsQuery(
     string? Category = null,
     string? Cohort = null,
     string? Search = null,
+    Guid? UniversityId = null,
     int Page = 1,
     int PageSize = 100) : IRequest<ErrorOr<InstituteContestsPageDto>>;

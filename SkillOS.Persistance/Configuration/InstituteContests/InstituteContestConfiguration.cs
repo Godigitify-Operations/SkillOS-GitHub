@@ -33,12 +33,24 @@ public class InstituteContestConfiguration : IEntityTypeConfiguration<InstituteC
             .IsUnique()
             .HasFilter("is_deleted = false");
 
+        // Global contests (university_id IS NULL) also enforce unique slug and code among active global contests.
+        builder.HasIndex(x => x.Slug)
+            .IsUnique()
+            .HasDatabaseName("ix_tbl_institute_contests_global_slug")
+            .HasFilter("is_deleted = false AND university_id IS NULL");
+
+        builder.HasIndex(x => x.Code)
+            .IsUnique()
+            .HasDatabaseName("ix_tbl_institute_contests_global_code")
+            .HasFilter("is_deleted = false AND university_id IS NULL");
+
         builder.HasIndex(x => new { x.UniversityId, x.Status, x.StartAtUtc })
             .HasFilter("is_deleted = false");
 
         builder.HasOne(x => x.University)
             .WithMany()
             .HasForeignKey(x => x.UniversityId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.ProgrammeCourse)

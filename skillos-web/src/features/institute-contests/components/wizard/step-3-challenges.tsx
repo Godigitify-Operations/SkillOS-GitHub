@@ -43,7 +43,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { PROBLEM_BANK_PRESETS } from "../../data/queries";
+import { useContestProblemBank } from "../../data/queries";
 import type { ContestProblemConfig } from "../../types/contest";
 import type { ContestWizardState } from "./contest-wizard-types";
 
@@ -166,9 +166,11 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     });
   }, [state.problems, search, difficultyFilter]);
 
+  const { data: problemBank = [] } = useContestProblemBank(state.universityId);
+
   const availableBank = useMemo(
-    () => PROBLEM_BANK_PRESETS.filter((b) => !state.problems.some((p) => p.id === b.id)),
-    [state.problems],
+    () => problemBank.filter((b) => !state.problems.some((p) => p.id === b.id)),
+    [problemBank, state.problems],
   );
 
   const updateProblems = (next: ContestProblemConfig[]) => {
@@ -191,10 +193,10 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
   };
 
   const addFromBank = (bankId: string) => {
-    const preset = PROBLEM_BANK_PRESETS.find((p) => p.id === bankId);
+    const preset = problemBank.find((p) => p.id === bankId);
     if (!preset) return;
     updateProblems([...state.problems, preset]);
-    toast.info(`Preview only — added "${preset.title}" to local draft.`);
+    toast.success(`Added "${preset.title}" to contest.`);
   };
 
   const handleCreateCustom = () => {

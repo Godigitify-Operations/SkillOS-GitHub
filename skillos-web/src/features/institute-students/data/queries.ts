@@ -14,12 +14,13 @@ export function useInstituteStudents(params?: GetInstituteStudentsParams) {
   });
 }
 
-export function useInstituteBatches() {
+export function useInstituteBatches(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.instituteStudents.batches(),
     queryFn: ({ signal }) => api.instituteStudents.getBatches(signal),
     select: (res) => res.data,
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 

@@ -15,27 +15,33 @@ public sealed class CreateInstituteContestHandler
     : IRequestHandler<CreateInstituteContestCommand, ErrorOr<InstituteContestDto>>
 {
     private readonly IInstituteContestRepository _contests;
+    private readonly IUniversityRepository _universities;
     private readonly IUserRepository _users;
     private readonly ICohortRepository _cohorts;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly ILearnerRepository _learners;
+    private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
     public CreateInstituteContestHandler(
         IInstituteContestRepository contests,
+        IUniversityRepository universities,
         IUserRepository users,
         ICohortRepository cohorts,
         IProgrammeCourseRepository programmeCourses,
         ILearnerRepository learners,
+        IUserRoleRepository userRoles,
         IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
+        _universities = universities;
         _users = users;
         _cohorts = cohorts;
         _programmeCourses = programmeCourses;
         _learners = learners;
+        _userRoles = userRoles;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -44,22 +50,47 @@ public sealed class CreateInstituteContestHandler
         CreateInstituteContestCommand request,
         CancellationToken cancellationToken)
     {
-        var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
+        var tenantResult = await InstituteContestTenantHelper.ResolveTenantContextAsync(
             _userContext,
             _users,
+            _userRoles,
             _localizer,
             cancellationToken);
-        if (universityResult.IsError)
+        if (tenantResult.IsError)
         {
-            return universityResult.Errors;
+            return tenantResult.Errors;
         }
 
-        var universityId = universityResult.Value;
+        var tenant = tenantResult.Value;
+        Guid? targetUniversityId = tenant.IsSuperAdmin ? request.UniversityId : tenant.UniversityId;
+        if (tenant.IsSuperAdmin && targetUniversityId.HasValue)
+        {
+            var universityExists = targetUniversityId.Value != Guid.Empty && await _universities.ExistsAsync(
+                u => u.Id == targetUniversityId.Value && !u.IsDeleted && u.IsActive,
+                cancellationToken);
+            if (!universityExists)
+            {
+                return Error.NotFound(
+                    ErrorCodes.Institute.NotFound,
+                    _localizer[ErrorCodes.Institute.NotFound]);
+            }
+        }
+
+        var scope = request.Scope.Trim().ToLowerInvariant();
+        if (!targetUniversityId.HasValue && scope != "public")
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.InvalidScope,
+                _localizer[ErrorCodes.Contest.InvalidScope]);
+        }
+
         var slug = request.Slug.Trim().ToLowerInvariant();
         var code = request.Code.Trim().ToUpperInvariant();
 
         var slugOrCodeExists = await _contests.ExistsAsync(
-            c => c.UniversityId == universityId && !c.IsDeleted && (c.Slug == slug || c.Code == code),
+            c => !c.IsDeleted
+              && (targetUniversityId.HasValue ? c.UniversityId == targetUniversityId.Value : c.UniversityId == null)
+              && (c.Slug == slug || c.Code == code),
             cancellationToken);
 
         if (slugOrCodeExists)
@@ -69,13 +100,15 @@ public sealed class CreateInstituteContestHandler
                 _localizer[ErrorCodes.Contest.SlugAlreadyExists, slug]);
         }
 
-        // Validate referenced cohorts belong to the caller's university.
-        var distinctCohortIds = request.CohortIds.Distinct().ToList();
+        // Validate referenced cohorts belong to the target university (global contests have no cohorts).
+        var distinctCohortIds = targetUniversityId.HasValue
+            ? request.CohortIds.Where(id => id != Guid.Empty).Distinct().ToList()
+            : new List<Guid>();
         var cohortEntities = distinctCohortIds.Count == 0
             ? new List<SkillOS.Domain.Universities.Cohort>()
             : await _cohorts.Get()
                 .AsNoTracking()
-                .Where(c => c.UniversityId == universityId && !c.IsDeleted && distinctCohortIds.Contains(c.Id))
+                .Where(c => c.UniversityId == targetUniversityId!.Value && !c.IsDeleted && distinctCohortIds.Contains(c.Id))
                 .ToListAsync(cancellationToken);
 
         if (cohortEntities.Count != distinctCohortIds.Count)
@@ -85,16 +118,16 @@ public sealed class CreateInstituteContestHandler
                 _localizer[ErrorCodes.Contest.InvalidCohorts]);
         }
 
-        // Validate optional ProgrammeCourseId belongs to the caller's university (accepts ProgrammeCourse.Id, or an unambiguous Course.Id).
+        // Validate optional ProgrammeCourseId belongs to the target university (when scoped to an institute).
         Guid? resolvedProgrammeCourseId = null;
-        if (request.ProgrammeCourseId.HasValue)
+        if (request.ProgrammeCourseId.HasValue && targetUniversityId.HasValue)
         {
             var matchedById = await _programmeCourses.Get()
                 .AsNoTracking()
                 .Where(
                     pc => !pc.IsDeleted
                        && pc.Programme != null
-                       && pc.Programme.UniversityId == universityId
+                       && pc.Programme.UniversityId == targetUniversityId.Value
                        && pc.Id == request.ProgrammeCourseId.Value)
                 .Select(pc => new { pc.Id })
                 .FirstOrDefaultAsync(cancellationToken);
@@ -110,7 +143,7 @@ public sealed class CreateInstituteContestHandler
                     .Where(
                         pc => !pc.IsDeleted
                            && pc.Programme != null
-                           && pc.Programme.UniversityId == universityId
+                           && pc.Programme.UniversityId == targetUniversityId.Value
                            && pc.CourseId == request.ProgrammeCourseId.Value)
                     .Select(pc => new { pc.Id })
                     .Take(2)
@@ -134,7 +167,12 @@ public sealed class CreateInstituteContestHandler
             }
         }
 
-        var duplicateProblemCode = request.Problems
+        var problems = request.Problems ?? [];
+        var domains = request.Domains ?? [];
+        var environments = request.Environments ?? [];
+        var languages = request.Languages ?? [];
+
+        var duplicateProblemCode = problems
             .GroupBy(p => p.Code.Trim().ToUpperInvariant())
             .Any(g => g.Count() > 1);
         if (duplicateProblemCode)
@@ -147,7 +185,7 @@ public sealed class CreateInstituteContestHandler
         var contest = new InstituteContest
         {
             Id = Guid.NewGuid(),
-            UniversityId = universityId,
+            UniversityId = targetUniversityId,
             Slug = slug,
             Code = code,
             Title = request.Title.Trim(),
@@ -157,18 +195,18 @@ public sealed class CreateInstituteContestHandler
             Category = request.Category.Trim().ToLowerInvariant(),
             CompetencyTier = request.CompetencyTier.Trim(),
             Scope = request.Scope.Trim().ToLowerInvariant(),
-            Domains = request.Domains.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).Distinct().ToList(),
-            Environments = request.Environments.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList(),
+            Domains = domains.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).Distinct().ToList(),
+            Environments = environments.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList(),
             ProgrammeCourseId = resolvedProgrammeCourseId,
             LinkedCourseLabel = string.IsNullOrWhiteSpace(request.LinkedCourseLabel) ? null : request.LinkedCourseLabel.Trim(),
             Status = request.Status.Trim().ToLowerInvariant(),
-            StartAtUtc = request.StartAtUtc == default ? DateTime.UtcNow : NormalizeUtc(request.StartAtUtc),
-            EndAtUtc = request.EndAtUtc.HasValue ? NormalizeUtc(request.EndAtUtc.Value) : null,
+            StartAtUtc = request.StartAtUtc == default ? DateTime.UtcNow : ContestStatusRules.NormalizeUtc(request.StartAtUtc),
+            EndAtUtc = request.EndAtUtc.HasValue ? ContestStatusRules.NormalizeUtc(request.EndAtUtc.Value) : null,
             FlexibleStartWindow = request.FlexibleStartWindow,
             DurationMinutes = request.DurationMinutes,
             SessionType = request.SessionType.Trim(),
             GracePeriodEnabled = request.GracePeriodEnabled,
-            Languages = request.Languages.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim().ToLowerInvariant()).Distinct().ToList(),
+            Languages = languages.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim().ToLowerInvariant()).Distinct().ToList(),
             FullScreenEnforcement = request.FullScreenEnforcement,
             TabSwitchMonitor = request.TabSwitchMonitor,
             TabSwitchLimit = request.TabSwitchMonitor ? Math.Max(1, request.TabSwitchLimit) : 0,
@@ -185,9 +223,9 @@ public sealed class CreateInstituteContestHandler
             VirtualReplay = request.VirtualReplay,
         };
 
-        for (var i = 0; i < request.Problems.Count; i++)
+        for (var i = 0; i < problems.Count; i++)
         {
-            var p = request.Problems[i];
+            var p = problems[i];
             contest.Problems.Add(new InstituteContestProblem
             {
                 Id = Guid.NewGuid(),
@@ -217,19 +255,14 @@ public sealed class CreateInstituteContestHandler
         // Atomic save of contest, problems, and cohort links via AddAsync (which calls SaveChangesAsync).
         await _contests.AddAsync(contest, cancellationToken);
 
-        var cohortCounts = distinctCohortIds.Count == 0
+        var cohortCounts = distinctCohortIds.Count == 0 || !targetUniversityId.HasValue
             ? new Dictionary<Guid, int>()
             : await _learners.Get()
                 .AsNoTracking()
-                .Where(l => !l.IsDeleted && l.UniversityId == universityId && l.CohortId.HasValue && distinctCohortIds.Contains(l.CohortId.Value))
+                .Where(l => !l.IsDeleted && l.UniversityId == targetUniversityId.Value && l.CohortId.HasValue && distinctCohortIds.Contains(l.CohortId.Value))
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 
         return InstituteContestMapper.ToDto(contest, cohortCounts);
     }
-
-    private static DateTime NormalizeUtc(DateTime dt) =>
-        dt.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(dt, DateTimeKind.Utc)
-            : dt.ToUniversalTime();
 }

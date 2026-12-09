@@ -7,4 +7,5 @@ namespace SkillOS.Api.Features.InstituteContests.Commands.ResolveContestIntegrit
 public sealed record ResolveContestIntegrityAlertCommand(
     string Slug,
     Guid AlertId,
-    bool? Resolved = null) : IRequest<ErrorOr<ContestIntegrityAlertDto>>;
+    bool? Resolved = null,
+    Guid? ContestId = null) : IRequest<ErrorOr<ContestIntegrityAlertDto>>;

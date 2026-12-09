@@ -45,6 +45,25 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
+        var isSuperAdmin = await _userRoles.ExistsAsync(
+            ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.Administrator && !ur.IsDeleted && ur.IsActive,
+            cancellationToken);
+
+        var effectiveUniversityId = isSuperAdmin
+            ? request.UniversityId
+            : _userContext.UniversityId;
+
+        if (!isSuperAdmin && (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty))
+        {
+            return new PagedResult<InstituteCourseTableRowDto>
+            {
+                TotalCount = 0,
+                Page = page,
+                PageSize = pageSize,
+                Items = []
+            };
+        }
+
         var query = _programmeCourses.Get()
             .AsNoTracking()
             .Where(pc =>
@@ -55,9 +74,9 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
                 pc.Programme != null &&
                 !pc.Programme.IsDeleted);
 
-        if (request.UniversityId.HasValue)
+        if (effectiveUniversityId.HasValue && effectiveUniversityId.Value != Guid.Empty)
         {
-            query = query.Where(pc => pc.Programme!.UniversityId == request.UniversityId.Value);
+            query = query.Where(pc => pc.Programme!.UniversityId == effectiveUniversityId.Value);
         }
 
         if (request.Semester.HasValue)
@@ -80,10 +99,6 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
                 (pc.Programme!.University != null && EF.Functions.ILike(pc.Programme.University.Name, searchPattern)));
         }
 
-        var isSuperAdmin = await _userRoles.ExistsAsync(
-            ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.Administrator && !ur.IsDeleted && ur.IsActive,
-            cancellationToken);
-
         var normalizedCourseType = request.CourseType?.Trim().ToLowerInvariant();
         var includeUniversityCourses = normalizedCourseType != "skillos";
         var includeStandaloneSkillOs =
@@ -96,6 +111,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         var universityRowsQuery = query.Select(pc => new
         {
             Id = pc.Course!.Id,
+            ProgrammeCourseId = (Guid?)pc.Id,
             Title = pc.Course.Title,
             Slug = pc.Course.Slug,
             CourseCode = pc.CourseCode,
@@ -124,6 +140,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         var skillOsRowsQuery = skillOsQuery.Select(c => new
         {
             Id = c.Id,
+            ProgrammeCourseId = (Guid?)null,
             Title = c.Title,
             Slug = c.Slug,
             CourseCode = "SKILLOS",
@@ -233,6 +250,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         var items = pagedRows.Select(row => new InstituteCourseTableRowDto
         {
             Id = row.Id,
+            ProgrammeCourseId = row.ProgrammeCourseId,
             Title = row.Title,
             Slug = row.Slug,
             CourseCode = row.CourseCode,

@@ -2,6 +2,17 @@ namespace SkillOS.Api.Features.InstituteContests.Shared;
 
 public static class ContestStatusRules
 {
+    public const int MaxSourceCodeLength = 100_000;
+    public const int DefaultGracePeriodMinutes = 5;
+
+    public static int GetGraceMinutes(bool gracePeriodEnabled) =>
+        gracePeriodEnabled ? DefaultGracePeriodMinutes : 0;
+
+    public static DateTime NormalizeUtc(DateTime dt) =>
+        dt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(dt, DateTimeKind.Utc)
+            : dt.ToUniversalTime();
+
     public static readonly HashSet<string> ValidStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
         "draft",
@@ -38,6 +49,58 @@ public static class ContestStatusRules
         "private",
         "public",
     };
+
+    public const int IntegrityEventCooldownSeconds = 10;
+    public const int MaxIntegrityAlertsPerParticipant = 100;
+
+    public static readonly Dictionary<string, (string Severity, bool IncrementTabSwitch)> IntegritySignalPolicies =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["tab_switch"] = ("warning", true),
+            ["window_blur"] = ("warning", true),
+            ["visibility_hidden"] = ("warning", true),
+            ["fullscreen_exit"] = ("high", false),
+            ["clipboard_paste"] = ("high", false),
+            ["devtools_open"] = ("high", false),
+            ["multi_session"] = ("high", false),
+        };
+
+    public static (string Severity, bool IncrementTabSwitch) ResolveIntegrityPolicy(string signal) =>
+        IntegritySignalPolicies.TryGetValue(signal.Trim(), out var policy)
+            ? policy
+            : ("warning", false);
+
+    public static int ComputeSubmissionScore(string scoringStyle, string verdict, int requestedScore, int maxPoints)
+    {
+        if (string.Equals(verdict, "Accepted", StringComparison.OrdinalIgnoreCase))
+        {
+            return maxPoints;
+        }
+
+        if (string.Equals(verdict, "Partial", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(scoringStyle, "passfail", StringComparison.OrdinalIgnoreCase))
+        {
+            return Math.Clamp(requestedScore, 0, maxPoints);
+        }
+
+        return 0;
+    }
+
+    public static int ComputePenaltySeconds(string scoringStyle, int acceptedPenaltySeconds, int wrongAttemptsBeforeAc)
+    {
+        if (string.Equals(scoringStyle, "accuracy", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        if (string.Equals(scoringStyle, "passfail", StringComparison.OrdinalIgnoreCase))
+        {
+            return acceptedPenaltySeconds;
+        }
+
+        // Default ICPC: elapsed minutes + 5-minute (300s) penalty per wrong attempt before first AC.
+        return acceptedPenaltySeconds + (wrongAttemptsBeforeAc * 300);
+    }
 
     private static readonly Dictionary<string, HashSet<string>> AllowedTransitions = new(StringComparer.OrdinalIgnoreCase)
     {

@@ -21,6 +21,7 @@ export const ALLOWED_LECTURE_VIDEO_EXTENSIONS = [
 
 export interface InstituteCourseTableRowDto {
   id: string;
+  programmeCourseId?: string | null;
   title: string;
   slug: string;
   courseCode: string;
@@ -40,6 +41,7 @@ export interface InstituteCourseTableRowDto {
 export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
+  universityId?: string;
   semester?: number;
   courseType?: "all" | "skillos" | "university";
   sortBy?: string;
@@ -459,6 +461,7 @@ export function createInstituteCoursesApi(http: Http) {
         {
           search: params.search,
           fieldOfStudyId: params.fieldOfStudyId,
+          universityId: params.universityId,
           semester: params.semester,
           courseType: params.courseType,
           sortBy: params.sortBy,

@@ -88,10 +88,15 @@ export const queryKeys = {
     lists: () => [...queryKeys.instituteContests.all(), "list"] as const,
     list: (params?: Record<string, unknown>) => [...queryKeys.instituteContests.lists(), params] as const,
     details: () => [...queryKeys.instituteContests.all(), "detail"] as const,
-    detail: (slug: string) => [...queryKeys.instituteContests.details(), slug] as const,
-    monitor: (slug: string) => [...queryKeys.instituteContests.all(), "monitor", slug] as const,
-    submissionSource: (slug: string, submissionId: string) =>
-      [...queryKeys.instituteContests.monitor(slug), "source", submissionId] as const,
+    detail: (slug: string, contestId?: string) =>
+      [...queryKeys.instituteContests.details(), slug, contestId ?? ""] as const,
+    monitor: (slug: string, contestId?: string) =>
+      [...queryKeys.instituteContests.all(), "monitor", slug, contestId ?? ""] as const,
+    institutions: () => [...queryKeys.instituteContests.all(), "institutions"] as const,
+    problemBank: (universityId?: string | null) =>
+      [...queryKeys.instituteContests.all(), "problem-bank", universityId ?? "all"] as const,
+    submissionSource: (slug: string, submissionId: string, contestId?: string) =>
+      [...queryKeys.instituteContests.monitor(slug, contestId), "source", submissionId] as const,
   },
   invitation: {
     validate: (token: string) => ["invitation", "validate", token] as const,

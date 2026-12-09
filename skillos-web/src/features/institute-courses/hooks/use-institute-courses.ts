@@ -18,12 +18,16 @@ import type {
   UpdateInstituteCourseRequest,
 } from "@/services/institute-courses-api";
 
-export function useInstituteCoursesTable(params: InstituteCoursesQueryParams) {
+export function useInstituteCoursesTable(
+  params: InstituteCoursesQueryParams,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.instituteCourses.list(params),
     queryFn: ({ signal }) => api.instituteCourses.getTable(params, signal),
     select: (response) => response.data,
     placeholderData: (previous) => previous,
+    enabled: options?.enabled ?? true,
   });
 }
 

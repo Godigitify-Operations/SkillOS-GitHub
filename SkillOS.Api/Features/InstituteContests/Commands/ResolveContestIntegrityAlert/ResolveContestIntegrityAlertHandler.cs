@@ -17,6 +17,7 @@ public sealed class ResolveContestIntegrityAlertHandler
     private readonly IInstituteContestRepository _contests;
     private readonly IInstituteContestIntegrityAlertRepository _alerts;
     private readonly IUserRepository _users;
+    private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -24,12 +25,14 @@ public sealed class ResolveContestIntegrityAlertHandler
         IInstituteContestRepository contests,
         IInstituteContestIntegrityAlertRepository alerts,
         IUserRepository users,
+        IUserRoleRepository userRoles,
         IStringLocalizer localizer,
         UserContext userContext)
     {
         _contests = contests;
         _alerts = alerts;
         _users = users;
+        _userRoles = userRoles;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -38,27 +41,33 @@ public sealed class ResolveContestIntegrityAlertHandler
         ResolveContestIntegrityAlertCommand request,
         CancellationToken cancellationToken)
     {
-        var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
+        var tenantResult = await InstituteContestTenantHelper.ResolveTenantContextAsync(
             _userContext,
             _users,
+            _userRoles,
             _localizer,
             cancellationToken);
-        if (universityResult.IsError)
+        if (tenantResult.IsError)
         {
-            return universityResult.Errors;
+            return tenantResult.Errors;
         }
 
-        var universityId = universityResult.Value;
-        var slug = request.Slug.Trim().ToLowerInvariant();
+        var tenant = tenantResult.Value;
 
-        var contest = await _contests.Get()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.UniversityId == universityId && c.Slug == slug && !c.IsDeleted, cancellationToken);
+        var contestResult = await InstituteContestTenantHelper.ResolveAdminContestAsync(
+            _contests.Get().AsNoTracking(),
+            tenant,
+            request.Slug,
+            request.ContestId,
+            _localizer,
+            cancellationToken);
 
-        if (contest is null)
+        if (contestResult.IsError)
         {
-            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+            return contestResult.Errors;
         }
+
+        var contest = contestResult.Value;
 
         var alert = await _alerts.Get()
             .FirstOrDefaultAsync(
