@@ -36,7 +36,7 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
         GetInstituteMentorsQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -47,12 +47,7 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
             .AsNoTracking()
             .Include(c => c.LeadInstructor)
                 .ThenInclude(i => i!.User)
-            .Where(c => !c.IsDeleted);
-
-        if (scopedUniversityId.HasValue)
-        {
-            cohortQuery = cohortQuery.Where(c => c.UniversityId == scopedUniversityId.Value);
-        }
+            .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
         if (request.CohortId.HasValue)
         {

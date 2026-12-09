@@ -32,7 +32,7 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
         DeleteCohortCommand request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Delete, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -43,7 +43,7 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
             .AsTracking()
             .FirstOrDefaultAsync(c => c.Id == request.Id && !c.IsDeleted, cancellationToken);
 
-        if (cohort == null || (scopedUniversityId.HasValue && cohort.UniversityId != scopedUniversityId.Value))
+        if (cohort == null || cohort.UniversityId != scopedUniversityId)
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }

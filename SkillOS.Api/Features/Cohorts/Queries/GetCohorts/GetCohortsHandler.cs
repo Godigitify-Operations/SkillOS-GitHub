@@ -64,7 +64,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .Where(cm => !cm.IsDeleted &&
                 cm.Cohort != null &&
                 !cm.Cohort.IsDeleted &&
-                (!scopedUniversityId.HasValue || cm.Cohort.UniversityId == scopedUniversityId.Value))
+                cm.Cohort.UniversityId == scopedUniversityId)
             .Select(cm => cm.InstructorId)
             .Distinct()
             .ToListAsync(cancellationToken);
