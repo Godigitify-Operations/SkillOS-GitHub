@@ -49,6 +49,32 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
             invitationsQuery = invitationsQuery.Where(si => si.CohortId == request.CohortId.Value);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Student))
+        {
+            var studentPattern = $"%{request.Student.Trim()}%";
+            learnersQuery = learnersQuery.Where(l =>
+                EF.Functions.ILike(l.FullName, studentPattern) ||
+                EF.Functions.ILike(l.User!.Email!, studentPattern));
+
+            invitationsQuery = invitationsQuery.Where(si =>
+                (si.FullName != null && EF.Functions.ILike(si.FullName, studentPattern)) ||
+                EF.Functions.ILike(si.Email, studentPattern));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.RollNumber))
+        {
+            var rollPattern = $"%{request.RollNumber.Trim()}%";
+            learnersQuery = learnersQuery.Where(l =>
+                _studentInvitationRepository.Get().Any(si =>
+                    !si.IsDeleted &&
+                    si.Email.ToLower() == l.User!.Email!.ToLower() &&
+                    si.RollNumber != null &&
+                    EF.Functions.ILike(si.RollNumber, rollPattern)));
+
+            invitationsQuery = invitationsQuery.Where(si =>
+                si.RollNumber != null && EF.Functions.ILike(si.RollNumber, rollPattern));
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var pattern = $"%{request.Search.Trim()}%";
@@ -122,8 +148,32 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
         if (!string.IsNullOrWhiteSpace(request.Status) &&
             !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
         {
-            var statusLower = request.Status.Trim().ToLower();
-            combined = combined.Where(r => r.Status.ToLower() == statusLower);
+            var statuses = request.Status
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => s.ToLower())
+                .ToList();
+
+            if (statuses.Count == 1)
+            {
+                var statusLower = statuses[0];
+                combined = combined.Where(r => r.Status.ToLower() == statusLower);
+            }
+            else if (statuses.Count > 1)
+            {
+                combined = combined.Where(r => statuses.Contains(r.Status.ToLower()));
+            }
+        }
+
+        if (request.DateFrom.HasValue)
+        {
+            var fromUtc = DateTime.SpecifyKind(request.DateFrom.Value.Date, DateTimeKind.Utc);
+            combined = combined.Where(r => (r.ActivatedAt ?? r.CreatedAt) >= fromUtc);
+        }
+
+        if (request.DateTo.HasValue)
+        {
+            var toExclusiveUtc = DateTime.SpecifyKind(request.DateTo.Value.Date.AddDays(1), DateTimeKind.Utc);
+            combined = combined.Where(r => (r.ActivatedAt ?? r.CreatedAt) < toExclusiveUtc);
         }
 
         var page = Math.Max(1, request.Page);

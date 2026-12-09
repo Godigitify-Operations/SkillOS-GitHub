@@ -104,8 +104,8 @@ const API_FIELDS: readonly (keyof CohortFormValues)[] = [
   "currentSemester",
 ];
 
-const LABEL_CLASS = "text-[11px] font-bold uppercase tracking-wider text-slate-800";
-const ERROR_CLASS = "text-xs text-rose-600";
+const LABEL_CLASS = "text-[11px] font-bold uppercase tracking-wider text-foreground";
+const ERROR_CLASS = "text-xs text-rose-600 dark:text-rose-400";
 
 export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props) {
   const isEditing = Boolean(cohort);
@@ -216,19 +216,19 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-[600px] max-h-[90vh] overflow-y-auto rounded-3xl p-7 sm:p-9 bg-white border border-slate-200 shadow-2xl">
+      <DialogContent className="w-full sm:max-w-[600px] max-h-[90vh] overflow-y-auto rounded-3xl p-7 sm:p-9 bg-card text-card-foreground border border-border shadow-2xl">
         {/* Centered Header matching Figma 1368:1806 */}
         <div className="flex flex-col items-center text-center gap-2">
-          <div className="relative flex size-14 items-center justify-center rounded-2xl bg-indigo-50 text-brand">
+          <div className="relative flex size-14 items-center justify-center rounded-2xl bg-brand/10 text-brand dark:bg-brand/20">
             <Laptop className="size-8" />
-            <span className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-xs">
+            <span className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-xs">
               <Code2 className="size-3.5" />
             </span>
           </div>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
             {isEditing ? "Edit Academic Batch" : "Create Academic Batch"}
           </h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             New Student Batch/Cohort in {selectedUniversity?.name || "Institution"}
           </p>
         </div>
@@ -251,7 +251,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                   <SelectTrigger
                     id="cohort-programmeId"
                     {...fieldAria("cohort-programmeId", errors.programmeId?.message)}
-                    className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                    className="h-11 w-full rounded-xl border-border text-sm"
                   >
                     <SelectValue placeholder="Select Program">
                       {selectedProgramme?.name || "Select Program"}
@@ -259,7 +259,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                   </SelectTrigger>
                   <SelectContent>
                     {programmes.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-slate-500">No programs available</div>
+                      <div className="px-3 py-2 text-xs text-muted-foreground">No programs available</div>
                     ) : (
                       programmes.map((p) => (
                         <SelectItem key={p.id} value={String(p.id)}>
@@ -287,7 +287,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                 id="cohort-name"
                 maxLength={200}
                 placeholder="Enter Batch/ Cohort Name"
-                className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                className="h-11 w-full rounded-xl border-border text-sm"
                 {...fieldAria("cohort-name", errors.name?.message)}
                 {...form.register("name")}
               />
@@ -306,7 +306,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                 type="number"
                 min={1}
                 placeholder="eg- 100"
-                className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                className="h-11 w-full rounded-xl border-border text-sm"
                 {...fieldAria("cohort-maxSeats", errors.maxSeats?.message)}
                 {...form.register("maxSeats")}
               />
@@ -328,7 +328,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                 type="date"
                 min={isEditing ? undefined : today}
                 max="2099-12-31"
-                className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                className="h-11 w-full rounded-xl border-border text-sm"
                 {...fieldAria("cohort-startDate", errors.startDate?.message)}
                 {...form.register("startDate")}
               />
@@ -350,7 +350,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                     <SelectTrigger
                       id="cohort-currentSemester"
                       {...fieldAria("cohort-currentSemester", errors.currentSemester?.message)}
-                      className="h-11 w-full rounded-xl border-slate-200 text-sm"
+                      className="h-11 w-full rounded-xl border-border text-sm"
                     >
                       <SelectValue placeholder="Select">
                         {field.value ? `Semester ${field.value}` : "Select"}
@@ -370,12 +370,12 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
           </div>
 
           {/* Footer */}
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-5">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="h-11 rounded-full border-slate-200 px-6 text-sm font-semibold text-slate-700"
+              className="h-11 rounded-full px-6 text-sm font-semibold"
             >
               Cancel
             </Button>

@@ -15,10 +15,6 @@ public class CohortMemberConfiguration : IEntityTypeConfiguration<CohortMember>
             .HasDefaultValue(CohortMemberStatus.Active)
             .HasSentinel((CohortMemberStatus)0);
 
-        builder.Property(x => x.EnrollmentSource)
-            .HasDefaultValue(CohortEnrollmentSource.AdminAdded)
-            .HasSentinel((CohortEnrollmentSource)0);
-
         builder.HasIndex(x => x.CohortId);
         builder.HasIndex(x => x.LearnerId);
         builder.HasIndex(x => x.Status);

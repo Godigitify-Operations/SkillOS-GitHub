@@ -11,7 +11,6 @@ using SkillOS.Domain.Enum;
 namespace SkillOS.Api.Features.Cohorts.Endpoints;
 
 [SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.Edit)]
-[SkillOSAccess(MenuTypes.ManageLearners, PermissionType.Edit)]
 public class TransferCohortMemberEndpoint : Endpoint<
     TransferCohortMemberCommand,
     Results<Ok<ApiResponse<CohortMemberDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

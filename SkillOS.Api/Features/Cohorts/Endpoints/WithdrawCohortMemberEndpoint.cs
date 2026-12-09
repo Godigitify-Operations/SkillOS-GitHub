@@ -11,7 +11,6 @@ using SkillOS.Domain.Enum;
 namespace SkillOS.Api.Features.Cohorts.Endpoints;
 
 [SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.Edit)]
-[SkillOSAccess(MenuTypes.ManageLearners, PermissionType.Edit)]
 public class WithdrawCohortMemberEndpoint : Endpoint<
     WithdrawCohortMemberCommand,
     Results<Ok<ApiResponse<CohortMemberDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

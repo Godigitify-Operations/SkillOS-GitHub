@@ -107,7 +107,6 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
             LearnerId = member.LearnerId,
             Status = CohortMemberStatus.Active,
             JoinedAt = now,
-            EnrollmentSource = member.EnrollmentSource,
             PaymentId = member.PaymentId,
             IsActive = true,
         };
@@ -133,7 +132,6 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
             LeftReason = member.LeftReason,
             TransferredToCohortId = targetCohort.Id,
             TransferredToCohortName = targetCohort.Name,
-            EnrollmentSource = member.EnrollmentSource,
             PaymentId = member.PaymentId,
         };
     }

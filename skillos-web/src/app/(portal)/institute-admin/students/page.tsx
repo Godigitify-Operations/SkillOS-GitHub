@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { AccessGate } from "@/components/shared/access-gate";
 import { StudentBatchesPage } from "@/features/cohorts/components/student-batches-page";
+import { MenuType, PermissionType } from "@/services/types/enums";
 
 export const metadata: Metadata = {
   title: "Student Batches & Cohorts",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <StudentBatchesPage />;
+  return (
+    <AccessGate menu={MenuType.InstituteStudents} permission={PermissionType.View}>
+      <StudentBatchesPage />
+    </AccessGate>
+  );
 }

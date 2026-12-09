@@ -1,309 +1,300 @@
 "use client";
 
-import { useState, useMemo, type KeyboardEvent } from "react";
-import { CheckCircle2, Info, Plus, Trash2, UserPlus } from "lucide-react";
+import { useState, useMemo, useRef, type KeyboardEvent, type ClipboardEvent } from "react";
+import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type {
   InstituteStudentTableRowDto,
   StudentInviteItemDto,
 } from "@/services/institute-students-api";
 
 interface Props {
-  onStudentsEntered: (students: StudentInviteItemDto[]) => void;
-  onNext: () => void;
+  onSubmit: (students: StudentInviteItemDto[]) => void;
   onBack: () => void;
+  isSubmitting?: boolean;
+  submitError?: string | null;
+  targetLabel?: string;
+  subtitle?: string;
   existingStudents?: InstituteStudentTableRowDto[];
+  existingBatchEmails?: string[];
+}
+
+const EXAMPLE_EMAILS = ["john@university.edu", "alex@university.edu"];
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
 }
 
 export function StepManualEmails({
-  onStudentsEntered,
-  onNext,
+  onSubmit,
   onBack,
-  existingStudents = [],
+  isSubmitting = false,
+  submitError = null,
+  targetLabel = "Institution",
+  subtitle = "Enroll students directly into the institution general pool or assign to a cohort.",
+  existingBatchEmails = [],
 }: Props) {
-  const [students, setStudents] = useState<StudentInviteItemDto[]>([]);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [rollNumber, setRollNumber] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [emails, setEmails] = useState<string[]>([]);
+  const [inputValue, setInputValue] = useState("");
+  const [inputError, setInputError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const normalizedTypedEmail = email.trim().toLowerCase();
+  const commitTokens = (tokens: string[], remainingDraft = "") => {
+    const validToAdd: string[] = [];
+    const invalidTokens: string[] = [];
 
-  // Detect in real-time if typed email already belongs to an active enrolled student in this institution
-  const alreadyEnrolledStudent = useMemo(() => {
-    if (!normalizedTypedEmail || !normalizedTypedEmail.includes("@")) {
-      return null;
-    }
-    return existingStudents.find(
-      (s) =>
-        s.email.toLowerCase() === normalizedTypedEmail &&
-        s.status.toLowerCase() === "enrolled"
-    );
-  }, [normalizedTypedEmail, existingStudents]);
-
-  // Detect if typed email already has a pending invitation
-  const pendingInvitationStudent = useMemo(() => {
-    if (!normalizedTypedEmail || !normalizedTypedEmail.includes("@")) {
-      return null;
-    }
-    return existingStudents.find(
-      (s) =>
-        s.email.toLowerCase() === normalizedTypedEmail &&
-        s.status.toLowerCase() === "invited"
-    );
-  }, [normalizedTypedEmail, existingStudents]);
-
-  const handleAddStudent = () => {
-    setError(null);
-    const trimmedEmail = email.trim().toLowerCase();
-    const trimmedName = fullName.trim();
-    const trimmedRoll = rollNumber.trim();
-
-    if (!trimmedEmail) {
-      setError("Email address is required.");
-      return;
+    for (const token of tokens) {
+      const normalized = normalizeEmail(token);
+      if (!normalized) continue;
+      if (EMAIL_REGEX.test(normalized)) {
+        validToAdd.push(normalized);
+      } else {
+        invalidTokens.push(token.trim());
+      }
     }
 
-    if (!trimmedEmail.includes("@") || !trimmedEmail.includes(".")) {
-      setError("Please enter a valid email address.");
-      return;
+    if (validToAdd.length > 0) {
+      setEmails((prev) => Array.from(new Set([...prev, ...validToAdd])));
     }
 
-    if (alreadyEnrolledStudent) {
-      setError(
-        `${alreadyEnrolledStudent.fullName || trimmedEmail} is already an enrolled student (${alreadyEnrolledStudent.cohortName || "General Pool"}). You do not need to re-invite them.`
+    if (invalidTokens.length > 0) {
+      setInputValue(invalidTokens.join(", "));
+      setInputError(
+        invalidTokens.length === 1
+          ? `"${invalidTokens[0]}" is not a valid email address.`
+          : `Invalid email addresses: ${invalidTokens.join(", ")}`,
       );
-      return;
+    } else {
+      setInputValue(remainingDraft);
+      setInputError(null);
     }
-
-    if (students.some((s) => s.email.toLowerCase() === trimmedEmail)) {
-      setError("This email has already been added to the invite list.");
-      return;
-    }
-
-    const newStudent: StudentInviteItemDto = {
-      email: trimmedEmail,
-      fullName: trimmedName || undefined,
-      rollNumber: trimmedRoll || undefined,
-    };
-
-    const updated = [...students, newStudent];
-    setStudents(updated);
-    onStudentsEntered(updated);
-
-    // Reset inputs
-    setFullName("");
-    setEmail("");
-    setRollNumber("");
   };
 
-  const handleRemoveStudent = (indexToRemove: number) => {
-    const updated = students.filter((_, idx) => idx !== indexToRemove);
-    setStudents(updated);
-    onStudentsEntered(updated);
+  const processDelimitedInput = (value: string) => {
+    const endsWithDelimiter = /[,\s;]$/.test(value);
+    const parts = value.split(/[\s,;]+/);
+    const completed = endsWithDelimiter ? parts : parts.slice(0, -1);
+    const trailing = endsWithDelimiter ? "" : (parts[parts.length - 1] ?? "");
+    commitTokens(completed, trailing);
+  };
+
+  const handleInputChange = (value: string) => {
+    if (/[,\s;]/.test(value)) {
+      processDelimitedInput(value);
+      return;
+    }
+
+    setInputValue(value);
+    if (inputError) setInputError(null);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleAddStudent();
+    if (e.key === "Enter" || e.key === "Tab" || e.key === ",") {
+      if (inputValue.trim()) {
+        e.preventDefault();
+        commitTokens([inputValue]);
+      } else if (e.key === ",") {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (e.key === "Backspace" && !inputValue && emails.length > 0) {
+      setEmails((prev) => prev.slice(0, -1));
+      if (inputError) setInputError(null);
     }
   };
 
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    if (/[,\s;]/.test(pasted)) {
+      e.preventDefault();
+      processDelimitedInput(inputValue ? `${inputValue},${pasted}` : pasted);
+    }
+  };
+
+  const handleBlur = () => {
+    const trimmed = normalizeEmail(inputValue);
+    if (trimmed && EMAIL_REGEX.test(trimmed)) {
+      commitTokens([trimmed]);
+    }
+  };
+
+  const removeEmail = (emailToRemove: string) => {
+    setEmails((prev) => prev.filter((email) => email !== emailToRemove));
+    inputRef.current?.focus();
+  };
+
+  const existingBatchEmailSet = useMemo(
+    () => new Set(existingBatchEmails.map(normalizeEmail).filter(Boolean)),
+    [existingBatchEmails],
+  );
+
+  const readyEmails = useMemo(() => {
+    const draft = normalizeEmail(inputValue);
+    if (draft && EMAIL_REGEX.test(draft) && !emails.includes(draft)) {
+      return [...emails, draft];
+    }
+    return emails;
+  }, [emails, inputValue]);
+
+  const alreadyInBatchEmails = useMemo(
+    () => readyEmails.filter((email) => existingBatchEmailSet.has(email)),
+    [readyEmails, existingBatchEmailSet],
+  );
+
+  const invitableEmails = useMemo(
+    () => readyEmails.filter((email) => !existingBatchEmailSet.has(email)),
+    [readyEmails, existingBatchEmailSet],
+  );
+
+  const handleSubmit = () => {
+    if (invitableEmails.length === 0 || isSubmitting) return;
+    onSubmit(invitableEmails.map((email) => ({ email })));
+  };
+
+  const count = invitableEmails.length;
+  const studentNoun = count === 1 ? "student" : "students";
+  const buttonNoun = count === 1 ? "Student" : "Students";
+
   return (
     <div className="flex flex-col gap-5">
-      {/* Header */}
-      <div className="flex flex-col gap-1 text-center sm:text-left">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-          Add Students Manually
+      <div className="text-center">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          Invite Students Manually
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500">
-          Enter student details including name, email, and roll number to dispatch invitations.
-        </p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>
       </div>
 
-      {/* Input Form Card - Each field on its own separate line */}
-      <div className="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-4 shadow-2xs">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Full Name
-            </label>
-            <Input
-              type="text"
-              placeholder="e.g. Jane Doe"
-              value={fullName}
-              onChange={(e) => {
-                setFullName(e.target.value);
-                setError(null);
-              }}
-              onKeyDown={handleKeyDown}
-              className="h-10 rounded-xl border-slate-200 bg-white text-xs sm:text-sm"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Email <span className="text-rose-500">*</span>
-            </label>
-            <Input
-              type="email"
-              placeholder="e.g. jane@uni.edu"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError(null);
-              }}
-              onKeyDown={handleKeyDown}
-              className="h-10 rounded-xl border-slate-200 bg-white text-xs sm:text-sm"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Roll Number
-            </label>
-            <Input
-              type="text"
-              placeholder="e.g. CS-2024-001"
-              value={rollNumber}
-              onChange={(e) => {
-                setRollNumber(e.target.value);
-                setError(null);
-              }}
-              onKeyDown={handleKeyDown}
-              className="h-10 rounded-xl border-slate-200 bg-white text-xs sm:text-sm font-mono"
-            />
-          </div>
-        </div>
-
-        {/* Real-time already-enrolled user friendly banner */}
-        {alreadyEnrolledStudent && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/90 p-3 text-xs text-blue-900 animate-in fade-in">
-            <Info className="size-4 text-blue-600 shrink-0 mt-0.5" />
-            <div className="flex flex-col gap-0.5">
-              <span className="font-semibold">
-                {alreadyEnrolledStudent.fullName || alreadyEnrolledStudent.email} is already enrolled
-              </span>
-              <span className="text-blue-700">
-                This student already has an active account ({alreadyEnrolledStudent.cohortName || "General Pool"}). They can directly sign in to their student dashboard.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Real-time pending invitation notice */}
-        {!alreadyEnrolledStudent && pendingInvitationStudent && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 animate-in fade-in">
-            <Info className="size-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="flex flex-col gap-0.5">
-              <span className="font-semibold">Pending invitation exists</span>
-              <span className="text-amber-700">
-                An invitation was already dispatched to this email. Adding will re-issue their invitation link.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <p className="mt-2.5 text-xs font-medium text-rose-600">{error}</p>
-        )}
-
-        <div className="mt-3 flex items-center justify-end">
-          <Button
-            type="button"
-            onClick={handleAddStudent}
-            disabled={Boolean(alreadyEnrolledStudent)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs italic font-medium text-muted-foreground pr-1">Examples:</span>
+        {EXAMPLE_EMAILS.map((email) => (
+          <span
+            key={email}
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-foreground select-none"
           >
-            <Plus className="size-3.5" />
-            <span>Add to Invite List</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Added Students List */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-bold uppercase tracking-wider text-slate-500">
-            Students to Invite ({students.length})
+            <span>{email}</span>
+            <X className="size-3 text-muted-foreground" />
           </span>
-          {students.length > 0 && (
-            <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
-              <CheckCircle2 className="size-3" />
-              <span>{students.length} student{students.length !== 1 ? "s" : ""} added</span>
-            </div>
-          )}
-        </div>
+        ))}
+      </div>
 
-        <div className="flex max-h-[180px] flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2">
-          {students.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-6 text-center text-slate-400">
-              <UserPlus className="size-6 text-slate-300" />
-              <p className="mt-1.5 text-xs text-slate-500">
-                No students added yet. Fill in the details above and click &quot;Add to Invite List&quot;.
-              </p>
-            </div>
-          ) : (
-            students.map((st, idx) => {
-              const initial = (st.fullName || st.email).charAt(0).toUpperCase();
-              return (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 transition-colors hover:bg-slate-50"
+      <div
+        onClick={() => inputRef.current?.focus()}
+        className="min-h-[140px] cursor-text rounded-2xl border-[1.5px] border-brand bg-muted/40 p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-brand/25"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {emails.map((email) => {
+            const isInBatch = existingBatchEmailSet.has(email);
+            return (
+              <span
+                key={email}
+                className={
+                  isInBatch
+                    ? "inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300"
+                    : "inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-foreground"
+                }
+              >
+                <span>{email}</span>
+                {isInBatch && (
+                  <span className="rounded-full bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
+                    Already in batch
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeEmail(email);
+                  }}
+                  aria-label={`Remove ${email}`}
+                  className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand">
-                      {initial}
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-900 truncate">
-                          {st.fullName || st.email.split("@")[0]}
-                        </span>
-                        {st.rollNumber && (
-                          <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 border border-slate-200">
-                            {st.rollNumber}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-500 truncate">{st.email}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveStudent(idx)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                    title="Remove student"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
-              );
-            })
-          )}
+                  <X className="size-3" />
+                </button>
+              </span>
+            );
+          })}
+          <input
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            onChange={(e) => handleInputChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            onBlur={handleBlur}
+            disabled={isSubmitting}
+            placeholder={
+              emails.length === 0
+                ? "Type an email and press comma (,) or Enter to add..."
+                : "Add another email..."
+            }
+            className="min-w-[200px] flex-1 bg-transparent py-1 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
         </div>
       </div>
 
-      {/* Footer Actions */}
-      <div className="mt-1 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+      {inputError && (
+        <p className="-mt-3 text-xs font-medium text-rose-600 dark:text-rose-400">{inputError}</p>
+      )}
+
+      {alreadyInBatchEmails.length > 0 && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            {alreadyInBatchEmails.length === 1 ? (
+              <>
+                <strong className="font-semibold">{alreadyInBatchEmails[0]}</strong> is already enrolled in{" "}
+                <strong className="font-semibold">{targetLabel}</strong>.
+              </>
+            ) : (
+              <>
+                {alreadyInBatchEmails.length} students ({alreadyInBatchEmails.join(", ")}) are already enrolled in{" "}
+                <strong className="font-semibold">{targetLabel}</strong> and will be skipped.
+              </>
+            )}
+          </span>
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-400">
+          <CheckCircle2 className="size-3.5" />
+          {count} {studentNoun} ready to invite
+        </span>
+      </div>
+
+      {submitError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+          {submitError}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"
           onClick={onBack}
-          className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          disabled={isSubmitting}
+          className="h-10 rounded-full px-6"
         >
           Back
         </Button>
         <Button
           type="button"
-          onClick={onNext}
-          disabled={students.length === 0}
-          className="rounded-xl bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
+          disabled={count === 0 || isSubmitting}
+          onClick={handleSubmit}
+          className="h-10 rounded-full bg-brand px-6 text-white shadow-md hover:bg-brand/90 cursor-pointer"
         >
-          Continue to Review ({students.length})
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 size-4 animate-spin" />
+              Inviting...
+            </>
+          ) : (
+            `Invite ${count || ""} ${buttonNoun} to ${targetLabel}`.replace(/\s+/g, " ").trim()
+          )}
         </Button>
       </div>
     </div>

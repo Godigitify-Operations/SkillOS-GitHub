@@ -16,6 +16,7 @@ interface Props {
   onSubmit: () => void;
   onBack: () => void;
   existingStudents?: InstituteStudentTableRowDto[];
+  existingBatchEmails?: string[];
 }
 
 export function StepReviewInvitations({
@@ -25,7 +26,12 @@ export function StepReviewInvitations({
   onSubmit,
   onBack,
   existingStudents = [],
+  existingBatchEmails = [],
 }: Props) {
+  const existingBatchEmailSet = useMemo(
+    () => new Set(existingBatchEmails.map((e) => e.trim().toLowerCase()).filter(Boolean)),
+    [existingBatchEmails],
+  );
   const emails = useMemo(
     () => students.map((s) => s.email.trim().toLowerCase()).filter(Boolean),
     [students],
@@ -50,31 +56,31 @@ export function StepReviewInvitations({
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-1.5 text-center sm:text-left">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+        <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Review &amp; Send Invitations
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Verify the student details and send activation emails.
         </p>
       </div>
 
       {/* Summary Count Card */}
-      <div className="flex items-center justify-between rounded-xl border border-brand/20 bg-brand-soft/20 p-3 sm:px-4 sm:py-3.5">
+      <div className="flex items-center justify-between rounded-xl border border-brand/20 bg-brand/10 p-3 sm:px-4 sm:py-3.5">
         <div className="flex items-center gap-3">
           <div className="flex size-9 items-center justify-center rounded-lg bg-brand text-white shadow-xs">
             <Users className="size-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-slate-900">
+            <span className="text-sm font-bold text-foreground">
               {students.length} Student{students.length !== 1 ? "s" : ""}
             </span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-muted-foreground">
               {isChecking
                 ? "Checking learners..."
                 : `${foundCount} already registered, ${students.length - foundCount} new invitation${students.length - foundCount !== 1 ? "s" : ""} · `}
               {!isChecking && (
                 <>
-                  Enrolling into: <strong className="text-slate-700">{batchName}</strong>
+                  Enrolling into: <strong className="text-foreground">{batchName}</strong>
                 </>
               )}
             </span>
@@ -94,37 +100,41 @@ export function StepReviewInvitations({
           return (
             <div
               key={idx}
-              className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-white p-3 shadow-xs transition-colors hover:bg-slate-50/50"
+              className="flex items-center justify-between rounded-xl border border-border bg-card p-3 shadow-xs transition-colors hover:bg-muted/40"
             >
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 border border-slate-200">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground border border-border">
                   {initial}
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs sm:text-sm font-semibold text-slate-900">
+                    <span className="text-xs sm:text-sm font-semibold text-foreground">
                       {displayName}
                     </span>
                     {student.rollNumber && (
-                      <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 border border-slate-200">
+                      <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground border border-border">
                         {student.rollNumber}
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-500">{student.email}</span>
+                  <span className="text-[11px] text-muted-foreground">{student.email}</span>
                 </div>
               </div>
 
-              {existingStudents.some(
+              {existingBatchEmailSet.has(student.email.trim().toLowerCase()) ? (
+                <div className="flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50">
+                  <span>Already in Batch</span>
+                </div>
+              ) : existingStudents.some(
                 (e) =>
                   e.email.toLowerCase() === student.email.toLowerCase() &&
                   e.status.toLowerCase() === "enrolled"
               ) ? (
-                <div className="flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200">
+                <div className="flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50">
                   <span>Already Enrolled</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200">
+                <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50">
                   <CheckCircle2 className="size-3.5" />
                   <span>Ready to invite</span>
                 </div>
@@ -135,13 +145,13 @@ export function StepReviewInvitations({
       </div>
 
       {/* Footer Actions */}
-      <div className="mt-2 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+      <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"
           onClick={onBack}
           disabled={isSubmitting}
-          className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          className="h-10 rounded-full px-6"
         >
           Back
         </Button>
@@ -149,7 +159,7 @@ export function StepReviewInvitations({
           type="button"
           onClick={onSubmit}
           disabled={isSubmitting || students.length === 0}
-          className="rounded-xl bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
+          className="h-10 rounded-full bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
         >
           {isSubmitting ? (
             <div className="flex items-center gap-2">

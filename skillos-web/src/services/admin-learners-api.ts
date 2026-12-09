@@ -22,6 +22,10 @@ export interface AdminLearnerTableRowDto extends InstituteStudentTableRowDto {
 
 export interface GetAdminLearnersParams extends GetInstituteStudentsParams {
   universityId?: string;
+  student?: string;
+  rollNumber?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export interface GetAdminLearnerBatchesResponseDto

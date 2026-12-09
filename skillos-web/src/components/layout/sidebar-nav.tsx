@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
-import { ADMIN_COURSES_PATH, INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import { ADMIN_COURSES_PATH, INSTITUTE_COURSES_PATH, INSTITUTE_STUDENTS_PATH } from "@/lib/routes";
 import { MenuType } from "@/services/types/enums";
 import type { NavRow } from "@/lib/auth/navigation";
 import { cn } from "@/lib/utils";
@@ -195,22 +195,29 @@ export function SidebarNav({ onNavigate }: Props) {
   const { navigation, canSeeMenu, isLoading } = useSession();
   const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
 
-  const resolveRow = (row: NavRow): NavRow => ({
-    ...row,
-    route:
-      isSuperAdmin && row.route === INSTITUTE_COURSES_PATH
-        ? ADMIN_COURSES_PATH
-        : row.route,
-    children: row.children.map(resolveRow),
-  });
+  const isHiddenForRole = (row: NavRow) =>
+    isSuperAdmin &&
+    (row.menuId === MenuType.InstituteStudents || row.route === INSTITUTE_STUDENTS_PATH);
+
+  const resolveRows = (rows: NavRow[]): NavRow[] =>
+    rows
+      .filter((row) => !isHiddenForRole(row))
+      .map((row) => ({
+        ...row,
+        route:
+          isSuperAdmin && row.route === INSTITUTE_COURSES_PATH
+            ? ADMIN_COURSES_PATH
+            : row.route,
+        children: resolveRows(row.children),
+      }));
 
   const resolvedNavigation = {
-    portal: navigation.portal.map(resolveRow),
+    portal: resolveRows(navigation.portal),
     console: navigation.console.map((group) => ({
       ...group,
-      rows: group.rows.map(resolveRow),
+      rows: resolveRows(group.rows),
     })),
-    pinned: navigation.pinned.map(resolveRow),
+    pinned: resolveRows(navigation.pinned),
   };
 
   const allRows = [

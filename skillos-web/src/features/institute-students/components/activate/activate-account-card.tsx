@@ -44,19 +44,11 @@ export function ActivateAccountCard({ token, invitationData }: Props) {
     if (invitationData.fullName) {
       return invitationData.fullName.split(" ")[0] || "";
     }
-    const emailPrefix = invitationData.email.split("@")[0] || "";
-    const cleanPrefix = emailPrefix.split(/[._0-9]/)[0] || "";
-    return cleanPrefix ? cleanPrefix.charAt(0).toUpperCase() + cleanPrefix.slice(1) : "";
+    return "";
   });
   const [lastName, setLastName] = useState(() => {
     if (invitationData.fullName && invitationData.fullName.includes(" ")) {
       return invitationData.fullName.split(" ").slice(1).join(" ") || "";
-    }
-    const emailPrefix = invitationData.email.split("@")[0] || "";
-    const parts = emailPrefix.split(/[._]/).filter((p) => !/^\d+$/.test(p));
-    if (parts.length > 1) {
-      const last = parts[1];
-      return last ? last.charAt(0).toUpperCase() + last.slice(1) : "";
     }
     return "";
   });
@@ -145,16 +137,16 @@ export function ActivateAccountCard({ token, invitationData }: Props) {
           <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#E0E7FF] text-[#2563EB] font-bold text-base">
             {initial}
           </div>
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-2 whitespace-nowrap">
-              <span className="text-sm sm:text-base font-bold text-[#0F172A]">
+          <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-sm sm:text-base font-bold text-[#0F172A] truncate">
                 {displayName}
               </span>
               <span className="shrink-0 rounded-md bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#4F46E5]">
                 Student
               </span>
             </div>
-            <span className="text-xs sm:text-sm text-[#64748B] whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="text-xs sm:text-sm text-[#64748B] truncate">
               {invitationData.email}
             </span>
           </div>

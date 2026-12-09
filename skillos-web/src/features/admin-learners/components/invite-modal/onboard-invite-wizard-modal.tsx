@@ -47,7 +47,7 @@ export function OnboardInviteWizardModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const defaultOption = batchData?.batches?.[0];
-  const selectedBatch = selectedBatchOverride ?? defaultOption?.name ?? "General Pool";
+  const selectedBatch = selectedBatchOverride ?? defaultOption?.name ?? "";
   const selectedCohortId = selectedCohortIdOverride !== undefined ? (selectedCohortIdOverride ?? undefined) : (defaultOption?.id ?? undefined);
 
   const handleSelectUniversity = (universityId: string) => {
@@ -77,8 +77,9 @@ export function OnboardInviteWizardModal({
     onOpenChange(isOpen);
   };
 
-  const handleSubmitInvitations = async () => {
-    if (students.length === 0 || !selectedUniversityId) return;
+  const handleSubmitInvitations = async (studentsOverride?: StudentInviteItemDto[]) => {
+    const payloadStudents = studentsOverride ?? students;
+    if (payloadStudents.length === 0 || !selectedUniversityId) return;
     setSubmitError(null);
 
     try {
@@ -86,11 +87,12 @@ export function OnboardInviteWizardModal({
         universityId: selectedUniversityId,
         cohortId: selectedCohortId,
         batchName: selectedBatch,
-        students,
+        students: payloadStudents,
       };
       const response = await inviteMutation.mutateAsync(payload);
 
       if (response.data) {
+        setStudents(payloadStudents);
         setDispatchedLinks(response.data);
         setStep(5);
         onSuccess?.();
@@ -107,7 +109,7 @@ export function OnboardInviteWizardModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="w-full sm:max-w-[620px] max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 bg-white border border-slate-200/90 shadow-2xl">
+      <DialogContent className="w-full sm:max-w-[620px] max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 bg-card text-card-foreground border border-border shadow-2xl">
         {step === 1 && (
           <StepSelectInstitutionBatch
             batchData={batchData}
@@ -142,17 +144,22 @@ export function OnboardInviteWizardModal({
 
         {step === 3 && method === "manual" && (
           <StepManualEmails
-            onStudentsEntered={(entered) => setStudents(entered)}
             existingStudents={existingStudents}
-            onNext={() => setStep(4)}
-            onBack={() => setStep(2)}
+            isSubmitting={inviteMutation.isPending}
+            submitError={submitError}
+            targetLabel={selectedCohortId && selectedBatch ? selectedBatch : "Institution"}
+            onSubmit={(entered) => void handleSubmitInvitations(entered)}
+            onBack={() => {
+              setSubmitError(null);
+              setStep(2);
+            }}
           />
         )}
 
         {step === 4 && (
           <div className="flex flex-col gap-3">
             {submitError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
                 {submitError}
               </div>
             )}
@@ -161,7 +168,7 @@ export function OnboardInviteWizardModal({
               batchName={selectedBatch}
               existingStudents={existingStudents}
               isSubmitting={inviteMutation.isPending}
-              onSubmit={handleSubmitInvitations}
+              onSubmit={() => void handleSubmitInvitations()}
               onBack={() => setStep(3)}
             />
           </div>

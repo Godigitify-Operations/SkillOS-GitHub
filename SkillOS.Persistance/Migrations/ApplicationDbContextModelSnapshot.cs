@@ -10910,10 +10910,6 @@ namespace SkillOS.Persistance.Migrations
                         .HasDatabaseName("IX_tbl_cohorts_public_code")
                         .HasFilter("university_id IS NULL AND is_deleted = false");
 
-                    b.HasIndex("UniversityId", "Code")
-                        .IsUnique()
-                        .HasFilter("university_id IS NOT NULL AND is_deleted = false");
-
                     b.HasIndex("CohortType");
 
                     b.HasIndex("CourseId")
@@ -10938,6 +10934,10 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
+                    b.HasIndex("UniversityId", "Code")
+                        .IsUnique()
+                        .HasFilter("university_id IS NOT NULL AND is_deleted = false");
+
                     b.ToTable("tbl_cohorts");
                 });
 
@@ -10959,12 +10959,6 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
-
-                    b.Property<int>("EnrollmentSource")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(2)
-                        .HasColumnName("enrollment_source");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
@@ -12217,15 +12211,15 @@ namespace SkillOS.Persistance.Migrations
                         {
                             Id = 107,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Browse learner records",
+                            Description = "Browse student records",
                             DisplayOrder = 7,
                             Icon = "GraduationCap",
                             IsDeleted = false,
                             ModuleId = 1,
-                            Name = "Manage Learners",
+                            Name = "Manage Students",
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
-                            Route = "/admin/learners"
+                            Route = "/admin/students"
                         },
                         new
                         {

@@ -82,6 +82,7 @@ public static class CohortMapper
         dto.UniversityName = cohort.University?.Name;
         dto.ProgrammeId = cohort.ProgrammeId;
         dto.ProgrammeName = cohort.Programme?.Name;
+        dto.ProgrammeCode = cohort.Programme?.Code;
         dto.Department = cohort.Department;
         dto.Section = cohort.Section;
         dto.CurrentSemester = cohort.CurrentSemester;

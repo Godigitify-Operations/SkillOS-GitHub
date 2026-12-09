@@ -76,7 +76,6 @@ public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberC
             JoinedAt = member.JoinedAt,
             LeftAt = member.LeftAt,
             LeftReason = member.LeftReason,
-            EnrollmentSource = member.EnrollmentSource,
             PaymentId = member.PaymentId,
         };
     }

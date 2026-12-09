@@ -1,6 +1,5 @@
 import {
   CohortDeliveryMode,
-  CohortEnrollmentSource,
   CohortMemberStatus,
   CohortStatus,
   CohortType,
@@ -51,21 +50,6 @@ export function MemberStatusBadge({ status }: { status: CohortMemberStatus }) {
       {label}
     </span>
   );
-}
-
-export function enrollmentSourceLabel(source: CohortEnrollmentSource): string {
-  switch (source) {
-    case CohortEnrollmentSource.Payment:
-      return "Payment";
-    case CohortEnrollmentSource.AdminAdded:
-      return "Added by admin";
-    case CohortEnrollmentSource.BulkImport:
-      return "Bulk import";
-    case CohortEnrollmentSource.Invite:
-      return "Invite";
-    default:
-      return "Added by admin";
-  }
 }
 
 export function deliveryModeLabel(mode: CohortDeliveryMode): string {

@@ -80,7 +80,6 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             LeftReason = m.LeftReason,
             TransferredToCohortId = m.TransferredToCohortId,
             TransferredToCohortName = m.TransferredToCohort?.Name,
-            EnrollmentSource = m.EnrollmentSource,
             PaymentId = m.PaymentId,
         });
 

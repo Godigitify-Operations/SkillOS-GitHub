@@ -171,7 +171,6 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                         LearnerId = learner.Id,
                         Status = CohortMemberStatus.Active,
                         JoinedAt = now,
-                        EnrollmentSource = CohortEnrollmentSource.Invite,
                         IsActive = true,
                     }, cancellationToken);
                 }
@@ -214,7 +213,6 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                                 LearnerId = existingLearner.Id,
                                 Status = CohortMemberStatus.Active,
                                 JoinedAt = now,
-                                EnrollmentSource = CohortEnrollmentSource.Invite,
                                 IsActive = true,
                             }, cancellationToken);
                         }

@@ -21,6 +21,7 @@ public class CohortListItemDto
     public string? UniversityName { get; set; }
     public int? ProgrammeId { get; set; }
     public string? ProgrammeName { get; set; }
+    public string? ProgrammeCode { get; set; }
     public string? Department { get; set; }
     public string? Section { get; set; }
     public int? CurrentSemester { get; set; }
@@ -86,7 +87,6 @@ public class CohortMemberDto
     public string? LeftReason { get; set; }
     public Guid? TransferredToCohortId { get; set; }
     public string? TransferredToCohortName { get; set; }
-    public CohortEnrollmentSource EnrollmentSource { get; set; }
     public Guid? PaymentId { get; set; }
 }
 

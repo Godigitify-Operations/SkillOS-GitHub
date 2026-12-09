@@ -19,6 +19,13 @@ import { AddCohortStudentsModal } from "./add-cohort-students-modal";
 
 type TabKey = "overview" | "batches" | "roster" | "mentors" | "tests";
 
+function formatLocalDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function StudentBatchesPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("batches");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -37,17 +44,33 @@ export function StudentBatchesPage() {
     return () => clearTimeout(timer);
   }, [globalFilter]);
 
+  const nameFilter = columnFilters.find((f) => f.id === "name")?.value;
   const programFilter = columnFilters.find((f) => f.id === "program")?.value;
   const semesterFilter = columnFilters.find((f) => f.id === "semester")?.value;
+  const studentsFilter = columnFilters.find((f) => f.id === "students")?.value as
+    | [number?, number?]
+    | undefined;
+  const mentorsFilter = columnFilters.find((f) => f.id === "mentors")?.value;
+  const coursesFilter = columnFilters.find((f) => f.id === "courses")?.value;
   const statusFilter = columnFilters.find((f) => f.id === "status")?.value;
+  const createdAtFilter = columnFilters.find((f) => f.id === "createdAt")?.value as
+    | { from?: Date; to?: Date }
+    | undefined;
 
   const { data, isLoading, refetch } = useCohorts({
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
     search: debouncedSearch || undefined,
+    name: typeof nameFilter === "string" && nameFilter.trim() ? nameFilter.trim() : undefined,
     programmeId: typeof programFilter === "string" && programFilter !== "__all__" ? Number(programFilter) : undefined,
     semester: typeof semesterFilter === "string" && semesterFilter !== "__all__" ? Number(semesterFilter) : undefined,
     status: typeof statusFilter === "string" && statusFilter !== "__all__" ? (Number(statusFilter) as CohortStatus) : undefined,
+    minStudents: Array.isArray(studentsFilter) ? studentsFilter[0] : undefined,
+    maxStudents: Array.isArray(studentsFilter) ? studentsFilter[1] : undefined,
+    mentor: typeof mentorsFilter === "string" && mentorsFilter.trim() ? mentorsFilter.trim() : undefined,
+    course: typeof coursesFilter === "string" && coursesFilter.trim() ? coursesFilter.trim() : undefined,
+    createdFrom: createdAtFilter?.from ? formatLocalDate(createdAtFilter.from) : undefined,
+    createdTo: createdAtFilter?.to ? formatLocalDate(createdAtFilter.to) : undefined,
   });
 
   const summary = data?.summary;
@@ -63,29 +86,34 @@ export function StudentBatchesPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-8 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-5 pt-2">
       {/* 1. Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Student Batches
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
+              Student Batches
+            </h1>
+            <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+              College Portal
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
             Create and manage academic batches, assign students, faculty and courses.
           </p>
         </div>
         <Button
           type="button"
           onClick={() => setIsCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand/90 cursor-pointer"
+          className="h-10 gap-2 self-start rounded-md bg-brand px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer sm:self-auto"
         >
           <Plus className="size-4" />
           <span>Create a Batch</span>
         </Button>
       </div>
 
-      {/* 2. Tabs */}
-      <div className="flex items-center gap-6 border-b border-slate-200 overflow-x-auto">
+      {/* 2. Pure Underline Tabs */}
+      <div className="flex items-center gap-6 overflow-x-auto border-b border-border">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
           return (
@@ -93,11 +121,10 @@ export function StudentBatchesPage() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-                isActive
-                  ? "border-brand text-brand"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+              className={`whitespace-nowrap border-b-2 -mb-px px-1 py-2.5 text-sm transition-colors cursor-pointer ${isActive
+                  ? "border-brand font-semibold text-brand"
+                  : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
             >
               {tab.label}
             </button>
@@ -105,54 +132,76 @@ export function StudentBatchesPage() {
         })}
       </div>
 
-      {/* 3. KPI Cards */}
+      {/* 3. 4 KPI Stat Cards (Contests-style) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <FileText className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.totalBatches ?? 0)}
+        <div className="flex flex-col justify-between rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand-tint via-muted/30 to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)] dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand">
+              Total Batches
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-xs">
+              <FileText className="size-4" />
             </div>
-            <div className="text-xs font-medium text-slate-500">Total Batches</div>
           </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <div className="text-2xl font-bold tabular-nums text-foreground">
+              {isLoading ? <Skeleton className="h-7 w-12" /> : (summary?.totalBatches ?? 0)}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">Active &amp; upcoming cohorts</p>
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
-            <Users className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.totalStudents ?? 0)}
+        <div className="flex flex-col justify-between rounded-[18px] border border-purple-200 bg-gradient-to-br from-purple-50 via-purple-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(109,40,217,0.08)] dark:border-purple-900/50 dark:from-purple-950/30 dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-400">
+              Total Students
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-purple-600 text-white shadow-xs">
+              <Users className="size-4" />
             </div>
-            <div className="text-xs font-medium text-slate-500">Total Students</div>
           </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <div className="text-2xl font-bold tabular-nums text-foreground">
+              {isLoading ? <Skeleton className="h-7 w-12" /> : (summary?.totalStudents ?? 0)}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">Enrolled across batches</p>
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-            <UserCheck className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.assignedFaculty ?? 0)}
+        <div className="flex flex-col justify-between rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50 via-amber-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)] dark:border-amber-900/50 dark:from-amber-950/30 dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+              Assigned Faculty
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-amber-500 text-white shadow-xs">
+              <UserCheck className="size-4" />
             </div>
-            <div className="text-xs font-medium text-slate-500">Assigned Faculty</div>
           </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <div className="text-2xl font-bold tabular-nums text-foreground">
+              {isLoading ? <Skeleton className="h-7 w-12" /> : (summary?.assignedFaculty ?? 0)}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">Lead mentors &amp; instructors</p>
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
-            <BookOpen className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.activeSemesters ?? 0)}
+        <div className="flex flex-col justify-between rounded-[18px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)] dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Active Semesters
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
+              <BookOpen className="size-4" />
             </div>
-            <div className="text-xs font-medium text-slate-500">Active Semesters</div>
           </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <div className="text-2xl font-bold tabular-nums text-foreground">
+              {isLoading ? <Skeleton className="h-7 w-12" /> : (summary?.activeSemesters ?? 0)}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-emerald-700/80 dark:text-emerald-400/80">
+            Academic terms running
+          </p>
         </div>
       </div>
 
