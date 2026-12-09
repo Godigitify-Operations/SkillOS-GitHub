@@ -125,7 +125,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         {
             var mentorPattern = $"%{request.Mentor.Trim()}%";
             filteredQuery = filteredQuery.Where(c =>
-                c.LeadInstructor != null && EF.Functions.ILike(c.LeadInstructor.FullName, mentorPattern));
+                c.LeadInstructor != null && EF.Functions.ILike(c.LeadInstructor.Name, mentorPattern));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Course))
