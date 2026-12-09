@@ -174,10 +174,12 @@ public static class ErrorCodes
     public static class Institute
     {
         public const string NotFound = "INSTITUTE_001";
+        public const string AccountAlreadyExists = "INSTITUTE_002";
         public const string InviteNotFound = "INVITE_001";
         public const string InviteAlreadyAccepted = "INVITE_002";
         public const string InviteRevoked = "INVITE_003";
         public const string InviteExpired = "INVITE_004";
+        public const string InviteTokenRequired = "INVITE_005";
     }
 
     // Storage errors (STORAGE_xxx)
@@ -264,5 +266,12 @@ public static class ErrorCodes
         public const string TargetCancelled = "COHORT_020";
         public const string AlreadyInTarget = "COHORT_021";
         public const string TargetFull = "COHORT_022";
+        public const string InvalidStatusTransition = "COHORT_023";
+        public const string CannotDeleteWithMembers = "COHORT_024";
+        public const string CannotDeleteActiveOrCompleted = "COHORT_025";
+        public const string ClosedForMentors = "COHORT_026";
+        public const string MentorEmailsRequired = "COHORT_027";
+        public const string MentorNotFound = "COHORT_028";
+        public const string CannotModifyClosedMentor = "COHORT_029";
     }
 }

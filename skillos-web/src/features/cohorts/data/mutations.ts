@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { StudentInviteItemDto } from "@/services/institute-students-api";
 import type {
+  CohortStatus,
   CreateCohortPayload,
   UpdateCohortPayload,
 } from "@/services/cohorts-api";
@@ -75,6 +76,56 @@ export function useInviteCohortStudentsMutation(cohortId: string, cohortName: st
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
+    },
+  });
+}
+
+export function useInviteCohortMentorsMutation(cohortId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (emails: string[]) => api.cohorts.inviteMentors(cohortId, emails),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.mentors(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.instituteMentors() });
+    },
+  });
+}
+
+export function useRemoveCohortMentorMutation(cohortId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mentorId: string) => api.cohorts.removeMentor(cohortId, mentorId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.mentors(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.instituteMentors() });
+    },
+  });
+}
+
+export function useUpdateCohortStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: CohortStatus }) =>
+      api.cohorts.updateStatus(id, status),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(variables.id) });
+    },
+  });
+}
+
+export function useDeleteCohort() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.cohorts.remove(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.instituteMentors() });
     },
   });
 }

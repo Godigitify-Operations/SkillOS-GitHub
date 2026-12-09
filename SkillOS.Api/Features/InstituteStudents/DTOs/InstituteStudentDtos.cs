@@ -53,6 +53,7 @@ public class ValidateInvitationResponseDto
     public string UniversityName { get; set; } = string.Empty;
     public string? UniversityLogoUrl { get; set; }
     public string? BatchName { get; set; }
+    public string RoleType { get; set; } = "Student";
 }
 
 public class InstituteStudentTableRowDto

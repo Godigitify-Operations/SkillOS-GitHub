@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   BookOpen,
   MoreHorizontal,
+  UserCheck,
   Users,
 } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { instituteBatchDetailPath, INSTITUTE_COURSES_PATH } from "@/lib/routes";
@@ -41,7 +43,10 @@ interface Props {
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onCreateBatch: () => void;
   onAddStudent: (item: CohortListItemDto) => void;
+  onAddMentor?: (item: CohortListItemDto) => void;
   onEditBatch: (item: CohortListItemDto) => void;
+  onChangeStatus?: (item: CohortListItemDto, status: CohortStatus) => void;
+  onDeleteBatch?: (item: CohortListItemDto) => void;
 }
 
 function formatShortDate(iso: string): string {
@@ -68,7 +73,10 @@ export function BatchesDataTable({
   onColumnFiltersChange,
   onCreateBatch,
   onAddStudent,
+  onAddMentor,
   onEditBatch,
+  onChangeStatus,
+  onDeleteBatch,
 }: Props) {
   const { data: lookups } = useCohortLookups();
   const columns = useMemo<ColumnDef<CohortListItemDto>[]>(
@@ -120,6 +128,22 @@ export function BatchesDataTable({
         header: ({ column }) => <DataTableColumnHeader column={column} title="Students" />,
         cell: ({ row }) => {
           const item = row.original;
+          const isReadOnly =
+            item.status === CohortStatus.Cancelled || item.status === CohortStatus.Completed;
+          if (isReadOnly) {
+            return item.enrolledCount === 0 ? (
+              <span className="text-xs sm:text-sm text-muted-foreground">0</span>
+            ) : (
+              <Link
+                href={instituteBatchDetailPath(item.id)}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand"
+              >
+                <Users className="size-3.5 text-muted-foreground" />
+                <span>{item.enrolledCount}</span>
+              </Link>
+            );
+          }
+
           return item.enrolledCount === 0 ? (
             <button
               type="button"
@@ -142,14 +166,51 @@ export function BatchesDataTable({
       },
       {
         id: "mentors",
-        accessorFn: (row) => row.leadInstructorName ?? "",
+        accessorFn: (row) => `${row.leadInstructorName ?? ""} ${row.mentorCount ?? 0}`,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Faculty Mentors" />,
         cell: ({ row }) => {
           const item = row.original;
-          return item.leadInstructorName ? (
-            <span className="text-xs sm:text-sm text-foreground/80">{item.leadInstructorName}</span>
-          ) : (
-            <span className="text-xs text-muted-foreground">—</span>
+          const mentorCount = item.mentorCount ?? (item.leadInstructorName ? 1 : 0);
+          const isReadOnly =
+            item.status === CohortStatus.Cancelled || item.status === CohortStatus.Completed;
+
+          if (isReadOnly) {
+            return mentorCount === 0 ? (
+              <span className="text-xs text-muted-foreground">—</span>
+            ) : (
+              <Link
+                href={instituteBatchDetailPath(item.id)}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand"
+              >
+                <UserCheck className="size-3.5 text-muted-foreground" />
+                <span>{mentorCount}</span>
+              </Link>
+            );
+          }
+
+          if (mentorCount === 0) {
+            return onAddMentor ? (
+              <button
+                type="button"
+                onClick={() => onAddMentor(item)}
+                className="text-xs sm:text-sm font-semibold text-brand underline underline-offset-2 hover:text-brand/80 cursor-pointer"
+              >
+                +Add Mentor
+              </button>
+            ) : (
+              <span className="text-xs text-muted-foreground">—</span>
+            );
+          }
+
+          return (
+            <button
+              type="button"
+              onClick={() => onAddMentor?.(item)}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand cursor-pointer"
+            >
+              <UserCheck className="size-3.5 text-muted-foreground" />
+              <span>{mentorCount}</span>
+            </button>
           );
         },
       },
@@ -197,6 +258,17 @@ export function BatchesDataTable({
         enableColumnFilter: false,
         cell: ({ row }) => {
           const item = row.original;
+          const isCancelled = item.status === CohortStatus.Cancelled;
+          const isCompleted = item.status === CohortStatus.Completed;
+          const isReadOnly = isCancelled || isCompleted;
+          const canDelete =
+            Boolean(onDeleteBatch) &&
+            item.enrolledCount === 0 &&
+            (!isCompleted);
+          const canComplete = Boolean(onChangeStatus) && !isReadOnly;
+          const canCancel = Boolean(onChangeStatus) && !isReadOnly;
+          const hasLifecycleActions = canComplete || canCancel || canDelete;
+
           return (
             <div className="text-right">
               <DropdownMenu>
@@ -207,16 +279,51 @@ export function BatchesDataTable({
                   <DropdownMenuItem render={<Link href={instituteBatchDetailPath(item.id)} />}>
                     View Details
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onAddStudent(item)}>
-                    + Add Student
-                  </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href={INSTITUTE_COURSES_PATH} />}>
-                    + Add Course
-                  </DropdownMenuItem>
-                  {item.cohortType !== CohortType.Public && (
-                    <DropdownMenuItem onClick={() => onEditBatch(item)}>
-                      Edit Batch
-                    </DropdownMenuItem>
+                  {!isReadOnly && (
+                    <>
+                      <DropdownMenuItem onClick={() => onAddStudent(item)}>
+                        + Add Student
+                      </DropdownMenuItem>
+                      {onAddMentor && (
+                        <DropdownMenuItem onClick={() => onAddMentor(item)}>
+                          + Add Mentor
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem render={<Link href={INSTITUTE_COURSES_PATH} />}>
+                        + Add Course
+                      </DropdownMenuItem>
+                      {item.cohortType !== CohortType.Public && (
+                        <DropdownMenuItem onClick={() => onEditBatch(item)}>
+                          Edit Batch
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  )}
+                  {hasLifecycleActions && (
+                    <>
+                      <DropdownMenuSeparator />
+                      {canComplete && (
+                        <DropdownMenuItem onClick={() => onChangeStatus?.(item, CohortStatus.Completed)}>
+                          Mark Completed
+                        </DropdownMenuItem>
+                      )}
+                      {canCancel && (
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => onChangeStatus?.(item, CohortStatus.Cancelled)}
+                        >
+                          Cancel Batch
+                        </DropdownMenuItem>
+                      )}
+                      {canDelete && (
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => onDeleteBatch?.(item)}
+                        >
+                          Delete Batch
+                        </DropdownMenuItem>
+                      )}
+                    </>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -225,7 +332,7 @@ export function BatchesDataTable({
         },
       },
     ],
-    [onAddStudent, onEditBatch],
+    [onAddMentor, onAddStudent, onChangeStatus, onDeleteBatch, onEditBatch],
   );
 
   const columnFilterConfig = useMemo<Record<string, ColumnFilterConfig>>(() => {
@@ -264,8 +371,7 @@ export function BatchesDataTable({
         type: "number",
       },
       mentors: {
-        type: "text",
-        placeholder: "Filter mentor...",
+        type: "number",
       },
       courses: {
         type: "text",

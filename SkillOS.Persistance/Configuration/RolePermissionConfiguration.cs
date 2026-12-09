@@ -58,6 +58,17 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // id 32: SuperAdmin — Courses
         (SeedData.AdminRoleId,          MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+
+        // ids 33-41: Instructor
+        (SeedData.InstructorRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstructorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstructorRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstructorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
+        (SeedData.InstructorRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
+        (SeedData.InstructorRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstructorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstructorRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
+        (SeedData.InstructorRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

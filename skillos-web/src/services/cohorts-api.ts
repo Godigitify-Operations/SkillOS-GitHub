@@ -45,6 +45,7 @@ export interface CohortListItemDto {
   currency?: string | null;
   leadInstructorId?: string | null;
   leadInstructorName?: string | null;
+  mentorCount?: number;
   maxSeats?: number | null;
   minSeats?: number | null;
   enrolledCount: number;
@@ -95,6 +96,65 @@ export interface CohortMemberDto {
   paymentId?: string | null;
 }
 
+export interface CohortMentorItemDto {
+  id: string;
+  instructorId: string;
+  userId?: string | null;
+  fullName: string;
+  email?: string | null;
+  title?: string | null;
+  avatarUrl?: string | null;
+  isLead: boolean;
+  assignedAt: string;
+}
+
+export interface MentorInvitationDto {
+  id: string;
+  email: string;
+  fullName?: string | null;
+  status: string;
+  message?: string | null;
+  activationUrl: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface CohortMentorsResponseDto {
+  mentors: CohortMentorItemDto[];
+  invitations: MentorInvitationDto[];
+}
+
+export interface InstituteMentorRowDto {
+  id: string;
+  instructorId?: string | null;
+  cohortId: string;
+  cohortName: string;
+  fullName: string;
+  email: string;
+  title: string;
+  isLead: boolean;
+  status: string;
+  date: string;
+}
+
+export interface GetInstituteMentorsParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  mentor?: string;
+  cohortId?: string;
+  status?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface GetInstituteMentorsResponseDto {
+  items: InstituteMentorRowDto[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface CohortLookupsDto {
   universities: {
     id: string;
@@ -114,6 +174,8 @@ export interface GetCohortsParams {
   status?: CohortStatus;
   minStudents?: number;
   maxStudents?: number;
+  minMentors?: number;
+  maxMentors?: number;
   mentor?: string;
   course?: string;
   createdFrom?: string;
@@ -184,6 +246,12 @@ export function createCohortsApi(http: Http) {
     update: (payload: UpdateCohortPayload) =>
       http.put<CohortDetailDto>(API_PATH.COHORTS.BY_ID.replace("{id}", encodeURIComponent(payload.id)), payload),
 
+    updateStatus: (id: string, status: CohortStatus) =>
+      http.patch(API_PATH.COHORTS.STATUS, id, { id, status }),
+
+    remove: (id: string) =>
+      http.del(API_PATH.COHORTS.BY_ID, id),
+
     getMembers: (cohortId: string, params?: { status?: CohortMemberStatus; search?: string }, signal?: AbortSignal) =>
       http.get<CohortMemberDto[]>(
         API_PATH.COHORTS.MEMBERS.replace("{cohortId}", encodeURIComponent(cohortId)),
@@ -212,6 +280,32 @@ export function createCohortsApi(http: Http) {
         API_PATH.COHORTS.EXPORT_MEMBERS.replace("{cohortId}", encodeURIComponent(cohortId)),
         undefined,
         signal,
+      ),
+
+    getMentors: (cohortId: string, signal?: AbortSignal) =>
+      http.get<CohortMentorsResponseDto>(
+        API_PATH.COHORTS.MENTORS.replace("{cohortId}", encodeURIComponent(cohortId)),
+        undefined,
+        signal,
+      ),
+
+    getInstituteMentors: (params?: GetInstituteMentorsParams, signal?: AbortSignal) =>
+      http.get<GetInstituteMentorsResponseDto>(
+        API_PATH.COHORTS.INSTITUTE_MENTORS,
+        params as QueryParams | undefined,
+        signal,
+      ),
+
+    inviteMentors: (cohortId: string, emails: string[]) =>
+      http.post<MentorInvitationDto[]>(
+        API_PATH.COHORTS.INVITE_MENTORS.replace("{cohortId}", encodeURIComponent(cohortId)),
+        { cohortId, emails },
+      ),
+
+    removeMentor: (cohortId: string, mentorId: string) =>
+      http.del(
+        API_PATH.COHORTS.REMOVE_MENTOR.replace("{cohortId}", encodeURIComponent(cohortId)) as `${string}/{id}`,
+        mentorId,
       ),
   };
 }

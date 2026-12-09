@@ -11,6 +11,7 @@ using SkillOS.Api.Features.Auth.DTOs;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Api.Utilities;
 using SkillOS.Domain.Common;
+using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
 using SkillOS.Domain.User;
@@ -24,22 +25,31 @@ namespace SkillOS.Api.Features.Auth.Commands.ActivateStudentAccount;
 public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAccountCommand, ErrorOr<LoginResponse>>
 {
     private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IMentorInvitationRepository _mentorInvitationRepository;
     private readonly IUserRepository _userRepository;
     private readonly ILearnerRepository _learnerRepository;
     private readonly ICohortMemberRepository _cohortMemberRepository;
+    private readonly IInstructorRepository _instructorRepository;
+    private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly AppConfiguration _configuration;
 
     public ActivateStudentAccountHandler(
         IStudentInvitationRepository studentInvitationRepository,
+        IMentorInvitationRepository mentorInvitationRepository,
         IUserRepository userRepository,
         ILearnerRepository learnerRepository,
         ICohortMemberRepository cohortMemberRepository,
+        IInstructorRepository instructorRepository,
+        ICohortMentorRepository cohortMentorRepository,
         AppConfiguration configuration)
     {
         _studentInvitationRepository = studentInvitationRepository;
+        _mentorInvitationRepository = mentorInvitationRepository;
         _userRepository = userRepository;
         _learnerRepository = learnerRepository;
         _cohortMemberRepository = cohortMemberRepository;
+        _instructorRepository = instructorRepository;
+        _cohortMentorRepository = cohortMentorRepository;
         _configuration = configuration;
     }
 
@@ -79,22 +89,21 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
 
         if (invitation == null)
         {
-            return Error.NotFound(ErrorCodes.Institute.InviteNotFound, "The invitation link is invalid or does not exist.");
+            var mentorInvitation = await _mentorInvitationRepository.Get()
+                .FirstOrDefaultAsync(mi => mi.InvitationTokenHash == lookupHash && !mi.IsDeleted, cancellationToken);
+
+            if (mentorInvitation == null)
+            {
+                return Error.NotFound(ErrorCodes.Institute.InviteNotFound, "The invitation link is invalid or does not exist.");
+            }
+
+            return await ActivateMentorInvitationAsync(mentorInvitation, request, cancellationToken);
         }
 
-        if (invitation.Status == InvitationStatus.Accepted)
+        var stateError = ValidateInvitationState(invitation.Status, invitation.ExpiresAt);
+        if (stateError.HasValue)
         {
-            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, "This invitation has already been accepted. Please sign in.");
-        }
-
-        if (invitation.Status == InvitationStatus.Revoked)
-        {
-            return Error.Forbidden(ErrorCodes.Institute.InviteRevoked, "This invitation has been revoked.");
-        }
-
-        if (invitation.ExpiresAt < DateTime.UtcNow)
-        {
-            return Error.Validation(ErrorCodes.Institute.InviteExpired, "This invitation link has expired.");
+            return stateError.Value;
         }
 
         var now = DateTime.UtcNow;
@@ -249,5 +258,181 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
             await tx.RollbackAsync(cancellationToken);
             throw;
         }
+    }
+
+    private async Task<ErrorOr<LoginResponse>> ActivateMentorInvitationAsync(
+        MentorInvitation invitation,
+        ActivateStudentAccountCommand request,
+        CancellationToken cancellationToken)
+    {
+        var stateError = ValidateInvitationState(invitation.Status, invitation.ExpiresAt);
+        if (stateError.HasValue)
+        {
+            return stateError.Value;
+        }
+
+        var now = DateTime.UtcNow;
+        var (passwordHash, passwordSalt) = PasswordHasher.HashPasswordWithSalt(request.Password);
+
+        var tokenExpiresAt = now.AddMinutes(_configuration.Jwt.TokenExpirationMinutes);
+        var refreshTokenExpiresAt = now.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
+        var rawRefreshToken = JwtTokenGenerator.GenerateRefreshToken();
+        var hashedRefreshToken = JwtTokenGenerator.HashRefreshToken(rawRefreshToken);
+
+        var firstName = !string.IsNullOrWhiteSpace(request.FirstName)
+            ? request.FirstName.Trim()
+            : (!string.IsNullOrWhiteSpace(invitation.FullName) ? invitation.FullName.Trim().Split(' ', 2)[0] : null);
+
+        var lastName = !string.IsNullOrWhiteSpace(request.LastName)
+            ? request.LastName.Trim()
+            : (!string.IsNullOrWhiteSpace(invitation.FullName) && invitation.FullName.Trim().Contains(' ') ? invitation.FullName.Trim().Split(' ', 2)[1] : null);
+
+        var resolvedFullName = $"{firstName} {lastName}".Trim();
+        if (string.IsNullOrWhiteSpace(resolvedFullName))
+        {
+            resolvedFullName = invitation.FullName ?? invitation.Email.Split('@')[0];
+        }
+
+        await using var tx = await _userRepository.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var user = await _userRepository.Get()
+                .Include(u => u.UserRoles)
+                .FirstOrDefaultAsync(u => u.Email == invitation.Email, cancellationToken);
+
+            if (user == null)
+            {
+                user = new User
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserName = invitation.Email,
+                    Email = invitation.Email,
+                    PasswordHash = passwordHash,
+                    PasswordSalt = passwordSalt,
+                    LanguageCode = LanguageCodes.English,
+                    UniversityId = invitation.UniversityId,
+                    IsActive = true,
+                    RefreshToken = hashedRefreshToken,
+                    RefreshTokenExpiresAt = refreshTokenExpiresAt
+                };
+
+                user.UserRoles.Add(new UserRole
+                {
+                    UserId = user.Id,
+                    RoleId = SystemRoles.Instructor
+                });
+
+                await _userRepository.AddAsync(user, cancellationToken);
+            }
+            else
+            {
+                if (user.IsActive)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Error.Conflict(
+                        ErrorCodes.Institute.AccountAlreadyExists,
+                        "An active account already exists for this email. Please sign in.");
+                }
+
+                user.PasswordHash = passwordHash;
+                user.PasswordSalt = passwordSalt;
+                user.IsActive = true;
+                user.UniversityId ??= invitation.UniversityId;
+                user.RefreshToken = hashedRefreshToken;
+                user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
+
+                if (!user.UserRoles.Any(ur => ur.RoleId == SystemRoles.Instructor))
+                {
+                    user.UserRoles.Add(new UserRole
+                    {
+                        UserId = user.Id,
+                        RoleId = SystemRoles.Instructor
+                    });
+                }
+
+                await _userRepository.UpdateAsync(user, cancellationToken);
+            }
+
+            var instructor = await _instructorRepository.Get()
+                .FirstOrDefaultAsync(i => i.UserId == user.Id && !i.IsDeleted, cancellationToken);
+
+            if (instructor == null)
+            {
+                instructor = new Instructor
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = user.Id,
+                    Name = resolvedFullName,
+                    Title = "Faculty Mentor",
+                    Bio = string.Empty,
+                    IsVerified = true,
+                    CreatedAt = now
+                };
+                await _instructorRepository.AddAsync(instructor, cancellationToken);
+            }
+            else if (!string.IsNullOrWhiteSpace(resolvedFullName))
+            {
+                instructor.Name = resolvedFullName;
+                await _instructorRepository.UpdateAsync(instructor, cancellationToken);
+            }
+
+            var alreadyAssigned = await _cohortMentorRepository.Get()
+                .AnyAsync(cm => cm.CohortId == invitation.CohortId && cm.InstructorId == instructor.Id && !cm.IsDeleted, cancellationToken);
+
+            if (!alreadyAssigned)
+            {
+                await _cohortMentorRepository.AddAsync(new CohortMentor
+                {
+                    Id = Guid.CreateVersion7(),
+                    CohortId = invitation.CohortId,
+                    InstructorId = instructor.Id,
+                    IsLead = false,
+                    AssignedAt = now,
+                    CreatedAt = now
+                }, cancellationToken);
+            }
+
+            invitation.FullName = resolvedFullName;
+            invitation.Status = InvitationStatus.Accepted;
+            invitation.AcceptedAt = now;
+            invitation.UserId = user.Id;
+
+            await _mentorInvitationRepository.UpdateAsync(invitation, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+
+            return new LoginResponse
+            {
+                UserId = user.Id,
+                Token = JwtTokenGenerator.GenerateToken(user),
+                RefreshToken = rawRefreshToken,
+                TokenExpiresAt = tokenExpiresAt,
+                RefreshTokenExpiresAt = refreshTokenExpiresAt
+            };
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    private static Error? ValidateInvitationState(InvitationStatus status, DateTime expiresAt)
+    {
+        if (status == InvitationStatus.Accepted)
+        {
+            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, "This invitation has already been accepted. Please sign in.");
+        }
+
+        if (status == InvitationStatus.Revoked)
+        {
+            return Error.Forbidden(ErrorCodes.Institute.InviteRevoked, "This invitation has been revoked.");
+        }
+
+        if (expiresAt < DateTime.UtcNow)
+        {
+            return Error.Validation(ErrorCodes.Institute.InviteExpired, "This invitation link has expired.");
+        }
+
+        return null;
     }
 }

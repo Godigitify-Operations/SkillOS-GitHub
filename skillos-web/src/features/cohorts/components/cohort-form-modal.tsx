@@ -50,17 +50,6 @@ function toDateInput(iso?: string | null): string {
   return iso.slice(0, 10);
 }
 
-function generateCodeFromName(value: string): string {
-  const base = value
-    .toUpperCase()
-    .trim()
-    .replace(/[^A-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 36);
-  const suffix = Math.floor(100 + Math.random() * 900);
-  return base ? `${base}-${suffix}` : `BATCH-${suffix}`;
-}
-
 function addMonthsIso(dateStr: string, months: number): string {
   const d = new Date(dateStr);
   d.setMonth(d.getMonth() + months);
@@ -75,6 +64,11 @@ function createCohortFormSchema(isEditing: boolean, today: string) {
       .trim()
       .min(1, "Batch / Cohort name is required.")
       .max(200, "Batch / Cohort name must be at most 200 characters."),
+    code: z
+      .string()
+      .trim()
+      .min(1, "Batch / Cohort code is required.")
+      .max(50, "Batch / Cohort code must be at most 50 characters."),
     maxSeats: z
       .string()
       .trim()
@@ -99,6 +93,7 @@ type CohortFormValues = z.infer<ReturnType<typeof createCohortFormSchema>>;
 const API_FIELDS: readonly (keyof CohortFormValues)[] = [
   "programmeId",
   "name",
+  "code",
   "maxSeats",
   "startDate",
   "currentSemester",
@@ -125,6 +120,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
     defaultValues: {
       programmeId: detailCohort?.programmeId?.toString() ?? "",
       name: detailCohort?.name ?? "",
+      code: detailCohort?.code ?? "",
       maxSeats: detailCohort?.maxSeats?.toString() ?? "",
       startDate: toDateInput(detailCohort?.startDate),
       currentSemester: detailCohort?.currentSemester?.toString() ?? "",
@@ -136,6 +132,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
     form.reset({
       programmeId: detailCohort?.programmeId?.toString() ?? "",
       name: detailCohort?.name ?? "",
+      code: detailCohort?.code ?? "",
       maxSeats: detailCohort?.maxSeats?.toString() ?? "",
       startDate: toDateInput(detailCohort?.startDate),
       currentSemester: detailCohort?.currentSemester?.toString() ?? "",
@@ -165,7 +162,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
     const existingDetail = fullCohort ?? (cohort && "issueCertificate" in cohort ? cohort : null);
     const basePayload = {
       name: values.name.trim(),
-      code: detailCohort?.code ?? generateCodeFromName(values.name),
+      code: values.code.trim(),
       description: existingDetail?.description ?? undefined,
       startDate: new Date(values.startDate).toISOString(),
       endDate: detailCohort?.endDate ?? addMonthsIso(values.startDate, 6),
@@ -234,7 +231,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
         </div>
 
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mt-6 flex flex-col gap-5">
-          {/* Program Name (Full Width) */}
+          {/* Program Name */}
           <Field
             label="Program Name"
             htmlFor="cohort-programmeId"
@@ -270,6 +267,25 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                   </SelectContent>
                 </Select>
               )}
+            />
+          </Field>
+
+          {/* Cohort Code */}
+          <Field
+            label="Cohort Code"
+            htmlFor="cohort-code"
+            error={errors.code?.message}
+            className="gap-1.5"
+            labelClassName={LABEL_CLASS}
+            errorClassName={ERROR_CLASS}
+          >
+            <Input
+              id="cohort-code"
+              maxLength={50}
+              placeholder="eg- CSE-2026-A"
+              className="h-11 w-full rounded-xl border-border text-sm"
+              {...fieldAria("cohort-code", errors.code?.message)}
+              {...form.register("code")}
             />
           </Field>
 

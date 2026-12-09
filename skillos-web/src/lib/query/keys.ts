@@ -84,6 +84,9 @@ export const queryKeys = {
       params !== undefined
         ? ([...queryKeys.cohorts.all(), "members", cohortId, params] as const)
         : ([...queryKeys.cohorts.all(), "members", cohortId] as const),
+    mentors: (cohortId: string) => [...queryKeys.cohorts.all(), "mentors", cohortId] as const,
+    instituteMentors: (params?: Record<string, unknown>) =>
+      [...queryKeys.cohorts.all(), "institute-mentors", params] as const,
   },
   instituteContests: {
     all: () => ["institute-contests"] as const,

@@ -112,26 +112,33 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         Guid? cohortId = request.CohortId;
         var batchName = request.BatchName?.Trim();
 
+        Domain.Universities.Cohort? resolvedCohort = null;
         if (!cohortId.HasValue && !string.IsNullOrWhiteSpace(batchName))
         {
-            var matchedCohort = await _cohortRepository.Get()
+            resolvedCohort = await _cohortRepository.Get()
                 .FirstOrDefaultAsync(c =>
                     (university != null ? c.UniversityId == university.Id : c.UniversityId == null) &&
                     c.Name == batchName &&
                     !c.IsDeleted, cancellationToken);
-            if (matchedCohort != null)
+            if (resolvedCohort != null)
             {
-                cohortId = matchedCohort.Id;
+                cohortId = resolvedCohort.Id;
             }
         }
-        else if (cohortId.HasValue && string.IsNullOrWhiteSpace(batchName))
+        else if (cohortId.HasValue)
         {
-            var matchedCohort = await _cohortRepository.Get()
+            resolvedCohort = await _cohortRepository.Get()
                 .FirstOrDefaultAsync(c => c.Id == cohortId.Value && !c.IsDeleted, cancellationToken);
-            if (matchedCohort != null)
+            if (resolvedCohort != null && string.IsNullOrWhiteSpace(batchName))
             {
-                batchName = matchedCohort.Name;
+                batchName = resolvedCohort.Name;
             }
+        }
+
+        if (resolvedCohort != null &&
+            (resolvedCohort.Status == CohortStatus.Cancelled || resolvedCohort.Status == CohortStatus.Completed))
+        {
+            return Error.Validation(ErrorCodes.Cohort.Cancelled, _localizer[ErrorCodes.Cohort.Cancelled]);
         }
 
         var effectiveBatchName = string.IsNullOrWhiteSpace(batchName) ? "General Pool" : batchName;

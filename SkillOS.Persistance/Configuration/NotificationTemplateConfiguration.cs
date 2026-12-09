@@ -37,6 +37,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
 
         SeedVerificationTemplate(builder);
         SeedStudentInvitationTemplate(builder);
+        SeedMentorInvitationTemplate(builder);
     }
 
     /// <summary>
@@ -172,6 +173,74 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 <tr>
                   <td align="center" style="padding:24px 32px 0 32px;">
                     <a href="{{ ActivationLink }}" style="display:inline-block;font-size:15px;font-weight:600;color:#ffffff;background-color:#0340e9;border-radius:8px;padding:12px 24px;text-decoration:none;">Activate Your Account</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:16px 32px 0 32px;font-size:13px;line-height:20px;color:#6b7280;">
+                    Or copy and paste this link into your browser:<br />
+                    <span style="color:#0340e9;word-break:break-all;">{{ ActivationLink }}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:24px 32px 32px 32px;border-top:1px solid #f1f1f1;">
+                    <div style="padding-top:20px;font-size:12px;line-height:18px;color:#9ca3af;">
+                      Techlearns — Build skills through real work<br />
+                      This is an automated message, so there is nobody at this address to reply to.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        """;
+
+    private static void SeedMentorInvitationTemplate(EntityTypeBuilder<NotificationTemplate> builder)
+    {
+        builder.HasData(new NotificationTemplate
+        {
+            Id = 3,
+            TemplateKey = NotificationTemplateKeys.MentorInvitation,
+            Name = "Mentor institution invitation",
+            Description = "The invitation email sent to mentors by institute admins with personalized activation link.",
+            Category = "Institution",
+
+            EmailSubject = "You have been invited as a Mentor to {{ UniversityName }} on Techlearns",
+            EmailBody = MentorInvitationEmailBody.ReplaceLineEndings("\n"),
+
+            IsSmsApproved = false,
+            IsActive = true,
+            CreatedAt = SeedData.SeedDate,
+            IsDeleted = false,
+        });
+    }
+
+    private const string MentorInvitationEmailBody = """
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="480" cellpadding="0" cellspacing="0" border="0" style="width:480px;max-width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;">
+                <tr>
+                  <td style="height:4px;line-height:4px;font-size:0;background-color:#0340e9;">&nbsp;</td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:32px 32px 0 32px;">
+                    <img src="{{ brandAssetsUrl }}/techlearns-logo.png" alt="Techlearns" width="168" height="42"
+                         style="display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;" />
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:24px 32px 0 32px;font-size:20px;font-weight:600;color:#002dab;">You are invited as a Mentor!</td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:8px 32px 0 32px;font-size:14px;line-height:22px;color:#4b5563;">
+                    Hello {{ MentorName }},<br />
+                    You have been invited by <strong>{{ UniversityName }}</strong> to mentor batch <strong>{{ BatchName }}</strong> on Techlearns.
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:24px 32px 0 32px;">
+                    <a href="{{ ActivationLink }}" style="display:inline-block;font-size:15px;font-weight:600;color:#ffffff;background-color:#0340e9;border-radius:8px;padding:12px 24px;text-decoration:none;">Accept Invitation &amp; Activate</a>
                   </td>
                 </tr>
                 <tr>

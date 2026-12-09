@@ -15,6 +15,9 @@ public class Instructor : AuditableGuidBase
     public string TotalCourses { get; set; } = string.Empty;
     public string TotalLearners { get; set; } = string.Empty;
 
+    public Guid? UserId { get; set; }
+    public SkillOS.Domain.User.User? User { get; set; }
+
     public ICollection<CourseDetail> Courses { get; set; } = new List<CourseDetail>();
 
     public override string? GetEntityName() => Name;
