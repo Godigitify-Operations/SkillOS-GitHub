@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { COURSES_PATH } from "@/lib/routes";
 import type { Course } from "../types/course";
 
@@ -178,11 +179,7 @@ export function CourseCard({ course }: Props) {
         ) : (
           <button
             type="button"
-            onClick={() =>
-              toast.info("Course details coming soon", {
-                description: "Full syllabus details for this track are being prepared.",
-              })
-            }
+            onClick={() => comingSoon("Course details")}
             className="font-sans text-[14px] font-semibold text-brand underline underline-offset-2 transition-colors hover:text-brand-hover cursor-pointer"
           >
             View Details

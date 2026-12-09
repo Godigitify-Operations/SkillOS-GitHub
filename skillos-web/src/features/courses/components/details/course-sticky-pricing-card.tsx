@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Award, Check, Clock, Heart } from "lucide-react";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import type { CourseDetailsDto } from "@/services/courses-api";
 
 interface CourseStickyPricingCardProps {
@@ -56,16 +56,11 @@ export function CourseStickyPricingCard({
   }, [course.discountExpiresAt]);
 
   const handleEnroll = () => {
-    toast.info(`Enrollment for ${course.title} is coming soon`, {
-      description: "Self-serve checkout will be enabled shortly.",
-    });
+    comingSoon(`Enrollment for ${course.title}`);
   };
 
   const handleWishlist = () => {
-    toast.info("Wishlist saving is coming soon", {
-      description:
-        "Course bookmarking will be connected to your learner profile.",
-    });
+    comingSoon("Wishlist saving");
   };
 
   return (

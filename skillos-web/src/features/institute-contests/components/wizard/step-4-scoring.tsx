@@ -12,7 +12,7 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -555,7 +555,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
               variant="ghost"
               size="xs"
               className="h-7 gap-1.5 px-1 text-xs font-semibold text-brand hover:bg-brand-tint/60 cursor-pointer"
-              onClick={() => toast.info("Preview only — Certificate PDF export coming soon.")}
+              onClick={() => comingSoon("Certificate PDF export")}
             >
               <Eye className="size-3.5" />
               Preview Full PDF
@@ -565,7 +565,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
               variant="ghost"
               size="xs"
               className="h-7 gap-1.5 px-1 text-xs font-semibold text-brand hover:bg-brand-tint/60 cursor-pointer"
-              onClick={() => toast.info("Preview only — Certificate template customization coming soon.")}
+              onClick={() => comingSoon("Certificate template customization")}
             >
               <Pencil className="size-3" />
               Edit Design

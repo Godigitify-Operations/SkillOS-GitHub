@@ -46,6 +46,7 @@ interface Step1Props {
   isAdminConsole?: boolean;
   institutions?: ContestInstitutionOption[];
   institutionsLoading?: boolean;
+  allowPublicScope?: boolean;
 }
 
 const AVAILABLE_ENVS = ["C++20", "Java", "Python", "JavaScript", "Go", "Rust"] as const;
@@ -62,6 +63,7 @@ export function Step1BasicInfo({
   isAdminConsole = false,
   institutions = [],
   institutionsLoading = false,
+  allowPublicScope = false,
 }: Step1Props) {
   const [envInput, setEnvInput] = useState("");
 
@@ -624,14 +626,18 @@ export function Step1BasicInfo({
                       ? "Disabled for global contests"
                       : "Campus SSO required",
                 },
-                {
-                  id: "public" as const,
-                  title: "Public Invitational",
-                  subtitle:
-                    isAdminConsole && state.universityId
-                      ? "Disabled when restricted to a specific institution"
-                      : "External invite keys",
-                },
+                ...(allowPublicScope || isAdminConsole
+                  ? [
+                      {
+                        id: "public" as const,
+                        title: "Public Invitational",
+                        subtitle:
+                          isAdminConsole && state.universityId
+                            ? "Disabled when restricted to a specific institution"
+                            : "External invite keys",
+                      },
+                    ]
+                  : []),
               ].map((option) => {
                 const isDisabled =
                   isAdminConsole &&

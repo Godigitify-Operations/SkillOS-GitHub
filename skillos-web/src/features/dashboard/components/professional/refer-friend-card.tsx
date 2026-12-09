@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { ReferralPromo } from "../../types/professional-dashboard";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 
 interface Props {
   referral: ReferralPromo;
@@ -22,7 +22,7 @@ interface Props {
  */
 export function ReferFriendCard({ referral }: Props) {
   const handleInvite = () => {
-    toast.info("Refer a friend coming soon");
+    comingSoon("Refer a friend");
   };
 
   return (

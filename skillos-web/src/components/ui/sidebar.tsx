@@ -28,9 +28,9 @@ import {
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
-const SIDEBAR_WIDTH = "265px";
+const SIDEBAR_WIDTH = "236px";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
-const SIDEBAR_WIDTH_ICON = "4.5rem";
+const SIDEBAR_WIDTH_ICON = "4.75rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
 type SidebarContextProps = {
@@ -340,7 +340,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn("flex flex-col gap-2 pl-0 pr-5 py-2 group-data-[collapsible=icon]:pl-0 group-data-[collapsible=icon]:pr-3", className)}
       {...props}
     />
   );
@@ -380,7 +380,7 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-group"
       data-sidebar="group"
       className={cn(
-        "relative flex w-full min-w-0 flex-col px-3.5 py-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-4 group-data-[collapsible=icon]:py-3",
+        "relative flex w-full min-w-0 flex-col pl-0 pr-5 py-2 group-data-[collapsible=icon]:pl-0 group-data-[collapsible=icon]:pr-3 group-data-[collapsible=icon]:py-3",
         className,
       )}
       {...props}
@@ -450,7 +450,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-btn flex w-full items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-left text-[13px] font-medium outline-hidden ring-white/40 transition-[width,height,padding,colors,box-shadow,background-color] hover:bg-white/15 hover:text-white focus-visible:ring-2 active:bg-white/20 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-[#2D41C2] data-[active=true]:shadow-[0_4px_14px_-2px_rgba(15,23,42,0.18)] data-[active=true]:hover:bg-white data-[active=true]:hover:text-[#2D41C2] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:rounded-xl! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&>svg:not(:first-child)]:hidden [&>span:last-child]:truncate [&>svg]:size-[17px] [&>svg]:shrink-0 [&>svg]:text-white/75 [&>svg]:transition-colors group-hover/menu-btn:[&>svg]:text-white data-[active=true]:[&>svg]:text-[#2D41C2] cursor-pointer",
+  "peer/menu-button group/menu-btn flex w-full items-center gap-3 overflow-hidden rounded-l-none rounded-r-full pl-7 pr-3.5 py-2 text-left text-[13px] font-medium outline-hidden ring-white/40 transition-[width,height,padding,colors,box-shadow,background-color] hover:bg-white/15 hover:text-white focus-visible:ring-2 active:bg-white/20 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-[#2D41C2] data-[active=true]:shadow-[0_4px_14px_-2px_rgba(15,23,42,0.18)] data-[active=true]:hover:bg-white data-[active=true]:hover:text-[#2D41C2] group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:rounded-l-none! group-data-[collapsible=icon]:rounded-r-full! group-data-[collapsible=icon]:pl-3! group-data-[collapsible=icon]:pr-0! group-data-[collapsible=icon]:py-0! group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&>svg:not(:first-child)]:hidden [&>span:last-child]:truncate [&>svg]:size-[17px] [&>svg]:shrink-0 [&>svg]:text-white/75 [&>svg]:transition-colors group-hover/menu-btn:[&>svg]:text-white data-[active=true]:[&>svg]:text-[#2D41C2] cursor-pointer",
   {
     variants: {
       variant: {

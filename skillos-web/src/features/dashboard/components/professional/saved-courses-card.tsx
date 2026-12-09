@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { Bookmark, ChevronRight, ArrowRight } from "lucide-react";
 import type { BookmarkedCourse } from "../../types/professional-dashboard";
 import { COURSES_PATH } from "@/lib/routes";
@@ -39,7 +39,7 @@ export function SavedCoursesCard({ courses }: Props) {
       {course ? (
         <button
           type="button"
-          onClick={() => toast.info("Bookmarked courses coming soon")}
+          onClick={() => comingSoon("Bookmarked courses")}
           className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#BEBEBE] bg-[#F8FAFC] p-3.5 text-left transition-all hover:bg-white cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">

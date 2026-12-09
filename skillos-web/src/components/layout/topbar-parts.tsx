@@ -20,9 +20,9 @@ import { comingSoon } from "@/lib/coming-soon";
 export function TopbarShell({ children }: { children: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-30 bg-portal-canvas">
-      <SidebarTrigger className="hidden lg:inline-flex absolute left-3 top-1/2 z-40 -translate-y-1/2 size-9 cursor-pointer rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-2xs hover:bg-slate-100 hover:text-slate-900" />
+      <SidebarTrigger className="hidden lg:inline-flex absolute left-3 top-1/2 z-50 -translate-y-1/2 size-9 cursor-pointer pointer-events-auto rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-2xs hover:bg-slate-100 hover:text-slate-900" />
       <div className="w-full px-3 sm:px-4 md:px-6 lg:pl-14 lg:pr-8">
-        <div className="mx-auto flex h-[64px] w-full max-w-[1240px] items-center justify-between gap-2.5 sm:h-[72px] sm:gap-4 lg:h-[84px] lg:gap-8">
+        <div className="mx-auto flex h-[64px] w-full max-w-[1320px] items-center justify-between gap-2.5 sm:h-[72px] sm:gap-4 lg:h-[84px] lg:gap-8">
           {children}
         </div>
       </div>

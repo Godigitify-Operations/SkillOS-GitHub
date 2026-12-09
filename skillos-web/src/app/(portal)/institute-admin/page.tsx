@@ -1,6 +1,11 @@
-import { redirect } from "next/navigation";
-import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import type { Metadata } from "next";
+import { InstituteDashboardView } from "@/features/institute-dashboard/components/institute-dashboard-view";
+
+export const metadata: Metadata = {
+  title: "Institute Admin Dashboard",
+  description: "Overview of students, batches, courses, campus license, and recent activity.",
+};
 
 export default function InstituteAdminDashboardPage() {
-  redirect(INSTITUTE_COURSES_PATH);
+  return <InstituteDashboardView />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { Monitor, FileText, Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FocusTask } from "../../types/professional-dashboard";
@@ -68,7 +68,7 @@ export function TodaysFocusCard({ tasks }: Props) {
 
           <button
             type="button"
-            onClick={() => toast.info("Today's Focus tasks coming soon")}
+            onClick={() => comingSoon("Today's Focus tasks")}
             className="whitespace-nowrap shrink-0 text-xs font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All →
@@ -153,7 +153,7 @@ export function TodaysFocusCard({ tasks }: Props) {
                 {/* Right Button */}
                 <button
                   type="button"
-                  onClick={() => toast.info(`${task.title} coming soon`)}
+                  onClick={() => comingSoon(task.title)}
                   className={cn(
                     "flex h-8 w-[88px] sm:w-[115px] shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all cursor-pointer",
                     isPrimary
