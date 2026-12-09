@@ -32,7 +32,7 @@ export function FooterActivityTrio({
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
       {/* 1. Community Activity */}
-      <div className="flex flex-col justify-between rounded-[18px] border border-[#DEE3FA] bg-[#FFF3EC] p-5 sm:p-5.5 h-[260px] sm:h-[268px]">
+      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF3EC] p-5 sm:p-5.5 min-h-[210px]">
         <div>
           {/* Header */}
           <div className="flex items-center gap-3 h-[40px]">
@@ -95,7 +95,7 @@ export function FooterActivityTrio({
       </div>
 
       {/* 2. Upcoming Events */}
-      <div className="flex flex-col justify-between rounded-[18px] border border-[#DEE3FA] bg-[#FFF7E6] p-5 sm:p-5.5 h-[260px] sm:h-[268px]">
+      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF7E6] p-5 sm:p-5.5 min-h-[210px]">
         <div>
           {/* Header */}
           <div className="flex items-center gap-3 h-[40px]">
@@ -159,7 +159,7 @@ export function FooterActivityTrio({
       </div>
 
       {/* 3. My Learning */}
-      <div className="flex flex-col justify-between rounded-[18px] border border-[#DEE3FA] bg-white p-5 sm:p-5.5 h-[260px] sm:h-[268px] md:col-span-2 lg:col-span-1">
+      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-white p-5 sm:p-5.5 min-h-[210px] md:col-span-2 lg:col-span-1">
         <div>
           {/* Header */}
           <div className="flex items-center gap-3 h-[40px]">

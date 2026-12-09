@@ -20,7 +20,7 @@ function formatLearners(count: number): string {
 
 export function CourseHeroSection({ course }: CourseHeroSectionProps) {
   return (
-    <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-brand-soft via-background to-brand-soft-20/40">
+    <section className="relative overflow-hidden border-b border-[#F1F5F9] bg-[#EEF2FF] dark:bg-card">
       <div className="mx-auto w-full max-w-[1360px] px-4 py-7 sm:px-8 lg:px-12 lg:py-9">
         {/* Breadcrumb Navigation */}
         <nav

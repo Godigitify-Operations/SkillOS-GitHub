@@ -1,9 +1,12 @@
 "use client";
 
-import { Bell, MoreVertical } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Bell, Landmark, MoreVertical } from "lucide-react";
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
 import { useMyProfile } from "@/features/account/data/queries";
+import { useInstituteBatches } from "@/features/institute-students/data/queries";
+import { INSTITUTE_ADMIN_PATH } from "@/lib/routes";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -28,6 +31,8 @@ export function Topbar() {
         <MobileNav sidebar={AppSidebar} />
       </div>
 
+      <InstitutePill />
+
       <TopbarSearch
         placeholder="Search"
         ariaLabel="Search"
@@ -51,6 +56,33 @@ function NotificationsButton() {
       unread={1}
       onClick={() => comingSoon("Notifications")}
     />
+  );
+}
+
+/**
+ * The signed-in admin's institute, shown only in the Institute Admin portal (audit §8 D3, Figma
+ * `1357:148`: 242x50, r12, #E9F3FF fill, 1px brand border, SemiBold 16 brand text).
+ *
+ * Read-only today. The name comes from the institute-batches endpoint, which already resolves the
+ * caller's institute, so no extra API is needed. It renders nothing until the name is known rather
+ * than flashing a placeholder.
+ */
+function InstitutePill() {
+  const pathname = usePathname();
+  const isInstitutePortal = pathname?.startsWith(INSTITUTE_ADMIN_PATH) ?? false;
+  const { data } = useInstituteBatches({ enabled: isInstitutePortal });
+  const name = data?.universityName;
+
+  if (!isInstitutePortal || !name) return null;
+
+  return (
+    <div
+      className="hidden md:inline-flex h-[50px] max-w-[242px] shrink-0 items-center gap-2.5 rounded-xl border border-brand bg-[#E9F3FF] px-4 text-base font-semibold text-brand"
+      title={name}
+    >
+      <Landmark className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <span className="truncate">{name}</span>
+    </div>
   );
 }
 

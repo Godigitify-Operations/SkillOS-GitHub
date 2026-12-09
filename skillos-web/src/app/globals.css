@@ -5,10 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta-sans, var(--font-geist-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif));
-  --font-heading: var(--font-plus-jakarta-sans, var(--font-geist-sans, sans-serif));
+  --font-sans: var(--font-plus-jakarta-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --font-heading: var(--font-plus-jakarta-sans, sans-serif);
   --font-plus-jakarta: var(--font-plus-jakarta-sans, sans-serif);
-  --font-geist: var(--font-geist-sans, sans-serif);
   --font-mono: var(--font-geist-mono, monospace);
 
   --color-background: var(--background);
@@ -115,8 +114,8 @@
   --color-portal-canvas: var(--portal-canvas, #F6F9FE);
   --color-portal-search-bg: var(--portal-search-bg, #EEF1F8);
   --color-portal-search-border: var(--portal-search-border, #9A9A9A);
-  --color-portal-theme-blue: var(--portal-theme-blue, #2F49E2);
-  --color-portal-theme-blue-hover: var(--portal-theme-blue-hover, #253DCF);
+  --color-portal-theme-blue: var(--portal-theme-blue, #364DD2);
+  --color-portal-theme-blue-hover: var(--portal-theme-blue-hover, #2838A6);
 
   /* Course Feature Card Accent Tokens */
   --color-course-blue-border: var(--course-blue-border, #DCEAFC);
@@ -174,9 +173,10 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
+  /* Pinned to the Figma scale (audit §3.0): 12 = buttons/inputs, 16 = cards, 24 = large panels. */
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
@@ -406,8 +406,8 @@
   --portal-canvas: #F6F9FE;
   --portal-search-bg: #EEF1F8;
   --portal-search-border: #9A9A9A;
-  --portal-theme-blue: #2F49E2;
-  --portal-theme-blue-hover: #253DCF;
+  --portal-theme-blue: #364DD2;
+  --portal-theme-blue-hover: #2838A6;
 
   /* Course Feature Card Accents */
   --course-blue-border: #DCEAFC;
@@ -568,7 +568,7 @@
   html,
   body {
     @apply bg-background text-foreground font-sans;
-    font-family: var(--font-plus-jakarta-sans, var(--font-geist-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif));
+    font-family: var(--font-plus-jakarta-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   }
 
   html {
@@ -664,7 +664,7 @@
 }
 
 :root {
-  --font-sans: var(--font-plus-jakarta-sans, var(--font-geist-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif));
+  --font-sans: var(--font-plus-jakarta-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   --marketing-header: 5.5rem;
 }
 
