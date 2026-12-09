@@ -2,7 +2,6 @@ using ErrorOr;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.Cohorts.Shared;
@@ -10,12 +9,11 @@ namespace SkillOS.Api.Features.Cohorts.Shared;
 public interface ICohortTenantScope
 {
     /// <summary>
-    /// Resolves the caller's UniversityId strictly from UserContext / User record
-    /// and fails closed if unassociated.
+    /// Resolves the caller's UniversityId strictly from UserContext / User record and fails
+    /// closed if unassociated. Cohorts have no global (cross-institute) scope: every caller is
+    /// pinned to exactly one university, so the result is never null.
     /// </summary>
-    Task<ErrorOr<Guid?>> ResolveScopedUniversityIdAsync(
-        PermissionType _,
-        CancellationToken ct);
+    Task<ErrorOr<Guid>> ResolveUniversityIdAsync(CancellationToken ct);
 }
 
 public class CohortTenantScope : ICohortTenantScope
@@ -34,21 +32,6 @@ public class CohortTenantScope : ICohortTenantScope
         _localizer = localizer;
     }
 
-    public async Task<ErrorOr<Guid?>> ResolveScopedUniversityIdAsync(
-        PermissionType _,
-        CancellationToken ct)
-    {
-        var universityResult = await InstituteContestTenantHelper.ResolveUniversityIdAsync(
-            _userContext,
-            _users,
-            _localizer,
-            ct);
-
-        if (universityResult.IsError)
-        {
-            return universityResult.Errors;
-        }
-
-        return (Guid?)universityResult.Value;
-    }
+    public Task<ErrorOr<Guid>> ResolveUniversityIdAsync(CancellationToken ct) =>
+        InstituteContestTenantHelper.ResolveUniversityIdAsync(_userContext, _users, _localizer, ct);
 }

@@ -144,7 +144,6 @@ export function OnboardInviteWizardModal({
 
         {step === 3 && method === "manual" && (
           <StepManualEmails
-            existingStudents={existingStudents}
             isSubmitting={inviteMutation.isPending}
             submitError={submitError}
             targetLabel={selectedCohortId && selectedBatch ? selectedBatch : "Institution"}
@@ -166,6 +165,7 @@ export function OnboardInviteWizardModal({
             <StepReviewInvitations
               students={students}
               batchName={selectedBatch}
+              universityId={selectedUniversityId}
               existingStudents={existingStudents}
               isSubmitting={inviteMutation.isPending}
               onSubmit={() => void handleSubmitInvitations()}

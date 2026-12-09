@@ -16,13 +16,7 @@ import { MenuType, PermissionType } from "@/services/types/enums";
 import { useAdminLearnerBatches, useAdminLearners } from "../data/queries";
 import { OnboardInviteWizardModal } from "./invite-modal/onboard-invite-wizard-modal";
 import { StudentsRosterTable } from "./students-roster-table";
-
-function formatLocalDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+import { localDayEndExclusiveIso, localDayStartIso } from "@/lib/date-range";
 
 export function AdminLearnersPageSkeleton() {
   return (
@@ -93,8 +87,8 @@ export function AdminLearnersPage() {
     universityId: typeof universityFilter === "string" && universityFilter !== "__all__" ? universityFilter : undefined,
     rollNumber: typeof rollNumberFilter === "string" && rollNumberFilter.trim() ? rollNumberFilter.trim() : undefined,
     status: statusParam,
-    dateFrom: dateFilter?.from ? formatLocalDate(dateFilter.from) : undefined,
-    dateTo: dateFilter?.to ? formatLocalDate(dateFilter.to) : undefined,
+    dateFrom: dateFilter?.from ? localDayStartIso(dateFilter.from) : undefined,
+    dateTo: dateFilter?.to ? localDayEndExclusiveIso(dateFilter.to) : undefined,
   });
 
   const universities = batchData?.universities || [];
@@ -141,7 +135,7 @@ export function AdminLearnersPage() {
 
       {/* 2. Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand-tint via-muted/30 to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand-tint via-muted/30 to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)] dark:via-card dark:to-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand">
               Total Institutes
@@ -164,9 +158,9 @@ export function AdminLearnersPage() {
           </p>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[18px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)] dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-card dark:to-card">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               Enrolled Students
             </span>
             <div className="flex size-9 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
@@ -182,14 +176,14 @@ export function AdminLearnersPage() {
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-xs text-emerald-700/80">
+          <p className="mt-1.5 text-xs text-emerald-700/80 dark:text-emerald-400/80">
             Active learners across all institutes
           </p>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50 via-amber-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)]">
+        <div className="flex flex-col justify-between rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50 via-amber-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)] dark:border-amber-900/50 dark:from-amber-950/30 dark:via-card dark:to-card">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
               Pending Invitations
             </span>
             <div className="flex size-9 items-center justify-center rounded-[10px] bg-amber-500 text-white shadow-xs">

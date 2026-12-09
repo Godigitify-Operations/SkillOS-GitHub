@@ -64,10 +64,13 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
         if (!string.IsNullOrWhiteSpace(request.RollNumber))
         {
             var rollPattern = $"%{request.RollNumber.Trim()}%";
+            // Roll numbers are per institute: only the learner's own university's invitation counts.
+            // Invitation emails are stored normalized (lower-case), so only the user side is folded.
             learnersQuery = learnersQuery.Where(l =>
                 _studentInvitationRepository.Get().Any(si =>
                     !si.IsDeleted &&
-                    si.Email.ToLower() == l.User!.Email!.ToLower() &&
+                    si.UniversityId == l.UniversityId &&
+                    si.Email == l.User!.Email!.ToLower() &&
                     si.RollNumber != null &&
                     EF.Functions.ILike(si.RollNumber, rollPattern)));
 
@@ -164,15 +167,17 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
             }
         }
 
+        // The bounds arrive as instants computed in the browser, so the user's day boundaries are
+        // already applied; truncating to .Date here would shift them by the UTC offset.
         if (request.DateFrom.HasValue)
         {
-            var fromUtc = DateTime.SpecifyKind(request.DateFrom.Value.Date, DateTimeKind.Utc);
+            var fromUtc = request.DateFrom.Value.UtcDateTime;
             combined = combined.Where(r => (r.ActivatedAt ?? r.CreatedAt) >= fromUtc);
         }
 
         if (request.DateTo.HasValue)
         {
-            var toExclusiveUtc = DateTime.SpecifyKind(request.DateTo.Value.Date.AddDays(1), DateTimeKind.Utc);
+            var toExclusiveUtc = request.DateTo.Value.UtcDateTime;
             combined = combined.Where(r => (r.ActivatedAt ?? r.CreatedAt) < toExclusiveUtc);
         }
 

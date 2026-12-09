@@ -98,10 +98,35 @@ From the changed-file list, decide which areas (table above) the PR touches. Tel
 
 ## Step 5 — Review the changed code
 
+### Coverage rule — every changed line is read (mandatory)
+
+The review is **line by line**, not a sample. Grepping a diff for risky patterns, reading diff
+stats, or reading "the important files" is **not** a review of the rest — it is how you miss bugs
+in the files you skipped.
+
+- Build a **coverage list** of every reviewable changed file (everything not excluded in Step 3)
+  and work through it file by file. A file is only "done" when you have read **every `+` hunk**
+  in it, with enough surrounding context (`git show origin/<sourceBranch>:<path>`) to judge it.
+- Large files are read in chunks (`git diff ... -- <file> | sed -n 'A,Bp'`) until the whole diff is
+  covered — never stop at the first screenful. A pure rename (`R100`) needs only a check that every
+  import/link/route to the old path was updated.
+- For each file, apply the matching checklist (backend / frontend / infra / docs) — routes and
+  route conventions, API contract (verb, permission, results union, error codes), project
+  conventions, UI components (layering, hooks, query keys, a11y, loading/empty/error states, theme
+  tokens, responsive), and routing (`proxy.ts`, `robots.ts`, redirects, `implemented-routes.ts`).
+- Cross-check frontend ↔ backend in the same PR: zod schema vs .NET validator (lengths, required,
+  conditional rules), TS enum values vs C# enum integers, DTO field names/nullability, API paths vs
+  endpoint routes, error codes the UI branches on.
+- Also check **other open PRs** touching the same files/routes/enum values/migrations and flag
+  conflicts (route moves, enum or `MenuTypes` collisions, migration ordering).
+- Before posting, report the coverage to the user: `Files reviewed: N/N` per PR, and name any file
+  you deliberately skipped and why. Never present a partial pass as a full review.
+
 ### 5a. Backend and frontend
 
-Read the matching `SKILL.md` (paths in the table) and apply its checklist to **only** that area's
-changed lines. Also read root `CLAUDE.md` and the feature doc named in the review skill.
+Read the matching `SKILL.md` (paths in the table) and apply its checklist to **every** changed line
+in that area (see the coverage rule above). Also read root `CLAUDE.md` and the feature doc named in
+the review skill.
 
 ### 5b. Delivery / infra (`azure-pipelines.yml`, `pipelines/`, `infra/`)
 
@@ -141,8 +166,24 @@ post a comment asking for them to be removed.
 Posting comments is outward-facing. **If the user only asked for a review (not for comments to be
 posted), show the findings first and confirm before running this step.**
 
+Before posting, list the PR's existing threads and **don't duplicate** a finding that is already
+posted (by you or anyone else) — reply on that thread instead if there is something new to add.
+
 For each finding, post a **comment thread anchored to the changed line(s)** using
 the PR Threads REST API (there is no `az` command for line-anchored comments).
+
+If the bearer-token `curl` is answered with a `302` (redirect to sign-in), use `az devops invoke`,
+which authenticates through the CLI itself — always pass `--org` explicitly, since the default org
+is resolved from the current directory:
+
+```bash
+az devops invoke --org https://dev.azure.com/GODIGITIFY --area git --resource pullRequestThreads \
+  --route-parameters project=SkillOS repositoryId=<REPO_ID> pullRequestId=<PR_ID> \
+  --http-method POST --in-file thread.json --api-version 7.1 -o json
+```
+
+(The same command without `--http-method POST --in-file` lists existing threads.) Never write the
+access token to a file.
 
 ```bash
 ORG=https://dev.azure.com/GODIGITIFY

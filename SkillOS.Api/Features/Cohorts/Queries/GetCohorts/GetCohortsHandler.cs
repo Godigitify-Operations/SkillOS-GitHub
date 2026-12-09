@@ -28,7 +28,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         GetCohortsQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -37,7 +37,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
 
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted && (!scopedUniversityId.HasValue || c.UniversityId == scopedUniversityId.Value));
+            .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
         var totalBatches = await baseQuery.CountAsync(cancellationToken);
         var totalStudents = await _memberRepository.Get()
@@ -46,7 +46,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 m.Status == CohortMemberStatus.Active &&
                 m.Cohort != null &&
                 !m.Cohort.IsDeleted &&
-                (!scopedUniversityId.HasValue || m.Cohort.UniversityId == scopedUniversityId.Value))
+                m.Cohort.UniversityId == scopedUniversityId)
             .CountAsync(cancellationToken);
         var assignedFaculty = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)
@@ -135,15 +135,16 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 c.Course != null && EF.Functions.ILike(c.Course.Name, coursePattern));
         }
 
+        // Instants from the browser carry the user's day boundaries; don't truncate to .Date.
         if (request.CreatedFrom.HasValue)
         {
-            var fromUtc = DateTime.SpecifyKind(request.CreatedFrom.Value.Date, DateTimeKind.Utc);
+            var fromUtc = request.CreatedFrom.Value.UtcDateTime;
             filteredQuery = filteredQuery.Where(c => c.CreatedAt >= fromUtc);
         }
 
         if (request.CreatedTo.HasValue)
         {
-            var toExclusiveUtc = DateTime.SpecifyKind(request.CreatedTo.Value.Date.AddDays(1), DateTimeKind.Utc);
+            var toExclusiveUtc = request.CreatedTo.Value.UtcDateTime;
             filteredQuery = filteredQuery.Where(c => c.CreatedAt < toExclusiveUtc);
         }
 

@@ -8,6 +8,11 @@ import type { StudentInvitationDto } from "@/services/institute-students-api";
 interface Props {
   dispatchedInvites: StudentInvitationDto[];
   batchName?: string;
+  /**
+   * Members of the batch as they were *before* this submission. Must be a pre-submit snapshot:
+   * the invite call adds existing learners to the batch and the parent refetches its members,
+   * so the live list would mark every just-added learner as "Already in Batch".
+   */
   existingBatchEmails?: string[];
   onInviteMore: () => void;
   onDone: () => void;
@@ -38,8 +43,7 @@ export function StepInvitationsDispatched({
   const alreadyInBatchCount = dispatchedInvites.filter(
     (i) =>
       i.status.toLowerCase() === "already enrolled" &&
-      (existingBatchEmailSet.has(i.email.trim().toLowerCase()) ||
-        (Boolean(batchName) && i.batchName === batchName))
+      existingBatchEmailSet.has(i.email.trim().toLowerCase())
   ).length;
   const newInvitesCount = dispatchedInvites.length - alreadyEnrolledCount;
   const allAlreadyEnrolled =
@@ -104,8 +108,7 @@ export function StepInvitationsDispatched({
             const isAlreadyInBatch =
               isAlreadyEnrolled &&
               Boolean(batchName) &&
-              (existingBatchEmailSet.has(invite.email.trim().toLowerCase()) ||
-                invite.batchName === batchName);
+              existingBatchEmailSet.has(invite.email.trim().toLowerCase());
 
             return (
               <div

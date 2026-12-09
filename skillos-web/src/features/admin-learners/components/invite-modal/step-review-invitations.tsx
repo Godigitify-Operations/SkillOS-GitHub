@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { CheckCircle2, Loader2, Send, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCheckAdminLearnersByEmail } from "@/features/admin-learners/data/queries";
 import { useCheckLearnersByEmail } from "@/features/cohorts/data/queries";
 import type {
   InstituteStudentTableRowDto,
@@ -17,6 +18,12 @@ interface Props {
   onBack: () => void;
   existingStudents?: InstituteStudentTableRowDto[];
   existingBatchEmails?: string[];
+  /**
+   * Set by the SuperAdmin wizard: the university being invited into. The console has no tenant,
+   * so the check goes to the admin endpoint scoped by this id; without it the institute-scoped
+   * cohorts endpoint is used.
+   */
+  universityId?: string;
 }
 
 export function StepReviewInvitations({
@@ -27,6 +34,7 @@ export function StepReviewInvitations({
   onBack,
   existingStudents = [],
   existingBatchEmails = [],
+  universityId,
 }: Props) {
   const existingBatchEmailSet = useMemo(
     () => new Set(existingBatchEmails.map((e) => e.trim().toLowerCase()).filter(Boolean)),
@@ -37,7 +45,13 @@ export function StepReviewInvitations({
     [students],
   );
 
-  const { data: checkResults, isLoading: isChecking } = useCheckLearnersByEmail(emails);
+  const instituteCheck = useCheckLearnersByEmail(universityId ? [] : emails);
+  const adminCheck = useCheckAdminLearnersByEmail(universityId, universityId ? emails : []);
+  const {
+    data: checkResults,
+    isLoading: isChecking,
+    isError: isCheckFailed,
+  } = universityId ? adminCheck : instituteCheck;
 
   const foundEmails = useMemo(
     () =>
@@ -77,7 +91,9 @@ export function StepReviewInvitations({
             <span className="text-xs text-muted-foreground">
               {isChecking
                 ? "Checking learners..."
-                : `${foundCount} already registered, ${students.length - foundCount} new invitation${students.length - foundCount !== 1 ? "s" : ""} · `}
+                : isCheckFailed
+                  ? `${students.length} student${students.length !== 1 ? "s" : ""} (couldn't check existing registrations) · `
+                  : `${foundCount} already registered, ${students.length - foundCount} new invitation${students.length - foundCount !== 1 ? "s" : ""} · `}
               {!isChecking && (
                 <>
                   Enrolling into: <strong className="text-foreground">{batchName}</strong>

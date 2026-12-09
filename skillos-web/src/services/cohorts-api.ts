@@ -117,6 +117,7 @@ export interface GetCohortsParams {
   mentor?: string;
   course?: string;
   createdFrom?: string;
+  /** Exclusive upper bound as an ISO instant; see lib/date-range. */
   createdTo?: string;
   page?: number;
   pageSize?: number;

@@ -23,3 +23,20 @@ export function useAdminLearnerBatches(universityId?: string) {
     staleTime: 5 * 60 * 1000,
   });
 }
+
+/**
+ * SuperAdmin counterpart of `useCheckLearnersByEmail`: the console has no tenant, so the check is
+ * scoped by the university picked in the onboarding wizard. Disabled until both are known.
+ */
+export function useCheckAdminLearnersByEmail(universityId: string | undefined, emails: string[]) {
+  const normalized = emails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const key = normalized.join(",");
+  return useQuery({
+    queryKey: queryKeys.adminLearners.checkLearners(universityId ?? "", key),
+    queryFn: () => api.adminLearners.checkLearners(universityId!, normalized),
+    select: (res) => res.data ?? [],
+    enabled: Boolean(universityId) && normalized.length > 0,
+    staleTime: 30 * 1000,
+    retry: false,
+  });
+}

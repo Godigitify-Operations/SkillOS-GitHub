@@ -30,7 +30,7 @@ public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberC
         WithdrawCohortMemberCommand request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Edit, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -44,7 +44,7 @@ public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberC
                 .ThenInclude(l => l!.User)
             .FirstOrDefaultAsync(m => m.Id == request.MemberId && m.CohortId == request.CohortId && !m.IsDeleted, cancellationToken);
 
-        if (member == null || (scopedUniversityId.HasValue && member.Cohort?.UniversityId != scopedUniversityId.Value))
+        if (member == null || member.Cohort?.UniversityId != scopedUniversityId)
         {
             return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
         }

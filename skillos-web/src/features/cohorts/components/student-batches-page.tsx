@@ -16,15 +16,9 @@ import { useCohorts } from "../data/queries";
 import { BatchesDataTable } from "./batches-data-table";
 import { CohortFormModal } from "./cohort-form-modal";
 import { AddCohortStudentsModal } from "./add-cohort-students-modal";
+import { localDayEndExclusiveIso, localDayStartIso } from "@/lib/date-range";
 
 type TabKey = "overview" | "batches" | "roster" | "mentors" | "tests";
-
-function formatLocalDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 export function StudentBatchesPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("batches");
@@ -69,8 +63,8 @@ export function StudentBatchesPage() {
     maxStudents: Array.isArray(studentsFilter) ? studentsFilter[1] : undefined,
     mentor: typeof mentorsFilter === "string" && mentorsFilter.trim() ? mentorsFilter.trim() : undefined,
     course: typeof coursesFilter === "string" && coursesFilter.trim() ? coursesFilter.trim() : undefined,
-    createdFrom: createdAtFilter?.from ? formatLocalDate(createdAtFilter.from) : undefined,
-    createdTo: createdAtFilter?.to ? formatLocalDate(createdAtFilter.to) : undefined,
+    createdFrom: createdAtFilter?.from ? localDayStartIso(createdAtFilter.from) : undefined,
+    createdTo: createdAtFilter?.to ? localDayEndExclusiveIso(createdAtFilter.to) : undefined,
   });
 
   const summary = data?.summary;

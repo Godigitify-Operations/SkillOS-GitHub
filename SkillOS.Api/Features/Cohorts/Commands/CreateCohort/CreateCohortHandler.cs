@@ -34,34 +34,31 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
         CreateCohortCommand request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Add, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
 
-        if (scopedUniversityId.HasValue)
+        // Every caller is pinned to one university, so only University cohorts in that
+        // university can be created here; public cohorts have no institute to belong to.
+        if (request.CohortType != CohortType.University)
         {
-            if (request.CohortType != CohortType.University)
-            {
-                return Error.Forbidden(
-                    ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
-                    _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
-            }
+            return Error.Forbidden(
+                ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
+        }
 
-            if (request.UniversityId.HasValue && request.UniversityId.Value != scopedUniversityId.Value)
-            {
-                return Error.Forbidden(
-                    ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
-                    _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
-            }
+        if (request.UniversityId.HasValue && request.UniversityId.Value != scopedUniversityId)
+        {
+            return Error.Forbidden(
+                ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
+                _localizer[ErrorCodes.Contest.AccountNotAssociatedWithInstitute]);
         }
 
         var normalizedCode = request.Code.Trim();
-        var targetUniversityId = request.CohortType == CohortType.University
-            ? (scopedUniversityId ?? request.UniversityId)
-            : null;
+        Guid? targetUniversityId = scopedUniversityId;
         var codeExists = await _cohortRepository.Get()
             .AnyAsync(c => !c.IsDeleted && c.UniversityId == targetUniversityId && c.Code.ToLower() == normalizedCode.ToLower(), cancellationToken);
         if (codeExists)

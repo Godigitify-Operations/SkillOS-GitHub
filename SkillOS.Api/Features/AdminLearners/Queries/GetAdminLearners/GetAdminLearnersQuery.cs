@@ -13,8 +13,10 @@ public class GetAdminLearnersQuery : IRequest<ErrorOr<AdminLearnersPagedResult>>
     public string? BatchName { get; set; }
     public string? RollNumber { get; set; }
     public string? Status { get; set; }
-    public DateTime? DateFrom { get; set; }
-    public DateTime? DateTo { get; set; }
+    /// <summary>Inclusive lower bound, as an instant: the start of the user's local "from" day.</summary>
+    public DateTimeOffset? DateFrom { get; set; }
+    /// <summary>Exclusive upper bound, as an instant: the start of the local day after "to".</summary>
+    public DateTimeOffset? DateTo { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
 }

@@ -41,6 +41,8 @@ export function AddCohortStudentsModal({
   const [students, setStudents] = useState<StudentInviteItemDto[]>([]);
   const [dispatchedLinks, setDispatchedLinks] = useState<StudentInvitationDto[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Batch members as they were when the invite was sent; see StepInvitationsDispatched.
+  const [preSubmitBatchEmails, setPreSubmitBatchEmails] = useState<string[]>([]);
 
   const existingBatchEmails = useMemo(
     () =>
@@ -69,6 +71,7 @@ export function AddCohortStudentsModal({
     const payloadStudents = studentsOverride ?? students;
     if (payloadStudents.length === 0) return;
     setSubmitError(null);
+    setPreSubmitBatchEmails(existingBatchEmails);
 
     try {
       const response = await inviteMutation.mutateAsync(payloadStudents);
@@ -142,7 +145,7 @@ export function AddCohortStudentsModal({
           <StepInvitationsDispatched
             dispatchedInvites={dispatchedLinks}
             batchName={cohortName}
-            existingBatchEmails={existingBatchEmails}
+            existingBatchEmails={preSubmitBatchEmails}
             onInviteMore={handleReset}
             onDone={() => handleClose(false)}
           />

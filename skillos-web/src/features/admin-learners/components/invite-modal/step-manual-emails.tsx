@@ -3,10 +3,7 @@
 import { useState, useMemo, useRef, type KeyboardEvent, type ClipboardEvent } from "react";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type {
-  InstituteStudentTableRowDto,
-  StudentInviteItemDto,
-} from "@/services/institute-students-api";
+import type { StudentInviteItemDto } from "@/services/institute-students-api";
 
 interface Props {
   onSubmit: (students: StudentInviteItemDto[]) => void;
@@ -15,7 +12,6 @@ interface Props {
   submitError?: string | null;
   targetLabel?: string;
   subtitle?: string;
-  existingStudents?: InstituteStudentTableRowDto[];
   existingBatchEmails?: string[];
 }
 
