@@ -200,7 +200,6 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                             LearnerId = existingUser.Learner.Id,
                             Status = CohortMemberStatus.Active,
                             JoinedAt = now,
-                            EnrollmentSource = CohortEnrollmentSource.Invite,
                             IsActive = true,
                         }, cancellationToken);
                     }

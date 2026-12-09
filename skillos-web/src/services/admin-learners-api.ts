@@ -22,6 +22,11 @@ export interface AdminLearnerTableRowDto extends InstituteStudentTableRowDto {
 
 export interface GetAdminLearnersParams extends GetInstituteStudentsParams {
   universityId?: string;
+  student?: string;
+  rollNumber?: string;
+  dateFrom?: string;
+  /** Exclusive upper bound as an ISO instant; see lib/date-range. */
+  dateTo?: string;
 }
 
 export interface GetAdminLearnerBatchesResponseDto
@@ -60,6 +65,13 @@ export function createAdminLearnersApi(http: Http) {
 
     inviteLearners: (payload: InviteAdminLearnersRequestDto) =>
       http.post<StudentInvitationDto[]>(API_PATH.ADMIN_LEARNERS.INVITE, payload),
+
+    /** SuperAdmin pre-check, scoped by the university chosen in the wizard (not the caller's). */
+    checkLearners: (universityId: string, emails: string[]) =>
+      http.post<{ email: string; found: boolean; learnerId?: string | null; fullName?: string | null }[]>(
+        API_PATH.ADMIN_LEARNERS.CHECK_LEARNERS,
+        { universityId, emails },
+      ),
   };
 }
 

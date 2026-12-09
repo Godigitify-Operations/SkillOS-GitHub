@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRightLeft,
   BookOpen,
   Calendar,
-  Download,
   ExternalLink,
-  Plus,
-  Settings,
-  UserMinus,
+  Layers,
+  Pencil,
+  ShieldCheck,
+  Ticket,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -37,7 +37,6 @@ import { INSTITUTE_COURSES_PATH, INSTITUTE_STUDENTS_PATH } from "@/lib/routes";
 import { useSession } from "@/lib/auth/use-session";
 import { MenuType, PermissionType } from "@/services/types/enums";
 import {
-  CohortMemberStatus,
   CohortStatus,
   CohortType,
   type CohortMemberDto,
@@ -52,13 +51,12 @@ import {
   CohortStatusBadge,
   CohortTypeBadge,
   deliveryModeLabel,
-  enrollmentSourceLabel,
-  MemberStatusBadge,
 } from "./cohort-badges";
 import { CohortFormModal } from "./cohort-form-modal";
 import { AddCohortStudentsModal } from "./add-cohort-students-modal";
+import { CohortStudentsDataTable } from "./cohort-students-data-table";
 
-type DetailTab = "students" | "courses" | "settings";
+type DetailTab = "students" | "courses" | "mentors";
 
 function formatDate(iso: string): string {
   try {
@@ -70,15 +68,6 @@ function formatDate(iso: string): string {
   } catch {
     return iso.slice(0, 10);
   }
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("") || "S";
 }
 
 export function CohortDetailPage({ cohortId }: { cohortId: string }) {
@@ -166,18 +155,32 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6 p-6 sm:p-8 max-w-7xl mx-auto w-full">
-        <Skeleton className="h-32 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
+      <div className="flex flex-col gap-5 pt-2">
+        <Skeleton className="h-5 w-40 rounded-md" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-8 w-72 rounded-lg" />
+          <Skeleton className="h-4 w-96 rounded-md" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-32 w-full rounded-[18px]" />
+          <Skeleton className="h-32 w-full rounded-[18px]" />
+          <Skeleton className="h-32 w-full rounded-[18px]" />
+          <Skeleton className="h-32 w-full rounded-[18px]" />
+        </div>
+        <Skeleton className="h-96 w-full rounded-[18px]" />
       </div>
     );
   }
 
   if (!cohort) {
     return (
-      <div className="p-8 max-w-4xl mx-auto text-center">
-        <p className="text-slate-600">Cohort not found.</p>
-        <Link href={INSTITUTE_STUDENTS_PATH} className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-border bg-card p-10 text-center shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <p className="text-sm font-medium text-muted-foreground">Cohort not found.</p>
+        <Link
+          href={INSTITUTE_STUDENTS_PATH}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+        >
+          <ArrowLeft className="size-4" />
           Back to Student Batches
         </Link>
       </div>
@@ -185,14 +188,18 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
   }
 
   const isCancelled = cohort.status === CohortStatus.Cancelled;
+  const seatFillPercent =
+    cohort.maxSeats && cohort.maxSeats > 0
+      ? Math.min(100, Math.round((cohort.enrolledCount / cohort.maxSeats) * 100))
+      : null;
 
   return (
-    <div className={`flex flex-col gap-6 p-4 sm:p-8 max-w-7xl mx-auto w-full ${isCancelled ? "opacity-80" : ""}`}>
+    <div className={`flex flex-col gap-5 pt-2 ${isCancelled ? "opacity-85" : ""}`}>
       {/* Back link */}
       <div>
         <Link
           href={INSTITUTE_STUDENTS_PATH}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-brand"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-brand sm:text-sm"
         >
           <ArrowLeft className="size-4" />
           <span>Back to Student Batches</span>
@@ -201,107 +208,192 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
 
       {/* Cancelled Read-only Banner */}
       {isCancelled && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-medium text-rose-800">
+        <div className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 sm:text-sm">
           This cohort is cancelled and is read-only.
         </div>
       )}
 
-      {/* Summary Header */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col gap-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold text-slate-900">{cohort.name}</h1>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
-                {cohort.code}
+      {/* Header Row (Contests-style) */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
+              {cohort.name}
+            </h1>
+            <span className="inline-flex items-center rounded-md border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground">
+              {cohort.code}
+            </span>
+            <CohortTypeBadge type={cohort.cohortType} />
+            <CohortStatusBadge status={cohort.status} />
+            {cohort.progressLabel && (
+              <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                {cohort.progressLabel}
               </span>
-              <CohortTypeBadge type={cohort.cohortType} />
-              <CohortStatusBadge status={cohort.status} />
-              {cohort.progressLabel && (
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                  {cohort.progressLabel}
-                </span>
-              )}
-            </div>
-            {cohort.description && <p className="text-sm text-slate-600">{cohort.description}</p>}
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="size-3.5" />
-                {formatDate(cohort.startDate)} – {formatDate(cohort.endDate)} ({cohort.timezone})
-              </span>
-              <span>Mode: {deliveryModeLabel(cohort.deliveryMode)}</span>
-              {cohort.cohortType === CohortType.University && cohort.universityName && (
-                <span>{cohort.universityName} {cohort.programmeName ? `• ${cohort.programmeName}` : ""}</span>
-              )}
-              {cohort.cohortType === CohortType.Public && cohort.courseName && (
-                <span>Course: {cohort.courseName}</span>
-              )}
-              {cohort.leadInstructorName && <span>Instructor: {cohort.leadInstructorName}</span>}
-            </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
-            {cohort.cohortType === CohortType.Public && cohort.slug && (
-              <Link
-                href={`/cohorts/${encodeURIComponent(cohort.slug)}`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <ExternalLink className="size-3.5" />
-                <span>Public Page</span>
-              </Link>
+          {cohort.description && (
+            <p className="text-sm text-muted-foreground">{cohort.description}</p>
+          )}
+
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="size-3.5 shrink-0" />
+              {formatDate(cohort.startDate)} – {formatDate(cohort.endDate)} ({cohort.timezone})
+            </span>
+            <span>Mode: {deliveryModeLabel(cohort.deliveryMode)}</span>
+            {cohort.cohortType === CohortType.University && cohort.universityName && (
+              <span>
+                {cohort.universityName}
+                {cohort.programmeName ? ` • ${cohort.programmeName}` : ""}
+              </span>
             )}
-            {!isCancelled && canEditCohort && cohort.cohortType !== CohortType.Public && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsEditOpen(true)}
-                className="rounded-xl text-xs font-semibold"
-              >
-                Edit Cohort
-              </Button>
+            {cohort.cohortType === CohortType.Public && cohort.courseName && (
+              <span>Course: {cohort.courseName}</span>
             )}
+            {cohort.leadInstructorName && <span>Instructor: {cohort.leadInstructorName}</span>}
           </div>
         </div>
 
-        {/* Metrics Row */}
-        <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-4">
-          <div>
-            <div className="text-xs font-medium text-slate-500">Enrolled Students</div>
-            <div className="mt-0.5 text-lg font-bold text-slate-900">
-              {cohort.enrolledCount} / {cohort.maxSeats ?? "∞"}
-            </div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Seats Left</div>
-            <div className="mt-0.5 text-lg font-bold text-slate-900">
-              {cohort.seatsLeft === null || cohort.seatsLeft === undefined ? "Unlimited" : cohort.seatsLeft}
-            </div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Enrollment State</div>
-            <div className="mt-0.5 text-lg font-bold text-slate-900">{cohort.enrollmentState}</div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">
-              {cohort.cohortType === CohortType.University ? "Department / Section" : "Price"}
-            </div>
-            <div className="mt-0.5 text-lg font-bold text-slate-900">
-              {cohort.cohortType === CohortType.University
-                ? [cohort.department, cohort.section].filter(Boolean).join(" • ") || "—"
-                : !cohort.price || cohort.price === 0
-                  ? "Free"
-                  : `${cohort.currency ?? "INR"} ${cohort.price}`}
-            </div>
-          </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {cohort.cohortType === CohortType.Public && cohort.slug && (
+            <Link
+              href={`/cohorts/${encodeURIComponent(cohort.slug)}`}
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-brand/25 bg-muted/40 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-brand-tint"
+            >
+              <ExternalLink className="size-4 text-brand" />
+              <span>Public Page</span>
+            </Link>
+          )}
+          {!isCancelled && canEditCohort && cohort.cohortType !== CohortType.Public && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEditOpen(true)}
+              className="h-10 gap-2 rounded-md border-brand/25 bg-muted/40 px-4 text-sm font-medium text-foreground hover:bg-brand-tint cursor-pointer"
+            >
+              <Pencil className="size-3.5 text-brand" />
+              Edit Cohort
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-6 border-b border-slate-200">
+      {/* 4 KPI Stat Cards (Contests-style) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Card 1: Enrolled Students */}
+        <div className="flex flex-col justify-between rounded-[18px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)] dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Enrolled Students
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
+              <Users className="size-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <span className="text-2xl font-bold tabular-nums text-foreground">
+              {cohort.enrolledCount} / {cohort.maxSeats ?? "∞"}
+            </span>
+            {seatFillPercent !== null && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:ring-emerald-800">
+                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                {seatFillPercent}% filled
+              </span>
+            )}
+          </div>
+          <p className="mt-1.5 text-xs text-emerald-700/80 dark:text-emerald-400/80">
+            Active cohort roster
+          </p>
+        </div>
+
+        {/* Card 2: Seats Left */}
+        <div className="flex flex-col justify-between rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand-tint via-muted/30 to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)] dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand">
+              Seats Left
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-xs">
+              <Ticket className="size-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <span className="text-2xl font-bold tabular-nums text-foreground">
+              {cohort.seatsLeft === null || cohort.seatsLeft === undefined
+                ? "Unlimited"
+                : cohort.seatsLeft}
+            </span>
+            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-brand ring-1 ring-brand/25 dark:bg-card">
+              Capacity
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {cohort.maxSeats ? `Max capacity ${cohort.maxSeats} seats` : "No seat cap configured"}
+          </p>
+        </div>
+
+        {/* Card 3: Enrollment State */}
+        <div className="flex flex-col justify-between rounded-[18px] border border-purple-200 bg-gradient-to-br from-purple-50 via-purple-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(109,40,217,0.08)] dark:border-purple-900/50 dark:from-purple-950/30 dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-400">
+              Enrollment State
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-purple-600 text-white shadow-xs">
+              <ShieldCheck className="size-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <span className="text-2xl font-bold text-foreground">
+              {cohort.enrollmentState}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {deliveryModeLabel(cohort.deliveryMode)} delivery
+          </p>
+        </div>
+
+        {/* Card 4: Programme / Price */}
+        <div className="flex flex-col justify-between rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50 via-amber-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)] dark:border-amber-900/50 dark:from-amber-950/30 dark:via-card dark:to-card">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+              {cohort.cohortType === CohortType.University ? "Programme" : "Price"}
+            </span>
+            <div className="flex size-9 items-center justify-center rounded-[10px] bg-amber-500 text-white shadow-xs">
+              <Layers className="size-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
+            <span
+              className="truncate text-2xl font-bold text-foreground"
+              title={
+                cohort.cohortType === CohortType.University
+                  ? cohort.programmeName || "—"
+                  : !cohort.price || cohort.price === 0
+                    ? "Free"
+                    : `${cohort.currency ?? "INR"} ${cohort.price}`
+              }
+            >
+              {cohort.cohortType === CohortType.University
+                ? cohort.programmeCode || "—"
+                : !cohort.price || cohort.price === 0
+                  ? "Free"
+                  : `${cohort.currency ?? "INR"} ${cohort.price}`}
+            </span>
+          </div>
+          <p className="mt-1.5 truncate text-xs text-muted-foreground">
+            {cohort.cohortType === CohortType.University
+              ? cohort.universityName || "University batch"
+              : "Public cohort access"}
+          </p>
+        </div>
+      </div>
+
+      {/* Pure Underline Tabs (Contests-style) */}
+      <div className="flex items-center gap-6 border-b border-border">
         {[
           { key: "students" as const, label: `Students (${members.length})`, icon: Users },
           { key: "courses" as const, label: "Courses", icon: BookOpen },
-          { key: "settings" as const, label: "Settings", icon: Settings },
+          { key: "mentors" as const, label: "Mentors", icon: UserCheck },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -310,9 +402,10 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              className={`inline-flex items-center gap-2 pb-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-                active ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+              className={`inline-flex items-center gap-2 border-b-2 -mb-px px-1 py-2.5 text-sm transition-colors cursor-pointer ${active
+                ? "border-brand font-semibold text-brand"
+                : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
             >
               <Icon className="size-4" />
               <span>{t.label}</span>
@@ -323,127 +416,29 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
 
       {/* Tab Content: Students */}
       {tab === "students" && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-bold text-slate-900">Enrolled Students</h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleExportCsv}
-                className="rounded-xl text-xs font-semibold cursor-pointer"
-              >
-                <Download className="size-3.5 mr-1.5" />
-                Export
-              </Button>
-              {!isCancelled && canAddMembers && (
-                <Button
-                  type="button"
-                  onClick={() => setIsAddStudentOpen(true)}
-                  className="rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand/90 cursor-pointer"
-                >
-                  <Plus className="size-3.5 mr-1.5" />
-                  Add / Bulk Import Students
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {isMembersLoading ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-12 w-full rounded-xl" />
-              <Skeleton className="h-12 w-full rounded-xl" />
-            </div>
-          ) : members.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 py-14 text-center">
-              <Users className="size-8 text-slate-400" />
-              <div className="text-sm font-semibold text-slate-800">No students in this cohort yet</div>
-              <p className="text-xs text-slate-500">Add students individually or upload a CSV to enroll learners.</p>
-              {!isCancelled && canAddMembers && (
-                <Button
-                  type="button"
-                  onClick={() => setIsAddStudentOpen(true)}
-                  className="rounded-xl bg-brand px-4 text-xs text-white hover:bg-brand/90 cursor-pointer"
-                >
-                  <Plus className="size-3.5 mr-1.5" />
-                  Add Student
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50/80 text-xs font-semibold text-slate-600">
-                    <th className="py-3 px-4 rounded-l-xl">Student</th>
-                    <th className="py-3 px-3">Joined On</th>
-                    <th className="py-3 px-3">Status</th>
-                    <th className="py-3 px-3">How They Joined</th>
-                    <th className="py-3 px-4 rounded-r-xl text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {members.map((m) => (
-                    <tr key={m.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand">
-                            {getInitials(m.fullName)}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-slate-900">{m.fullName}</div>
-                            <div className="text-xs text-slate-500">{m.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 text-xs text-slate-600">{formatDate(m.joinedAt)}</td>
-                      <td className="py-3 px-3">
-                        <MemberStatusBadge status={m.status} />
-                        {m.transferredToCohortName && (
-                          <div className="mt-0.5 text-[11px] text-slate-500">→ {m.transferredToCohortName}</div>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-xs text-slate-700">{enrollmentSourceLabel(m.enrollmentSource)}</td>
-                      <td className="py-3 px-4 text-right">
-                        {m.status === CohortMemberStatus.Active && !isCancelled && canEditCohort && (
-                          <div className="inline-flex items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setTransferTarget(m)}
-                              className="h-8 rounded-lg text-xs cursor-pointer"
-                            >
-                              <ArrowRightLeft className="size-3.5 mr-1" />
-                              Transfer
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setWithdrawTarget(m)}
-                              className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
-                            >
-                              <UserMinus className="size-3.5 mr-1" />
-                              Withdraw
-                            </Button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <CohortStudentsDataTable
+          members={members}
+          isLoading={isMembersLoading}
+          isCancelled={isCancelled}
+          canAddMembers={canAddMembers}
+          canEditCohort={canEditCohort}
+          onExportCsv={handleExportCsv}
+          onAddStudent={() => setIsAddStudentOpen(true)}
+          onTransfer={(m) => setTransferTarget(m)}
+          onWithdraw={(m) => setWithdrawTarget(m)}
+        />
       )}
 
       {/* Tab Content: Courses */}
       {tab === "courses" && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">Assigned Courses</h2>
+        <div className="flex flex-col gap-4 rounded-[18px] border border-border bg-card p-6 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+          <div className="flex items-center justify-between border-b border-border/60 pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                <BookOpen className="size-4" />
+              </div>
+              <h2 className="text-[15px] font-semibold text-foreground">Assigned Courses</h2>
+            </div>
             <Link
               href={INSTITUTE_COURSES_PATH}
               className="text-xs font-semibold text-brand hover:underline"
@@ -452,15 +447,17 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
             </Link>
           </div>
           {cohort.courseName ? (
-            <div className="rounded-xl border border-slate-200 p-4 flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-xl border border-border/80 bg-muted/30 p-4">
               <div className="flex items-center gap-3">
                 <BookOpen className="size-5 text-brand" />
-                <span className="font-semibold text-slate-900">{cohort.courseName}</span>
+                <span className="font-semibold text-foreground">{cohort.courseName}</span>
               </div>
-              <span className="text-xs text-slate-500">Primary Course</span>
+              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                Primary Course
+              </span>
             </div>
           ) : (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Courses for university batches are managed under{" "}
               <Link href={INSTITUTE_COURSES_PATH} className="font-semibold text-brand hover:underline">
                 Institute Courses
@@ -470,17 +467,46 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
         </div>
       )}
 
-      {/* Tab Content: Settings */}
-      {tab === "settings" && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Cohort Settings</h2>
-            <p className="text-xs sm:text-sm text-slate-500">Update dates, seat limits, visibility, or status.</p>
+      {/* Tab Content: Mentors */}
+      {tab === "mentors" && (
+        <div className="flex flex-col gap-4 rounded-[18px] border border-border bg-card p-6 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                <UserCheck className="size-4" />
+              </div>
+              <div>
+                <h2 className="text-[15px] font-semibold text-foreground">Faculty Mentors</h2>
+                <p className="text-xs text-muted-foreground">
+                  View assigned mentors and manage mentor invitations for this batch.
+                </p>
+              </div>
+            </div>
           </div>
-          {!isCancelled && canEditCohort && (
-            <Button type="button" onClick={() => setIsEditOpen(true)} className="rounded-xl bg-brand text-white hover:bg-brand/90 cursor-pointer">
-              Edit Settings
-            </Button>
+
+          {cohort.leadInstructorName ? (
+            <div className="flex items-center justify-between rounded-xl border border-border/80 bg-muted/30 p-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                  <UserCheck className="size-4" />
+                </div>
+                <div>
+                  <div className="font-semibold text-foreground">{cohort.leadInstructorName}</div>
+                  <div className="text-xs text-muted-foreground">Lead Mentor</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                Assigned
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 py-12 text-center">
+              <UserCheck className="size-8 text-muted-foreground" />
+              <div className="text-sm font-semibold text-foreground">No mentors assigned yet</div>
+              <p className="text-xs text-muted-foreground">
+                Mentor invitations and assignments for this batch will appear here.
+              </p>
+            </div>
           )}
         </div>
       )}
@@ -491,6 +517,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
         onOpenChange={setIsAddStudentOpen}
         cohortId={cohort.id}
         cohortName={cohort.name}
+        existingMembers={members}
       />
 
       {isEditOpen && (
@@ -512,7 +539,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
             </DialogDescription>
           </DialogHeader>
           <div className="mt-3 flex flex-col gap-3">
-            <Label className="text-xs font-semibold text-slate-600">Reason (optional)</Label>
+            <Label className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
             <Input
               value={withdrawReason}
               onChange={(e) => setWithdrawReason(e.target.value)}
@@ -552,17 +579,17 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           </DialogHeader>
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Target Cohort</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">Target Cohort</Label>
               <Input
                 value={transferCohortSearch}
                 onChange={(e) => setTransferCohortSearch(e.target.value)}
                 placeholder="Search cohorts by name or code..."
               />
               <Select value={targetCohortId} onValueChange={(v) => setTargetCohortId(v ?? "")}>
-                <SelectTrigger><SelectValue placeholder="Select target cohort" /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Select target cohort" /></SelectTrigger>
                 <SelectContent>
                   {otherCohorts.length === 0 ? (
-                    <div className="px-3 py-2 text-xs text-slate-500">No matching cohorts</div>
+                    <div className="px-3 py-2 text-xs text-muted-foreground">No matching cohorts</div>
                   ) : (
                     otherCohorts.map((c) => (
                       <SelectItem key={c.id} value={c.id}>{c.name} ({c.code})</SelectItem>
@@ -572,7 +599,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Reason (optional)</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
               <Input
                 value={transferReason}
                 onChange={(e) => setTransferReason(e.target.value)}

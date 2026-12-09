@@ -17,7 +17,6 @@ public class ExportCohortMembersRequest
 }
 
 [SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.View)]
-[SkillOSAccess(MenuTypes.ManageLearners, PermissionType.View)]
 public class ExportCohortMembersEndpoint : Endpoint<ExportCohortMembersRequest, Results<FileContentHttpResult, NotFound<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
@@ -52,7 +51,7 @@ public class ExportCohortMembersEndpoint : Endpoint<ExportCohortMembersRequest, 
         }
 
         var sb = new StringBuilder();
-        sb.AppendLine("FullName,Email,JoinedOn,Status,EnrollmentSource");
+        sb.AppendLine("FullName,Email,JoinedOn,Status");
 
         static string Esc(string? v)
         {
@@ -66,7 +65,7 @@ public class ExportCohortMembersEndpoint : Endpoint<ExportCohortMembersRequest, 
 
         foreach (var m in result.Value)
         {
-            sb.AppendLine($"{Esc(m.FullName)},{Esc(m.Email)},{m.JoinedAt:yyyy-MM-dd},{m.Status},{m.EnrollmentSource}");
+            sb.AppendLine($"{Esc(m.FullName)},{Esc(m.Email)},{m.JoinedAt:yyyy-MM-dd},{m.Status}");
         }
 
         return TypedResults.File(

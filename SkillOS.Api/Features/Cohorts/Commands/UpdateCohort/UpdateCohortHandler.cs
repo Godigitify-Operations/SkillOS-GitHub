@@ -36,7 +36,7 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
         UpdateCohortCommand request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Edit, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -47,14 +47,12 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
             .AsTracking()
             .FirstOrDefaultAsync(c => c.Id == request.Id && !c.IsDeleted, cancellationToken);
 
-        if (cohort == null || (scopedUniversityId.HasValue && cohort.UniversityId != scopedUniversityId.Value))
+        if (cohort == null || cohort.UniversityId != scopedUniversityId)
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
-        if (scopedUniversityId.HasValue &&
-            request.UniversityId.HasValue &&
-            request.UniversityId.Value != scopedUniversityId.Value)
+        if (request.UniversityId.HasValue && request.UniversityId.Value != scopedUniversityId)
         {
             return Error.Forbidden(
                 ErrorCodes.Contest.AccountNotAssociatedWithInstitute,
@@ -71,9 +69,7 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
 
         if (cohort.CohortType == CohortType.University)
         {
-            var targetUniversityId = scopedUniversityId ?? request.UniversityId;
-            if (!targetUniversityId.HasValue)
-                return Error.Validation(ErrorCodes.Cohort.UniversityRequired, _localizer[ErrorCodes.Cohort.UniversityRequired]);
+            Guid? targetUniversityId = scopedUniversityId;
             if (!request.ProgrammeId.HasValue)
                 return Error.Validation(ErrorCodes.Cohort.ProgrammeRequired, _localizer[ErrorCodes.Cohort.ProgrammeRequired]);
 

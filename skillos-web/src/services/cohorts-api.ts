@@ -1,7 +1,6 @@
 import type { Http } from "@/api/core/http";
 import {
   CohortDeliveryMode,
-  CohortEnrollmentSource,
   CohortMemberStatus,
   CohortStatus,
   CohortType,
@@ -12,7 +11,6 @@ import { API_PATH } from "./apipath";
 
 export {
   CohortDeliveryMode,
-  CohortEnrollmentSource,
   CohortMemberStatus,
   CohortStatus,
   CohortType,
@@ -35,6 +33,7 @@ export interface CohortListItemDto {
   universityName?: string | null;
   programmeId?: number | null;
   programmeName?: string | null;
+  programmeCode?: string | null;
   department?: string | null;
   section?: string | null;
   currentSemester?: number | null;
@@ -93,7 +92,6 @@ export interface CohortMemberDto {
   leftReason?: string | null;
   transferredToCohortId?: string | null;
   transferredToCohortName?: string | null;
-  enrollmentSource: CohortEnrollmentSource;
   paymentId?: string | null;
 }
 
@@ -109,10 +107,18 @@ export interface CohortLookupsDto {
 
 export interface GetCohortsParams {
   search?: string;
+  name?: string;
   cohortType?: CohortType;
   programmeId?: number;
   semester?: number;
   status?: CohortStatus;
+  minStudents?: number;
+  maxStudents?: number;
+  mentor?: string;
+  course?: string;
+  createdFrom?: string;
+  /** Exclusive upper bound as an ISO instant; see lib/date-range. */
+  createdTo?: string;
   page?: number;
   pageSize?: number;
 }

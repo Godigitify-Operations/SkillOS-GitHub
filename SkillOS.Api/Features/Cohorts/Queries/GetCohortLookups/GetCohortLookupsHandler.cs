@@ -34,7 +34,7 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
         GetCohortLookupsQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -43,13 +43,13 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
 
         var universities = await _universityRepository.Get()
             .AsNoTracking()
-            .Where(u => !u.IsDeleted && (!scopedUniversityId.HasValue || u.Id == scopedUniversityId.Value))
+            .Where(u => !u.IsDeleted && u.Id == scopedUniversityId)
             .OrderBy(u => u.Name)
             .ToListAsync(cancellationToken);
 
         var programmes = await _programmeRepository.Get()
             .AsNoTracking()
-            .Where(p => !p.IsDeleted && (!scopedUniversityId.HasValue || p.UniversityId == scopedUniversityId.Value))
+            .Where(p => !p.IsDeleted && p.UniversityId == scopedUniversityId)
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
 

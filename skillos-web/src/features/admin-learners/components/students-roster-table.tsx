@@ -3,10 +3,10 @@
 import { useMemo } from "react";
 import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import {
+  Building2,
   Calendar,
   CheckCircle2,
   Clock,
-  GraduationCap,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,18 +17,15 @@ import {
   type ColumnFilterConfig,
   type ColumnFilterOption,
 } from "@/components/ui/data-table";
-import type { InstituteStudentTableRowDto } from "@/services/institute-students-api";
-
-interface CohortSummary {
-  name: string;
-  code?: string;
-  studentCount?: number;
-}
+import type {
+  AdminLearnerTableRowDto,
+  AdminUniversityOptionDto,
+} from "@/services/admin-learners-api";
 
 interface Props {
-  students: InstituteStudentTableRowDto[];
+  students: AdminLearnerTableRowDto[];
   totalCount: number;
-  cohorts?: CohortSummary[];
+  universities?: AdminUniversityOptionDto[];
   isLoading: boolean;
   pagination: PaginationState;
   onPaginationChange: OnChangeFn<PaginationState>;
@@ -56,7 +53,7 @@ function formatDate(dateStr?: string | null): string {
 export function StudentsRosterTable({
   students,
   totalCount,
-  cohorts = [],
+  universities = [],
   isLoading,
   pagination,
   onPaginationChange,
@@ -66,7 +63,7 @@ export function StudentsRosterTable({
   onColumnFiltersChange,
   onOpenInviteModal,
 }: Props) {
-  const columns = useMemo<ColumnDef<InstituteStudentTableRowDto>[]>(
+  const columns = useMemo<ColumnDef<AdminLearnerTableRowDto>[]>(
     () => [
       {
         id: "student",
@@ -75,7 +72,7 @@ export function StudentsRosterTable({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Student" />
         ),
-        enableColumnFilter: false,
+        enableColumnFilter: true,
         cell: ({ row }) => {
           const student = row.original;
           const initial = (student.fullName || student.email).charAt(0).toUpperCase();
@@ -106,25 +103,24 @@ export function StudentsRosterTable({
         },
       },
       {
-        id: "cohortName",
-        accessorKey: "cohortName",
+        id: "universityName",
+        accessorKey: "universityName",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Cohort / Batch" />
+          <DataTableColumnHeader column={column} title="University Name" />
         ),
         enableColumnFilter: true,
         cell: ({ row }) => {
-          const cohort = row.original.cohortName;
+          const universityName = row.original.universityName;
           return (
             <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/80 px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200/60">
-              <GraduationCap className="size-3.5 text-slate-500 shrink-0" />
-              <span className="truncate">{cohort || "General Pool"}</span>
+              <Building2 className="size-3.5 text-slate-500 shrink-0" />
+              <span className="truncate">{universityName || "Public / Independent"}</span>
             </div>
           );
         },
-        filterFn: (row, id, filterValue) => {
+        filterFn: (row, _id, filterValue) => {
           if (!filterValue || filterValue === "__all__") return true;
-          const val = (row.getValue(id) as string) || "General Pool";
-          return val.toLowerCase() === String(filterValue).toLowerCase();
+          return row.original.universityId === filterValue;
         },
       },
       {
@@ -133,7 +129,7 @@ export function StudentsRosterTable({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Roll Number" />
         ),
-        enableColumnFilter: false,
+        enableColumnFilter: true,
         cell: ({ row }) => (
           <span className="font-mono text-xs text-slate-600">
             {row.original.rollNumber || "-"}
@@ -191,7 +187,7 @@ export function StudentsRosterTable({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Date" />
         ),
-        enableColumnFilter: false,
+        enableColumnFilter: true,
         cell: ({ row }) => {
           const student = row.original;
           const isEnrolled = student.status.toLowerCase() === "enrolled";
@@ -211,18 +207,26 @@ export function StudentsRosterTable({
     []
   );
 
-  // Column filter configuration: Only for categorical dropdowns (Cohort and Status)
+  // Column filter configuration for all columns
   const columnFilterConfig: Record<string, ColumnFilterConfig> = useMemo(() => {
-    const cohortOptions: ColumnFilterOption[] = cohorts.map((c) => ({
-      label: c.name,
-      value: c.name,
+    const universityOptions: ColumnFilterOption[] = universities.map((u) => ({
+      label: u.name,
+      value: u.id,
     }));
 
     return {
-      cohortName: {
+      student: {
+        type: "text",
+        placeholder: "Filter name or email...",
+      },
+      universityName: {
         type: "select",
-        options: cohortOptions,
-        placeholder: "All Cohorts",
+        options: universityOptions,
+        placeholder: "All Institutes",
+      },
+      rollNumber: {
+        type: "text",
+        placeholder: "Filter roll no...",
       },
       status: {
         type: "multiSelect",
@@ -233,8 +237,12 @@ export function StudentsRosterTable({
         ],
         placeholder: "All Statuses",
       },
+      date: {
+        type: "dateRange",
+        placeholder: "Select date range",
+      },
     };
-  }, [cohorts]);
+  }, [universities]);
 
   const tableHeader = (
     <div className="flex items-center justify-between">
@@ -243,10 +251,10 @@ export function StudentsRosterTable({
           <Users className="size-4" />
         </div>
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-foreground">
             Enrolled &amp; Invited Students
           </h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
             {totalCount} total
           </span>
         </div>
@@ -255,41 +263,41 @@ export function StudentsRosterTable({
   );
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs">
-      <DataTable
-        columns={columns}
-        data={students}
-        isLoading={isLoading}
-        manualPagination={true}
-        manualFiltering={true}
-        rowCount={totalCount}
-        pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
-        state={{ pagination, globalFilter, columnFilters }}
-        onPaginationChange={onPaginationChange}
-        onGlobalFilterChange={onGlobalFilterChange}
-        onColumnFiltersChange={onColumnFiltersChange}
-        header={tableHeader}
-        searchPlaceholder="Search student by name, email, or roll number..."
-        searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
-        enableColumnFilters={true}
-        initialShowColumnFilters={true}
-        columnFilterConfig={columnFilterConfig}
-        showToolbar={true}
-        showToolbarSearch={true}
-        showPagination={true}
-        pageSize={pagination.pageSize}
-        pageSizeOptions={[10, 20, 50, 100]}
-        showPageSizeSelect={true}
-        enableDensity={true}
-        defaultDensity="comfortable"
-        enableExport={true}
-        exportFilename="institute-students.csv"
-        emptyStateEntityName="students"
-        emptyStateHeading="No students found"
-        emptyStateDescription="No students match the criteria or no invitations have been accepted yet."
-        emptyStateActionLabel="Invite Students"
-        onEmptyStateAction={onOpenInviteModal}
-      />
-    </div>
+    <DataTable
+      columns={columns}
+      data={students}
+      isLoading={isLoading}
+      manualPagination={true}
+      manualFiltering={true}
+      rowCount={totalCount}
+      pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
+      state={{ pagination, globalFilter, columnFilters }}
+      onPaginationChange={onPaginationChange}
+      onGlobalFilterChange={onGlobalFilterChange}
+      onColumnFiltersChange={onColumnFiltersChange}
+      header={tableHeader}
+      searchPlaceholder="Search student by name, email, or roll number..."
+      searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
+      enableColumnFilters={true}
+      initialShowColumnFilters={true}
+      columnFilterConfig={columnFilterConfig}
+      showToolbar={true}
+      showToolbarSearch={true}
+      showPagination={true}
+      pageSize={pagination.pageSize}
+      pageSizeOptions={[10, 20, 50, 100]}
+      showPageSizeSelect={true}
+      enableDensity={true}
+      defaultDensity="comfortable"
+      enableExport={true}
+      exportFilename="admin-students.csv"
+      className="rounded-[18px] border-border shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_thead_tr:first-child_th]:!h-11 [&_thead_tr:first-child_th]:!text-[11px] [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!uppercase [&_thead_tr:first-child_th]:!tracking-wider [&_thead_tr:first-child_th]:!text-muted-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
+      headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
+      emptyStateEntityName="students"
+      emptyStateHeading="No students found"
+      emptyStateDescription="No students match the criteria or no invitations have been accepted yet."
+      emptyStateActionLabel="Invite Students"
+      onEmptyStateAction={onOpenInviteModal}
+    />
   );
 }

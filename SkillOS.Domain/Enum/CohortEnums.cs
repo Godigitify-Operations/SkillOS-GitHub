@@ -36,11 +36,3 @@ public enum CohortMemberStatus
     Withdrawn = 3,
     Transferred = 4,
 }
-
-public enum CohortEnrollmentSource
-{
-    Payment = 1,
-    AdminAdded = 2,
-    BulkImport = 3,
-    Invite = 4,
-}

@@ -70,6 +70,8 @@ export const queryKeys = {
     all: () => ["admin-learners"] as const,
     batches: (universityId?: string) => [...queryKeys.adminLearners.all(), "batches", universityId] as const,
     list: (params?: Record<string, unknown>) => [...queryKeys.adminLearners.all(), "list", params] as const,
+    checkLearners: (universityId: string, emailsKey: string) =>
+      [...queryKeys.adminLearners.all(), "check-learners", universityId, emailsKey] as const,
   },
   cohorts: {
     all: () => ["cohorts"] as const,

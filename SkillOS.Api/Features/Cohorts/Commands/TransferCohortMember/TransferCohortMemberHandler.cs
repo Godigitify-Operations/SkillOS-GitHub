@@ -34,7 +34,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
         TransferCohortMemberCommand request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.Edit, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -53,7 +53,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
                 .ThenInclude(l => l!.User)
             .FirstOrDefaultAsync(m => m.Id == request.MemberId && m.CohortId == request.CohortId && !m.IsDeleted, cancellationToken);
 
-        if (member == null || (scopedUniversityId.HasValue && member.Cohort?.UniversityId != scopedUniversityId.Value))
+        if (member == null || member.Cohort?.UniversityId != scopedUniversityId)
         {
             return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
         }
@@ -66,7 +66,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
         var targetCohort = await _cohortRepository.Get()
             .FirstOrDefaultAsync(c => c.Id == request.TargetCohortId && !c.IsDeleted, cancellationToken);
 
-        if (targetCohort == null || (scopedUniversityId.HasValue && targetCohort.UniversityId != scopedUniversityId.Value))
+        if (targetCohort == null || targetCohort.UniversityId != scopedUniversityId)
         {
             return Error.NotFound(ErrorCodes.Cohort.TargetNotFound, _localizer[ErrorCodes.Cohort.TargetNotFound]);
         }
@@ -107,7 +107,6 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
             LearnerId = member.LearnerId,
             Status = CohortMemberStatus.Active,
             JoinedAt = now,
-            EnrollmentSource = member.EnrollmentSource,
             PaymentId = member.PaymentId,
             IsActive = true,
         };
@@ -133,7 +132,6 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
             LeftReason = member.LeftReason,
             TransferredToCohortId = targetCohort.Id,
             TransferredToCohortName = targetCohort.Name,
-            EnrollmentSource = member.EnrollmentSource,
             PaymentId = member.PaymentId,
         };
     }

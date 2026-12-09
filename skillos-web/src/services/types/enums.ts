@@ -166,11 +166,3 @@ export const CohortMemberStatus = {
 } as const;
 export type CohortMemberStatus = (typeof CohortMemberStatus)[keyof typeof CohortMemberStatus];
 
-export const CohortEnrollmentSource = {
-  Payment: 1,
-  AdminAdded: 2,
-  BulkImport: 3,
-  Invite: 4,
-} as const;
-export type CohortEnrollmentSource = (typeof CohortEnrollmentSource)[keyof typeof CohortEnrollmentSource];
-

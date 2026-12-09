@@ -1,0 +1,27 @@
+using FluentValidation;
+using SkillOS.Api.Shared.Validation;
+using SkillOS.Services.Errors;
+
+namespace SkillOS.Api.Features.AdminLearners.Queries.CheckAdminLearnersByEmail;
+
+public class CheckAdminLearnersByEmailValidator : LocalizedValidatorBase<CheckAdminLearnersByEmailQuery>
+{
+    public CheckAdminLearnersByEmailValidator()
+    {
+        RuleFor(x => x.UniversityId)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required);
+
+        RuleFor(x => x.Emails)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .Must(e => e == null || e.Count <= 500)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleForEach(x => x.Emails)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .EmailAddress()
+            .WithErrorCode(ErrorCodes.Validation.InvalidEmail);
+    }
+}
