@@ -35,17 +35,16 @@ export function StudentPortalShell({
             </Link>
 
             <div className="relative hidden w-full max-w-[540px] md:block xl:max-w-[660px]">
-              <div
-                className="pointer-events-none absolute left-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
+              <Search
+                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#9A9A9A]"
+                strokeWidth={1.75}
                 aria-hidden="true"
-              >
-                <Search className="size-4 text-white" strokeWidth={2.2} />
-              </div>
+              />
               <input
                 type="text"
                 placeholder="Search courses..."
                 aria-label="Search courses"
-                className="h-11 w-full rounded-full border border-slate-300 bg-portal-search-bg pl-12 pr-4 text-xs font-semibold text-slate-900 placeholder:text-slate-500 shadow-2xs transition-all focus:border-portal-theme-blue focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
+                className="h-[50px] w-full rounded-xl border border-[#9A9A9A]/50 bg-portal-search-bg pl-12 pr-4 text-xs text-[#1E1E1E] placeholder:text-[#9A9A9A] transition-all focus:border-portal-theme-blue focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
               />
             </div>
           </div>
@@ -53,7 +52,7 @@ export function StudentPortalShell({
           <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             <button
               type="button"
-              className="relative flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-muted"
+              className="relative flex size-12 items-center justify-center rounded-xl bg-[#F5F7F9] text-foreground transition-colors hover:bg-slate-200/70"
               aria-label="Notifications"
             >
               <Bell className="size-4 text-foreground" />

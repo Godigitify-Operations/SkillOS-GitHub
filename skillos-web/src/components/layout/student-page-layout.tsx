@@ -48,23 +48,23 @@ export function StudentPageLayout({
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-portal-bg font-sans text-slate-800 antialiased">
+    <div className="flex min-h-screen w-full bg-[#F5F8FE] font-sans text-slate-800 antialiased">
       {/* 1. Left Sidebar (#338:5721) - Fixed / Sticky on Desktop */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[280px] shrink-0 flex-col border-r border-black/[0.06] bg-slate-50 transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-[280px] shrink-0 flex-col border-r border-black/[0.06] bg-[#F9F9F9] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
           mobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         )}
       >
         {/* Brand Header (#338:5810) */}
-        <div className="flex h-[72px] shrink-0 items-center justify-between px-6 lg:h-[84px]">
+        <div className="flex h-[72px] shrink-0 items-center justify-between px-5 lg:h-[106px]">
           <Link
             href={DASHBOARD_PATH}
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center transition-opacity hover:opacity-90"
             aria-label="techlearns™ — home"
           >
-            <TechlearnsLogo className="h-12" />
+            <TechlearnsLogo className="h-9" />
           </Link>
 
           {/* Close button on mobile */}
@@ -99,7 +99,7 @@ export function StudentPageLayout({
       {/* 2. Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Navbar (#338:5857) - Fixed / Sticky on Scroll */}
-        <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between border-b border-black/[0.04] bg-portal-canvas/95 px-4 backdrop-blur-md sm:px-8 lg:h-[84px]">
+        <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between bg-portal-canvas px-4 sm:px-[30px] lg:h-[106px]">
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {/* Hamburger Button for mobile */}
             <button
@@ -116,18 +116,17 @@ export function StudentPageLayout({
               <div className="min-w-0 flex-1">{headerLeft}</div>
             ) : (
               <div className="relative hidden w-full max-w-[540px] md:block xl:max-w-[705px]">
-                <div
-                  className="pointer-events-none absolute left-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
+                <Search
+                  className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#9A9A9A]"
+                  strokeWidth={1.75}
                   aria-hidden="true"
-                >
-                  <Search className="size-4 text-white" strokeWidth={2.2} />
-                </div>
+                />
                 <input
                   type="text"
                   placeholder={searchPlaceholder}
                   value={searchValue}
                   onChange={(e) => onSearchChange?.(e.target.value)}
-                  className="h-11 w-full rounded-full border border-slate-300 bg-portal-search-bg pl-12 pr-4 text-xs font-semibold text-slate-900 placeholder:text-slate-500 shadow-2xs transition-all focus:border-portal-theme-blue focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
+                  className="h-[50px] w-full rounded-xl border border-[#9A9A9A]/50 bg-portal-search-bg pl-12 pr-4 text-xs text-[#1E1E1E] placeholder:text-[#9A9A9A] transition-all focus:border-portal-theme-blue focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
                 />
               </div>
             )}
@@ -140,11 +139,11 @@ export function StudentPageLayout({
               type="button"
               onClick={handleNotificationsClick}
               title="Notifications (Visual Demo)"
-              className="relative flex size-11 items-center justify-center rounded-xl bg-white border border-slate-200/80 text-slate-700 shadow-2xs transition-colors hover:bg-slate-100 cursor-pointer"
+              className="relative flex size-12 items-center justify-center rounded-xl bg-[#F5F7F9] text-slate-700 transition-colors hover:bg-slate-200/70 cursor-pointer"
               aria-label="Notifications"
             >
-              <Bell className="size-4 text-slate-800" />
-              <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
+              <Bell className="size-5 text-slate-800" strokeWidth={1.75} />
+              <span className="absolute right-3 top-3 size-2 rounded-full bg-red-500 ring-2 ring-[#F5F7F9]" />
             </button>
 
             {/* Student Profile Pill (#338:5873) */}
@@ -156,14 +155,14 @@ export function StudentPageLayout({
         <main
           className={cn(
             "min-w-0 flex-1",
-            noPadding ? "" : "px-4 py-8 sm:px-8",
+            noPadding ? "" : "px-4 py-6 sm:px-[30px]",
             className
           )}
         >
           {fullWidth ? (
             children
           ) : (
-            <div className="mx-auto w-full max-w-[1720px] space-y-8">{children}</div>
+            <div className="mx-auto w-full max-w-[1720px] space-y-6">{children}</div>
           )}
         </main>
       </div>

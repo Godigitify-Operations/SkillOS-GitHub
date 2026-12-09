@@ -102,7 +102,7 @@ export function ProfessionalNewProjectModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg p-6 sm:p-7 rounded-2xl bg-white border border-slate-200/80 shadow-2xl gap-0">
+      <DialogContent className="sm:max-w-[384px] p-6 rounded-3xl bg-white border border-slate-100 shadow-2xl gap-0">
         {/* Header */}
         <DialogHeader className="flex flex-row items-center gap-2.5 pb-4 border-b border-slate-100 pr-6 text-left">
           <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4F46E5] shrink-0">
