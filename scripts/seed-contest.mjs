@@ -11,13 +11,13 @@
 const API_BASE = (process.env.API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const WEB_BASE = (process.env.WEB_URL || "http://localhost:3000").replace(/\/+$/, "");
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "institute.admin@techlearns.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Institute#SkillOS@2026";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const CONTEST_STATUS = process.env.CONTEST_STATUS || "upcoming";
 let ACCESS_TOKEN = process.env.ACCESS_TOKEN || "";
 
-if (!ACCESS_TOKEN && !ADMIN_PASSWORD) {
-  throw new Error("Set ADMIN_PASSWORD or ACCESS_TOKEN in the environment.");
+if (!ACCESS_TOKEN && (!ADMIN_EMAIL || !ADMIN_PASSWORD)) {
+  throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD, or ACCESS_TOKEN, in the environment.");
 }
 
 async function request(path, { method = "GET", body, token } = {}) {

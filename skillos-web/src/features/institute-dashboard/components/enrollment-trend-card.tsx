@@ -1,60 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 
-type PeriodKey = "semester" | "sixMonths" | "year";
+export interface EnrollmentTrendPoint {
+  month: string;
+  value: number;
+}
 
-const PERIOD_OPTIONS: { key: PeriodKey; label: string; points: { month: string; value: number }[] }[] = [
-  {
-    key: "semester",
-    label: "This Semester",
-    points: [
-      { month: "Jan", value: 1800 },
-      { month: "Feb", value: 2450 },
-      { month: "Mar", value: 3100 },
-      { month: "Apr", value: 3900 },
-      { month: "May", value: 4850 },
-      { month: "Jun", value: 5842 },
-    ],
-  },
-  {
-    key: "sixMonths",
-    label: "Last 6 Months",
-    points: [
-      { month: "Jul", value: 1200 },
-      { month: "Aug", value: 1950 },
-      { month: "Sep", value: 2700 },
-      { month: "Oct", value: 3600 },
-      { month: "Nov", value: 4400 },
-      { month: "Dec", value: 5120 },
-    ],
-  },
-  {
-    key: "year",
-    label: "This Year",
-    points: [
-      { month: "Jan", value: 900 },
-      { month: "Mar", value: 2100 },
-      { month: "May", value: 3250 },
-      { month: "Jul", value: 4100 },
-      { month: "Sep", value: 5100 },
-      { month: "Nov", value: 5842 },
-    ],
-  },
-];
+export function EnrollmentTrendCard({
+  points = [],
+}: {
+  points?: EnrollmentTrendPoint[];
+}) {
+  if (points.length === 0) {
+    return (
+      <section className="flex h-full min-h-[220px] flex-col justify-between rounded-2xl border border-[#EEEDF5] bg-white p-5 shadow-[0px_6px_24px_0px_rgba(76,29,149,0.06)]">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-[18px] font-bold tracking-[-0.01em] text-[#111027]">
+            Enrollment Trend
+          </h3>
+          <span className="rounded-full bg-[#F4F3FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B7280]">
+            Coming soon
+          </span>
+        </div>
 
-export function EnrollmentTrendCard({ totalStudents }: { totalStudents?: number }) {
-  const [period, setPeriod] = useState<PeriodKey>("semester");
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
-  const activePeriod = PERIOD_OPTIONS.find((p) => p.key === period) ?? PERIOD_OPTIONS[0];
-  const basePeak = activePeriod.points[activePeriod.points.length - 1]?.value || 1;
-  const targetPeak = totalStudents && totalStudents > 0 ? totalStudents : basePeak;
-  const points = activePeriod.points.map((pt) => ({
-    ...pt,
-    value: Math.max(0, Math.round((pt.value / basePeak) * targetPeak)),
-  }));
+        <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] px-6 py-8 text-center">
+          <div className="mb-2.5 flex size-10 items-center justify-center rounded-full bg-[#EEF2FF] text-[#3546CA]">
+            <TrendingUp className="size-4" />
+          </div>
+          <p className="text-sm font-semibold text-[#111027]">
+            Monthly enrollment analytics aren&apos;t available yet
+          </p>
+          <p className="mt-1 max-w-xs text-xs text-[#6B7280]">
+            Historical enrollment trends will appear here once monthly tracking is enabled.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   const maxY = Math.max(10, ...points.map((p) => p.value));
   const tickStep = maxY >= 1000 ? 1000 : Math.max(1, Math.ceil(maxY / 6));
@@ -87,8 +70,6 @@ export function EnrollmentTrendCard({ totalStudents }: { totalStudents?: number 
     .join(" ");
 
   const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${height - padY} L ${coords[0].x} ${height - padY} Z`;
-  const activeIdx = hoveredIndex ?? coords.length - 1;
-  const activePoint = coords[activeIdx];
 
   return (
     <section className="flex h-full flex-col justify-between rounded-2xl border border-[#EEEDF5] bg-white p-5 shadow-[0px_6px_24px_0px_rgba(76,29,149,0.06)]">
@@ -96,22 +77,6 @@ export function EnrollmentTrendCard({ totalStudents }: { totalStudents?: number 
         <h3 className="text-[18px] font-bold tracking-[-0.01em] text-[#111027]">
           Enrollment Trend
         </h3>
-
-        <div className="relative">
-          <select
-            aria-label="Select enrollment period"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value as PeriodKey)}
-            className="h-8 appearance-none rounded-[10px] border border-[#EEEDF5] bg-white pr-8 pl-3 text-xs font-medium text-[#111027] transition-colors hover:border-[#3546CA]/40 focus:border-[#3546CA] focus:outline-none cursor-pointer"
-          >
-            {PERIOD_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#4B4A63]" />
-        </div>
       </div>
 
       <div className="mt-4 flex items-stretch gap-3">
@@ -121,83 +86,62 @@ export function EnrollmentTrendCard({ totalStudents }: { totalStudents?: number 
           ))}
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="relative">
-            <svg
-              viewBox={`0 0 ${width} ${height}`}
-              style={{ height: 158 }}
-              className="w-full overflow-visible"
-            >
-              <defs>
-                <linearGradient id="enrollmentAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3546CA" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#3546CA" stopOpacity="0.03" />
-                </linearGradient>
-              </defs>
+        <div className="relative flex-1">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="h-[164px] w-full overflow-visible"
+            role="img"
+            aria-label="Enrollment trend chart"
+          >
+            <defs>
+              <linearGradient id="enrollmentAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgba(53, 70, 202, 0.25)" />
+                <stop offset="100%" stopColor="rgba(53, 70, 202, 0.02)" />
+              </linearGradient>
+            </defs>
 
-              {[0.2, 0.4, 0.6, 0.8].map((ratio) => {
-                const y = padY + plotH * ratio;
-                return (
-                  <line
-                    key={ratio}
-                    x1={padX}
-                    y1={y}
-                    x2={width - padX}
-                    y2={y}
-                    stroke="#EEEDF5"
-                    strokeDasharray="4 4"
-                    strokeWidth="1"
-                  />
-                );
-              })}
+            {Array.from({ length: 7 }).map((_, idx) => {
+              const y = padY + (idx / 6) * plotH;
+              return (
+                <line
+                  key={idx}
+                  x1={padX}
+                  y1={y}
+                  x2={width - padX}
+                  y2={y}
+                  stroke="#E5E7EB"
+                  strokeWidth={1}
+                  strokeDasharray="3 3"
+                />
+              );
+            })}
 
-              <path d={areaPath} fill="url(#enrollmentAreaGrad)" />
-              <path d={linePath} fill="none" stroke="#3546CA" strokeWidth="2.75" strokeLinecap="round" />
+            <path d={areaPath} fill="url(#enrollmentAreaGrad)" />
+            <path
+              d={linePath}
+              fill="none"
+              stroke="#3546CA"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
 
-              {coords.map((pt, idx) => {
-                const isActive = idx === activeIdx;
-                return (
-                  <g
-                    key={pt.month}
-                    onMouseEnter={() => setHoveredIndex(idx)}
-                    onMouseLeave={() => setHoveredIndex(null)}
-                    className="cursor-pointer"
-                  >
-                    <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={isActive ? 5.5 : 4}
-                      fill={isActive ? "#3546CA" : "#FFFFFF"}
-                      stroke="#3546CA"
-                      strokeWidth="2.5"
-                    />
-                  </g>
-                );
-              })}
+            {coords.map((c) => (
+              <circle
+                key={c.month}
+                cx={c.x}
+                cy={c.y}
+                r={4.5}
+                fill="#FFFFFF"
+                stroke="#3546CA"
+                strokeWidth={2.5}
+              />
+            ))}
+          </svg>
 
-              {activePoint && (
-                <g transform={`translate(${Math.min(width - 68, Math.max(4, activePoint.x - 32))}, ${Math.max(0, activePoint.y - 34)})`}>
-                  <rect width="64" height="24" rx="6" fill="#3546CA" />
-                  <polygon points="27,24 37,24 32,29" fill="#3546CA" />
-                  <text
-                    x="32"
-                    y="15.5"
-                    textAnchor="middle"
-                    fill="#FFFFFF"
-                    fontSize="12"
-                    fontWeight="700"
-                  >
-                    {activePoint.value.toLocaleString()}
-                  </text>
-                </g>
-              )}
-            </svg>
-          </div>
-
-          <div className="mt-1 flex items-center justify-between px-4 text-xs font-medium text-[#6B7280]">
-            {coords.map((pt) => (
-              <span key={pt.month}>{pt.month}</span>
+          <div className="mt-1 flex justify-between px-4 text-[11px] font-medium text-[#6B7280]">
+            {coords.map((c) => (
+              <span key={c.month}>{c.month}</span>
             ))}
           </div>
         </div>

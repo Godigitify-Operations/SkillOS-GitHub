@@ -9,12 +9,13 @@ export function CampusLicenseCard({
   validUntilLabel,
 }: {
   allocatedSeats: number;
-  totalSeats: number;
-  validUntilLabel: string;
+  totalSeats?: number;
+  validUntilLabel?: string;
 }) {
-  const safeTotal = Math.max(1, totalSeats);
-  const availableSeats = Math.max(0, safeTotal - allocatedSeats);
-  const allocatedPct = Math.min(100, (allocatedSeats / safeTotal) * 100);
+  const hasLicenseQuota = typeof totalSeats === "number" && totalSeats > 0;
+  const safeTotal = hasLicenseQuota ? totalSeats : 0;
+  const availableSeats = hasLicenseQuota ? Math.max(0, safeTotal - allocatedSeats) : null;
+  const allocatedPct = hasLicenseQuota ? Math.min(100, (allocatedSeats / safeTotal) * 100) : 0;
 
   const size = 112;
   const strokeWidth = 12;
@@ -38,9 +39,15 @@ export function CampusLicenseCard({
           </h3>
         </div>
 
-        <span className="inline-flex items-center rounded-full bg-[#0A7531] px-3 py-1 text-[11px] font-semibold text-[#DCFCE7]">
-          Active
-        </span>
+        {hasLicenseQuota ? (
+          <span className="inline-flex items-center rounded-full bg-[#0A7531] px-3 py-1 text-[11px] font-semibold text-[#DCFCE7]">
+            Active
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-[#F4F3FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B7280]">
+            Coming soon
+          </span>
+        )}
       </div>
 
       <div className="mt-4 flex items-center gap-4">
@@ -54,22 +61,26 @@ export function CampusLicenseCard({
               stroke="#DCDBE8"
               strokeWidth={strokeWidth}
             />
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke="#3546CA"
-              strokeWidth={strokeWidth}
-              strokeLinecap="round"
-              strokeDasharray={`${dashLength} ${circumference}`}
-            />
+            {hasLicenseQuota && (
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke="#3546CA"
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeDasharray={`${dashLength} ${circumference}`}
+              />
+            )}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-lg leading-none font-bold text-[#111027]">
-              {allocatedPct.toFixed(1)}%
+              {hasLicenseQuota ? `${allocatedPct.toFixed(1)}%` : allocatedSeats}
             </span>
-            <span className="mt-1 text-[11px] font-medium text-[#4B4A63]">Allocated</span>
+            <span className="mt-1 text-[11px] font-medium text-[#4B4A63]">
+              {hasLicenseQuota ? "Allocated" : "Enrolled"}
+            </span>
           </div>
         </div>
 
@@ -80,7 +91,7 @@ export function CampusLicenseCard({
               <span>Allocated Seats</span>
             </div>
             <span className="font-semibold tabular-nums text-[#111027]">
-              {allocatedSeats} / {safeTotal}
+              {hasLicenseQuota ? `${allocatedSeats} / ${safeTotal}` : allocatedSeats}
             </span>
           </div>
 
@@ -89,12 +100,16 @@ export function CampusLicenseCard({
               <span className="size-2 shrink-0 rounded-[3px] bg-[#DCDBE8]" />
               <span>Available Seats</span>
             </div>
-            <span className="font-semibold tabular-nums text-[#111027]">{availableSeats}</span>
+            <span className="font-semibold tabular-nums text-[#111027]">
+              {availableSeats !== null ? availableSeats : "—"}
+            </span>
           </div>
 
           <div className="mt-0.5 flex items-center gap-2 border-t border-[#EEEDF5] pt-2.5 text-xs text-[#4B4A63]">
             <Calendar className="size-3.5 shrink-0 text-[#4B4A63]" />
-            <span className="truncate">Valid till {validUntilLabel}</span>
+            <span className="truncate">
+              {validUntilLabel ? `Valid till ${validUntilLabel}` : "License details coming soon"}
+            </span>
           </div>
         </div>
       </div>

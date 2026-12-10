@@ -8,24 +8,30 @@ interface ContentCategoryItem {
 
 export function ContentOverviewDonutCard({
   coursesCount,
+  contestsCount,
   labsCount,
   assignmentsCount,
   problemsCount,
   skillTestsCount,
 }: {
   coursesCount: number;
-  labsCount: number;
-  assignmentsCount: number;
-  problemsCount: number;
-  skillTestsCount: number;
+  contestsCount?: number;
+  labsCount?: number;
+  assignmentsCount?: number;
+  problemsCount?: number;
+  skillTestsCount?: number;
 }) {
-  const items: ContentCategoryItem[] = [
+  const candidates: Array<{ label: string; count: number | undefined; color: string }> = [
     { label: "Courses", count: coursesCount, color: "#3546CA" },
+    { label: "Contests", count: contestsCount, color: "#FBBF24" },
     { label: "Labs", count: labsCount, color: "#3B82F6" },
     { label: "Assignments", count: assignmentsCount, color: "#22C55E" },
-    { label: "Problems", count: problemsCount, color: "#FBBF24" },
+    { label: "Problems", count: problemsCount, color: "#8B5CF6" },
     { label: "Skill Tests", count: skillTestsCount, color: "#F472B6" },
   ];
+
+  const items: ContentCategoryItem[] = candidates
+    .filter((item): item is ContentCategoryItem => item.count !== undefined);
 
   const total = items.reduce((sum, item) => sum + item.count, 0);
   const nonZeroCount = items.filter((item) => item.count > 0).length;

@@ -203,4 +203,7 @@ export const API_PATH = {
     ME_SETTINGS: "skill-passports/me/settings",
     PUBLIC_BY_HANDLE: "skill-passports/public/{handle}",
   },
+  INSTITUTE_DASHBOARD: {
+    OVERVIEW: "institute-admin/dashboard",
+  },
 } as const;

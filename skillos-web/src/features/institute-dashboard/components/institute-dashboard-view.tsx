@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useSession } from "@/lib/auth/use-session";
+import { useCohorts } from "@/features/cohorts/data/queries";
 import { useInstituteContests } from "@/features/institute-contests/hooks/use-institute-contests";
+import { useInstituteDashboardQuery } from "../hooks/use-institute-dashboard";
 import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
 import {
   useInstituteBatches,
@@ -20,7 +22,20 @@ import { cn } from "@/lib/utils";
 import { CampusLicenseCard } from "./campus-license-card";
 import { ContentOverviewDonutCard } from "./content-overview-donut-card";
 import { EnrollmentTrendCard } from "./enrollment-trend-card";
-import { RecentActivityCard } from "./recent-activity-card";
+import { RecentActivityCard, type ActivityItem } from "./recent-activity-card";
+
+function formatRelativeTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const diffMins = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60_000));
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return `${diffMins} min${diffMins === 1 ? "" : "s"} ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours} hr${diffHours === 1 ? "" : "s"} ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 type DashboardTab =
   | "overview"
@@ -96,8 +111,10 @@ export function InstituteDashboardView() {
 
   const { data: studentsData } = useInstituteStudents({ page: 1, pageSize: 1 });
   const { data: batchesData } = useInstituteBatches();
-  const { data: coursesData } = useInstituteCoursesTable({ page: 1, pageSize: 100 });
+  const { data: cohortsData } = useCohorts({ page: 1, pageSize: 1 });
+  const { data: coursesData } = useInstituteCoursesTable({ page: 1, pageSize: 6 });
   const { totalCount: contestsCount } = useInstituteContests({ page: 1, pageSize: 5 });
+  const { data: dashboardData } = useInstituteDashboardQuery();
 
   const firstName = useMemo(() => {
     const raw = user?.userName?.trim() || "Admin";
@@ -114,50 +131,44 @@ export function InstituteDashboardView() {
 
   const universityName = batchesData?.universityName?.trim() || "Your University";
   const totalStudents = studentsData?.totalCount ?? 0;
+  const totalMentors = cohortsData?.summary?.assignedFaculty ?? 0;
   const totalBatches = batchesData?.batches?.length ?? 0;
   const courseItems = useMemo(() => coursesData?.items ?? [], [coursesData?.items]);
   const totalCourses = coursesData?.totalCount ?? courseItems.length;
 
-  const contentTotals = useMemo(() => {
-    const labs = courseItems.reduce((sum, c) => sum + c.totalLabs, 0);
-    const assignments = courseItems.reduce((sum, c) => sum + c.totalAssignments, 0);
-    return {
-      courses: totalCourses,
-      labs,
-      assignments,
-      problems: contestsCount,
-      skillTests: Math.max(0, contestsCount),
-    };
-  }, [contestsCount, courseItems, totalCourses]);
+  const recentActivities = useMemo<ActivityItem[]>(
+    () =>
+      (dashboardData?.recentActivity ?? []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        timeAgo: formatRelativeTime(item.occurredAtIso),
+        icon: item.icon,
+      })),
+    [dashboardData?.recentActivity],
+  );
 
   const kpiCards = [
     {
       label: "Total Students",
       value: totalStudents.toLocaleString(),
-      trend: "+12%",
       iconSrc: "/icons/institute-dashboard/stat-students.svg",
     },
     {
       label: "Faculty Mentors",
-      value: "28",
-      trend: "+7%",
+      value: totalMentors.toLocaleString(),
       iconSrc: "/icons/institute-dashboard/stat-mentors.svg",
     },
     {
       label: "Batches",
       value: totalBatches.toLocaleString(),
-      trend: "+20%",
       iconSrc: "/icons/institute-dashboard/stat-batches.svg",
     },
     {
       label: "Courses",
       value: totalCourses.toLocaleString(),
-      trend: "+8%",
       iconSrc: "/icons/institute-dashboard/stat-courses.svg",
     },
   ];
-
-  const seatCapacity = Math.max(100, Math.ceil(Math.max(1, totalStudents) / 100) * 100);
 
   return (
     <div className="flex flex-col gap-4 py-1">
@@ -189,14 +200,9 @@ export function InstituteDashboardView() {
                   className="size-12 shrink-0 rounded-full"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[24px] leading-tight font-bold tracking-[-0.02em] tabular-nums text-[#111027]">
-                      {card.value}
-                    </p>
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#16A34A]">
-                      ↑ {card.trend}
-                    </span>
-                  </div>
+                  <p className="text-[24px] leading-tight font-bold tracking-[-0.02em] tabular-nums text-[#111027]">
+                    {card.value}
+                  </p>
                   <p className="mt-0.5 truncate text-xs font-medium text-[#4B4A63]">
                     {card.label}
                   </p>
@@ -283,13 +289,13 @@ export function InstituteDashboardView() {
           {/* Section - Charts or Tab Summary */}
           {activeTab === "overview" ? (
             <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[0.95fr_1.05fr]">
-              <EnrollmentTrendCard totalStudents={totalStudents} />
+              <EnrollmentTrendCard points={dashboardData?.enrollmentTrend} />
               <ContentOverviewDonutCard
-                coursesCount={contentTotals.courses}
-                labsCount={contentTotals.labs}
-                assignmentsCount={contentTotals.assignments}
-                problemsCount={contentTotals.problems}
-                skillTestsCount={contentTotals.skillTests}
+                coursesCount={dashboardData?.contentTotals.coursesCount ?? totalCourses}
+                labsCount={dashboardData?.contentTotals.labsCount}
+                assignmentsCount={dashboardData?.contentTotals.assignmentsCount}
+                problemsCount={dashboardData?.contentTotals.problemsCount}
+                contestsCount={dashboardData?.contentTotals.contestsCount ?? contestsCount}
               />
             </div>
           ) : (
@@ -350,12 +356,8 @@ export function InstituteDashboardView() {
 
         {/* Right Column */}
         <div className="flex flex-col gap-5">
-          <CampusLicenseCard
-            allocatedSeats={totalStudents}
-            totalSeats={seatCapacity}
-            validUntilLabel="31 Mar, 2027"
-          />
-          <RecentActivityCard />
+          <CampusLicenseCard allocatedSeats={totalStudents} />
+          <RecentActivityCard items={recentActivities} />
         </div>
       </div>
     </div>

@@ -611,7 +611,11 @@ export function Step1BasicInfo({
               onValueChange={(value) => {
                 if (value === "private" && !(isAdminConsole && !state.universityId)) {
                   onChange({ scope: "private" });
-                } else if (value === "public" && !(isAdminConsole && state.universityId)) {
+                } else if (
+                  value === "public" &&
+                  (allowPublicScope || isAdminConsole) &&
+                  !(isAdminConsole && state.universityId)
+                ) {
                   onChange({ scope: "public" });
                 }
               }}
@@ -626,7 +630,7 @@ export function Step1BasicInfo({
                       ? "Disabled for global contests"
                       : "Campus SSO required",
                 },
-                ...(allowPublicScope || isAdminConsole
+                ...(allowPublicScope || isAdminConsole || state.scope === "public"
                   ? [
                       {
                         id: "public" as const,
@@ -634,15 +638,18 @@ export function Step1BasicInfo({
                         subtitle:
                           isAdminConsole && state.universityId
                             ? "Disabled when restricted to a specific institution"
-                            : "External invite keys",
+                            : !allowPublicScope && !isAdminConsole
+                              ? "Read-only (set by platform admin)"
+                              : "External invite keys",
                       },
                     ]
                   : []),
               ].map((option) => {
                 const isDisabled =
-                  isAdminConsole &&
-                  ((option.id === "public" && Boolean(state.universityId)) ||
-                    (option.id === "private" && !state.universityId));
+                  (isAdminConsole &&
+                    ((option.id === "public" && Boolean(state.universityId)) ||
+                      (option.id === "private" && !state.universityId))) ||
+                  (!allowPublicScope && !isAdminConsole && option.id === "public");
                 const selected =
                   (isAdminConsole ? (state.universityId ? "private" : "public") : state.scope) === option.id;
                 return (
