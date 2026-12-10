@@ -148,11 +148,16 @@ export const API_PATH = {
     LOOKUPS: "cohorts/lookups",
     CHECK_LEARNERS: "cohorts/check-learners",
     BY_ID: "cohorts/{id}",
+    STATUS: "cohorts/{id}/status",
     PUBLIC_BY_SLUG: "cohorts/public/{slug}",
     MEMBERS: "cohorts/{cohortId}/members",
     WITHDRAW_MEMBER: "cohorts/{cohortId}/members/{memberId}/withdraw",
     TRANSFER_MEMBER: "cohorts/{cohortId}/members/{memberId}/transfer",
     EXPORT_MEMBERS: "cohorts/{cohortId}/members/export",
+    MENTORS: "cohorts/{cohortId}/mentors",
+    INSTITUTE_MENTORS: "cohorts/mentors",
+    INVITE_MENTORS: "cohorts/{cohortId}/mentors/invite",
+    REMOVE_MENTOR: "cohorts/{cohortId}/mentors/{id}",
   },
 
   INSTITUTE_CONTESTS: {
@@ -168,6 +173,13 @@ export const API_PATH = {
     ANNOUNCEMENTS: "institute/contests/{slug}/announcements",
     SUBMISSION_SOURCE: "institute/contests/{slug}/submissions/{submissionId}/source",
     EVALUATE_SUBMISSION: "institute/contests/{slug}/submissions/{submissionId}/evaluate",
+  },
+
+  CONTESTS: {
+    LIST: "contests",
+    JOIN: "contests/{slug}/join",
+    LEADERBOARD: "contests/leaderboard",
+    ANALYTICS: "contests/analytics",
   },
 
   INVITATION: {

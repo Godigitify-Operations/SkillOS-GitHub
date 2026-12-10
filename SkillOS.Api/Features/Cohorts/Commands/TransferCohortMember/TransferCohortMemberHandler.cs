@@ -71,7 +71,7 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
             return Error.NotFound(ErrorCodes.Cohort.TargetNotFound, _localizer[ErrorCodes.Cohort.TargetNotFound]);
         }
 
-        if (targetCohort.Status == CohortStatus.Cancelled)
+        if (targetCohort.Status == CohortStatus.Cancelled || targetCohort.Status == CohortStatus.Completed)
         {
             return Error.Validation(ErrorCodes.Cohort.TargetCancelled, _localizer[ErrorCodes.Cohort.TargetCancelled]);
         }

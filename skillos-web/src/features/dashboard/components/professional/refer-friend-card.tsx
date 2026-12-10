@@ -22,7 +22,7 @@ interface Props {
  */
 export function ReferFriendCard({ referral }: Props) {
   const handleInvite = () => {
-    toast.info("Refer a friend coming soon");
+    toast.info("Refer a friend coming soon", { description: "It's on the way." });
   };
 
   return (

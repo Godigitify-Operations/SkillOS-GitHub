@@ -44,6 +44,8 @@ export const CODE_STUDIO_PROBLEM_SOLVING_PATH = "/code-studio/problem-solving";
 export const CODE_STUDIO_COLLABORATORS_PATH = "/code-studio/collaborators";
 export const COLLABORATE_PATH = "/collaborate";
 export const STUDENT_SKILL_PASSPORT_PATH = "/skill-passport";
+export const STUDENT_CONTESTS_PATH = "/contests";
+export const STUDENT_LEADERBOARD_PATH = "/leaderboard";
 export const PUBLIC_PASSPORT_BASE_PATH = "/passport";
 
 /** Builds `/courses/{slug}` when a course slug is provided, otherwise `/courses`. */

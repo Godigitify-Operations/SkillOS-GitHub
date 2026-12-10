@@ -37,6 +37,8 @@ export const MenuType = {
   LearnerDashboard: 201,
   MyProfile: 202,
   SkillPassport: 203,
+  StudentContests: 204,
+  StudentLeaderboard: 205,
 
   // Settings (3)
   Settings: 301,

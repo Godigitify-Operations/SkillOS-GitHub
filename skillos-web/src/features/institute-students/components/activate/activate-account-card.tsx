@@ -143,7 +143,7 @@ export function ActivateAccountCard({ token, invitationData }: Props) {
                 {displayName}
               </span>
               <span className="shrink-0 rounded-md bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#4F46E5]">
-                Student
+                {invitationData.roleType === "Mentor" ? "Mentor" : "Student"}
               </span>
             </div>
             <span className="text-xs sm:text-sm text-[#64748B] truncate">

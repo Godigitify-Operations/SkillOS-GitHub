@@ -329,8 +329,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<CourseAssignment> CourseAssignments { get; set; } = null!;
     public DbSet<CourseResource> CourseResources { get; set; } = null!;
     public DbSet<StudentInvitation> StudentInvitations { get; set; } = null!;
+    public DbSet<MentorInvitation> MentorInvitations { get; set; } = null!;
     public DbSet<Cohort> Cohorts { get; set; } = null!;
     public DbSet<CohortMember> CohortMembers { get; set; } = null!;
+    public DbSet<CohortMentor> CohortMentors { get; set; } = null!;
 
     public DbSet<SkillPassport> SkillPassports { get; set; } = null!;
     public DbSet<LearnerBadge> LearnerBadges { get; set; } = null!;

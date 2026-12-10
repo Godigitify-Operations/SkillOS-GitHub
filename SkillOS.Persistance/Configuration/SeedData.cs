@@ -17,4 +17,5 @@ internal static class SeedData
     public static readonly Guid AdminRoleId = SystemRoles.Administrator;
     public static readonly Guid LearnerRoleId = SystemRoles.Learner;
     public static readonly Guid InstituteAdminRoleId = SystemRoles.InstituteAdmin;
+    public static readonly Guid InstructorRoleId = SystemRoles.Instructor;
 }

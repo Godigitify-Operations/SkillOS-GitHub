@@ -6,7 +6,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.User;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.Onboarding.DTOs;
 
@@ -14,18 +14,30 @@ namespace SkillOS.Api.Features.Onboarding.Commands.SaveLearnerOnboarding;
 
 public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardingCommand, ErrorOr<LearnerOnboardingResponse>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly ILearnerRepository _learners;
+    private readonly ICourseRepository _courses;
+    private readonly IInstitutionRepository _institutions;
+    private readonly ITechRoleRepository _techRoles;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<SaveLearnerOnboardingHandler> _logger;
 
     public SaveLearnerOnboardingHandler(
-        ApplicationDbContext dbContext,
+        IUserRoleRepository userRoles,
+        ILearnerRepository learners,
+        ICourseRepository courses,
+        IInstitutionRepository institutions,
+        ITechRoleRepository techRoles,
         UserContext userContext,
         IStringLocalizer localizer,
         ILogger<SaveLearnerOnboardingHandler> logger)
     {
-        _dbContext = dbContext;
+        _userRoles = userRoles;
+        _learners = learners;
+        _courses = courses;
+        _institutions = institutions;
+        _techRoles = techRoles;
         _userContext = userContext;
         _localizer = localizer;
         _logger = logger;
@@ -42,7 +54,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
         }
 
         // Check the role even when a profile exists, so removing the role revokes access.
-        var isLearner = await _dbContext.UserRoles
+        var isLearner = await _userRoles.Get()
             .AnyAsync(ur => ur.UserId == userId && ur.RoleId == SystemRoles.Learner, cancellationToken);
 
         if (!isLearner)
@@ -51,12 +63,13 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
 
-        var learner = await _dbContext.Learners
+        var learner = await _learners.Get()
             .Include(l => l.Course)
             .Include(l => l.Institution)
             .Include(l => l.TargetRole)
             .FirstOrDefaultAsync(l => l.UserId == userId, cancellationToken);
 
+        var isNewLearner = learner == null;
         if (learner == null)
         {
             learner = new Learner
@@ -64,7 +77,6 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                 Id = Guid.CreateVersion7(),
                 UserId = userId,
             };
-            await _dbContext.Learners.AddAsync(learner, cancellationToken);
         }
 
         if (!string.IsNullOrWhiteSpace(request.Stage))
@@ -105,7 +117,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             else
             {
                 var normalizedCourse = courseName.Replace("&", "and").ToLower();
-                var matchedCourse = await _dbContext.Courses
+                var matchedCourse = await _courses.Get()
                     .FirstOrDefaultAsync(c => c.Name.ToLower() == courseName.ToLower() ||
                                               (c.Code != null && c.Code.ToLower() == courseName.ToLower()) ||
                                               c.Name.ToLower().Replace("&", "and") == normalizedCourse, cancellationToken);
@@ -137,7 +149,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             else
             {
                 var normalizedInst = instName.ToLower();
-                var matchedInst = await _dbContext.Institutions
+                var matchedInst = await _institutions.Get()
                     .FirstOrDefaultAsync(i => i.Name.ToLower() == normalizedInst ||
                                               (i.ShortName != null && i.ShortName.ToLower() == normalizedInst) ||
                                               (i.ShortName != null && (i.ShortName + " (" + i.Name + ")").ToLower() == normalizedInst) ||
@@ -171,20 +183,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             var primaryRole = cleanRoles.FirstOrDefault();
             if (primaryRole != null)
             {
-                var matchedRole = await _dbContext.TechRoles
-                    .FirstOrDefaultAsync(r => r.Title.ToLower() == primaryRole.ToLower(), cancellationToken);
-                if (matchedRole != null)
-                {
-                    learner.TargetRoleId = matchedRole.Id;
-                    learner.TargetRole = matchedRole;
-                    learner.CustomRole = null;
-                }
-                else
-                {
-                    learner.TargetRoleId = null;
-                    learner.TargetRole = null;
-                    learner.CustomRole = primaryRole;
-                }
+                await ApplyTargetRoleAsync(learner, primaryRole, cancellationToken);
             }
             else
             {
@@ -205,20 +204,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             }
             else
             {
-                var matchedRole = await _dbContext.TechRoles
-                    .FirstOrDefaultAsync(r => r.Title.ToLower() == roleTitle.ToLower(), cancellationToken);
-                if (matchedRole != null)
-                {
-                    learner.TargetRoleId = matchedRole.Id;
-                    learner.TargetRole = matchedRole;
-                    learner.CustomRole = null;
-                }
-                else
-                {
-                    learner.TargetRoleId = null;
-                    learner.TargetRole = null;
-                    learner.CustomRole = roleTitle;
-                }
+                await ApplyTargetRoleAsync(learner, roleTitle, cancellationToken);
                 learner.TargetRoles = new List<string> { roleTitle };
             }
         }
@@ -249,7 +235,14 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             learner.OnboardingCompletedAt ??= DateTime.UtcNow;
         }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        if (isNewLearner)
+        {
+            await _learners.AddAsync(learner, cancellationToken);
+        }
+        else
+        {
+            await _learners.SaveChangesAsync(cancellationToken);
+        }
 
         _logger.LogInformation("Saved onboarding profile for learner user {UserId}", userId);
 
@@ -267,5 +260,23 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             CompletedAt = learner.OnboardingCompletedAt,
             IsComplete = learner.OnboardingCompletedAt.HasValue,
         };
+    }
+
+    private async Task ApplyTargetRoleAsync(Learner learner, string roleTitle, CancellationToken cancellationToken)
+    {
+        var matchedRole = await _techRoles.Get()
+            .FirstOrDefaultAsync(r => r.Title.ToLower() == roleTitle.ToLower(), cancellationToken);
+        if (matchedRole != null)
+        {
+            learner.TargetRoleId = matchedRole.Id;
+            learner.TargetRole = matchedRole;
+            learner.CustomRole = null;
+        }
+        else
+        {
+            learner.TargetRoleId = null;
+            learner.TargetRole = null;
+            learner.CustomRole = roleTitle;
+        }
     }
 }

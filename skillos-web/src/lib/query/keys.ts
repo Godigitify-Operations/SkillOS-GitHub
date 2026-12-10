@@ -84,6 +84,9 @@ export const queryKeys = {
       params !== undefined
         ? ([...queryKeys.cohorts.all(), "members", cohortId, params] as const)
         : ([...queryKeys.cohorts.all(), "members", cohortId] as const),
+    mentors: (cohortId: string) => [...queryKeys.cohorts.all(), "mentors", cohortId] as const,
+    instituteMentors: (params?: Record<string, unknown>) =>
+      [...queryKeys.cohorts.all(), "institute-mentors", params] as const,
   },
   instituteContests: {
     all: () => ["institute-contests"] as const,
@@ -109,5 +112,14 @@ export const queryKeys = {
     suggestionsAll: () => [...queryKeys.skillPassports.all(), "suggestions"] as const,
     suggestions: (q: string, category?: string) =>
       [...queryKeys.skillPassports.suggestionsAll(), q, category ?? "all"] as const,
+  },
+  learnerContests: {
+    all: () => ["learner-contests"] as const,
+    list: (params?: object) =>
+      [...queryKeys.learnerContests.all(), "list", params] as const,
+    leaderboard: (params?: object) =>
+      [...queryKeys.learnerContests.all(), "leaderboard", params] as const,
+    analytics: (params?: object) =>
+      [...queryKeys.learnerContests.all(), "analytics", params] as const,
   },
 } as const;

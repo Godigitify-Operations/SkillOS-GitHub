@@ -56,6 +56,8 @@ public class Cohort : AuditableGuidBase
     public bool IssueCertificate { get; set; }
 
     public ICollection<StudentInvitation> Invitations { get; set; } = new List<StudentInvitation>();
+    public ICollection<MentorInvitation> MentorInvitations { get; set; } = new List<MentorInvitation>();
+    public ICollection<CohortMentor> CohortMentors { get; set; } = new List<CohortMentor>();
     public ICollection<SkillOS.Domain.User.Learner> Learners { get; set; } = new List<SkillOS.Domain.User.Learner>();
     public ICollection<CohortMember> Members { get; set; } = new List<CohortMember>();
 

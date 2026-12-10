@@ -153,7 +153,7 @@ export function TodaysFocusCard({ tasks }: Props) {
                 {/* Right Button */}
                 <button
                   type="button"
-                  onClick={() => toast.info(`${task.title} coming soon`)}
+                  onClick={() => toast.info(`${task.title} coming soon`, { description: "It's on the way." })}
                   className={cn(
                     "flex h-[30px] w-[88px] sm:w-[126px] shrink-0 items-center justify-center rounded-md text-xs font-semibold transition-all cursor-pointer",
                     isPrimary

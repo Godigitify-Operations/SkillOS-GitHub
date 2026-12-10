@@ -14,4 +14,6 @@ public static class SystemRoles
     public static readonly Guid Learner = new("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824");
 
     public static readonly Guid InstituteAdmin = new("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50");
+
+    public static readonly Guid Instructor = new("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618");
 }

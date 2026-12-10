@@ -1,0 +1,197 @@
+import type { Http } from "@/api/core/http";
+import { API_PATH } from "./apipath";
+
+export type LearnerContestStatus = "ongoing" | "upcoming" | "completed";
+
+export interface LearnerContestCard {
+  id: string;
+  slug: string;
+  code: string;
+  title: string;
+  subtitle?: string | null;
+  status: LearnerContestStatus;
+  scope: "private" | "public" | string;
+  category: string;
+  difficulty?: string;
+  durationMinutes: number;
+  problemsCount: number;
+  participantsCount: number;
+  startIso: string;
+  endIso?: string | null;
+  tags: string[];
+  isJoined: boolean;
+}
+
+export interface LearnerContestsSummary {
+  allCount: number;
+  ongoingCount: number;
+  upcomingCount: number;
+  completedCount: number;
+  myContestsCount: number;
+  skillOptions: string[];
+  difficultyOptions: string[];
+}
+
+export interface LearnerContestsPage {
+  items: LearnerContestCard[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  summary: LearnerContestsSummary;
+}
+
+export interface ListLearnerContestsParams {
+  status?: string;
+  search?: string;
+  skill?: string;
+  difficulty?: string;
+  mineOnly?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface JoinContestResponse {
+  contestId: string;
+  participantId: string;
+  slug: string;
+  status: string;
+  joinedAtUtc: string;
+}
+
+export interface LearnerLeaderboardContestOption {
+  id: string;
+  slug: string;
+  title: string;
+}
+
+export interface LearnerLeaderboardRow {
+  rank: number;
+  participantId: string;
+  studentName: string;
+  rollNumber: string;
+  contestId: string;
+  contestSlug: string;
+  contestTitle: string;
+  solvedCount: number;
+  penaltySeconds: number;
+  totalScore: number;
+  isCurrentUser: boolean;
+}
+
+export interface LearnerLeaderboardPage {
+  rows: LearnerLeaderboardRow[];
+  contestOptions: LearnerLeaderboardContestOption[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ListLearnerLeaderboardParams {
+  contestId?: string;
+  search?: string;
+  mineOnly?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface LearnerAnalyticsMonthlyPoint {
+  month: string;
+  attemptedCount: number;
+  averageScorePercent: number;
+}
+
+export interface LearnerSkillMastery {
+  skill: string;
+  accuracyPercent: number;
+}
+
+export interface LearnerContestReportRow {
+  contestId: string;
+  slug: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  attemptDateIso: string;
+  rank?: number | null;
+  participantsCount: number;
+  solvedCount: number;
+  problemsCount: number;
+  scorePercent: number;
+  accuracyPercent: number;
+  status: string;
+}
+
+export interface LearnerContestAnalytics {
+  attemptedCount: number;
+  inProgressCount: number;
+  upcomingCount: number;
+  completedCount: number;
+  winsCount: number;
+  top3Count: number;
+  participatedOnlyCount: number;
+  totalXp: number;
+  averageScorePercent: number;
+  bestRankLabel: string;
+  bestRankContext: string;
+  overallAccuracyPercent: number;
+  totalSolvedCount: number;
+  totalProblemsCount: number;
+  growthPercent: number;
+  peakScorePercent: number;
+  monthlySeries: LearnerAnalyticsMonthlyPoint[];
+  skillMastery: LearnerSkillMastery[];
+  recentReports: LearnerContestReportRow[];
+}
+
+export interface GetLearnerContestAnalyticsParams {
+  range?: string;
+  skillTrack?: string;
+}
+
+export function createLearnerContestsApi(http: Http) {
+  return {
+    list: (params: ListLearnerContestsParams = {}, signal?: AbortSignal) =>
+      http.get<LearnerContestsPage>(
+        API_PATH.CONTESTS.LIST,
+        {
+          status: params.status && params.status !== "all" ? params.status : undefined,
+          search: params.search?.trim() || undefined,
+          skill: params.skill && params.skill !== "all" ? params.skill : undefined,
+          difficulty: params.difficulty && params.difficulty !== "all" ? params.difficulty : undefined,
+          mineOnly: params.mineOnly ? true : undefined,
+          page: params.page ?? 1,
+          pageSize: params.pageSize ?? 18,
+        },
+        signal,
+      ),
+
+    join: (slug: string, contestId?: string) => {
+      const basePath = API_PATH.CONTESTS.JOIN.replace("{slug}", encodeURIComponent(slug));
+      const path = contestId ? `${basePath}?contestId=${encodeURIComponent(contestId)}` : basePath;
+      return http.post<JoinContestResponse>(path, {});
+    },
+
+    leaderboard: (params: ListLearnerLeaderboardParams = {}, signal?: AbortSignal) =>
+      http.get<LearnerLeaderboardPage>(
+        API_PATH.CONTESTS.LEADERBOARD,
+        {
+          contestId: params.contestId && params.contestId !== "all" ? params.contestId : undefined,
+          search: params.search?.trim() || undefined,
+          mineOnly: params.mineOnly ? true : undefined,
+          page: params.page ?? 1,
+          pageSize: params.pageSize ?? 100,
+        },
+        signal,
+      ),
+
+    analytics: (params: GetLearnerContestAnalyticsParams = {}, signal?: AbortSignal) =>
+      http.get<LearnerContestAnalytics>(
+        API_PATH.CONTESTS.ANALYTICS,
+        {
+          range: params.range || undefined,
+          skillTrack: params.skillTrack && params.skillTrack !== "all" ? params.skillTrack : undefined,
+        },
+        signal,
+      ),
+  };
+}

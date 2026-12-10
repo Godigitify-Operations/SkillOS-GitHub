@@ -171,3 +171,107 @@ public sealed record ContestProblemBankItemDto(
     int TestCasesCount,
     int HiddenCasesCount,
     IReadOnlyList<string> Tags);
+
+public sealed record LearnerContestCardDto(
+    Guid Id,
+    string Slug,
+    string Code,
+    string Title,
+    string? Subtitle,
+    string Status,
+    string Scope,
+    string Category,
+    string Difficulty,
+    int DurationMinutes,
+    int ProblemsCount,
+    int ParticipantsCount,
+    string StartIso,
+    string? EndIso,
+    IReadOnlyList<string> Tags,
+    bool IsJoined);
+
+public sealed record LearnerContestsSummaryDto(
+    int AllCount,
+    int OngoingCount,
+    int UpcomingCount,
+    int CompletedCount,
+    int MyContestsCount,
+    IReadOnlyList<string> SkillOptions,
+    IReadOnlyList<string> DifficultyOptions);
+
+public sealed record LearnerContestsPageDto(
+    IReadOnlyList<LearnerContestCardDto> Items,
+    int TotalCount,
+    int Page,
+    int PageSize,
+    LearnerContestsSummaryDto Summary);
+
+public sealed record LearnerLeaderboardContestOptionDto(
+    Guid Id,
+    string Slug,
+    string Title);
+
+public sealed record LearnerLeaderboardRowDto(
+    int Rank,
+    Guid ParticipantId,
+    string StudentName,
+    string RollNumber,
+    Guid ContestId,
+    string ContestSlug,
+    string ContestTitle,
+    int SolvedCount,
+    int PenaltySeconds,
+    int TotalScore,
+    bool IsCurrentUser);
+
+public sealed record LearnerLeaderboardPageDto(
+    IReadOnlyList<LearnerLeaderboardRowDto> Rows,
+    IReadOnlyList<LearnerLeaderboardContestOptionDto> ContestOptions,
+    int TotalCount = 0,
+    int Page = 1,
+    int PageSize = 100);
+
+public sealed record LearnerAnalyticsMonthlyPointDto(
+    string Month,
+    int AttemptedCount,
+    double AverageScorePercent);
+
+public sealed record LearnerSkillMasteryDto(
+    string Skill,
+    int AccuracyPercent);
+
+public sealed record LearnerContestReportRowDto(
+    Guid ContestId,
+    string Slug,
+    string Title,
+    string Category,
+    string Difficulty,
+    string AttemptDateIso,
+    int? Rank,
+    int ParticipantsCount,
+    int SolvedCount,
+    int ProblemsCount,
+    int ScorePercent,
+    int AccuracyPercent,
+    string Status);
+
+public sealed record LearnerContestAnalyticsDto(
+    int AttemptedCount,
+    int InProgressCount,
+    int UpcomingCount,
+    int CompletedCount,
+    int WinsCount,
+    int Top3Count,
+    int ParticipatedOnlyCount,
+    int TotalXp,
+    double AverageScorePercent,
+    string BestRankLabel,
+    string BestRankContext,
+    double OverallAccuracyPercent,
+    int TotalSolvedCount,
+    int TotalProblemsCount,
+    int GrowthPercent,
+    int PeakScorePercent,
+    IReadOnlyList<LearnerAnalyticsMonthlyPointDto> MonthlySeries,
+    IReadOnlyList<LearnerSkillMasteryDto> SkillMastery,
+    IReadOnlyList<LearnerContestReportRowDto> RecentReports);

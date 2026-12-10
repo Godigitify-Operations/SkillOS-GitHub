@@ -15,6 +15,12 @@ public class InstructorConfiguration : IEntityTypeConfiguration<Instructor>
         builder.Property(x => x.ExperienceYears).HasMaxLength(50);
         builder.Property(x => x.TotalCourses).HasMaxLength(50);
         builder.Property(x => x.TotalLearners).HasMaxLength(50);
+
+        builder.HasIndex(x => x.UserId);
+        builder.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 

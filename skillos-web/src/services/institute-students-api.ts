@@ -16,9 +16,13 @@ export interface InstituteStudentTableRowDto {
 
 export interface GetInstituteStudentsParams {
   search?: string;
+  student?: string;
+  rollNumber?: string;
   cohortId?: string;
   batchName?: string;
   status?: string;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   pageSize?: number;
 }
@@ -70,6 +74,7 @@ export interface ValidateInvitationResponseDto {
   universityName: string;
   universityLogoUrl?: string | null;
   batchName?: string | null;
+  roleType?: string | null;
 }
 
 export interface ActivateStudentRequestDto {

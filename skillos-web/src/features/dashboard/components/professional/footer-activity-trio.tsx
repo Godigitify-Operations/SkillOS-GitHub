@@ -9,6 +9,7 @@ import type {
   LearningStatSummary,
 } from "../../types/professional-dashboard";
 import { COURSES_PATH } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 interface Props {
   communityTopics: CommunityTopic[];
@@ -86,7 +87,7 @@ export function FooterActivityTrio({
         <div className="text-center pt-1">
           <button
             type="button"
-            onClick={() => toast.info("Community discussions coming soon")}
+            onClick={() => toast.info("Community discussions coming soon", { description: "It's on the way." })}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View Community →
@@ -150,7 +151,7 @@ export function FooterActivityTrio({
         <div className="text-center pt-1">
           <button
             type="button"
-            onClick={() => toast.info("Upcoming events coming soon")}
+            onClick={() => toast.info("Upcoming events coming soon", { description: "It's on the way." })}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All Events →
@@ -183,45 +184,60 @@ export function FooterActivityTrio({
             </div>
           </div>
 
-          {/* 3 Stats Grid (aligned to mt-4.5, matching 128px height) */}
-          <div className="mt-4 sm:mt-4.5 grid grid-cols-3 gap-2.5 sm:gap-3">
+          {/* Stats Grid */}
+          <div
+            className={cn(
+              "mt-4 sm:mt-4.5 grid gap-2.5 sm:gap-3",
+              learningStats.coursesCompleted !== undefined &&
+                learningStats.hoursLearned !== undefined
+                ? "grid-cols-3"
+                : learningStats.coursesCompleted !== undefined ||
+                    learningStats.hoursLearned !== undefined
+                  ? "grid-cols-2"
+                  : "grid-cols-1",
+            )}
+          >
             {/* Courses Completed */}
-            <div className="flex flex-col items-center justify-between rounded-[12px] bg-[#F0F2FF] h-[124px] sm:h-[130px] py-3 px-1 text-center shadow-2xs">
-              <div className="relative size-[28px] sm:size-[32px] shrink-0">
-                <Image
-                  src="/dashboard/learning-stat-courses-icon.svg"
-                  alt="Courses Completed"
-                  width={32}
-                  height={32}
-                  className="object-contain"
-                />
+            {learningStats.coursesCompleted !== undefined && (
+              <div className="flex flex-col items-center justify-between rounded-[12px] bg-[#F0F2FF] h-[124px] sm:h-[130px] py-3 px-1 text-center shadow-2xs">
+                <div className="relative size-[28px] sm:size-[32px] shrink-0">
+                  <Image
+                    src="/dashboard/learning-stat-courses-icon.svg"
+                    alt="Courses Completed"
+                    width={32}
+                    height={32}
+                    className="object-contain"
+                  />
+                </div>
+                <span className="text-[21px] sm:text-[24px] font-semibold text-[#3749E8] leading-none">
+                  {learningStats.coursesCompleted}
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-[#0D1538] leading-tight">
+                  Courses<br />Completed
+                </span>
               </div>
-              <span className="text-[21px] sm:text-[24px] font-semibold text-[#3749E8] leading-none">
-                {learningStats.coursesCompleted}
-              </span>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#0D1538] leading-tight">
-                Courses<br />Completed
-              </span>
-            </div>
+            )}
 
             {/* Hours Learned */}
-            <div className="flex flex-col items-center justify-between rounded-[12px] bg-[#E4F9EC] h-[124px] sm:h-[130px] py-3 px-1 text-center shadow-2xs">
-              <div className="relative size-[28px] sm:size-[32px] shrink-0">
-                <Image
-                  src="/dashboard/learning-stat-hours-icon.svg"
-                  alt="Hours Learned"
-                  width={32}
-                  height={32}
-                  className="object-contain"
-                />
+            {learningStats.hoursLearned !== undefined && (
+              <div className="flex flex-col items-center justify-between rounded-[12px] bg-[#E4F9EC] h-[124px] sm:h-[130px] py-3 px-1 text-center shadow-2xs">
+                <div className="relative size-[28px] sm:size-[32px] shrink-0">
+                  <Image
+                    src="/dashboard/learning-stat-hours-icon.svg"
+                    alt="Hours Learned"
+                    width={32}
+                    height={32}
+                    className="object-contain"
+                  />
+                </div>
+                <span className="text-[21px] sm:text-[24px] font-semibold text-[#0A8739] leading-none">
+                  {learningStats.hoursLearned}
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-[#0D1538] leading-tight">
+                  Hours<br />Learned
+                </span>
               </div>
-              <span className="text-[21px] sm:text-[24px] font-semibold text-[#0A8739] leading-none">
-                {learningStats.hoursLearned}
-              </span>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#0D1538] leading-tight">
-                Hours<br />Learned
-              </span>
-            </div>
+            )}
 
             {/* Certificates Earned */}
             <div className="flex flex-col items-center justify-between rounded-[12px] bg-[#FFF6E8] h-[124px] sm:h-[130px] py-3 px-1 text-center shadow-2xs">

@@ -7,6 +7,7 @@
 
 .vs/
 .vscode/
+.nuget/
 SkillOS.Api/logs/
 
 # Secrets — never commit

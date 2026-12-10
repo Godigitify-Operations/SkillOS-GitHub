@@ -133,6 +133,25 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
             ).ToList();
         }
 
+        // Filter by Student (name or email)
+        if (!string.IsNullOrWhiteSpace(request.Student))
+        {
+            var s = request.Student.Trim().ToLowerInvariant();
+            studentRows = studentRows.Where(r =>
+                r.FullName.ToLowerInvariant().Contains(s) ||
+                r.Email.ToLowerInvariant().Contains(s)
+            ).ToList();
+        }
+
+        // Filter by RollNumber
+        if (!string.IsNullOrWhiteSpace(request.RollNumber))
+        {
+            var rn = request.RollNumber.Trim().ToLowerInvariant();
+            studentRows = studentRows.Where(r =>
+                r.RollNumber != null && r.RollNumber.ToLowerInvariant().Contains(rn)
+            ).ToList();
+        }
+
         // Filter by Cohort / Batch
         if (request.CohortId.HasValue)
         {
@@ -147,6 +166,19 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
         if (!string.IsNullOrWhiteSpace(request.Status) && !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
         {
             studentRows = studentRows.Where(r => string.Equals(r.Status, request.Status, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        // Filter by Date range (ActivatedAt or CreatedAt)
+        if (request.DateFrom.HasValue)
+        {
+            var fromUtc = DateTime.SpecifyKind(request.DateFrom.Value.ToUniversalTime().Date, DateTimeKind.Utc);
+            studentRows = studentRows.Where(r => (r.ActivatedAt ?? r.CreatedAt) >= fromUtc).ToList();
+        }
+
+        if (request.DateTo.HasValue)
+        {
+            var toUtc = DateTime.SpecifyKind(request.DateTo.Value.ToUniversalTime().Date.AddDays(1), DateTimeKind.Utc);
+            studentRows = studentRows.Where(r => (r.ActivatedAt ?? r.CreatedAt) < toUtc).ToList();
         }
 
         var totalCount = studentRows.Count;
