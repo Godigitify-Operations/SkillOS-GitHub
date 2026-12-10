@@ -272,7 +272,10 @@ export function BatchesDataTable({
           return (
             <div className="text-right">
               <DropdownMenu>
-                <DropdownMenuTrigger className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-tint hover:text-brand cursor-pointer">
+                <DropdownMenuTrigger
+                  aria-label={`Actions for ${item.name}`}
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-tint hover:text-brand cursor-pointer"
+                >
                   <MoreHorizontal className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -441,8 +444,8 @@ export function BatchesDataTable({
       defaultDensity="comfortable"
       enableExport={true}
       exportFilename="student-batches.csv"
-      className="rounded-2xl border-[#EEEDF5] shadow-none [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_td]:!text-[15px] [&_thead_tr:first-child_th]:!h-12 [&_thead_tr:first-child_th]:!text-sm [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!text-[#1F1E33] [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
-      headerClassName="bg-[#F3F5FF] dark:bg-muted/40 [&_th]:!bg-transparent"
+      className="rounded-2xl border-border shadow-none [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_td]:!text-[15px] [&_thead_tr:first-child_th]:!h-12 [&_thead_tr:first-child_th]:!text-sm [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!text-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
+      headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
       emptyStateEntityName="batches"
       emptyStateHeading="No cohorts yet"
       emptyStateDescription="Create your first academic batch or cohort to start enrolling students and assigning courses."

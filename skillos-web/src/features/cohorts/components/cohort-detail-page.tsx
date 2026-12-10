@@ -105,7 +105,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
     return () => clearTimeout(timer);
   }, [transferCohortSearch]);
 
-  const { data: cohort, isLoading, refetch } = useCohortDetail(cohortId);
+  const { data: cohort, isLoading, isError, refetch } = useCohortDetail(cohortId);
   const { data: members = [], isLoading: isMembersLoading } = useCohortMembers(cohortId);
   const { data: mentorsData, isLoading: isMentorsLoading } = useCohortMentors(cohortId);
   const { data: allCohortsData } = useCohorts({
@@ -189,6 +189,17 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           <Skeleton className="h-32 w-full rounded-[18px]" />
         </div>
         <Skeleton className="h-96 w-full rounded-[18px]" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-border bg-card p-10 text-center shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <p className="text-sm font-medium text-foreground">Failed to load cohort details.</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+          Retry
+        </Button>
       </div>
     );
   }
@@ -670,7 +681,15 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
       )}
 
       {/* Withdraw Dialog */}
-      <Dialog open={Boolean(withdrawTarget)} onOpenChange={(o) => !o && setWithdrawTarget(null)}>
+      <Dialog
+        open={Boolean(withdrawTarget)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setWithdrawTarget(null);
+            setWithdrawReason("");
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[440px] rounded-2xl p-6">
           <DialogHeader>
             <DialogTitle>Withdraw Student</DialogTitle>
@@ -679,8 +698,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
             </DialogDescription>
           </DialogHeader>
           <div className="mt-3 flex flex-col gap-3">
-            <Label className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
+            <Label htmlFor="withdraw-reason" className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
             <Input
+              id="withdraw-reason"
               value={withdrawReason}
               onChange={(e) => setWithdrawReason(e.target.value)}
               placeholder="e.g. Requested drop / moved"
@@ -707,6 +727,8 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           if (!o) {
             setTransferTarget(null);
             setTransferCohortSearch("");
+            setTargetCohortId("");
+            setTransferReason("");
           }
         }}
       >
@@ -719,8 +741,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           </DialogHeader>
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">Target Cohort</Label>
+              <Label htmlFor="transfer-cohort-search" className="text-xs font-semibold text-muted-foreground">Target Cohort</Label>
               <Input
+                id="transfer-cohort-search"
                 value={transferCohortSearch}
                 onChange={(e) => setTransferCohortSearch(e.target.value)}
                 placeholder="Search cohorts by name or code..."
@@ -739,8 +762,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
+              <Label htmlFor="transfer-reason" className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
               <Input
+                id="transfer-reason"
                 value={transferReason}
                 onChange={(e) => setTransferReason(e.target.value)}
                 placeholder="e.g. Section change"

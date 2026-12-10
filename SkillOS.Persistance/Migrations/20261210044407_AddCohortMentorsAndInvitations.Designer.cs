@@ -16,7 +16,7 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261209135245_AddCohortMentorsAndInvitations")]
+    [Migration("20261210044407_AddCohortMentorsAndInvitations")]
     partial class AddCohortMentorsAndInvitations
     {
         /// <inheritdoc />

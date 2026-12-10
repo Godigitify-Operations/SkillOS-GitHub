@@ -8,11 +8,14 @@ import {
   Copy,
   Loader2,
   Mail,
+  Plus,
   User,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/services/errors";
 import type { MentorInvitationDto } from "@/services/cohorts-api";
 import { useInviteCohortMentorsMutation } from "../data/mutations";
 
@@ -180,6 +183,10 @@ export function InviteMentorsModal({
 
   const handleSubmit = async () => {
     if (invitableEmails.length === 0 || inviteMutation.isPending) return;
+    if (invitableEmails.length > 100) {
+      setSubmitError("Cannot invite more than 100 mentors at once.");
+      return;
+    }
     setSubmitError(null);
 
     try {
@@ -190,19 +197,19 @@ export function InviteMentorsModal({
         onSuccess?.();
       }
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        (err instanceof Error ? err.message : null) ??
-        "Failed to dispatch mentor invitations. Please try again.";
-      setSubmitError(message);
+      setSubmitError(getErrorMessage(err, "Failed to dispatch mentor invitations. Please try again."));
     }
   };
 
-  const copyToClipboard = (id: string, url: string) => {
+  const copyToClipboard = async (id: string, url: string) => {
     if (!url) return;
-    navigator.clipboard.writeText(url);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      toast.error("Failed to copy activation link.");
+    }
   };
 
   const count = invitableEmails.length;
@@ -241,7 +248,7 @@ export function InviteMentorsModal({
                   className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/15 transition-colors cursor-pointer"
                 >
                   <span>{ex}</span>
-                  <X className="size-3 opacity-60" />
+                  <Plus className="size-3 opacity-60" />
                 </button>
               ))}
             </div>
@@ -275,6 +282,7 @@ export function InviteMentorsModal({
                 <input
                   ref={inputRef}
                   type="text"
+                  aria-label="Mentor email addresses"
                   value={inputValue}
                   onChange={(e) => handleInputChange(e.target.value)}
                   onKeyDown={handleKeyDown}

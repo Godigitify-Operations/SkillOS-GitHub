@@ -9,7 +9,6 @@ using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.Cohorts.Endpoints;
 
-[SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.Edit)]
 [SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.Delete)]
 public class RemoveCohortMentorEndpoint : Endpoint<
     RemoveCohortMentorCommand,

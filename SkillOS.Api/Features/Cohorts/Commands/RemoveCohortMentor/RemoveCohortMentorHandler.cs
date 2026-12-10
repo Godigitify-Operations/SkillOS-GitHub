@@ -64,7 +64,6 @@ public class RemoveCohortMentorHandler : IRequestHandler<RemoveCohortMentorComma
         if (cohortMentor != null)
         {
             await _cohortMentorRepository.SoftDeleteAsync(cohortMentor, cancellationToken);
-            await _cohortMentorRepository.SaveChangesAsync(cancellationToken);
             return true;
         }
 
@@ -74,9 +73,7 @@ public class RemoveCohortMentorHandler : IRequestHandler<RemoveCohortMentorComma
         if (invitation != null)
         {
             invitation.Status = InvitationStatus.Revoked;
-            invitation.UpdatedAt = DateTime.UtcNow;
             await _mentorInvitationRepository.SoftDeleteAsync(invitation, cancellationToken);
-            await _mentorInvitationRepository.SaveChangesAsync(cancellationToken);
             return true;
         }
 

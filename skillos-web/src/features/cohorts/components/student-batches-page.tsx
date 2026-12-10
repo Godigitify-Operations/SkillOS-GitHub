@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ColumnFiltersState, PaginationState } from "@tanstack/react-table";
 import {
+  AlertCircle,
   BookOpen,
   FileText,
   Plus,
@@ -15,7 +16,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CohortStatus, type CohortListItemDto } from "@/services/cohorts-api";
+import { getErrorMessage } from "@/services/errors";
 import { instituteBatchDetailPath } from "@/lib/routes";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useCohorts } from "../data/queries";
 import { useDeleteCohort, useUpdateCohortStatus } from "../data/mutations";
 import { localDayEndExclusiveIso, localDayStartIso } from "@/lib/date-range";
@@ -47,15 +50,8 @@ export function StudentBatchesPage() {
 
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
   const [globalFilter, setGlobalFilter] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(globalFilter.trim(), 300);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(globalFilter.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [globalFilter]);
 
   const nameFilter = columnFilters.find((f) => f.id === "name")?.value;
   const programFilter = columnFilters.find((f) => f.id === "program")?.value;
@@ -72,7 +68,7 @@ export function StudentBatchesPage() {
     | { from?: Date; to?: Date }
     | undefined;
 
-  const { data, isLoading, refetch } = useCohorts({
+  const { data, isLoading, isError, refetch } = useCohorts({
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
     search: debouncedSearch || undefined,
@@ -87,6 +83,11 @@ export function StudentBatchesPage() {
     course: typeof coursesFilter === "string" && coursesFilter.trim() ? coursesFilter.trim() : undefined,
     createdFrom: createdAtFilter?.from ? localDayStartIso(createdAtFilter.from) : undefined,
     createdTo: createdAtFilter?.to ? localDayEndExclusiveIso(createdAtFilter.to) : undefined,
+  });
+
+  const { data: overviewData, isLoading: isOverviewLoading } = useCohorts({
+    page: 1,
+    pageSize: 20,
   });
 
   const summary = data?.summary;
@@ -110,7 +111,7 @@ export function StudentBatchesPage() {
       await updateStatusMutation.mutateAsync({ id: cohort.id, status });
       toast.success(`${cohort.name} marked as ${statusLabels[status]}.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update batch status.");
+      toast.error(getErrorMessage(err, "Failed to update batch status."));
     }
   }
 
@@ -129,7 +130,7 @@ export function StudentBatchesPage() {
       }
       setConfirmAction(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Action failed.");
+      toast.error(getErrorMessage(err, "Action failed."));
     }
   }
 
@@ -147,14 +148,14 @@ export function StudentBatchesPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-[28px] font-extrabold tracking-tight text-[#111027] dark:text-foreground sm:text-4xl">
+            <h1 className="text-[28px] font-extrabold tracking-tight text-foreground sm:text-4xl">
               Student Batches
             </h1>
             <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
               College Portal
             </span>
           </div>
-          <p className="mt-1 text-base text-[#4B4A63] dark:text-muted-foreground sm:text-[17px]">
+          <p className="mt-1 text-base text-muted-foreground sm:text-[17px]">
             Create and manage academic batches, assign students, faculty and courses.
           </p>
         </div>
@@ -196,15 +197,15 @@ export function StudentBatchesPage() {
           { label: "Assigned Faculty", value: summary?.assignedFaculty, icon: UserCheck, tone: "bg-orange-500" },
           { label: "Active Semesters", value: summary?.activeSemesters, icon: BookOpen, tone: "bg-emerald-600" },
         ].map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="flex items-center gap-4 rounded-2xl border border-[#EEEDF5] bg-card p-4 dark:border-border">
+          <div key={label} className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
             <div className={`flex size-12 shrink-0 items-center justify-center rounded-full text-white ${tone}`}>
               <Icon className="size-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[28px] leading-tight font-bold tabular-nums text-[#111027] dark:text-foreground">
+              <div className="text-[28px] leading-tight font-bold tabular-nums text-foreground">
                 {isLoading ? <Skeleton className="h-8 w-12" /> : (value ?? 0)}
               </div>
-              <p className="truncate text-base text-[#4B4A63] dark:text-muted-foreground">{label}</p>
+              <p className="truncate text-base text-muted-foreground">{label}</p>
             </div>
           </div>
         ))}
@@ -213,9 +214,9 @@ export function StudentBatchesPage() {
       {/* 4. Tab Content */}
       {activeTab === "overview" ? (
         <BatchesOverviewTab
-          summary={summary}
-          recentBatches={items}
-          isLoading={isLoading}
+          summary={overviewData?.summary ?? summary}
+          recentBatches={overviewData?.items ?? []}
+          isLoading={isOverviewLoading}
           onCreateBatch={() => setIsCreateOpen(true)}
           onNavigateTab={(tab) => setActiveTab(tab)}
         />
@@ -230,6 +231,14 @@ export function StudentBatchesPage() {
           <p className="text-xs text-muted-foreground">
             Batch skill tests and assessments will appear here once configured.
           </p>
+        </div>
+      ) : isError ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card py-14 text-center">
+          <AlertCircle className="size-8 text-destructive" />
+          <p className="text-sm font-semibold text-foreground">Failed to load student batches.</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
         </div>
       ) : (
         <BatchesDataTable

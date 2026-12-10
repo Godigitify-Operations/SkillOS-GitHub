@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
@@ -17,13 +18,16 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
 {
     private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
+    private readonly IStringLocalizer _localizer;
 
     public ValidateInvitationHandler(
         IStudentInvitationRepository studentInvitationRepository,
-        IMentorInvitationRepository mentorInvitationRepository)
+        IMentorInvitationRepository mentorInvitationRepository,
+        IStringLocalizer localizer)
     {
         _studentInvitationRepository = studentInvitationRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<ValidateInvitationResponseDto>> Handle(
@@ -32,7 +36,7 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
     {
         if (string.IsNullOrWhiteSpace(request.Token))
         {
-            return Error.Validation(ErrorCodes.Institute.InviteTokenRequired, "Invitation token is required.");
+            return Error.Validation(ErrorCodes.Institute.InviteTokenRequired, _localizer[ErrorCodes.Institute.InviteTokenRequired]);
         }
 
         var lookupHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token.Trim()))).ToLowerInvariant();
@@ -50,7 +54,7 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
 
             if (mentorInvitation == null)
             {
-                return Error.NotFound(ErrorCodes.Institute.InviteNotFound, "The invitation link is invalid or does not exist.");
+                return Error.NotFound(ErrorCodes.Institute.InviteNotFound, _localizer[ErrorCodes.Institute.InviteNotFound]);
             }
 
             var mentorStateError = ValidateInvitationState(mentorInvitation.Status, mentorInvitation.ExpiresAt);
@@ -86,21 +90,21 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
         };
     }
 
-    private static Error? ValidateInvitationState(InvitationStatus status, DateTime expiresAt)
+    private Error? ValidateInvitationState(InvitationStatus status, DateTime expiresAt)
     {
         if (status == InvitationStatus.Accepted)
         {
-            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, "This invitation has already been accepted. Please sign in to your account.");
+            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, _localizer[ErrorCodes.Institute.InviteAlreadyAccepted]);
         }
 
         if (status == InvitationStatus.Revoked)
         {
-            return Error.Forbidden(ErrorCodes.Institute.InviteRevoked, "This invitation has been revoked by the institution.");
+            return Error.Forbidden(ErrorCodes.Institute.InviteRevoked, _localizer[ErrorCodes.Institute.InviteRevoked]);
         }
 
         if (expiresAt < DateTime.UtcNow)
         {
-            return Error.Validation(ErrorCodes.Institute.InviteExpired, "This invitation link has expired. Please ask your institution administrator to resend it.");
+            return Error.Validation(ErrorCodes.Institute.InviteExpired, _localizer[ErrorCodes.Institute.InviteExpired]);
         }
 
         return null;

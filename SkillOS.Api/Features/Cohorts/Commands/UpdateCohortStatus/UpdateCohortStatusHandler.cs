@@ -65,9 +65,8 @@ public class UpdateCohortStatusHandler : IRequestHandler<UpdateCohortStatusComma
         }
 
         cohort.Status = request.Status;
-        cohort.UpdatedAt = DateTime.UtcNow;
 
-        await _cohortRepository.SaveChangesAsync(cancellationToken);
+        await _cohortRepository.UpdateAsync(cohort, cancellationToken);
 
         return Result.Success;
     }

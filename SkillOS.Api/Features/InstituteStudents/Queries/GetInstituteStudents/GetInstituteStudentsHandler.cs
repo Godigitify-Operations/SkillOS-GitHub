@@ -171,14 +171,14 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
         // Filter by Date range (ActivatedAt or CreatedAt)
         if (request.DateFrom.HasValue)
         {
-            var fromDate = request.DateFrom.Value.Date;
-            studentRows = studentRows.Where(r => (r.ActivatedAt ?? r.CreatedAt).Date >= fromDate).ToList();
+            var fromUtc = DateTime.SpecifyKind(request.DateFrom.Value.ToUniversalTime().Date, DateTimeKind.Utc);
+            studentRows = studentRows.Where(r => (r.ActivatedAt ?? r.CreatedAt) >= fromUtc).ToList();
         }
 
         if (request.DateTo.HasValue)
         {
-            var toDate = request.DateTo.Value.Date;
-            studentRows = studentRows.Where(r => (r.ActivatedAt ?? r.CreatedAt).Date <= toDate).ToList();
+            var toUtc = DateTime.SpecifyKind(request.DateTo.Value.ToUniversalTime().Date.AddDays(1), DateTimeKind.Utc);
+            studentRows = studentRows.Where(r => (r.ActivatedAt ?? r.CreatedAt) < toUtc).ToList();
         }
 
         var totalCount = studentRows.Count;

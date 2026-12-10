@@ -518,4 +518,49 @@
   <data name="COHORT_022" xml:space="preserve">
     <value>लक्ष्य कोहोर्ट अपनी अधिकतम सीटों पर पहुंच गया है।</value>
   </data>
+  <data name="COHORT_023" xml:space="preserve">
+    <value>इस कोहोर्ट की स्थिति में यह परिवर्तन अनुमत नहीं है।</value>
+  </data>
+  <data name="COHORT_024" xml:space="preserve">
+    <value>नामांकित छात्रों वाले कोहोर्ट को हटाया नहीं जा सकता। इसके बजाय इसे रद्द करें।</value>
+  </data>
+  <data name="COHORT_025" xml:space="preserve">
+    <value>चल रहे या पूर्ण हो चुके कोहोर्ट को हटाया नहीं जा सकता। इसके बजाय इसे रद्द करें।</value>
+  </data>
+  <data name="COHORT_026" xml:space="preserve">
+    <value>पूर्ण या रद्द किए गए बैच में मेंटर आमंत्रित या नियुक्त नहीं किए जा सकते।</value>
+  </data>
+  <data name="COHORT_027" xml:space="preserve">
+    <value>कम से कम एक मान्य मेंटर ईमेल प्रदान करना आवश्यक है।</value>
+  </data>
+  <data name="COHORT_028" xml:space="preserve">
+    <value>इस बैच के लिए मेंटर या आमंत्रण नहीं मिला।</value>
+  </data>
+  <data name="COHORT_029" xml:space="preserve">
+    <value>पूर्ण या रद्द किए गए बैच से मेंटर हटाए नहीं जा सकते।</value>
+  </data>
+  <data name="INSTITUTE_002" xml:space="preserve">
+    <value>इस ईमेल के लिए पहले से एक सक्रिय खाता मौजूद है। कृपया साइन इन करें।</value>
+  </data>
+  <data name="INSTITUTE_003" xml:space="preserve">
+    <value>आमंत्रण के लिए कम से कम एक छात्र प्रदान करना आवश्यक है।</value>
+  </data>
+  <data name="INSTITUTE_004" xml:space="preserve">
+    <value>एक बैच में 500 से अधिक छात्रों को आमंत्रित नहीं किया जा सकता।</value>
+  </data>
+  <data name="INVITE_005" xml:space="preserve">
+    <value>आमंत्रण टोकन आवश्यक है।</value>
+  </data>
+  <data name="INVITE_006" xml:space="preserve">
+    <value>पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।</value>
+  </data>
+  <data name="INVITE_007" xml:space="preserve">
+    <value>पासवर्ड में कम से कम एक बड़ा अक्षर होना चाहिए।</value>
+  </data>
+  <data name="INVITE_008" xml:space="preserve">
+    <value>पासवर्ड में कम से कम एक संख्या होनी चाहिए।</value>
+  </data>
+  <data name="INVITE_009" xml:space="preserve">
+    <value>पासवर्ड में कम से कम एक विशेष वर्ण या प्रतीक होना चाहिए।</value>
+  </data>
 </root>

@@ -1,17 +1,21 @@
 using FluentValidation;
+using SkillOS.Api.Shared.Validation;
+using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.Cohorts.Commands.InviteCohortMentors;
 
-public class InviteCohortMentorsValidator : AbstractValidator<InviteCohortMentorsCommand>
+public class InviteCohortMentorsValidator : LocalizedValidatorBase<InviteCohortMentorsCommand>
 {
     public InviteCohortMentorsValidator()
     {
-        RuleFor(x => x.CohortId).NotEmpty();
+        NotEmpty(x => x.CohortId);
+        NotEmpty(x => x.Emails);
         RuleFor(x => x.Emails)
-            .NotEmpty().WithMessage("At least one mentor email is required.")
-            .Must(e => e.Count <= 100).WithMessage("Cannot invite more than 100 mentors at once.");
+            .Must(e => e == null || e.Count <= 100)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
         RuleForEach(x => x.Emails)
-            .NotEmpty()
-            .EmailAddress().WithMessage("Invalid mentor email address.");
+            .NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
+            .MaximumLength(255).WithErrorCode(ErrorCodes.Validation.MaxLength)
+            .EmailAddress().WithErrorCode(ErrorCodes.Validation.InvalidEmail);
     }
 }

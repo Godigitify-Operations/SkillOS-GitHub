@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -13,17 +13,6 @@ namespace SkillOS.Persistance.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "enrollment_source",
-                table: "tbl_cohort_members");
-
-            migrationBuilder.UpdateData(
-                table: "tbl_menus",
-                keyColumn: "id",
-                keyValue: 107,
-                columns: new[] { "description", "name", "route" },
-                values: new object[] { "Browse student records", "Manage Students", "/admin/students" });
-
             migrationBuilder.DropForeignKey(
                 name: "fk_tbl_instructors_tbl_users_created_by_user_id",
                 table: "tbl_instructors");
@@ -33,14 +22,6 @@ namespace SkillOS.Persistance.Migrations
                 table: "tbl_instructors",
                 type: "uuid",
                 nullable: true);
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "university_id",
-                table: "tbl_institute_contests",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
 
             migrationBuilder.CreateTable(
                 name: "tbl_cohort_mentors",
@@ -144,36 +125,31 @@ namespace SkillOS.Persistance.Migrations
                 columns: new[] { "id", "category", "created_at", "created_by", "description", "email_body", "email_subject", "in_app_body", "in_app_icon", "in_app_title", "is_active", "is_deleted", "is_sms_approved", "is_whats_app_approved", "name", "Placeholders", "push_body", "push_title", "sms_body", "sms_provider_template_id", "template_key", "updated_at", "updated_by", "whats_app_body", "whats_app_provider_template_id" },
                 values: new object[] { 3, "Institution", new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "The invitation email sent to mentors by institute admins with personalized activation link.", "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;\">\n  <tr>\n    <td align=\"center\">\n      <table role=\"presentation\" width=\"480\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:480px;max-width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;\">\n        <tr>\n          <td style=\"height:4px;line-height:4px;font-size:0;background-color:#0340e9;\">&nbsp;</td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:32px 32px 0 32px;\">\n            <img src=\"{{ brandAssetsUrl }}/techlearns-logo.png\" alt=\"Techlearns\" width=\"168\" height=\"42\"\n                 style=\"display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;\" />\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:24px 32px 0 32px;font-size:20px;font-weight:600;color:#002dab;\">You are invited as a Mentor!</td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:8px 32px 0 32px;font-size:14px;line-height:22px;color:#4b5563;\">\n            Hello {{ MentorName }},<br />\n            You have been invited by <strong>{{ UniversityName }}</strong> to mentor batch <strong>{{ BatchName }}</strong> on Techlearns.\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:24px 32px 0 32px;\">\n            <a href=\"{{ ActivationLink }}\" style=\"display:inline-block;font-size:15px;font-weight:600;color:#ffffff;background-color:#0340e9;border-radius:8px;padding:12px 24px;text-decoration:none;\">Accept Invitation &amp; Activate</a>\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:16px 32px 0 32px;font-size:13px;line-height:20px;color:#6b7280;\">\n            Or copy and paste this link into your browser:<br />\n            <span style=\"color:#0340e9;word-break:break-all;\">{{ ActivationLink }}</span>\n          </td>\n        </tr>\n        <tr>\n          <td align=\"center\" style=\"padding:24px 32px 32px 32px;border-top:1px solid #f1f1f1;\">\n            <div style=\"padding-top:20px;font-size:12px;line-height:18px;color:#9ca3af;\">\n              Techlearns — Build skills through real work<br />\n              This is an automated message, so there is nobody at this address to reply to.\n            </div>\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>", "You have been invited as a Mentor to {{ UniversityName }} on Techlearns", null, null, null, true, false, false, false, "Mentor institution invitation", null, null, null, null, null, "MENTOR_INSTITUTION_INVITATION", null, null, null, null });
 
-            migrationBuilder.Sql("""
-                INSERT INTO tbl_roles (id, created_at, created_by, description, is_active, is_deleted, name, updated_at, updated_by)
-                VALUES ('5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, 'Faculty instructor/mentor assigned to batches for courses, submissions, and grading', TRUE, FALSE, 'Instructor', NULL, NULL)
-                ON CONFLICT DO NOTHING;
+            migrationBuilder.InsertData(
+                table: "tbl_roles",
+                columns: new[] { "id", "created_at", "created_by", "description", "is_active", "is_deleted", "name", "updated_at", "updated_by" },
+                values: new object[] { new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "Faculty instructor/mentor assigned to batches for courses, submissions, and grading", true, false, "Instructor", null, null });
 
-                SELECT setval(pg_get_serial_sequence('tbl_role_permissions', 'id'), COALESCE((SELECT MAX(id) FROM tbl_role_permissions), 1));
-
-                INSERT INTO tbl_role_permissions (created_at, created_by, is_active, is_deleted, menu_id, permissions, role_id, updated_at, updated_by)
-                VALUES
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 401, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 402, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 403, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 404, ARRAY[1,2,3,4]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 405, ARRAY[1,2,3,4]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 301, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 302, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 303, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL),
-                    (TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, 304, ARRAY[1]::integer[], '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618', NULL, NULL)
-                ON CONFLICT DO NOTHING;
-                """);
+            migrationBuilder.InsertData(
+                table: "tbl_role_permissions",
+                columns: new[] { "id", "created_at", "created_by", "is_active", "is_deleted", "menu_id", "permissions", "role_id", "updated_at", "updated_by" },
+                values: new object[,]
+                {
+                    { 33, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 401, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 34, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 402, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 35, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 403, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 36, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 404, new[] { 1, 2, 3, 4 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 37, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 405, new[] { 1, 2, 3, 4 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 38, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 301, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 39, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 302, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 40, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 303, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null },
+                    { 41, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 304, new[] { 1 }, new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618"), null, null }
+                });
 
             migrationBuilder.CreateIndex(
                 name: "ix_tbl_instructors_user_id",
                 table: "tbl_instructors",
                 column: "user_id");
-
-            migrationBuilder.Sql("""
-                CREATE UNIQUE INDEX IF NOT EXISTS ix_tbl_institute_contests_global_code ON tbl_institute_contests (code) WHERE is_deleted = false AND university_id IS NULL;
-                CREATE UNIQUE INDEX IF NOT EXISTS ix_tbl_institute_contests_global_slug ON tbl_institute_contests (slug) WHERE is_deleted = false AND university_id IS NULL;
-                """);
 
             migrationBuilder.CreateIndex(
                 name: "ix_tbl_cohort_mentors_cohort_id",
@@ -280,14 +256,6 @@ namespace SkillOS.Persistance.Migrations
                 name: "ix_tbl_instructors_user_id",
                 table: "tbl_instructors");
 
-            migrationBuilder.DropIndex(
-                name: "ix_tbl_institute_contests_global_code",
-                table: "tbl_institute_contests");
-
-            migrationBuilder.DropIndex(
-                name: "ix_tbl_institute_contests_global_slug",
-                table: "tbl_institute_contests");
-
             migrationBuilder.DeleteData(
                 table: "tbl_notification_templates",
                 keyColumn: "id",
@@ -347,16 +315,6 @@ namespace SkillOS.Persistance.Migrations
                 name: "user_id",
                 table: "tbl_instructors");
 
-            migrationBuilder.AlterColumn<Guid>(
-                name: "university_id",
-                table: "tbl_institute_contests",
-                type: "uuid",
-                nullable: false,
-                defaultValue: new Guid("00000000-0000-0000-0000-000000000000"),
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
             migrationBuilder.AddForeignKey(
                 name: "fk_tbl_instructors_tbl_users_created_by_user_id",
                 table: "tbl_instructors",
@@ -364,20 +322,6 @@ namespace SkillOS.Persistance.Migrations
                 principalTable: "tbl_users",
                 principalColumn: "id",
                 onDelete: ReferentialAction.SetNull);
-
-            migrationBuilder.AddColumn<int>(
-                name: "enrollment_source",
-                table: "tbl_cohort_members",
-                type: "integer",
-                nullable: false,
-                defaultValue: 2);
-
-            migrationBuilder.UpdateData(
-                table: "tbl_menus",
-                keyColumn: "id",
-                keyValue: 107,
-                columns: new[] { "description", "name", "route" },
-                values: new object[] { "Browse learner records", "Manage Learners", "/admin/learners" });
         }
     }
 }

@@ -13,17 +13,26 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortMentorRepository _cohortMentorRepository;
+    private readonly IMentorInvitationRepository _mentorInvitationRepository;
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public DeleteCohortHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
+        ICohortMentorRepository cohortMentorRepository,
+        IMentorInvitationRepository mentorInvitationRepository,
+        IStudentInvitationRepository studentInvitationRepository,
         ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _cohortMentorRepository = cohortMentorRepository;
+        _mentorInvitationRepository = mentorInvitationRepository;
+        _studentInvitationRepository = studentInvitationRepository;
         _tenantScope = tenantScope;
         _localizer = localizer;
     }
@@ -64,10 +73,52 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
                 _localizer[ErrorCodes.Cohort.CannotDeleteActiveOrCompleted]);
         }
 
-        cohort.IsDeleted = true;
-        cohort.UpdatedAt = DateTime.UtcNow;
+        await using var tx = await _cohortRepository.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var cohortMentors = await _cohortMentorRepository.Get()
+                .AsTracking()
+                .Where(cm => cm.CohortId == cohort.Id && !cm.IsDeleted)
+                .ToListAsync(cancellationToken);
+            foreach (var cm in cohortMentors)
+            {
+                await _cohortMentorRepository.SoftDeleteAsync(cm, cancellationToken);
+            }
 
-        await _cohortRepository.SaveChangesAsync(cancellationToken);
+            var mentorInvites = await _mentorInvitationRepository.Get()
+                .AsTracking()
+                .Where(mi => mi.CohortId == cohort.Id && !mi.IsDeleted)
+                .ToListAsync(cancellationToken);
+            foreach (var mi in mentorInvites)
+            {
+                if (mi.Status == InvitationStatus.Pending)
+                {
+                    mi.Status = InvitationStatus.Revoked;
+                }
+                await _mentorInvitationRepository.SoftDeleteAsync(mi, cancellationToken);
+            }
+
+            var studentInvites = await _studentInvitationRepository.Get()
+                .AsTracking()
+                .Where(si => si.CohortId == cohort.Id && !si.IsDeleted)
+                .ToListAsync(cancellationToken);
+            foreach (var si in studentInvites)
+            {
+                if (si.Status == InvitationStatus.Pending)
+                {
+                    si.Status = InvitationStatus.Revoked;
+                }
+                await _studentInvitationRepository.SoftDeleteAsync(si, cancellationToken);
+            }
+
+            await _cohortRepository.SoftDeleteAsync(cohort, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
 
         return Result.Success;
     }

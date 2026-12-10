@@ -542,7 +542,25 @@
   <data name="INSTITUTE_002" xml:space="preserve">
     <value>An active account already exists for this email. Please sign in.</value>
   </data>
+  <data name="INSTITUTE_003" xml:space="preserve">
+    <value>At least one student must be provided for invitation.</value>
+  </data>
+  <data name="INSTITUTE_004" xml:space="preserve">
+    <value>Cannot invite more than 500 students in a single batch.</value>
+  </data>
   <data name="INVITE_005" xml:space="preserve">
     <value>Invitation token is required.</value>
+  </data>
+  <data name="INVITE_006" xml:space="preserve">
+    <value>Password must be at least 8 characters long.</value>
+  </data>
+  <data name="INVITE_007" xml:space="preserve">
+    <value>Password must contain at least one uppercase letter.</value>
+  </data>
+  <data name="INVITE_008" xml:space="preserve">
+    <value>Password must contain at least one number.</value>
+  </data>
+  <data name="INVITE_009" xml:space="preserve">
+    <value>Password must contain at least one special character / symbol.</value>
   </data>
 </root>

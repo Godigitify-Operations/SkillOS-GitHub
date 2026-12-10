@@ -175,11 +175,17 @@ public static class ErrorCodes
     {
         public const string NotFound = "INSTITUTE_001";
         public const string AccountAlreadyExists = "INSTITUTE_002";
+        public const string StudentsRequired = "INSTITUTE_003";
+        public const string BatchTooLarge = "INSTITUTE_004";
         public const string InviteNotFound = "INVITE_001";
         public const string InviteAlreadyAccepted = "INVITE_002";
         public const string InviteRevoked = "INVITE_003";
         public const string InviteExpired = "INVITE_004";
         public const string InviteTokenRequired = "INVITE_005";
+        public const string InvitePasswordTooShort = "INVITE_006";
+        public const string InvitePasswordUppercase = "INVITE_007";
+        public const string InvitePasswordNumber = "INVITE_008";
+        public const string InvitePasswordSymbol = "INVITE_009";
     }
 
     // Storage errors (STORAGE_xxx)

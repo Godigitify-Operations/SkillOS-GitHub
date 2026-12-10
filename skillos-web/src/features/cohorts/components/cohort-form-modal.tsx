@@ -27,6 +27,7 @@ import {
   type CohortListItemDto,
 } from "@/services/cohorts-api";
 import { getErrorMessage } from "@/services/errors";
+import { formatLocalDate } from "@/lib/date-format";
 import { useCohortDetail, useCohortLookups } from "../data/queries";
 import { useCreateCohortMutation, useUpdateCohortMutation } from "../data/mutations";
 
@@ -35,14 +36,6 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   cohort?: CohortDetailDto | CohortListItemDto | null;
   onSuccess?: () => void;
-}
-
-function todayDateInput(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 function toDateInput(iso?: string | null): string {
@@ -104,11 +97,13 @@ const ERROR_CLASS = "text-xs text-rose-600 dark:text-rose-400";
 
 export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props) {
   const isEditing = Boolean(cohort);
-  const today = todayDateInput();
+  const today = formatLocalDate(new Date());
   const { data: lookups } = useCohortLookups();
-  const { data: fullCohort, isLoading: isDetailLoading } = useCohortDetail(
-    open && cohort?.id ? cohort.id : "",
-  );
+  const {
+    data: fullCohort,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+  } = useCohortDetail(open && cohort?.id ? cohort.id : "");
   const detailCohort = fullCohort ?? cohort;
   const createMutation = useCreateCohortMutation();
   const updateMutation = useUpdateCohortMutation();
@@ -160,12 +155,22 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
 
   const onSubmit = async (values: CohortFormValues) => {
     const existingDetail = fullCohort ?? (cohort && "issueCertificate" in cohort ? cohort : null);
+    if (isEditing && !existingDetail) {
+      toast.error("Unable to load batch details. Please close and try again.");
+      return;
+    }
+    const startIso = new Date(values.startDate).toISOString();
+    const resolvedEndDate =
+      detailCohort?.endDate && new Date(detailCohort.endDate) > new Date(startIso)
+        ? detailCohort.endDate
+        : addMonthsIso(values.startDate, 6);
+
     const basePayload = {
       name: values.name.trim(),
       code: values.code.trim(),
       description: existingDetail?.description ?? undefined,
-      startDate: new Date(values.startDate).toISOString(),
-      endDate: detailCohort?.endDate ?? addMonthsIso(values.startDate, 6),
+      startDate: startIso,
+      endDate: resolvedEndDate,
       timezone: detailCohort?.timezone ?? "Asia/Kolkata",
       deliveryMode: detailCohort?.deliveryMode ?? CohortDeliveryMode.Online,
       visibility: detailCohort?.visibility ?? CohortVisibility.Private,
@@ -209,7 +214,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
   };
 
   const { errors } = form.formState;
-  const isPending = createMutation.isPending || updateMutation.isPending || (isEditing && isDetailLoading);
+  const isPending = createMutation.isPending || updateMutation.isPending || (isEditing && isDetailLoading) || (isEditing && isDetailError);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
