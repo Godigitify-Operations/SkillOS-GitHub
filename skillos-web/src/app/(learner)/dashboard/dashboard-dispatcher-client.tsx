@@ -9,7 +9,6 @@ import { useMyProfile } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
-import { UniversityStudentDashboard } from "@/features/institute-students/components/university-student-dashboard";
 import { MenuType } from "@/services/types/enums";
 import { ADMIN_PATH, INSTITUTE_COURSES_PATH, ONBOARDING_PATH } from "@/lib/routes";
 
@@ -125,8 +124,7 @@ function DashboardSkeleton() {
  * 1. Platform Admin: dispatches to Admin Console (/admin)
  * 2. Institute Admin / Staff: dispatches to Institute Courses (/institute-admin/courses)
  * 3. Incomplete Learner Onboarding: resumes at /onboarding
- * 4. University Student: renders UniversityStudentDashboard
- * 5. Working Professional: renders ProfessionalDashboardView
+ * 4. Learner (University Student & Working Professional): renders ProfessionalDashboardView
  */
 export function DashboardDispatcherClient() {
   const router = useRouter();
@@ -200,18 +198,10 @@ export function DashboardDispatcherClient() {
     "Learner";
 
   return (
-    <>
-      {isUniversityStudent ? (
-        /* University Student Dashboard */
-        <UniversityStudentDashboard profile={profile} userName={learnerName} />
-      ) : (
-        /* Working Professional Dashboard */
-        <ProfessionalDashboardView
-          learnerName={learnerName}
-          initialCareerGoal={profile?.targetRole}
-          selectedRoles={profile?.targetRoles}
-        />
-      )}
-    </>
+    <ProfessionalDashboardView
+      learnerName={learnerName}
+      initialCareerGoal={profile?.targetRole}
+      selectedRoles={profile?.targetRoles}
+    />
   );
 }

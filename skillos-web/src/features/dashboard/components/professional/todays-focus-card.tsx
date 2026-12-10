@@ -69,7 +69,7 @@ export function TodaysFocusCard({ tasks }: Props) {
           <button
             type="button"
             onClick={() => toast.info("Today's Focus tasks coming soon")}
-            className="whitespace-nowrap shrink-0 text-base font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
+            className="whitespace-nowrap shrink-0 text-xs font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All →
           </button>
