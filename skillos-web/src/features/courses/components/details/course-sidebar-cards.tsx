@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Check, CheckCircle2, Send } from "lucide-react";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { cn } from "@/lib/utils";
 import type {
   CourseHighlightDto,
@@ -154,9 +154,7 @@ export function CourseSupportCard() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!question.trim()) return;
-    toast.info("Mentor Q&A is coming soon", {
-      description: "Live academic support tickets will be available shortly.",
-    });
+    comingSoon("Mentor Q&A");
     setQuestion("");
     setIsOpen(false);
   };

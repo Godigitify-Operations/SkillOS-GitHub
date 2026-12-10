@@ -130,4 +130,8 @@ export const queryKeys = {
     analytics: (params?: object) =>
       [...queryKeys.learnerContests.all(), "analytics", params] as const,
   },
+  instituteDashboard: {
+    all: () => ["institute-dashboard"] as const,
+    overview: () => [...queryKeys.instituteDashboard.all(), "overview"] as const,
+  },
 } as const;

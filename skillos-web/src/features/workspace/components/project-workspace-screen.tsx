@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { CodeEditor } from "@/components/shared/code-editor";
 import { InviteCollaboratorsDialog } from "@/features/code-studio/components/problem-solving/invite-collaborators-dialog";
 import { PythonIcon } from "@/features/code-studio/components/problem-solving/language-icons";
@@ -163,7 +164,7 @@ export function ProjectWorkspaceScreen() {
             </div>
             <button
               type="button"
-              onClick={() => toast.info("New Project dialog coming soon.")}
+              onClick={() => comingSoon("New Project dialog")}
               className="flex size-5 items-center justify-center rounded bg-studio-accent text-white hover:bg-studio-accent-hover transition-colors cursor-pointer"
               title="Create file or project"
             >

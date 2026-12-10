@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { CertificateOverview } from "../../types/professional-dashboard";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 
 interface Props {
   certificates: CertificateOverview;
@@ -22,7 +22,7 @@ interface Props {
  */
 export function CertificatesEarnedCard({ certificates }: Props) {
   const handleView = () => {
-    toast.info("Certificates viewer coming soon", { description: "It's on the way." });
+    comingSoon("Certificates viewer");
   };
 
   return (

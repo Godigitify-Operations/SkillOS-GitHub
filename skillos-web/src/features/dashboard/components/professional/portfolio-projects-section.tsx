@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CODE_STUDIO_COLLABORATORS_PATH } from "@/lib/routes";
 import type { PortfolioProject } from "../../types/professional-dashboard";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 
 interface Props {
   projects: PortfolioProject[];
@@ -21,7 +21,7 @@ interface Props {
  */
 export function PortfolioProjectsSection({ projects }: Props) {
   const handleAddProject = () => {
-    toast.info("Portfolio projects coming soon", { description: "It's on the way." });
+    comingSoon("Portfolio projects");
   };
 
   // Display at most 2 projects so the 3rd card is always "+ Add New Project" matching Figma #959:381

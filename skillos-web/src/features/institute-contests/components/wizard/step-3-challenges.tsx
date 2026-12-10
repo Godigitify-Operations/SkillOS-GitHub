@@ -22,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -437,7 +438,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       variant="ghost"
                       size="xs"
                       className="h-7 gap-1 px-2 text-xs font-semibold text-foreground hover:bg-muted/40 cursor-pointer"
-                      onClick={() => toast.info(`Preview only — Sandbox execution coming soon for "${problem.title}".`)}
+                      onClick={() => comingSoon(`Sandbox execution for "${problem.title}"`)}
                     >
                       <Play className="size-3 fill-brand text-brand" />
                       Test Sandbox
@@ -447,7 +448,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       variant="ghost"
                       size="xs"
                       className="h-7 gap-1 px-2 text-xs font-semibold text-foreground hover:bg-muted/40 cursor-pointer"
-                      onClick={() => toast.info(`Preview only — Test case editor coming soon for "${problem.title}".`)}
+                      onClick={() => comingSoon(`Test case editor for "${problem.title}"`)}
                     >
                       <SlidersHorizontal className="size-3" />
                       Configure
