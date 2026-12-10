@@ -26,3 +26,6 @@ SkillOS.Api/appsettings.*.local.json
 mcp.json
 .agents/
 .archify
+
+# Windows / stray nul redirect artifacts
+nul
