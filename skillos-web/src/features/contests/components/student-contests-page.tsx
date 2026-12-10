@@ -97,11 +97,11 @@ function TabIcon({ src, active }: { src: string; active: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "inline-block size-[18px] shrink-0 transition-colors",
-        active ? "bg-[#3546CA]" : "bg-[#475569]",
-      )}
+      className="inline-block shrink-0 transition-colors"
       style={{
+        width: 18,
+        height: 18,
+        backgroundColor: active ? "#3546CA" : "#475569",
         WebkitMaskImage: `url(${src})`,
         maskImage: `url(${src})`,
         WebkitMaskRepeat: "no-repeat",
@@ -301,7 +301,7 @@ export function StudentContestsPage() {
                 <p className="text-[22px] font-bold leading-[27.5px] tracking-[-0.0136em] text-white">
                   {kpiStats.attempted}
                 </p>
-                <p className="text-[12px] font-medium leading-[16px] text-white/95">
+                <p className="text-[12px] font-medium leading-[16px] text-white">
                   Attempted
                 </p>
               </div>
@@ -325,7 +325,7 @@ export function StudentContestsPage() {
                 <p className="text-[22px] font-bold leading-[27.5px] tracking-[-0.0136em] text-white">
                   {kpiStats.wins}
                 </p>
-                <p className="text-[12px] font-medium leading-[16px] text-white/95">
+                <p className="text-[12px] font-medium leading-[16px] text-white">
                   Wins
                 </p>
               </div>
@@ -349,7 +349,7 @@ export function StudentContestsPage() {
                 <p className="text-[22px] font-bold leading-[27.5px] tracking-[-0.0136em] text-white">
                   {kpiStats.top3}
                 </p>
-                <p className="whitespace-nowrap text-[12px] font-medium leading-[16px] text-white/95">
+                <p className="whitespace-nowrap text-[12px] font-medium leading-[16px] text-white">
                   Top 3 Positions
                 </p>
               </div>
@@ -361,7 +361,7 @@ export function StudentContestsPage() {
             <button
               type="button"
               onClick={handleOpenReports}
-              className="group inline-flex h-[40px] items-center justify-center gap-2 rounded-full bg-white px-11 text-[13px] font-semibold text-[#0F1F4B] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] transition-colors hover:bg-white/90"
+              className="group inline-flex h-[40px] w-[253px] items-center justify-center gap-2 rounded-full bg-white px-6 text-[13px] font-semibold text-[#0F1F4B] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] transition-colors hover:bg-white/90"
             >
               <span>View Detailed Reports</span>
               <FluidArrowRight

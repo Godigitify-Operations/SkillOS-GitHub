@@ -155,8 +155,16 @@ function ResultsDonutChart({ data }: { data: ContestAnalyticsRangeData }) {
   return (
     <div className="flex flex-col justify-between gap-4">
       <div className="flex items-center justify-center py-3">
-        <div className="relative flex size-[128px] items-center justify-center">
-          <svg viewBox="0 0 128 128" className="size-[128px] -rotate-90">
+        <div
+          className="relative flex items-center justify-center"
+          style={{ width: 128, height: 128 }}
+        >
+          <svg
+            viewBox="0 0 128 128"
+            width={128}
+            height={128}
+            className="size-[128px] -rotate-90"
+          >
             <circle
               cx="64"
               cy="64"
@@ -210,7 +218,10 @@ function ResultsDonutChart({ data }: { data: ContestAnalyticsRangeData }) {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[12px]">
           <span className="inline-flex items-center gap-2 font-medium text-[#475569]">
-            <span className="size-[10px] rounded-full bg-[#16A34A]" />
+            <span
+              className="size-[10px] shrink-0 rounded-full"
+              style={{ width: 10, height: 10, backgroundColor: "#16A34A" }}
+            />
             Won
           </span>
           <span className="font-semibold text-[#0F172A]">
@@ -219,7 +230,10 @@ function ResultsDonutChart({ data }: { data: ContestAnalyticsRangeData }) {
         </div>
         <div className="flex items-center justify-between text-[12px]">
           <span className="inline-flex items-center gap-2 font-medium text-[#475569]">
-            <span className="size-[10px] rounded-full bg-[#7047EB]" />
+            <span
+              className="size-[10px] shrink-0 rounded-full"
+              style={{ width: 10, height: 10, backgroundColor: "#7047EB" }}
+            />
             Top 3
           </span>
           <span className="font-semibold text-[#0F172A]">
@@ -228,7 +242,10 @@ function ResultsDonutChart({ data }: { data: ContestAnalyticsRangeData }) {
         </div>
         <div className="flex items-center justify-between text-[12px]">
           <span className="inline-flex items-center gap-2 font-medium text-[#475569]">
-            <span className="size-[10px] rounded-full bg-[#5B72F0]" />
+            <span
+              className="size-[10px] shrink-0 rounded-full"
+              style={{ width: 10, height: 10, backgroundColor: "#5B72F0" }}
+            />
             Participated
           </span>
           <span className="font-semibold text-[#0F172A]">

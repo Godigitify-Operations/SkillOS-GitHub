@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Award, CheckCircle2, Clock, Search, Trophy } from "lucide-react";
+import { Award, CheckCircle2, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useLearnerLeaderboardQuery } from "../hooks/use-learner-contests";
@@ -106,9 +106,9 @@ function AvatarCircle({
 
 export function StudentLeaderboardSkeleton() {
   return (
-    <div className="grid w-full grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_440px]" aria-busy="true">
+    <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_412px]" aria-busy="true">
       <div className="overflow-hidden rounded-t-[51px] rounded-b-[55px] bg-white">
-        <Skeleton className="h-[312px] w-full rounded-none" />
+        <Skeleton className="h-[302px] w-full rounded-none" />
         <div className="space-y-4 p-6">
           {Array.from({ length: 5 }, (_, idx) => (
             <Skeleton key={idx} className="h-16 w-full rounded-lg" />
@@ -194,21 +194,25 @@ export function StudentLeaderboardPage() {
 
   return (
     <div className="w-full">
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_412px]">
         {/* Left Leaderboard Column */}
-        <section className="overflow-hidden rounded-t-[51px] rounded-b-[55px] border-r border-[#EAECF4] bg-white shadow-[0_2px_8px_rgba(17,24,39,0.04)]">
+        <section className="overflow-hidden rounded-t-[51px] rounded-b-[55px] border border-[#EAECF4] bg-white shadow-[0_2px_8px_rgba(17,24,39,0.04)]">
           {/* Podium Banner */}
           <div
-            className="flex h-[312px] items-end justify-center px-6 pt-9 sm:px-10"
+            className="flex min-h-[302px] items-end justify-center px-6 pt-9 sm:px-10"
             style={{
               background: "linear-gradient(138deg, #3446CA 0%, #139C49 100%)",
             }}
           >
             {allProfiles.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center text-center text-white/90">
-                <Trophy className="mb-3 size-10 text-white/80" aria-hidden="true" />
-                <p className="text-base font-semibold">No leaderboard rankings yet</p>
-                <p className="mt-1 text-xs text-white/75">
+              <div className="my-auto flex flex-col items-center justify-center py-8 text-center text-white">
+                <img
+                  src="/contests/icon-trophy-white.svg"
+                  alt=""
+                  className="mb-3 size-10 object-contain opacity-90"
+                />
+                <p className="text-base font-semibold text-white">No leaderboard rankings yet</p>
+                <p className="mt-1.5 text-xs text-white/80">
                   Join and submit in a contest to appear on the podium.
                 </p>
               </div>
@@ -307,7 +311,11 @@ export function StudentLeaderboardPage() {
           {/* Search & Contest Filter Row */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAECF4] bg-white px-4 py-2">
             <div className="flex min-w-[200px] flex-1 items-center">
-              <Search className="mr-3 size-4 shrink-0 text-[#8C8FA3]" aria-hidden="true" />
+              <img
+                src="/contests/icon-search.svg"
+                alt=""
+                className="mr-3 size-4 shrink-0"
+              />
               <input
                 type="search"
                 value={search}
@@ -427,7 +435,7 @@ export function StudentLeaderboardPage() {
         </section>
 
         {/* Right Detail Panel */}
-        <aside className="rounded-[55px] bg-white p-7 shadow-[0_2px_8px_rgba(17,24,39,0.04)]">
+        <aside className="rounded-[55px] border border-[#EAECF4] bg-white p-8 shadow-[0_2px_8px_rgba(17,24,39,0.04)]">
           {!activeProfile ? (
             <div className="py-16 text-center text-sm text-[#8C8FA3]">
               Select a participant to view their contest breakdown.
@@ -461,6 +469,16 @@ export function StudentLeaderboardPage() {
                     <span className="relative z-10 inline-flex items-center rounded-[3px] bg-[#12AC79] px-7 py-1 text-[12px] font-medium text-white shadow-[0_2px_6px_rgba(75,80,230,0.25)]">
                       Rank : {activeProfile.rank}
                     </span>
+                  </div>
+                  <div className="mt-2.5 flex items-center gap-1" aria-label="3 out of 3 stars">
+                    {Array.from({ length: 3 }, (_, idx) => (
+                      <img
+                        key={idx}
+                        src="/icons/contests/star.svg"
+                        alt=""
+                        className="size-4 object-contain"
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
