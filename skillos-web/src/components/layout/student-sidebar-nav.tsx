@@ -5,13 +5,12 @@ import { usePathname } from "next/navigation";
 import {
   LayoutGrid,
   FileText,
-  Code2,
-  Users,
+  FileCheck2,
+  Trophy,
   Award,
+  Settings,
 } from "lucide-react";
 import { useSession } from "@/lib/auth/use-session";
-import type { NavRow } from "@/lib/auth/navigation";
-import { navIcon } from "./nav-icons";
 import { hasPage } from "./implemented-routes";
 import { comingSoon } from "@/lib/coming-soon";
 import {
@@ -32,6 +31,10 @@ import {
   CODE_STUDIO_PATH,
   COLLABORATE_PATH,
   STUDENT_SKILL_PASSPORT_PATH,
+  STUDENT_SUBMISSIONS_PATH,
+  STUDENT_CONTESTS_PATH,
+  STUDENT_LEADERBOARD_PATH,
+  STUDENT_SETTINGS_PATH,
 } from "@/lib/routes";
 
 interface Props {
@@ -47,7 +50,7 @@ interface StudentNavItem {
   menuType?: MenuType;
 }
 
-/** Core navigation items for the Student Portal */
+/** Core navigation items for the Student Portal, in sidebar order. */
 const CORE_STUDENT_ITEMS: StudentNavItem[] = [
   {
     id: "dashboard",
@@ -57,21 +60,22 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
   },
   {
     id: "courses",
-    label: "Courses",
+    label: "Course",
     route: COURSES_PATH,
     icon: FileText,
   },
   {
-    id: "code-studio",
-    label: "Code Studio",
-    route: CODE_STUDIO_PATH,
-    icon: Code2,
+    id: "submissions",
+    label: "Submissions",
+    route: STUDENT_SUBMISSIONS_PATH,
+    icon: FileCheck2,
   },
   {
-    id: "collaborate",
-    label: "Collaborate",
-    route: COLLABORATE_PATH,
-    icon: Users,
+    id: "contests",
+    label: "Contests",
+    route: STUDENT_CONTESTS_PATH,
+    icon: Trophy,
+    menuType: MenuType.StudentContests,
   },
   {
     id: "skill-passport",
@@ -82,16 +86,25 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
   },
 ];
 
+/** Pinned to the bottom of the sidebar, below the main menu. */
+const SETTINGS_ITEM: StudentNavItem = {
+  id: "settings",
+  label: "Settings",
+  route: STUDENT_SETTINGS_PATH,
+  icon: Settings,
+};
+
 /**
  * Dedicated Student Portal SidebarNav:
- * - Guarantees access to core Student Portal pages (Dashboard, Courses, Code Studio, Collaborate)
- * - Dynamically includes any additional permissions/menus granted via navigation.portal (e.g. Profile)
- * - Cleaned of all "Lipsum Text" placeholder sections
+ * - Guarantees access to core Student Portal pages (Dashboard, Course, Submissions, Contests,
+ *   Skill Passport), with Settings pinned to the bottom
+ * - Code Studio and Collaborate are reached from within courses/labs, not the sidebar
+ * - Shows only these fixed items; other portal menus from the API are not listed here
  * - Supports collapsed mode for IDE / Problem Solving screens
  */
 export function StudentSidebarNav({ onNavigate }: Props) {
   const pathname = usePathname();
-  const { navigation, canSeeMenu, isLoading } = useSession();
+  const { canSeeMenu, isLoading } = useSession();
   const { setOpenMobile } = useSidebar();
 
   const handleNavigate = () => {
@@ -101,27 +114,62 @@ export function StudentSidebarNav({ onNavigate }: Props) {
 
   const isRouteActive = (route: string) => {
     if (route === DASHBOARD_PATH || route === LEGACY_STUDENT_DASHBOARD_PATH) {
+      return pathname === DASHBOARD_PATH || pathname === LEGACY_STUDENT_DASHBOARD_PATH;
+    }
+    // Code Studio / Collaborate have no menu of their own; they belong to course work.
+    if (route === COURSES_PATH) {
       return (
-        (pathname === DASHBOARD_PATH || pathname === LEGACY_STUDENT_DASHBOARD_PATH || pathname.endsWith(DASHBOARD_PATH)) &&
-        !pathname.includes(COURSES_PATH) &&
-        !pathname.includes(CODE_STUDIO_PATH) &&
-        !pathname.includes(COLLABORATE_PATH) &&
-        !pathname.includes(STUDENT_SKILL_PASSPORT_PATH)
+        pathname.startsWith(COURSES_PATH) ||
+        pathname.startsWith(CODE_STUDIO_PATH) ||
+        pathname.startsWith(COLLABORATE_PATH)
       );
     }
-    if (route.includes(COURSES_PATH)) {
-      return pathname.includes(COURSES_PATH);
-    }
-    if (route.includes(CODE_STUDIO_PATH)) {
-      return pathname.includes(CODE_STUDIO_PATH);
-    }
-    if (route.includes(COLLABORATE_PATH)) {
-      return pathname.includes(COLLABORATE_PATH);
-    }
-    if (route.includes("/skill-passport")) {
-      return pathname.includes("/skill-passport");
+    // The leaderboard is part of the contests area.
+    if (route === STUDENT_CONTESTS_PATH) {
+      return (
+        pathname === STUDENT_CONTESTS_PATH ||
+        pathname.startsWith(`${STUDENT_CONTESTS_PATH}/`) ||
+        pathname.startsWith(STUDENT_LEADERBOARD_PATH)
+      );
     }
     return pathname === route || pathname.startsWith(`${route}/`);
+  };
+
+  const renderItem = (item: StudentNavItem) => {
+    const Icon = item.icon;
+    if (!hasPage(item.route)) {
+      return (
+        <SidebarMenuItem key={item.id}>
+          <SidebarMenuButton
+            tone="light"
+            tooltip={item.label}
+            render={<button type="button" />}
+            onClick={() => {
+              comingSoon(item.label);
+              handleNavigate();
+            }}
+          >
+            <Icon />
+            <span>{item.label}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      );
+    }
+    const active = isRouteActive(item.route);
+    return (
+      <SidebarMenuItem key={item.id}>
+        <SidebarMenuButton
+          tone="light"
+          isActive={active}
+          tooltip={item.label}
+          render={<Link href={item.route} onClick={handleNavigate} />}
+          aria-current={active ? "page" : undefined}
+        >
+          <Icon />
+          <span>{item.label}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
   };
 
   if (isLoading) {
@@ -138,27 +186,6 @@ export function StudentSidebarNav({ onNavigate }: Props) {
     );
   }
 
-  // Filter out items already represented in CORE_STUDENT_ITEMS or handled in navbar (like Profile)
-  const extraPortalRows = navigation.portal.filter((row: NavRow) => {
-    if (!row.route) return false;
-    const r = row.route.toLowerCase();
-    const l = row.label.toLowerCase();
-    // Exclude duplicates of Dashboard / Home
-    if (r === "/dashboard" || r.includes("/dashboard") || l === "home" || l === "dashboard") {
-      return false;
-    }
-    // Exclude Profile (accessed via the top navbar account dropdown)
-    if (r.includes("/profile") || l.includes("profile")) {
-      return false;
-    }
-    // Exclude duplicates of Courses, Code Studio, Collaborate, Skill Passport
-    if (r.includes("/courses") || l.includes("course")) return false;
-    if (r.includes("/code-studio") || l.includes("code studio")) return false;
-    if (r.includes("/collaborate") || l.includes("collaborat")) return false;
-    if (r.includes("/skill-passport") || l.includes("skill passport")) return false;
-    return true;
-  });
-
   return (
     <nav aria-label="Student Navigation" suppressHydrationWarning className="flex flex-1 flex-col">
       <SidebarGroup className="px-3 py-2">
@@ -169,63 +196,15 @@ export function StudentSidebarNav({ onNavigate }: Props) {
           <SidebarMenu className="gap-1">
             {CORE_STUDENT_ITEMS.filter(
               (item) => item.menuType === undefined || canSeeMenu(item.menuType),
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = isRouteActive(item.route);
-
-              return (
-                <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    tone="light"
-                    isActive={active}
-                    tooltip={item.label}
-                    render={<Link href={item.route} onClick={handleNavigate} />}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    <Icon />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
-
-            {/* Any extra permission-driven portal items */}
-            {extraPortalRows.map((row: NavRow) => {
-              const Icon = navIcon(row.icon);
-              const route = row.route ?? "#";
-              const active = isRouteActive(route);
-
-              return (
-                <SidebarMenuItem key={row.menuId}>
-                  {!hasPage(row.route) ? (
-                    <SidebarMenuButton
-                      tone="light"
-                      tooltip={row.label}
-                      render={<button type="button" />}
-                      onClick={() => {
-                        comingSoon(row.label);
-                        handleNavigate();
-                      }}
-                    >
-                      <Icon />
-                      <span>{row.label}</span>
-                    </SidebarMenuButton>
-                  ) : (
-                    <SidebarMenuButton
-                      tone="light"
-                      isActive={active}
-                      tooltip={row.label}
-                      render={<Link href={route} onClick={handleNavigate} />}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <Icon />
-                      <span>{row.label}</span>
-                    </SidebarMenuButton>
-                  )}
-                </SidebarMenuItem>
-              );
-            })}
+            ).map(renderItem)}
           </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+
+      {/* Settings pinned to the bottom of the sidebar */}
+      <SidebarGroup className="mt-auto border-t border-slate-200/70 px-3 py-3">
+        <SidebarGroupContent>
+          <SidebarMenu className="gap-1">{renderItem(SETTINGS_ITEM)}</SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
     </nav>

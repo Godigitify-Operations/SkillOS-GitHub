@@ -1,0 +1,135 @@
+/**
+ * The learner's view of their own lab and assignment work.
+ *
+ * Shaped like the API this screen will eventually call, not like the design's render values: the
+ * server returns facts (dates, counts, scores) and the client turns them into "Due in 2 days" or
+ * "1 of 3 tries" (see `utils/submission-format.ts`). Today the data comes from
+ * `mock-submissions.ts` — there is no student submission entity in the backend yet.
+ */
+
+export type SubmissionKind = "lab" | "assignment";
+
+/** Where an item stands for this learner. Drives the board columns. */
+export type SubmissionStatus = "overdue" | "todo" | "awaiting" | "graded";
+
+export interface SubmissionCourse {
+  id: string;
+  code: string;
+  name: string;
+  /** Accent colour used for the course badge, dots and progress bars. */
+  color: string;
+  instructor: string;
+  labsPassed: number;
+  labsTotal: number;
+  assignmentsDone: number;
+  assignmentsTotal: number;
+  /** Average of graded work, 0–100; null until something is graded. */
+  gradedAveragePct: number | null;
+  /** Share of the course's labs and assignments completed, 0–100. */
+  progressPct: number;
+}
+
+export interface SubmissionAttention {
+  tone: "red" | "amber" | "purple";
+  /** Why this item needs the learner now — written by the server (or the AI insight). */
+  note: string;
+}
+
+export interface SubmissionItem {
+  id: string;
+  code: string;
+  title: string;
+  courseId: string;
+  /** Module label, e.g. "Module 2 · Arrays & strings". */
+  module: string;
+  kind: SubmissionKind;
+  status: SubmissionStatus;
+  points: number;
+  /** ISO timestamps. */
+  dueAt: string | null;
+  opensAt?: string | null;
+  /** Set on an overdue item that still accepts late work. */
+  lateWindowClosesAt?: string | null;
+  submittedAt?: string | null;
+  score?: number | null;
+  /** Labs only. */
+  attemptsUsed?: number;
+  maxAttempts?: number | null;
+  testsPassed?: number;
+  testsTotal?: number;
+  /** Assignments only — what the learner hands in, e.g. "PDF or link". */
+  submissionFormat?: string;
+  /** Advisory AI check result, once there is a submission to check. */
+  ai?: { label: string; flagged: boolean } | null;
+  attention?: SubmissionAttention | null;
+}
+
+export interface SubmissionsOverview {
+  termLabel: string;
+  courses: SubmissionCourse[];
+  items: SubmissionItem[];
+  /** Short AI-written observations about the learner's recent work. */
+  insights: string[];
+}
+
+export type ProgressStepState = "done" | "current" | "pending";
+
+export interface SubmissionProgressStep {
+  label: string;
+  detail: string;
+  state: ProgressStepState;
+}
+
+export interface SubmissionTestResult {
+  name: string;
+  passed: boolean;
+  /** Overrides the "Passed"/"Failed" wording, e.g. "3 of 3 passed" for the hidden-test row. */
+  resultLabel?: string;
+  time?: string | null;
+  details?: string | null;
+  /** Render `details` in monospace (error output). */
+  detailsMono?: boolean;
+}
+
+export interface SubmissionAttempt {
+  label: string;
+  summary: string;
+  counted: boolean;
+}
+
+export type CheckTone = "ok" | "warn" | "flag" | "neutral";
+
+export interface SubmissionCheckRow {
+  label: string;
+  value: string;
+  tone: CheckTone;
+}
+
+export interface SubmissionDetail {
+  item: SubmissionItem;
+  course: SubmissionCourse;
+  /** e.g. "Practice lab", "Assignment". */
+  categoryLabel: string;
+  language?: string;
+  passPoints?: number;
+  timeLimitMinutes?: number;
+  latePolicy?: string;
+  progress?: SubmissionProgressStep[];
+  tests?: { summary: string; rows: SubmissionTestResult[] };
+  code?: { fileName: string; source: string };
+  attempts?: { rows: SubmissionAttempt[]; note?: string };
+  scoreSoFar?: {
+    score: number;
+    parts: { label: string; score: number | null; total: number }[];
+  };
+  aiChecks?: { rows: SubmissionCheckRow[]; suggestions: string[] };
+  feedback?: { by: string; initials: string; gradedAt: string; attemptLabel: string; text: string };
+  breakdown?: { part: string; score: string; note: string }[];
+  classAverage?: number;
+  reevaluationUntil?: string;
+  aiSummary?: { rows: SubmissionCheckRow[]; tip: string };
+  brief?: { text: string; tasks: string[]; files: { name: string; size?: string }[] };
+  rubric?: { criterion: string; points: number }[];
+  /** Assignments: what the upload panel accepts. */
+  upload?: { fileTypes: string; maxFileMb: number; allowsLink: boolean };
+}
