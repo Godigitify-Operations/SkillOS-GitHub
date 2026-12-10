@@ -202,6 +202,7 @@ export function DashboardDispatcherClient() {
       learnerName={learnerName}
       initialCareerGoal={profile?.targetRole}
       selectedRoles={profile?.targetRoles}
+      universityId={profile?.universityId}
     />
   );
 }
