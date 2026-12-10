@@ -10890,6 +10890,13 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("section");
 
+                    b.PrimitiveCollection<List<int>>("Semesters")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("semesters")
+                        .HasDefaultValueSql("'{}'::integer[]");
+
                     b.Property<string>("Slug")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -11021,6 +11028,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("payment_id");
 
+                    b.Property<int?>("Semester")
+                        .HasColumnType("integer")
+                        .HasColumnName("semester");
+
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -11099,6 +11110,10 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<bool>("IsLead")
                         .HasColumnType("boolean")
                         .HasColumnName("is_lead");
+
+                    b.Property<int?>("Semester")
+                        .HasColumnType("integer")
+                        .HasColumnName("semester");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -11454,6 +11469,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<int?>("Semester")
+                        .HasColumnType("integer")
+                        .HasColumnName("semester");
+
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -11625,6 +11644,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("CohortId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cohort_id");
+
                     b.Property<string>("CourseClassification")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -11682,6 +11705,9 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnName("updated_by");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CohortId")
+                        .HasDatabaseName("ix_tbl_programme_courses_cohort_id");
 
                     b.HasIndex("CourseId")
                         .HasDatabaseName("ix_tbl_programme_courses_course_id");
@@ -11848,6 +11874,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("roll_number");
+
+                    b.Property<int?>("Semester")
+                        .HasColumnType("integer")
+                        .HasColumnName("semester");
 
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
@@ -12570,10 +12600,24 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 409,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manage degree programmes offered by the institute",
+                            DisplayOrder = 2,
+                            Icon = "GraduationCap",
+                            IsDeleted = false,
+                            ModuleId = 4,
+                            Name = "Programmes",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/institute-admin/programmes"
+                        },
+                        new
+                        {
                             Id = 402,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Manage college courses and interactive labs",
-                            DisplayOrder = 2,
+                            DisplayOrder = 3,
                             Icon = "BookOpen",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -12587,7 +12631,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 403,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Manage enrolled students and roll numbers",
-                            DisplayOrder = 3,
+                            DisplayOrder = 4,
                             Icon = "Users",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -12601,7 +12645,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 408,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Host coding contests, lab exams, and live leaderboards",
-                            DisplayOrder = 4,
+                            DisplayOrder = 5,
                             Icon = "Trophy",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -12615,7 +12659,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 404,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "View student lab submissions",
-                            DisplayOrder = 5,
+                            DisplayOrder = 6,
                             Icon = "FileText",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -12629,7 +12673,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 405,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Evaluate and score student submissions",
-                            DisplayOrder = 6,
+                            DisplayOrder = 7,
                             Icon = "CheckSquare",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -12643,7 +12687,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 406,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Institute performance and analytics reports",
-                            DisplayOrder = 7,
+                            DisplayOrder = 8,
                             Icon = "BarChart3",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -12657,7 +12701,7 @@ namespace SkillOS.Persistance.Migrations
                             Id = 407,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Configure grading rules and college profile",
-                            DisplayOrder = 8,
+                            DisplayOrder = 9,
                             Icon = "Settings",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -13323,6 +13367,36 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 205,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
+                        },
+                        new
+                        {
+                            Id = 44,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 409,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50")
+                        },
+                        new
+                        {
+                            Id = 45,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 409,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 46,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 409,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
                         });
                 });
 
@@ -14912,6 +14986,12 @@ namespace SkillOS.Persistance.Migrations
 
             modelBuilder.Entity("SkillOS.Domain.Universities.ProgrammeCourse", b =>
                 {
+                    b.HasOne("SkillOS.Domain.Universities.Cohort", "Cohort")
+                        .WithMany()
+                        .HasForeignKey("CohortId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_programme_courses_tbl_cohorts_cohort_id");
+
                     b.HasOne("SkillOS.Domain.Courses.CourseDetail", "Course")
                         .WithMany("ProgrammeCourses")
                         .HasForeignKey("CourseId")
@@ -14936,6 +15016,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tbl_programme_courses_tbl_users_updated_by_user_id");
+
+                    b.Navigation("Cohort");
 
                     b.Navigation("Course");
 

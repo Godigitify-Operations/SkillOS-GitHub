@@ -130,6 +130,7 @@ public static class ErrorCodes
         /// GlobalExceptionHandlingMiddleware.
         /// </summary>
         public const string DuplicateRecord = "SYS_004";
+        public const string PayloadTooLarge = "SYS_005";
     }
 
     // Activity-log errors
@@ -284,5 +285,24 @@ public static class ErrorCodes
         public const string MentorRoleRequired = "COHORT_032";
         public const string MentorAlreadyAssigned = "COHORT_033";
         public const string MentorAddedToBatch = "COHORT_034";
+        public const string SemesterNotConfigured = "COHORT_035";
+        public const string ProgrammeMismatch = "COHORT_036";
+    }
+
+    public static class Programme
+    {
+        public const string NotFound = "PROGRAMME_001";
+        public const string UniversityRequired = "PROGRAMME_002";
+        public const string UniversityNotFound = "PROGRAMME_003";
+        public const string InvalidFieldOfStudy = "PROGRAMME_004";
+        public const string DuplicateCode = "PROGRAMME_005";
+        public const string HasCohorts = "PROGRAMME_006";
+        public const string HasCourses = "PROGRAMME_007";
+        public const string HasIntakes = "PROGRAMME_008";
+    }
+
+    public static class Tenant
+    {
+        public const string AccountNotAssociatedWithInstitute = "TENANT_001";
     }
 }

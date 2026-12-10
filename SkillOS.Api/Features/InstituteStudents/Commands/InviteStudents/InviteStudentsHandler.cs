@@ -145,6 +145,19 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             return Error.Validation(ErrorCodes.Cohort.Cancelled, _localizer[ErrorCodes.Cohort.Cancelled]);
         }
 
+        if (resolvedCohort != null && request.Semester.HasValue)
+        {
+            var hasConfiguredSemesters = resolvedCohort.Semesters.Count > 0 || resolvedCohort.CurrentSemester.HasValue;
+            if (hasConfiguredSemesters &&
+                !resolvedCohort.Semesters.Contains(request.Semester.Value) &&
+                resolvedCohort.CurrentSemester != request.Semester.Value)
+            {
+                return Error.Validation(
+                    ErrorCodes.Cohort.SemesterNotConfigured,
+                    _localizer[ErrorCodes.Cohort.SemesterNotConfigured]);
+            }
+        }
+
         var effectiveBatchName = string.IsNullOrWhiteSpace(batchName) ? "General Pool" : batchName;
         var now = DateTime.UtcNow;
         var expiresAt = now.AddDays(7);
@@ -215,6 +228,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                             CohortId = cohortId.Value,
                             LearnerId = existingUser.Learner.Id,
                             Status = CohortMemberStatus.Active,
+                            Semester = request.Semester,
                             JoinedAt = now,
                             IsActive = true,
                         }, cancellationToken);
@@ -229,6 +243,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     FullName = student.FullName ?? existingInvite?.FullName ?? existingUser?.Learner?.FullName,
                     RollNumber = student.RollNumber ?? existingInvite?.RollNumber,
                     BatchName = effectiveBatchName,
+                    Semester = request.Semester ?? existingInvite?.Semester,
                     Status = "Already Enrolled",
                     Message = university != null
                         ? $"{studentDisplayName} is already an active enrolled student in {university.Name}."
@@ -250,6 +265,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                 existingInvite.CohortId = cohortId;
                 existingInvite.BatchName = effectiveBatchName;
                 existingInvite.ProgrammeId = request.ProgrammeId ?? existingInvite.ProgrammeId;
+                existingInvite.Semester = request.Semester ?? existingInvite.Semester;
                 if (!string.IsNullOrWhiteSpace(student.FullName)) existingInvite.FullName = student.FullName.Trim();
                 if (!string.IsNullOrWhiteSpace(student.RollNumber)) existingInvite.RollNumber = student.RollNumber.Trim();
                 existingInvite.InvitationTokenHash = lookupHash;
@@ -267,6 +283,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     FullName = existingInvite.FullName,
                     RollNumber = existingInvite.RollNumber,
                     BatchName = effectiveBatchName,
+                    Semester = existingInvite.Semester,
                     Status = "Pending",
                     ActivationUrl = activationUrl,
                     ExpiresAt = expiresAt
@@ -281,6 +298,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     CohortId = cohortId,
                     BatchName = effectiveBatchName,
                     ProgrammeId = request.ProgrammeId,
+                    Semester = request.Semester,
                     Email = normalizedEmail,
                     FullName = student.FullName?.Trim(),
                     RollNumber = student.RollNumber?.Trim(),
@@ -302,6 +320,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     FullName = invitation.FullName,
                     RollNumber = invitation.RollNumber,
                     BatchName = effectiveBatchName,
+                    Semester = invitation.Semester,
                     Status = "Pending",
                     ActivationUrl = activationUrl,
                     ExpiresAt = expiresAt

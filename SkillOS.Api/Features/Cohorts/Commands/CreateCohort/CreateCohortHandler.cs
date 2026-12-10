@@ -88,6 +88,10 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             }
         }
 
+        var normalizedSemesters = request.CohortType == CohortType.University
+            ? CohortMapper.NormalizeSemesters(request.Semesters, request.CurrentSemester)
+            : new List<int>();
+
         var cohort = new Cohort
         {
             Id = Guid.CreateVersion7(),
@@ -110,7 +114,8 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             EndYear = request.CohortType == CohortType.University ? request.EndYear : null,
             Department = request.CohortType == CohortType.University ? request.Department?.Trim() : null,
             Section = request.CohortType == CohortType.University ? request.Section?.Trim() : null,
-            CurrentSemester = request.CohortType == CohortType.University ? request.CurrentSemester : null,
+            Semesters = normalizedSemesters,
+            CurrentSemester = CohortMapper.GetCurrentSemester(normalizedSemesters),
             CourseId = request.CohortType == CohortType.Public ? request.CourseId : null,
             Slug = normalizedSlug,
             Price = request.CohortType == CohortType.Public ? (request.Price ?? 0) : null,

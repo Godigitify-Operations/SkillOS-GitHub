@@ -67,19 +67,26 @@ export function useExportCohortMembersMutation(cohortId: string) {
   });
 }
 
-export function useInviteCohortStudentsMutation(cohortId: string, cohortName: string) {
+export function useInviteCohortStudentsMutation(defaultCohortId: string, defaultCohortName: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (items: StudentInviteItemDto[]) =>
+    mutationFn: (payload: {
+      items: StudentInviteItemDto[];
+      cohortId?: string;
+      cohortName?: string;
+      semester?: number | null;
+    }) =>
       api.instituteStudents.inviteStudents({
-        cohortId,
-        batchName: cohortName,
-        students: items,
+        cohortId: payload.cohortId ?? defaultCohortId,
+        batchName: payload.cohortName ?? defaultCohortName,
+        semester: payload.semester ?? null,
+        students: payload.items,
       }),
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
+      const targetId = variables.cohortId ?? defaultCohortId;
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(targetId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(targetId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
     },
   });
@@ -88,7 +95,8 @@ export function useInviteCohortStudentsMutation(cohortId: string, cohortName: st
 export function useInviteCohortMentorsMutation(cohortId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (emails: string[]) => api.cohorts.inviteMentors(cohortId, emails),
+    mutationFn: (payload: { emails: string[]; semester?: number | null }) =>
+      api.cohorts.inviteMentors(cohortId, payload.emails, payload.semester),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });

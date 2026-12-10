@@ -22,6 +22,7 @@
 import type { ListQueryParams } from "@/services/types/common-types";
 import type { UniversityCoursesQueryParams } from "@/services/courses-api";
 import type { InstituteCoursesQueryParams } from "@/services/institute-courses-api";
+import type { ProgrammesQueryParams } from "@/services/programmes-api";
 
 export const queryKeys = {
   me: {
@@ -112,6 +113,13 @@ export const queryKeys = {
     suggestionsAll: () => [...queryKeys.skillPassports.all(), "suggestions"] as const,
     suggestions: (q: string, category?: string) =>
       [...queryKeys.skillPassports.suggestionsAll(), q, category ?? "all"] as const,
+  },
+  programmes: {
+    all: () => ["programmes"] as const,
+    lists: () => [...queryKeys.programmes.all(), "list"] as const,
+    list: (params: ProgrammesQueryParams = {}) =>
+      [...queryKeys.programmes.lists(), params] as const,
+    lookups: () => [...queryKeys.programmes.all(), "lookups"] as const,
   },
   learnerContests: {
     all: () => ["learner-contests"] as const,

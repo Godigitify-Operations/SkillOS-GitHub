@@ -79,6 +79,15 @@ public class GlobalExceptionHandlingMiddleware
             case TimeoutException timeoutEx:
                 response = HandleTimeoutException(timeoutEx, localizer);
                 break;
+            case BadHttpRequestException badHttpEx when badHttpEx.StatusCode == StatusCodes.Status413PayloadTooLarge:
+                response = HandlePayloadTooLargeException(localizer);
+                break;
+            case InvalidDataException invalidDataEx when invalidDataEx.Message.Contains("length limit", StringComparison.OrdinalIgnoreCase):
+                response = HandlePayloadTooLargeException(localizer);
+                break;
+            case BadHttpRequestException badHttpEx:
+                response = HandleBadHttpRequestException(badHttpEx, localizer);
+                break;
             default:
                 response = HandleGenericException(exception, localizer);
                 break;
@@ -180,6 +189,28 @@ public class GlobalExceptionHandlingMiddleware
         };
 
         return new ApiErrorResponse(HttpStatusCode.RequestTimeout, "Request timed out", new List<SkillOSError> { error });
+    }
+
+    private ApiErrorResponse HandlePayloadTooLargeException(IStringLocalizer localizer)
+    {
+        var error = new SkillOSError
+        {
+            ErrorCode = ErrorCodes.System.PayloadTooLarge,
+            ErrorMessage = localizer[ErrorCodes.System.PayloadTooLarge]
+        };
+
+        return new ApiErrorResponse(HttpStatusCode.RequestEntityTooLarge, "Request payload too large", new List<SkillOSError> { error });
+    }
+
+    private ApiErrorResponse HandleBadHttpRequestException(BadHttpRequestException badHttpEx, IStringLocalizer localizer)
+    {
+        var error = new SkillOSError
+        {
+            ErrorCode = ErrorCodes.Validation.InvalidRequest,
+            ErrorMessage = localizer[ErrorCodes.Validation.InvalidRequest]
+        };
+
+        return new ApiErrorResponse((HttpStatusCode)badHttpEx.StatusCode, badHttpEx.Message, new List<SkillOSError> { error });
     }
 
     private ApiErrorResponse HandleGenericException(Exception exception, IStringLocalizer localizer)

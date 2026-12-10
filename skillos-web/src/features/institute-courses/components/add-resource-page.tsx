@@ -236,7 +236,7 @@ function ResourceForm({
 
   const handleFileUpload = async (file: File) => {
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("File size exceeds the 100 MB limit.");
+      toast.error("File size exceeds the 1 GB limit.");
       return;
     }
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
@@ -604,7 +604,7 @@ function ResourceForm({
                             Click to upload or drag &amp; drop {resourceType === "Video" ? "video file" : "document"}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {resourceType === "Video" ? "MP4, WebM, MOV" : "PDF, DOCX, PPTX, ZIP (Max 100MB)"}
+                            {resourceType === "Video" ? "MP4, WebM, MOV" : "PDF, DOCX, PPTX, ZIP (Max 1GB)"}
                           </span>
                         </div>
                       )}

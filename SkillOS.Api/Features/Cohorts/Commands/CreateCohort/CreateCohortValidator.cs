@@ -1,4 +1,5 @@
 using FluentValidation;
+using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Domain.Enum;
 using SkillOS.Services.Errors;
@@ -51,6 +52,14 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
         {
             NotEmpty(x => x.UniversityId);
             NotNull(x => x.ProgrammeId);
+            RuleFor(x => x.CurrentSemester)
+                .InclusiveBetween(1, CohortMapper.MaxSemester)
+                .When(x => x.CurrentSemester.HasValue)
+                .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            RuleForEach(x => x.Semesters)
+                .InclusiveBetween(1, CohortMapper.MaxSemester)
+                .When(x => x.Semesters != null)
+                .WithErrorCode(ErrorCodes.Validation.InvalidRange);
         });
 
         When(x => x.CohortType == CohortType.Public, () =>

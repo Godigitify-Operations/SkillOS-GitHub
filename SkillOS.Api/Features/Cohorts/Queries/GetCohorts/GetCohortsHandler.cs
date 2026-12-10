@@ -73,11 +73,16 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .Distinct()
             .ToListAsync(cancellationToken);
         var assignedFaculty = leadInstructorIds.Union(cohortMentorInstructorIds).Count();
-        var activeSemesters = await baseQuery
-            .Where(c => c.CurrentSemester.HasValue && c.Status != CohortStatus.Cancelled)
-            .Select(c => c.CurrentSemester!.Value)
+        var semesterRows = await baseQuery
+            .Where(c => c.Status != CohortStatus.Cancelled)
+            .Select(c => new { c.CurrentSemester, c.Semesters })
+            .ToListAsync(cancellationToken);
+        var activeSemesters = semesterRows
+            .SelectMany(r => r.Semesters.Count > 0
+                ? r.Semesters
+                : (r.CurrentSemester.HasValue ? [r.CurrentSemester.Value] : new List<int>()))
             .Distinct()
-            .CountAsync(cancellationToken);
+            .Count();
 
         var summary = new CohortSummaryDto
         {
@@ -117,7 +122,10 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             filteredQuery = filteredQuery.Where(c => c.ProgrammeId == request.ProgrammeId.Value);
 
         if (request.Semester.HasValue)
-            filteredQuery = filteredQuery.Where(c => c.CurrentSemester == request.Semester.Value);
+        {
+            var sem = request.Semester.Value;
+            filteredQuery = filteredQuery.Where(c => c.Semesters.Contains(sem) || c.CurrentSemester == sem);
+        }
 
         if (request.Status.HasValue)
             filteredQuery = filteredQuery.Where(c => c.Status == request.Status.Value);

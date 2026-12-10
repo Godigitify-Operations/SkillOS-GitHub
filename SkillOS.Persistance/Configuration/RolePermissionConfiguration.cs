@@ -75,6 +75,11 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // id 43: Learner — Leaderboard
         (SeedData.LearnerRoleId,        MenuTypes.StudentLeaderboard,   PermissionTypeExtensions.ViewOnly),
+
+        // ids 44-46: InstituteProgrammes (appended so existing grant ids stay unchanged)
+        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
+        (SeedData.AdminRoleId,          MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
+        (SeedData.InstructorRoleId,     MenuTypes.InstituteProgrammes, PermissionTypeExtensions.ViewOnly),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

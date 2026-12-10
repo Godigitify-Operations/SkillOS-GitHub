@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { cn } from "@/lib/utils";
 import { toSafeResourceUrl } from "../lib/media-url";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
@@ -63,6 +64,155 @@ import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface Props {
   slug: string;
+}
+
+export function CourseContentManagerSkeleton() {
+  return (
+    <SkeletonScreen label="Loading course details" className="flex flex-col gap-6 pb-12">
+      {/* Top Header */}
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-28 rounded" />
+        <Skeleton className="h-8 w-48 rounded-lg sm:h-9" />
+        <Skeleton className="h-4 w-96 max-w-full rounded-md" />
+      </div>
+
+      {/* Course Hero Card */}
+      <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-2xs md:flex-row md:items-center md:justify-between">
+        <div className="flex items-start gap-4">
+          <Skeleton className="size-14 shrink-0 rounded-2xl sm:size-16" />
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-6 w-56 rounded-md sm:w-72" />
+              <Skeleton className="h-5 w-16 rounded-full" />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Skeleton className="h-3.5 w-20 rounded" />
+              <Skeleton className="h-3.5 w-16 rounded" />
+              <Skeleton className="h-3.5 w-24 rounded" />
+              <Skeleton className="h-3.5 w-24 rounded" />
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2.5 self-start md:self-center">
+          <Skeleton className="h-9 w-24 rounded-xl" />
+          <Skeleton className="h-9 w-32 rounded-xl" />
+        </div>
+      </div>
+
+      {/* Tabs Row */}
+      <div className="flex items-center gap-8 border-b border-border pb-3">
+        <Skeleton className="h-5 w-20 rounded" />
+        <Skeleton className="h-5 w-16 rounded" />
+        <Skeleton className="h-5 w-24 rounded" />
+        <Skeleton className="h-5 w-22 rounded" />
+      </div>
+
+      {/* Main 2-Column Content Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Column: Curriculum Modules */}
+        <div className="flex flex-col gap-4 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="h-5 w-36 rounded-md" />
+              <Skeleton className="h-5 w-44 rounded-full" />
+            </div>
+            <Skeleton className="h-4 w-24 rounded" />
+          </div>
+
+          {/* Expanded Module Card Skeleton */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xs">
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-4 rounded" />
+                <Skeleton className="size-5 rounded-md" />
+                <Skeleton className="h-4 w-48 rounded" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-20 rounded-md" />
+                <Skeleton className="h-5 w-16 rounded-md" />
+                <Skeleton className="size-4 rounded" />
+              </div>
+            </div>
+            <div className="flex flex-col divide-y divide-border/60 border-t border-border/60">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-8 rounded-lg" />
+                    <div className="flex flex-col gap-1.5">
+                      <Skeleton className="h-4 w-44 rounded sm:w-56" />
+                      <Skeleton className="h-3 w-28 rounded" />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-6 w-16 rounded-md" />
+                    <Skeleton className="size-7 rounded-lg" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Collapsed Module Card Skeletons */}
+          {Array.from({ length: 2 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3.5 shadow-2xs"
+            >
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-4 rounded" />
+                <Skeleton className="size-5 rounded-md" />
+                <Skeleton className="h-4 w-44 rounded sm:w-56" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-20 rounded-md" />
+                <Skeleton className="h-5 w-16 rounded-md" />
+                <Skeleton className="size-4 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Right Column: Overview & Metrics */}
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-2xs">
+            <Skeleton className="mb-4 h-5 w-36 rounded-md" />
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className={cn(
+                    "flex items-center justify-between gap-4",
+                    idx < 3 && "border-b border-border/60 pb-2.5",
+                  )}
+                >
+                  <Skeleton className="h-3.5 w-24 rounded" />
+                  <Skeleton className="h-4 w-28 rounded" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-5 w-40 rounded-md" />
+              <Skeleton className="h-4 w-10 rounded" />
+            </div>
+            <Skeleton className="mt-3 h-2 w-full rounded-full" />
+            <Skeleton className="mt-2.5 h-3.5 w-48 rounded" />
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-2xs">
+            <Skeleton className="mb-4 h-5 w-44 rounded-md" />
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-16 rounded-xl" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </SkeletonScreen>
+  );
 }
 
 export function CourseContentManagerPage({ slug }: Props) {
@@ -233,16 +383,7 @@ export function CourseContentManagerPage({ slug }: Props) {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-8 w-64 rounded-lg" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Skeleton className="h-96 lg:col-span-8 rounded-2xl" />
-          <Skeleton className="h-96 lg:col-span-4 rounded-2xl" />
-        </div>
-      </div>
-    );
+    return <CourseContentManagerSkeleton />;
   }
 
   if (isError || !course) {

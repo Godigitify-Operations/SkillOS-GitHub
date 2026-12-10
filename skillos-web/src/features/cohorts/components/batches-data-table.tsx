@@ -49,6 +49,13 @@ interface Props {
   onDeleteBatch?: (item: CohortListItemDto) => void;
 }
 
+function getLastSemester(item: CohortListItemDto): number | null {
+  if (item.semesters && item.semesters.length > 0) {
+    return Math.max(...item.semesters);
+  }
+  return item.currentSemester ?? null;
+}
+
 function formatShortDate(iso: string): string {
   try {
     return new Date(iso).toLocaleDateString("en-GB", {
@@ -111,16 +118,21 @@ export function BatchesDataTable({
       },
       {
         id: "semester",
-        accessorFn: (row) => (row.currentSemester ? `Sem ${row.currentSemester}` : "—"),
+        accessorFn: (row) => {
+          const lastSem = getLastSemester(row);
+          return lastSem !== null ? `Sem ${lastSem}` : "—";
+        },
         header: ({ column }) => <DataTableColumnHeader column={column} title="Semester" />,
-        cell: ({ row }) =>
-          row.original.currentSemester ? (
+        cell: ({ row }) => {
+          const lastSem = getLastSemester(row.original);
+          return lastSem !== null ? (
             <span className="inline-flex items-center rounded-md bg-brand-tint px-2.5 py-0.5 text-xs font-semibold text-brand">
-              Sem {row.original.currentSemester}
+              Sem {lastSem}
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">—</span>
-          ),
+          );
+        },
       },
       {
         id: "students",
@@ -468,7 +480,10 @@ export function BatchesDataTable({
             {item.cohortType === CohortType.University
               ? item.programmeCode || item.programmeName || item.universityName || "—"
               : item.courseName || "—"}
-            {item.currentSemester ? ` • Sem ${item.currentSemester}` : ""}
+            {(() => {
+              const lastSem = getLastSemester(item);
+              return lastSem !== null ? ` • Sem ${lastSem}` : "";
+            })()}
           </p>
           <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
             <span>{item.enrolledCount} students</span>

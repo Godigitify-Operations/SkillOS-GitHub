@@ -10,7 +10,7 @@ import type {
 } from "@/services/types/enums";
 import { API_PATH } from "./apipath";
 
-export const MAX_COURSE_MEDIA_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
+export const MAX_COURSE_MEDIA_SIZE_BYTES = 1024 * 1024 * 1024; // 1 GB
 export const ALLOWED_RESOURCE_FILE_EXTENSIONS = [
   ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".zip",
   ".mp4", ".webm", ".mov", ".mkv", ".png", ".jpg", ".jpeg"
@@ -205,6 +205,8 @@ export interface InstituteCourseDetailDto {
   courseCode: string;
   departmentId?: number;
   departmentName: string;
+  cohortId?: string | null;
+  cohortName?: string | null;
   semester: number;
   credits?: number;
   subtitle?: string | null;
@@ -332,6 +334,13 @@ export interface UploadMediaResponse {
   fileSizeBytes: number;
 }
 
+export interface RequestMediaUploadUrlResponse {
+  uploadUrl: string;
+  blobKey: string;
+  contentType: string;
+  expiresAt: string;
+}
+
 export interface CreateLectureItemDto {
   title: string;
   lectureNumber?: string | null;
@@ -350,6 +359,7 @@ export interface CreateInstituteCourseRequest {
   title: string;
   courseCode: string;
   departmentId: number;
+  cohortId?: string;
   semester: number;
   credits: number;
   subtitle?: string;
@@ -365,6 +375,7 @@ export interface UpdateInstituteCourseRequest {
   title: string;
   courseCode: string;
   departmentId: number;
+  cohortId?: string | null;
   semester: number;
   credits: number;
   subtitle?: string;
@@ -382,6 +393,8 @@ export interface CreatedInstituteCourseDto {
   courseCode: string;
   departmentId: number;
   departmentName: string;
+  cohortId?: string | null;
+  cohortName?: string | null;
   semester: number;
   credits: number;
 }
@@ -488,10 +501,30 @@ export function createInstituteCoursesApi(http: Http) {
     createModule: (slug: string, payload: CreateCourseModuleRequest) =>
       http.post<CourseModuleDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.MODULES, slug), payload),
 
-    uploadMedia: (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      return http.postForm<UploadMediaResponse>(API_PATH.INSTITUTE_COURSES.MEDIA_UPLOAD, formData);
+    uploadMedia: async (file: File) => {
+      const sasRes = await http.post<RequestMediaUploadUrlResponse>(
+        API_PATH.INSTITUTE_COURSES.MEDIA_UPLOAD_URL,
+        { fileName: file.name, fileSizeBytes: file.size },
+      );
+
+      const { uploadUrl, blobKey, contentType } = sasRes.data;
+      const putRes = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: {
+          "x-ms-blob-type": "BlockBlob",
+          "Content-Type": contentType,
+        },
+        body: file,
+      });
+
+      if (!putRes.ok) {
+        throw new Error(`Direct media upload failed (${putRes.status})`);
+      }
+
+      return http.post<UploadMediaResponse>(API_PATH.INSTITUTE_COURSES.MEDIA_CONFIRM, {
+        blobKey,
+        fileName: file.name,
+      });
     },
 
     createLab: (slug: string, payload: CreateCourseLabRequest) =>

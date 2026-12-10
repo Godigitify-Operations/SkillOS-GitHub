@@ -46,6 +46,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
                 .ThenInclude(pc => pc.Programme)
                     .ThenInclude(p => p!.FieldOfStudy)
+            .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
+                .ThenInclude(pc => pc.Cohort)
             .Include(c => c.Modules.Where(m => !m.IsDeleted && m.IsActive))
                 .ThenInclude(m => m.Lectures.Where(l => !l.IsDeleted && l.IsActive))
                     .ThenInclude(l => l.Resources.Where(r => !r.IsDeleted && r.IsActive))
@@ -241,6 +243,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             CourseCode = programmeMapping?.CourseCode ?? string.Empty,
             DepartmentId = programmeMapping?.ProgrammeId ?? 0,
             DepartmentName = programmeMapping?.Programme?.Name ?? programmeMapping?.Programme?.FieldOfStudy?.Name ?? string.Empty,
+            CohortId = programmeMapping?.CohortId,
+            CohortName = programmeMapping?.Cohort?.Name,
             Semester = programmeMapping?.Semester ?? 1,
             Credits = programmeMapping?.Credits ?? 4.0m,
             Subtitle = course.Subtitle,

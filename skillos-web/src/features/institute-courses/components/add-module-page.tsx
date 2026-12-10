@@ -120,7 +120,7 @@ export function AddModulePage({ slug }: Props) {
 
   const handleUploadLectureMedia = async (lectureId: string, file: File) => {
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("Video file size exceeds the 100 MB limit.");
+      toast.error("Video file size exceeds the 1 GB limit.");
       return;
     }
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;

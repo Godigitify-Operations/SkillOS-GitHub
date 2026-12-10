@@ -53,6 +53,7 @@ export interface InviteStudentsRequestDto {
   cohortId?: string;
   batchName?: string;
   programmeId?: number;
+  semester?: number | null;
   students: StudentInviteItemDto[];
 }
 
@@ -62,6 +63,7 @@ export interface StudentInvitationDto {
   fullName?: string | null;
   rollNumber?: string | null;
   batchName?: string | null;
+  semester?: number | null;
   status: string;
   message?: string | null;
   activationUrl: string;

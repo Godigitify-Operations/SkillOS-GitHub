@@ -20,8 +20,10 @@ import { useSession } from "@/lib/auth/use-session";
 import {
   ADMIN_CONTESTS_PATH,
   ADMIN_COURSES_PATH,
+  ADMIN_PROGRAMMES_PATH,
   INSTITUTE_CONTESTS_PATH,
   INSTITUTE_COURSES_PATH,
+  INSTITUTE_PROGRAMMES_PATH,
   INSTITUTE_STUDENTS_PATH,
 } from "@/lib/routes";
 import { MenuType } from "@/services/types/enums";
@@ -211,11 +213,13 @@ export function SidebarNav({ onNavigate }: Props) {
       .map((row) => ({
         ...row,
         route:
-          isSuperAdmin && row.route === INSTITUTE_COURSES_PATH
-            ? ADMIN_COURSES_PATH
-            : isSuperAdmin && row.route === INSTITUTE_CONTESTS_PATH
-              ? ADMIN_CONTESTS_PATH
-              : row.route,
+          isSuperAdmin && row.route === INSTITUTE_PROGRAMMES_PATH
+            ? ADMIN_PROGRAMMES_PATH
+            : isSuperAdmin && row.route === INSTITUTE_COURSES_PATH
+              ? ADMIN_COURSES_PATH
+              : isSuperAdmin && row.route === INSTITUTE_CONTESTS_PATH
+                ? ADMIN_CONTESTS_PATH
+                : row.route,
         children: resolveRows(row.children),
       }));
 

@@ -6,6 +6,21 @@ namespace SkillOS.Api.Features.Cohorts.Shared;
 
 public static class CohortMapper
 {
+    public const int MaxSemester = 12;
+
+    public static List<int> NormalizeSemesters(List<int>? semesters, int? currentSemester)
+    {
+        if (semesters is { Count: > 0 })
+        {
+            return semesters.Distinct().OrderBy(s => s).ToList();
+        }
+
+        return currentSemester.HasValue ? new List<int> { currentSemester.Value } : new List<int>();
+    }
+
+    public static int? GetCurrentSemester(List<int> normalizedSemesters) =>
+        normalizedSemesters.Count > 0 ? normalizedSemesters[^1] : null;
+
     public static void PopulateComputedFields(Cohort cohort, CohortListItemDto dto, int enrolledCount, DateTime utcNow)
     {
         dto.EnrolledCount = enrolledCount;
@@ -85,7 +100,11 @@ public static class CohortMapper
         dto.ProgrammeCode = cohort.Programme?.Code;
         dto.Department = cohort.Department;
         dto.Section = cohort.Section;
-        dto.CurrentSemester = cohort.CurrentSemester;
+        var semesters = cohort.Semesters is { Count: > 0 }
+            ? cohort.Semesters.Distinct().OrderBy(s => s).ToList()
+            : (cohort.CurrentSemester.HasValue ? new List<int> { cohort.CurrentSemester.Value } : new List<int>());
+        dto.Semesters = semesters;
+        dto.CurrentSemester = cohort.CurrentSemester ?? (semesters.Count > 0 ? semesters[0] : null);
         dto.StartYear = cohort.StartYear;
         dto.EndYear = cohort.EndYear;
         dto.CourseId = cohort.CourseId;

@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  GraduationCap,
   Loader2,
   Mail,
   User,
@@ -14,11 +15,21 @@ import {
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getErrorMessage } from "@/services/errors";
 import {
   MentorInviteDispatchStatus,
   type MentorInvitationDto,
 } from "@/services/cohorts-api";
+import { useCohortDetail } from "../data/queries";
 import { useInviteCohortMentorsMutation } from "../data/mutations";
 
 interface Props {
@@ -47,6 +58,7 @@ export function InviteMentorsModal({
   onViewBatch,
 }: Props) {
   const [step, setStep] = useState<"compose" | "dispatched">("compose");
+  const [semesterOverride, setSemesterOverride] = useState<string>("");
   const [emails, setEmails] = useState<string[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [inputError, setInputError] = useState<string | null>(null);
@@ -54,6 +66,26 @@ export function InviteMentorsModal({
   const [dispatched, setDispatched] = useState<MentorInvitationDto[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const { data: cohortDetail, isLoading: isDetailLoading } = useCohortDetail(
+    open ? cohortId : "",
+  );
+  const resolvedCohortName = cohortDetail?.name ?? cohortName;
+
+  const availableSemesters = useMemo(() => {
+    if (!cohortDetail) return [];
+    if (cohortDetail.semesters && cohortDetail.semesters.length > 0) {
+      return [...new Set(cohortDetail.semesters)].sort((a, b) => a - b);
+    }
+    return cohortDetail.currentSemester ? [cohortDetail.currentSemester] : [];
+  }, [cohortDetail]);
+
+  const selectedSemester =
+    availableSemesters.length === 1
+      ? String(availableSemesters[0])
+      : availableSemesters.includes(Number(semesterOverride))
+        ? semesterOverride
+        : "";
 
   const inviteMutation = useInviteCohortMentorsMutation(cohortId);
 
@@ -64,6 +96,7 @@ export function InviteMentorsModal({
 
   const handleReset = () => {
     setStep("compose");
+    setSemesterOverride("");
     setEmails([]);
     setInputValue("");
     setInputError(null);
@@ -182,8 +215,11 @@ export function InviteMentorsModal({
     [readyEmails, existingEmailSet],
   );
 
+  const canSubmitSemester =
+    !isDetailLoading && (availableSemesters.length === 0 || Boolean(selectedSemester));
+
   const handleSubmit = async () => {
-    if (invitableEmails.length === 0 || inviteMutation.isPending) return;
+    if (invitableEmails.length === 0 || !canSubmitSemester || inviteMutation.isPending) return;
     if (invitableEmails.length > 100) {
       setSubmitError("Cannot invite more than 100 mentors at once.");
       return;
@@ -191,7 +227,10 @@ export function InviteMentorsModal({
     setSubmitError(null);
 
     try {
-      const response = await inviteMutation.mutateAsync(invitableEmails);
+      const response = await inviteMutation.mutateAsync({
+        emails: invitableEmails,
+        semester: selectedSemester ? Number(selectedSemester) : null,
+      });
       if (response.data) {
         setDispatched(response.data);
         setStep("dispatched");
@@ -229,8 +268,58 @@ export function InviteMentorsModal({
                 Invite Mentor
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                Add all the mentors required for {cohortName || "the batch"}
+                Add all the mentors required for {resolvedCohortName || "the batch"}
+                {selectedSemester ? ` (Sem ${selectedSemester})` : ""}
               </p>
+            </div>
+
+            {/* Target Batch & Semester Selector */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/20 p-4">
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <GraduationCap className="size-4 text-brand" />
+                <span>Target Batch:</span>
+                <span className="font-semibold text-foreground">{resolvedCohortName}</span>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  Semester {availableSemesters.length > 0 && <span className="text-rose-500">*</span>}
+                </Label>
+                {isDetailLoading ? (
+                  <Skeleton className="h-11 w-full rounded-xl" />
+                ) : (
+                  <Select
+                    value={selectedSemester}
+                    onValueChange={(val) => setSemesterOverride(val || "")}
+                    disabled={availableSemesters.length === 0}
+                  >
+                    <SelectTrigger className="h-11 w-full rounded-xl border-border bg-background text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+                      <SelectValue
+                        placeholder={
+                          availableSemesters.length === 0
+                            ? "No semesters configured"
+                            : "Select semester"
+                        }
+                      >
+                        <span className={selectedSemester ? "text-foreground" : "text-muted-foreground font-normal"}>
+                          {selectedSemester
+                            ? `Semester ${selectedSemester}`
+                            : availableSemesters.length === 0
+                              ? "No semesters configured"
+                              : "Select semester"}
+                        </span>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-border">
+                      {availableSemesters.map((sem) => (
+                        <SelectItem key={sem} value={String(sem)} className="py-2.5 text-xs sm:text-sm">
+                          Semester {sem}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
             </div>
 
             {/* Multi-email input box */}
@@ -319,7 +408,7 @@ export function InviteMentorsModal({
               <Button
                 type="button"
                 onClick={handleSubmit}
-                disabled={count === 0 || inviteMutation.isPending}
+                disabled={count === 0 || !canSubmitSemester || inviteMutation.isPending}
                 className="rounded-full bg-brand px-7 text-white hover:bg-brand/90"
               >
                 {inviteMutation.isPending && (

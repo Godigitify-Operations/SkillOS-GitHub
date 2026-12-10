@@ -37,6 +37,7 @@ export interface CohortListItemDto {
   department?: string | null;
   section?: string | null;
   currentSemester?: number | null;
+  semesters?: number[];
   startYear?: number | null;
   endYear?: number | null;
   courseId?: string | null;
@@ -125,6 +126,7 @@ export interface MentorInvitationDto {
   email: string;
   fullName?: string | null;
   status: string;
+  semester?: number | null;
   dispatchStatus?: MentorInviteDispatchStatus | null;
   code?: string | null;
   message?: string | null;
@@ -220,6 +222,7 @@ export interface CreateCohortPayload {
   department?: string | null;
   section?: string | null;
   currentSemester?: number | null;
+  semesters?: number[];
   courseId?: string | null;
   slug?: string | null;
   price?: number | null;
@@ -310,10 +313,10 @@ export function createCohortsApi(http: Http) {
         signal,
       ),
 
-    inviteMentors: (cohortId: string, emails: string[]) =>
+    inviteMentors: (cohortId: string, emails: string[], semester?: number | null) =>
       http.post<MentorInvitationDto[]>(
         API_PATH.COHORTS.INVITE_MENTORS.replace("{cohortId}", encodeURIComponent(cohortId)),
-        { cohortId, emails },
+        { cohortId, emails, semester: semester ?? null },
       ),
 
     removeMentor: (cohortId: string, mentorId: string) =>

@@ -1,4 +1,5 @@
 using FluentValidation;
+using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Services.Errors;
 
@@ -48,6 +49,16 @@ public class UpdateCohortValidator : LocalizedValidatorBase<UpdateCohortCommand>
         RuleFor(x => x.MinSeats)
             .LessThanOrEqualTo(x => x.MaxSeats!.Value)
             .When(x => x.MinSeats.HasValue && x.MaxSeats.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleFor(x => x.CurrentSemester)
+            .InclusiveBetween(1, CohortMapper.MaxSemester)
+            .When(x => x.CurrentSemester.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleForEach(x => x.Semesters)
+            .InclusiveBetween(1, CohortMapper.MaxSemester)
+            .When(x => x.Semesters != null)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
     }
 

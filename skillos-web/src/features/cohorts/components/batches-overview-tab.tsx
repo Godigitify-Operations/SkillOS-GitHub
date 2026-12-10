@@ -132,7 +132,16 @@ export function BatchesOverviewTab({
                           ? batch.programmeName || batch.programmeCode || "University Batch"
                           : batch.courseName || "Public Batch"}
                       </span>
-                      {batch.currentSemester && <span>• Sem {batch.currentSemester}</span>}
+                      {(() => {
+                        const sems = batch.semesters?.length
+                          ? batch.semesters
+                          : batch.currentSemester
+                            ? [batch.currentSemester]
+                            : [];
+                        return sems.length > 0 ? (
+                          <span>• {sems.map((s) => `Sem ${s}`).join(", ")}</span>
+                        ) : null;
+                      })()}
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="size-3" />
                         {formatShortDate(batch.startDate)}

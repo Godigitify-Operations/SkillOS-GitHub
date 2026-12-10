@@ -4,11 +4,13 @@ import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Code2, Laptop } from "lucide-react";
+import { ChevronDown, Code2, Laptop, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Field, fieldAria } from "@/components/form/field";
 import { applyApiFieldErrors } from "@/components/form/api-field-errors";
 import {
@@ -38,47 +40,61 @@ interface Props {
   onSuccess?: () => void;
 }
 
+const MAX_SEMESTER = 12;
+const SEMESTER_OPTIONS = Array.from({ length: MAX_SEMESTER }, (_, i) => i + 1);
+
 function toDateInput(iso?: string | null): string {
   if (!iso) return "";
   return iso.slice(0, 10);
 }
 
-function addMonthsIso(dateStr: string, months: number): string {
-  const d = new Date(dateStr);
-  d.setMonth(d.getMonth() + months);
-  return d.toISOString();
+function getInitialSemesters(cohort?: CohortDetailDto | CohortListItemDto | null): number[] {
+  if (!cohort) return [];
+  if (cohort.semesters && cohort.semesters.length > 0) {
+    return [...new Set(cohort.semesters)].sort((a, b) => a - b);
+  }
+  return cohort.currentSemester ? [cohort.currentSemester] : [];
 }
 
 function createCohortFormSchema(isEditing: boolean, today: string) {
-  return z.object({
-    programmeId: z.string().min(1, "Program is required."),
-    name: z
-      .string()
-      .trim()
-      .min(1, "Batch / Cohort name is required.")
-      .max(200, "Batch / Cohort name must be at most 200 characters."),
-    code: z
-      .string()
-      .trim()
-      .min(1, "Batch / Cohort code is required.")
-      .max(50, "Batch / Cohort code must be at most 50 characters."),
-    maxSeats: z
-      .string()
-      .trim()
-      .refine(
-        (val) => !val || (Number.isInteger(Number(val)) && Number(val) >= 1),
-        "Max student capacity must be at least 1.",
-      ),
-    startDate: z
-      .string()
-      .min(1, "Start date is required.")
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date.")
-      .refine(
-        (val) => isEditing || val >= today,
-        "Start date must be today or a future date.",
-      ),
-    currentSemester: z.string(),
-  });
+  return z
+    .object({
+      programmeId: z.string().min(1, "Program is required."),
+      name: z
+        .string()
+        .trim()
+        .min(1, "Batch / Cohort name is required.")
+        .max(200, "Batch / Cohort name must be at most 200 characters."),
+      code: z
+        .string()
+        .trim()
+        .min(1, "Batch / Cohort code is required.")
+        .max(50, "Batch / Cohort code must be at most 50 characters."),
+      maxSeats: z
+        .string()
+        .trim()
+        .refine(
+          (val) => !val || (Number.isInteger(Number(val)) && Number(val) >= 1),
+          "Max student capacity must be at least 1.",
+        ),
+      startDate: z
+        .string()
+        .min(1, "Start date is required.")
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date.")
+        .refine(
+          (val) => isEditing || val >= today,
+          "Start date must be today or a future date.",
+        ),
+      endDate: z
+        .string()
+        .min(1, "End date is required.")
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date."),
+      semesters: z.array(z.number().int().min(1).max(MAX_SEMESTER)),
+    })
+    .refine((data) => !data.startDate || !data.endDate || data.endDate > data.startDate, {
+      message: "End date must be after start date.",
+      path: ["endDate"],
+    });
 }
 
 type CohortFormValues = z.infer<ReturnType<typeof createCohortFormSchema>>;
@@ -89,7 +105,8 @@ const API_FIELDS: readonly (keyof CohortFormValues)[] = [
   "code",
   "maxSeats",
   "startDate",
-  "currentSemester",
+  "endDate",
+  "semesters",
 ];
 
 const LABEL_CLASS = "text-[11px] font-bold uppercase tracking-wider text-foreground";
@@ -118,7 +135,8 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       code: detailCohort?.code ?? "",
       maxSeats: detailCohort?.maxSeats?.toString() ?? "",
       startDate: toDateInput(detailCohort?.startDate),
-      currentSemester: detailCohort?.currentSemester?.toString() ?? "",
+      endDate: toDateInput(detailCohort?.endDate),
+      semesters: getInitialSemesters(detailCohort),
     },
   });
 
@@ -130,7 +148,8 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       code: detailCohort?.code ?? "",
       maxSeats: detailCohort?.maxSeats?.toString() ?? "",
       startDate: toDateInput(detailCohort?.startDate),
-      currentSemester: detailCohort?.currentSemester?.toString() ?? "",
+      endDate: toDateInput(detailCohort?.endDate),
+      semesters: getInitialSemesters(detailCohort),
     });
   }, [open, detailCohort, form]);
 
@@ -149,6 +168,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       ? selectedUniversity.programmes.map((p) => ({ ...p, universityId: selectedUniversity.id }))
       : allProgrammes;
 
+  const watchedStartDate = form.watch("startDate");
   const watchedProgrammeId = form.watch("programmeId");
   const selectedProgramme = programmes.find((p) => String(p.id) === watchedProgrammeId);
   const effectiveUniversityId = selectedProgramme?.universityId ?? selectedUniversity?.id ?? "";
@@ -160,17 +180,15 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       return;
     }
     const startIso = new Date(values.startDate).toISOString();
-    const resolvedEndDate =
-      detailCohort?.endDate && new Date(detailCohort.endDate) > new Date(startIso)
-        ? detailCohort.endDate
-        : addMonthsIso(values.startDate, 6);
+    const endIso = new Date(values.endDate).toISOString();
+    const sortedSemesters = [...new Set(values.semesters)].sort((a, b) => a - b);
 
     const basePayload = {
       name: values.name.trim(),
       code: values.code.trim(),
       description: existingDetail?.description ?? undefined,
       startDate: startIso,
-      endDate: resolvedEndDate,
+      endDate: endIso,
       timezone: detailCohort?.timezone ?? "Asia/Kolkata",
       deliveryMode: detailCohort?.deliveryMode ?? CohortDeliveryMode.Online,
       visibility: detailCohort?.visibility ?? CohortVisibility.Private,
@@ -184,7 +202,8 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       endYear: existingDetail?.endYear ?? null,
       department: existingDetail?.department ?? null,
       section: existingDetail?.section ?? null,
-      currentSemester: values.currentSemester ? Number(values.currentSemester) : null,
+      currentSemester: sortedSemesters.length > 0 ? sortedSemesters[0] : null,
+      semesters: sortedSemesters,
       courseId: existingDetail?.courseId ?? null,
       slug: existingDetail?.slug ?? null,
       price: existingDetail?.price ?? null,
@@ -334,7 +353,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
             </Field>
           </div>
 
-          {/* Start Date + Select Semester */}
+          {/* Start Date + End Date */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label="Start Date"
@@ -356,39 +375,133 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
             </Field>
 
             <Field
-              label="Select Semester"
-              htmlFor="cohort-currentSemester"
-              error={errors.currentSemester?.message}
+              label="End Date"
+              htmlFor="cohort-endDate"
+              error={errors.endDate?.message}
               className="gap-1.5"
               labelClassName={LABEL_CLASS}
               errorClassName={ERROR_CLASS}
             >
-              <Controller
-                control={form.control}
-                name="currentSemester"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
-                    <SelectTrigger
-                      id="cohort-currentSemester"
-                      {...fieldAria("cohort-currentSemester", errors.currentSemester?.message)}
-                      className="h-11 w-full rounded-xl border-border text-sm"
-                    >
-                      <SelectValue placeholder="Select">
-                        {field.value ? `Semester ${field.value}` : "Select"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                        <SelectItem key={sem} value={String(sem)}>
-                          Semester {sem}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+              <Input
+                id="cohort-endDate"
+                type="date"
+                min={watchedStartDate || (isEditing ? undefined : today)}
+                max="2099-12-31"
+                className="h-11 w-full rounded-xl border-border text-sm"
+                {...fieldAria("cohort-endDate", errors.endDate?.message)}
+                {...form.register("endDate")}
               />
             </Field>
           </div>
+
+          {/* Semesters (Multi-select) */}
+          <Field
+            label="Semesters"
+            htmlFor="cohort-semesters"
+            error={errors.semesters?.message}
+            className="gap-1.5"
+            labelClassName={LABEL_CLASS}
+            errorClassName={ERROR_CLASS}
+          >
+            <Controller
+              control={form.control}
+              name="semesters"
+              render={({ field }) => {
+                const selected = field.value ?? [];
+                const toggleSemester = (sem: number) => {
+                  const next = selected.includes(sem)
+                    ? selected.filter((s) => s !== sem)
+                    : [...selected, sem].sort((a, b) => a - b);
+                  field.onChange(next);
+                };
+
+                return (
+                  <div className="flex flex-col gap-2">
+                    <Popover>
+                      <PopoverTrigger
+                        id="cohort-semesters"
+                        type="button"
+                        {...fieldAria("cohort-semesters", errors.semesters?.message)}
+                        className="flex h-11 w-full items-center justify-between rounded-xl border border-border bg-transparent px-3 text-sm text-foreground transition-colors hover:bg-muted/30 cursor-pointer"
+                      >
+                        <span className={selected.length === 0 ? "text-muted-foreground" : "truncate"}>
+                          {selected.length === 0
+                            ? "Select Semesters"
+                            : selected.map((s) => `Sem ${s}`).join(", ")}
+                        </span>
+                        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-[var(--anchor-width,320px)] p-2">
+                        <div className="flex items-center justify-between border-b border-border/60 px-2 pb-2">
+                          <span className="text-xs font-semibold text-muted-foreground">
+                            {selected.length} selected
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => field.onChange([...SEMESTER_OPTIONS])}
+                              className="text-xs font-semibold text-brand hover:underline cursor-pointer"
+                            >
+                              Select all
+                            </button>
+                            {selected.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => field.onChange([])}
+                                className="text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 pt-1">
+                          {SEMESTER_OPTIONS.map((sem) => {
+                            const checked = selected.includes(sem);
+                            return (
+                              <label
+                                key={sem}
+                                className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted/50 cursor-pointer"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={() => toggleSemester(sem)}
+                                />
+                                <span>Semester {sem}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+
+                    {selected.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {selected.map((sem) => (
+                          <span
+                            key={sem}
+                            className="inline-flex items-center gap-1 rounded-md bg-brand-tint px-2 py-0.5 text-xs font-semibold text-brand"
+                          >
+                            Sem {sem}
+                            <button
+                              type="button"
+                              aria-label={`Remove Semester ${sem}`}
+                              onClick={() =>
+                                field.onChange(selected.filter((s) => s !== sem))
+                              }
+                              className="rounded-sm p-0.5 hover:bg-brand/15 cursor-pointer"
+                            >
+                              <X className="size-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }}
+            />
+          </Field>
 
           {/* Footer */}
           <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-5">
