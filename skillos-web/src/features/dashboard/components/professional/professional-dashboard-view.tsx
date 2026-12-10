@@ -20,7 +20,7 @@ import {
   useLearnerContestAnalyticsQuery,
   useLearnerContestsQuery,
 } from "@/features/contests/hooks/use-learner-contests";
-import { useCourses } from "@/features/courses/hooks/use-courses";
+import { useCourses, useUniversityCourses } from "@/features/courses/hooks/use-courses";
 import { buildProfessionalDashboardData } from "../../utils/map-learner-dashboard";
 import type { CareerGoal } from "../../types/professional-dashboard";
 
@@ -28,17 +28,23 @@ interface ProfessionalDashboardViewProps {
   learnerName?: string;
   initialCareerGoal?: string;
   selectedRoles?: string[];
+  universityId?: string | null;
 }
 
 export function ProfessionalDashboardView({
   learnerName,
   initialCareerGoal,
   selectedRoles,
+  universityId,
 }: ProfessionalDashboardViewProps = {}) {
   const passportQuery = useMySkillPassport();
   const analyticsQuery = useLearnerContestAnalyticsQuery({ range: "6m" });
   const contestsQuery = useLearnerContestsQuery({ pageSize: 6 });
   const coursesQuery = useCourses({ page: 1, pageSize: 3 });
+  const universityCoursesQuery = useUniversityCourses(
+    { universityId: universityId ?? undefined, page: 1, pageSize: 1 },
+    Boolean(universityId),
+  );
 
   // Build career goals from onboarding profile; fall back to a single default goal only if unset
   const careerGoals: CareerGoal[] = useMemo(() => {
@@ -128,6 +134,8 @@ export function ProfessionalDashboardView({
           selectedGoalId={activeGoalId}
           onGoalChange={handleGoalChange}
           readinessScore={data.readinessScore}
+          isUniversityStudent={Boolean(universityId)}
+          programName={universityCoursesQuery.data?.programmeName}
         />
       </section>
 

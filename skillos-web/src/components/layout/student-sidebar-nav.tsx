@@ -14,8 +14,16 @@ import type { NavRow } from "@/lib/auth/navigation";
 import { navIcon } from "./nav-icons";
 import { hasPage } from "./implemented-routes";
 import { comingSoon } from "@/lib/coming-soon";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { MenuType } from "@/services/types/enums";
 import {
   DASHBOARD_PATH,
@@ -81,9 +89,15 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
  * - Cleaned of all "Lipsum Text" placeholder sections
  * - Supports collapsed mode for IDE / Problem Solving screens
  */
-export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
+export function StudentSidebarNav({ onNavigate }: Props) {
   const pathname = usePathname();
   const { navigation, canSeeMenu, isLoading } = useSession();
+  const { setOpenMobile } = useSidebar();
+
+  const handleNavigate = () => {
+    setOpenMobile(false);
+    onNavigate?.();
+  };
 
   const isRouteActive = (route: string) => {
     if (route === DASHBOARD_PATH || route === LEGACY_STUDENT_DASHBOARD_PATH) {
@@ -112,19 +126,15 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
 
   if (isLoading) {
     return (
-      <div
-        className={cn(
-          "flex flex-col gap-2 py-2",
-          collapsed ? "items-center px-2" : "px-4"
-        )}
-      >
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton
-            key={i}
-            className={cn(collapsed ? "size-10 rounded-xl" : "h-10 w-full rounded-md")}
-          />
-        ))}
-      </div>
+      <SidebarGroup className="px-3 py-2">
+        <SidebarMenu>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <SidebarMenuItem key={i}>
+              <SidebarMenuSkeleton showIcon />
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
     );
   }
 
@@ -150,102 +160,74 @@ export function StudentSidebarNav({ onNavigate, collapsed = false }: Props) {
   });
 
   return (
-    <nav
-      aria-label="Student Navigation"
-      suppressHydrationWarning
-      className={cn(
-        "flex flex-1 flex-col gap-4 overflow-y-auto py-2 select-none",
-        collapsed ? "items-center px-2" : "px-4"
-      )}
-    >
-      {/* 1. Core Menu */}
-      <div className={cn("flex flex-col gap-2", collapsed && "items-center w-full")}>
-        {!collapsed && (
-          <span className="px-3 text-sm font-semibold text-[#1E1E1E]">
-            MENU
-          </span>
-        )}
+    <nav aria-label="Student Navigation" suppressHydrationWarning className="flex flex-1 flex-col">
+      <SidebarGroup className="px-3 py-2">
+        <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+          Menu
+        </SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu className="gap-1">
+            {CORE_STUDENT_ITEMS.filter(
+              (item) => item.menuType === undefined || canSeeMenu(item.menuType),
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = isRouteActive(item.route);
 
-        {CORE_STUDENT_ITEMS.filter(
-          (item) => item.menuType === undefined || canSeeMenu(item.menuType),
-        ).map((item) => {
-          const Icon = item.icon;
-          const active = isRouteActive(item.route);
+              return (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    tone="light"
+                    isActive={active}
+                    tooltip={item.label}
+                    render={<Link href={item.route} onClick={handleNavigate} />}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <Icon />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
 
-          return (
-            <Link
-              key={item.id}
-              href={item.route}
-              onClick={onNavigate}
-              title={collapsed ? item.label : undefined}
-              className={cn(
-                "flex items-center rounded-xl transition-colors cursor-pointer",
-                collapsed
-                  ? "size-10 justify-center"
-                  : "h-12 gap-4 rounded-xl px-3 text-xs font-normal",
-                active
-                  ? "bg-portal-theme-blue text-white font-semibold"
-                  : "text-[#1E1E1E] hover:bg-slate-200/80 hover:text-slate-950"
-              )}
-            >
-              <Icon className={cn(collapsed ? "size-5" : "size-6", "shrink-0")} />
-              {!collapsed && <span>{item.label}</span>}
-            </Link>
-          );
-        })}
+            {/* Any extra permission-driven portal items */}
+            {extraPortalRows.map((row: NavRow) => {
+              const Icon = navIcon(row.icon);
+              const route = row.route ?? "#";
+              const active = isRouteActive(route);
 
-        {/* Any extra permission-driven portal items (e.g. Profile) */}
-        {extraPortalRows.map((row: NavRow) => {
-          const Icon = navIcon(row.icon);
-          const route = row.route ?? "#";
-          const active = isRouteActive(route);
-
-          if (!hasPage(row.route)) {
-            return (
-              <button
-                key={row.menuId}
-                type="button"
-                onClick={() => {
-                  comingSoon(row.label);
-                  onNavigate?.();
-                }}
-                title={collapsed ? row.label : undefined}
-                className={cn(
-                  "flex items-center rounded-xl transition-colors cursor-pointer",
-                  collapsed
-                    ? "size-10 justify-center"
-                    : "h-12 gap-4 rounded-xl px-3 text-xs font-normal",
-                  "text-[#1E1E1E] hover:bg-slate-200/80 hover:text-slate-950"
-                )}
-              >
-                <Icon className={cn(collapsed ? "size-5" : "size-6", "shrink-0")} />
-                {!collapsed && <span>{row.label}</span>}
-              </button>
-            );
-          }
-
-          return (
-            <Link
-              key={row.menuId}
-              href={route}
-              onClick={onNavigate}
-              title={collapsed ? row.label : undefined}
-              className={cn(
-                "flex items-center rounded-xl transition-colors cursor-pointer",
-                collapsed
-                  ? "size-10 justify-center"
-                  : "h-12 gap-4 rounded-xl px-3 text-xs font-normal",
-                active
-                  ? "bg-portal-theme-blue text-white font-semibold"
-                  : "text-[#1E1E1E] hover:bg-slate-200/80 hover:text-slate-950"
-              )}
-            >
-              <Icon className={cn(collapsed ? "size-5" : "size-6", "shrink-0")} />
-              {!collapsed && <span>{row.label}</span>}
-            </Link>
-          );
-        })}
-      </div>
+              return (
+                <SidebarMenuItem key={row.menuId}>
+                  {!hasPage(row.route) ? (
+                    <SidebarMenuButton
+                      tone="light"
+                      tooltip={row.label}
+                      render={<button type="button" />}
+                      onClick={() => {
+                        comingSoon(row.label);
+                        handleNavigate();
+                      }}
+                    >
+                      <Icon />
+                      <span>{row.label}</span>
+                    </SidebarMenuButton>
+                  ) : (
+                    <SidebarMenuButton
+                      tone="light"
+                      isActive={active}
+                      tooltip={row.label}
+                      render={<Link href={route} onClick={handleNavigate} />}
+                      aria-current={active ? "page" : undefined}
+                    >
+                      <Icon />
+                      <span>{row.label}</span>
+                    </SidebarMenuButton>
+                  )}
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
     </nav>
   );
 }
