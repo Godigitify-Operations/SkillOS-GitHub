@@ -113,4 +113,11 @@ export const queryKeys = {
     suggestions: (q: string, category?: string) =>
       [...queryKeys.skillPassports.suggestionsAll(), q, category ?? "all"] as const,
   },
+  learnerContests: {
+    all: () => ["learner-contests"] as const,
+    list: (params?: Record<string, unknown>) =>
+      [...queryKeys.learnerContests.all(), "list", params] as const,
+    leaderboard: (params?: Record<string, unknown>) =>
+      [...queryKeys.learnerContests.all(), "leaderboard", params] as const,
+  },
 } as const;

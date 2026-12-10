@@ -22,7 +22,7 @@ interface Props {
  */
 export function CertificatesEarnedCard({ certificates }: Props) {
   const handleView = () => {
-    toast.info("Certificates viewer coming soon");
+    toast.info("Certificates viewer coming soon", { description: "It's on the way." });
   };
 
   return (

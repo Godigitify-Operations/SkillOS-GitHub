@@ -86,7 +86,7 @@ export function FooterActivityTrio({
         <div className="text-center pt-1">
           <button
             type="button"
-            onClick={() => toast.info("Community discussions coming soon")}
+            onClick={() => toast.info("Community discussions coming soon", { description: "It's on the way." })}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View Community →
@@ -150,7 +150,7 @@ export function FooterActivityTrio({
         <div className="text-center pt-1">
           <button
             type="button"
-            onClick={() => toast.info("Upcoming events coming soon")}
+            onClick={() => toast.info("Upcoming events coming soon", { description: "It's on the way." })}
             className="inline-block text-[11.5px] sm:text-[12px] font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
           >
             View All Events →

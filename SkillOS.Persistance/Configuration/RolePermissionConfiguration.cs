@@ -69,6 +69,12 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         (SeedData.InstructorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
         (SeedData.InstructorRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
         (SeedData.InstructorRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
+
+        // id 42: Learner — Contests
+        (SeedData.LearnerRoleId,        MenuTypes.StudentContests,      PermissionTypeExtensions.ViewOnly),
+
+        // id 43: Learner — Leaderboard
+        (SeedData.LearnerRoleId,        MenuTypes.StudentLeaderboard,   PermissionTypeExtensions.ViewOnly),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

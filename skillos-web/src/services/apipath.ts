@@ -175,6 +175,13 @@ export const API_PATH = {
     EVALUATE_SUBMISSION: "institute/contests/{slug}/submissions/{submissionId}/evaluate",
   },
 
+  CONTESTS: {
+    LIST: "contests",
+    JOIN: "contests/{slug}/join",
+    LEADERBOARD: "contests/leaderboard",
+    ANALYTICS: "contests/analytics",
+  },
+
   INVITATION: {
     VALIDATE: "auth/invitation/validate",
     ACTIVATE: "auth/invitation/activate",

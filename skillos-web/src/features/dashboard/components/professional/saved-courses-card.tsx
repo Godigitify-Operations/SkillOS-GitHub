@@ -39,7 +39,7 @@ export function SavedCoursesCard({ courses }: Props) {
       {course ? (
         <button
           type="button"
-          onClick={() => toast.info("Bookmarked courses coming soon")}
+          onClick={() => toast.info("Bookmarked courses coming soon", { description: "It's on the way." })}
           className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#BEBEBE] bg-[#F8FAFC] p-3.5 text-left transition-all hover:bg-white cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">

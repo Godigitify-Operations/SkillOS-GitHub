@@ -12470,6 +12470,34 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 204,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Browse and join coding contests and hackathons",
+                            DisplayOrder = 4,
+                            Icon = "Trophy",
+                            IsDeleted = false,
+                            ModuleId = 2,
+                            Name = "Contests",
+                            NavSection = 1,
+                            PermissionsSupported = new[] { 1 },
+                            Route = "/contests"
+                        },
+                        new
+                        {
+                            Id = 205,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Contest rankings and top performers",
+                            DisplayOrder = 5,
+                            Icon = "BarChart3",
+                            IsDeleted = false,
+                            ModuleId = 2,
+                            Name = "Leaderboard",
+                            NavSection = 1,
+                            PermissionsSupported = new[] { 1 },
+                            Route = "/leaderboard"
+                        },
+                        new
+                        {
                             Id = 301,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Account settings",
@@ -13275,6 +13303,26 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 304,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
+                        },
+                        new
+                        {
+                            Id = 42,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 204,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
+                        },
+                        new
+                        {
+                            Id = 43,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 205,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
                         });
                 });
 

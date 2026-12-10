@@ -81,11 +81,16 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
 
       {/* 2. Main Content Area */}
       {activeTab === "testcases" ? (
+        !activeCase ? (
+          <div className="flex flex-1 min-h-0 items-center justify-center p-6 text-center text-xs text-slate-400">
+            No test cases available yet.
+          </div>
+        ) : (
         <div className="flex flex-1 min-h-0 overflow-hidden p-3 sm:p-4 gap-3.5">
           {/* Left Column: Cases List (#452:2114) */}
           <div className="flex w-24 sm:w-28 shrink-0 flex-col gap-2 overflow-y-auto custom-dark-scrollbar">
             {testCases.map((tc) => {
-              const isSelected = tc.id === selectedCaseId;
+              const isSelected = tc.id === activeCase.id;
               return (
                 <button
                   key={tc.id}
@@ -120,7 +125,7 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-wide text-white">
-                    {isRunning ? "Running tests..." : result?.status || "Accepted"}
+                    {isRunning ? "Running tests..." : result?.status || "Ready"}
                   </h3>
                 </div>
               </div>
@@ -166,7 +171,9 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
               <div className="flex items-center gap-4 pt-1">
                 <div>
                   <span className="text-slate-400 font-sans text-[11px]">Output: </span>
-                  <span className="text-emerald-400 font-bold">[{activeCase.actualOutput?.join(", ")}]</span>
+                  <span className="text-emerald-400 font-bold">
+                    {activeCase.actualOutput ? `[${activeCase.actualOutput.join(", ")}]` : "—"}
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 font-sans text-[11px]">Expected: </span>
@@ -176,6 +183,7 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
             </div>
           </div>
         </div>
+        )
       ) : (
         /* Console Tab */
         <div className="flex-1 min-h-0 overflow-y-auto p-4 font-mono text-xs text-slate-300 space-y-3 custom-dark-scrollbar">

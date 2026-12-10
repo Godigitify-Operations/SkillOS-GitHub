@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { ChevronDown, Info, Sparkles } from "lucide-react";
+import { ONBOARDING_PATH } from "@/lib/routes";
 import type { CareerGoal, ReadinessScore } from "../../types/professional-dashboard";
 import {
   DropdownMenu,
@@ -111,7 +113,14 @@ export function ProfessionalHeroBanner({
                     Your Selected Goals
                   </div>
                 )}
-                {careerGoals.map((goal) => {
+                {careerGoals.length === 0 ? (
+                  <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-[#3445CA]">
+                    <Link href={ONBOARDING_PATH} className="block w-full">
+                      Set your career goal in onboarding →
+                    </Link>
+                  </DropdownMenuItem>
+                ) : (
+                  careerGoals.map((goal) => {
                   const isSelected =
                     goal.id === selectedGoalId ||
                     goal.label.toLowerCase() === (currentGoal?.label || "").toLowerCase();
@@ -130,7 +139,8 @@ export function ProfessionalHeroBanner({
                       {isSelected && <Sparkles className="size-3.5 shrink-0 ml-2 text-amber-300" />}
                     </DropdownMenuItem>
                   );
-                })}
+                })
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
