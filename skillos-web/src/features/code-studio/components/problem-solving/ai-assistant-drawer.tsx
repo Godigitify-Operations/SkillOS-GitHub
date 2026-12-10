@@ -123,13 +123,13 @@ export function AIAssistantDrawer({
         <button
           type="button"
           onClick={handleOpen}
-          className="fixed right-6 bottom-10 sm:bottom-12 z-40 flex h-12 items-center gap-2.5 rounded-full border border-ai-pill-hover-border/70 bg-gradient-to-r from-ai-accent to-purple-900 px-4.5 py-2 text-white shadow-[0px_8px_24px_rgba(107,66,246,0.45)] transition-all hover:scale-105 hover:shadow-[0px_10px_28px_rgba(107,66,246,0.6)] active:scale-95 cursor-pointer select-none font-plus-jakarta"
+          className="fixed right-6 bottom-10 sm:bottom-12 z-40 flex h-[37px] items-center gap-2 rounded-full border border-ai-pill-hover-border/70 bg-gradient-to-r from-ai-accent to-purple-900 px-3.5 py-1.5 text-white shadow-[0px_8px_24px_rgba(107,66,246,0.45)] transition-all hover:scale-105 hover:shadow-[0px_10px_28px_rgba(107,66,246,0.6)] active:scale-95 cursor-pointer select-none font-plus-jakarta"
           aria-label="Open AI Assistant"
         >
           <div className="flex size-[30px] shrink-0 items-center justify-center">
             <AiPillIcon className="size-[30px]" />
           </div>
-          <span className="text-[15px] font-semibold tracking-wide text-white whitespace-nowrap">
+          <span className="text-[11px] font-bold text-white whitespace-nowrap">
             AI Assistant
           </span>
         </button>
@@ -143,10 +143,10 @@ export function AIAssistantDrawer({
             fontFamily: "var(--font-plus-jakarta-sans), sans-serif",
             borderRadius: "16px",
           }}
-          className="fixed right-4 sm:right-6 top-[84px] z-50 flex w-[360px] sm:w-[390px] max-h-[calc(100vh-100px)] flex-col overflow-hidden border border-ai-border bg-ai-bg text-white shadow-[0px_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-150 font-plus-jakarta"
+          className="fixed right-4 sm:right-6 top-[84px] z-50 flex w-[calc(100vw-2rem)] sm:w-[271px] max-h-[calc(100vh-100px)] flex-col overflow-hidden border border-ai-border bg-ai-bg text-white shadow-[0px_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-150 font-plus-jakarta"
         >
           {/* Header Bar (#452:2166) */}
-          <div className="flex h-11 sm:h-12 shrink-0 items-center justify-between border-b border-studio-panel-border bg-studio-card-header px-3.5">
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-studio-panel-border bg-studio-card-header px-2">
             {/* Header Tab Button (#452:2168) */}
             <button
               type="button"

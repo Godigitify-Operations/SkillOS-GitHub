@@ -23,7 +23,6 @@ public class CohortMember : AuditableGuidBase
     public Guid? TransferredToCohortId { get; set; }
     public Cohort? TransferredToCohort { get; set; }
 
-    public CohortEnrollmentSource EnrollmentSource { get; set; } = CohortEnrollmentSource.AdminAdded;
     public Guid? PaymentId { get; set; }
 
     public override string? GetEntityName() => $"Member {LearnerId} in Cohort {CohortId}";

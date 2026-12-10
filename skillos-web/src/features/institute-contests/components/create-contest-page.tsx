@@ -364,7 +364,7 @@ export function CreateContestPage() {
         <div className="hidden md:flex md:flex-row md:items-center md:gap-4">
           <div
             style={{ flexGrow: completedSteps.length, flexBasis: 0 }}
-            className="flex flex-wrap items-center justify-around gap-2 rounded-full bg-white px-4 py-1.5 shadow-[0px_2px_10px_0px_rgba(77,51,204,0.06)]"
+            className="flex min-h-[50px] flex-wrap items-center justify-around gap-2 rounded-2xl bg-white px-4 py-1.5"
           >
             {completedSteps.map((item) => {
               const isCurrent = item.step === currentStep;
@@ -400,7 +400,7 @@ export function CreateContestPage() {
           {upcomingSteps.length > 0 && (
             <div
               style={{ flexGrow: upcomingSteps.length, flexBasis: 0 }}
-              className="flex flex-wrap items-center justify-around gap-2 rounded-full bg-white px-4 py-1.5 shadow-[0px_2px_10px_0px_rgba(77,51,204,0.05)]"
+              className="flex min-h-[50px] flex-wrap items-center justify-around gap-2 rounded-2xl bg-white px-4 py-1.5"
             >
               {upcomingSteps.map((item) => (
                 <div
@@ -443,7 +443,7 @@ export function CreateContestPage() {
       )}
 
       {/* Bottom Action Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border bg-white px-4 py-3.5 shadow-[0px_-3px_12px_0px_rgba(77,51,204,0.06)] sm:px-6 sm:py-4">
+      <div className="flex min-h-[85px] flex-wrap items-center justify-between gap-3 border-t border-border bg-white px-4 py-3.5 sm:px-6 sm:py-4">
         <Button
           type="button"
           variant="ghost"

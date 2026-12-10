@@ -89,7 +89,7 @@ export function DataTablePagination<TData>({
             <Button
               variant="outline"
               size="icon"
-              className="size-9 rounded-lg border-border bg-card text-foreground hover:bg-muted disabled:opacity-40"
+              className="size-8 rounded-md border-border bg-card text-foreground hover:bg-muted disabled:opacity-40"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
               aria-label="Previous page"
@@ -108,7 +108,7 @@ export function DataTablePagination<TData>({
                   aria-current={page === current ? "page" : undefined}
                   onClick={() => table.setPageIndex(page - 1)}
                   className={cn(
-                    "size-9 rounded-lg p-0 text-sm font-semibold",
+                    "size-8 rounded-md p-0 text-sm font-semibold",
                     page === current
                       ? "bg-primary text-primary-foreground hover:bg-primary/90"
                       : "border-border bg-card text-foreground hover:bg-muted",
@@ -122,7 +122,7 @@ export function DataTablePagination<TData>({
             <Button
               variant="outline"
               size="icon"
-              className="size-9 rounded-lg border-border bg-card text-foreground hover:bg-muted disabled:opacity-40"
+              className="size-8 rounded-md border-border bg-card text-foreground hover:bg-muted disabled:opacity-40"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
               aria-label="Next page"

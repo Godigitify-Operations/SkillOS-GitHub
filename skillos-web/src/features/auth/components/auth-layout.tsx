@@ -27,7 +27,7 @@ export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps
 
   return (
     <main
-      className="min-h-dvh w-full max-w-full overflow-x-hidden bg-white font-[family-name:var(--font-geist-sans)] lg:h-svh lg:grid lg:grid-cols-[45%_55%] lg:overflow-hidden relative"
+      className="min-h-dvh w-full max-w-full overflow-x-hidden bg-white lg:h-svh lg:grid lg:grid-cols-[45%_55%] lg:overflow-hidden relative"
     >
       {/* Curvy gradient shades in corners/edges for password recovery (not whole screen, clean white base) */}
       {isPasswordRecovery && (

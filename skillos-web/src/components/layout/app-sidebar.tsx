@@ -66,7 +66,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   // MobileNav renders AppSidebar inside its own Sheet with `onNavigate`.
   if (onNavigate) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-gradient-to-b from-[#3346C9] via-[#2D41C2] to-[#2638B0] text-white">
+      <div className="flex h-full min-h-0 flex-col bg-brand text-white">
         <BrandHeader onNavigate={onNavigate} allowCollapseMark={false} />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <SidebarNav onNavigate={onNavigate} />

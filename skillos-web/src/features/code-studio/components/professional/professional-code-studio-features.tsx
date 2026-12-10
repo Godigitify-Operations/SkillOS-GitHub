@@ -45,7 +45,7 @@ export function ProfessionalCodeStudioFeatures() {
           <Link
             key={card.id}
             href={card.href}
-            className="group flex h-[69px] items-center rounded-2xl border border-[#F1F5F9] bg-white px-3 shadow-xs transition-all hover:border-[#4F46E5]/40 hover:shadow-md"
+            className="group flex h-[69px] items-center rounded-2xl border border-[#F1F5F9] bg-white px-3 shadow-xs transition-all hover:border-brand/40 hover:shadow-md"
           >
             {/* 48x48 Icon Badge (#452:1082) */}
             <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] transition-transform group-hover:scale-105">
@@ -54,7 +54,7 @@ export function ProfessionalCodeStudioFeatures() {
 
             {/* Text Information (#452:1085) */}
             <div className="ml-3.5 flex flex-col justify-center overflow-hidden">
-              <h2 className="text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5]">
+              <h2 className="text-sm font-bold text-[#0F172A] group-hover:text-brand">
                 {card.title}
               </h2>
               <p className="truncate text-xs text-[#94A3B8]">

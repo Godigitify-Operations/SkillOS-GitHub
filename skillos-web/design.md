@@ -108,4 +108,5 @@ For text, borders, backgrounds, and structural UI elements:
 
 - **Strict Brand Blue Primacy**: Always use `#364DD2` for primary user actions, navigation states, and identity elements. Never introduce ad-hoc purples or unverified blues.
 - **Consistent Status Semantic Meaning**: Green (`#16A34A`) is exclusively for verification and success; Orange (`#F97316`) is for info/action highlights; Red (`#EF4444`) is for critical errors.
-- **Typography Pairing**: Clean, geometric Poppins (`var(--font-poppins)`) across headings and UI text for a modern, trustworthy feel.
+- **Typography**: Plus Jakarta Sans (`--font-sans`, loaded in `app/layout.tsx`) for every screen, headings and UI text alike, including auth. Geist Mono (`--font-mono`) for code only. Decided in `docs/figma-gap-audit.md` §8 D1.
+- **Corner radius**: 12px (`rounded-xl`) for buttons and inputs, 16px (`rounded-2xl`) for cards, 24px (`rounded-3xl`) for large panels. `rounded-md` = 8, `rounded-lg` = 10.

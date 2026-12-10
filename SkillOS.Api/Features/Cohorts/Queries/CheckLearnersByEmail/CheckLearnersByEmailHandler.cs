@@ -25,7 +25,7 @@ public class CheckLearnersByEmailHandler : IRequestHandler<CheckLearnersByEmailQ
         CheckLearnersByEmailQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -49,7 +49,7 @@ public class CheckLearnersByEmailHandler : IRequestHandler<CheckLearnersByEmailQ
             .Where(l => !l.IsDeleted &&
                 l.User != null &&
                 l.User.Email != null &&
-                (!scopedUniversityId.HasValue || l.UniversityId == scopedUniversityId.Value) &&
+                l.UniversityId == scopedUniversityId &&
                 normalized.Contains(l.User.Email.ToLower()))
             .Select(l => new
             {

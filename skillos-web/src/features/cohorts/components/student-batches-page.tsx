@@ -16,6 +16,7 @@ import { useCohorts } from "../data/queries";
 import { BatchesDataTable } from "./batches-data-table";
 import { CohortFormModal } from "./cohort-form-modal";
 import { AddCohortStudentsModal } from "./add-cohort-students-modal";
+import { localDayEndExclusiveIso, localDayStartIso } from "@/lib/date-range";
 
 type TabKey = "overview" | "batches" | "roster" | "mentors" | "tests";
 
@@ -37,17 +38,33 @@ export function StudentBatchesPage() {
     return () => clearTimeout(timer);
   }, [globalFilter]);
 
+  const nameFilter = columnFilters.find((f) => f.id === "name")?.value;
   const programFilter = columnFilters.find((f) => f.id === "program")?.value;
   const semesterFilter = columnFilters.find((f) => f.id === "semester")?.value;
+  const studentsFilter = columnFilters.find((f) => f.id === "students")?.value as
+    | [number?, number?]
+    | undefined;
+  const mentorsFilter = columnFilters.find((f) => f.id === "mentors")?.value;
+  const coursesFilter = columnFilters.find((f) => f.id === "courses")?.value;
   const statusFilter = columnFilters.find((f) => f.id === "status")?.value;
+  const createdAtFilter = columnFilters.find((f) => f.id === "createdAt")?.value as
+    | { from?: Date; to?: Date }
+    | undefined;
 
   const { data, isLoading, refetch } = useCohorts({
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
     search: debouncedSearch || undefined,
+    name: typeof nameFilter === "string" && nameFilter.trim() ? nameFilter.trim() : undefined,
     programmeId: typeof programFilter === "string" && programFilter !== "__all__" ? Number(programFilter) : undefined,
     semester: typeof semesterFilter === "string" && semesterFilter !== "__all__" ? Number(semesterFilter) : undefined,
     status: typeof statusFilter === "string" && statusFilter !== "__all__" ? (Number(statusFilter) as CohortStatus) : undefined,
+    minStudents: Array.isArray(studentsFilter) ? studentsFilter[0] : undefined,
+    maxStudents: Array.isArray(studentsFilter) ? studentsFilter[1] : undefined,
+    mentor: typeof mentorsFilter === "string" && mentorsFilter.trim() ? mentorsFilter.trim() : undefined,
+    course: typeof coursesFilter === "string" && coursesFilter.trim() ? coursesFilter.trim() : undefined,
+    createdFrom: createdAtFilter?.from ? localDayStartIso(createdAtFilter.from) : undefined,
+    createdTo: createdAtFilter?.to ? localDayEndExclusiveIso(createdAtFilter.to) : undefined,
   });
 
   const summary = data?.summary;
@@ -63,29 +80,34 @@ export function StudentBatchesPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-8 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-5 pt-2">
       {/* 1. Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Student Batches
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[28px] font-extrabold tracking-tight text-[#111027] dark:text-foreground sm:text-4xl">
+              Student Batches
+            </h1>
+            <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+              College Portal
+            </span>
+          </div>
+          <p className="mt-1 text-base text-[#4B4A63] dark:text-muted-foreground sm:text-[17px]">
             Create and manage academic batches, assign students, faculty and courses.
           </p>
         </div>
         <Button
           type="button"
           onClick={() => setIsCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand/90 cursor-pointer"
+          className="h-11 gap-2 self-start rounded-lg bg-brand px-5 text-base font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer sm:self-auto"
         >
           <Plus className="size-4" />
           <span>Create a Batch</span>
         </Button>
       </div>
 
-      {/* 2. Tabs */}
-      <div className="flex items-center gap-6 border-b border-slate-200 overflow-x-auto">
+      {/* 2. Pure Underline Tabs */}
+      <div className="flex items-center gap-6 overflow-x-auto border-b border-border">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
           return (
@@ -93,11 +115,10 @@ export function StudentBatchesPage() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-                isActive
-                  ? "border-brand text-brand"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+              className={`whitespace-nowrap border-b-2 -mb-px px-1 py-2.5 text-base transition-colors cursor-pointer ${isActive
+                  ? "border-brand font-semibold text-brand"
+                  : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
             >
               {tab.label}
             </button>
@@ -105,55 +126,26 @@ export function StudentBatchesPage() {
         })}
       </div>
 
-      {/* 3. KPI Cards */}
+      {/* 3. KPI stat cards — Figma 1368:606: white card, 48px filled-circle icon, Bold 28 value, Regular 16 label */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <FileText className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.totalBatches ?? 0)}
+        {[
+          { label: "Total Batches", value: summary?.totalBatches, icon: FileText, tone: "bg-brand" },
+          { label: "Total Students", value: summary?.totalStudents, icon: Users, tone: "bg-purple-600" },
+          { label: "Assigned Faculty", value: summary?.assignedFaculty, icon: UserCheck, tone: "bg-orange-500" },
+          { label: "Active Semesters", value: summary?.activeSemesters, icon: BookOpen, tone: "bg-emerald-600" },
+        ].map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className="flex items-center gap-4 rounded-2xl border border-[#EEEDF5] bg-card p-4 dark:border-border">
+            <div className={`flex size-12 shrink-0 items-center justify-center rounded-full text-white ${tone}`}>
+              <Icon className="size-5" />
             </div>
-            <div className="text-xs font-medium text-slate-500">Total Batches</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
-            <Users className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.totalStudents ?? 0)}
+            <div className="min-w-0">
+              <div className="text-[28px] leading-tight font-bold tabular-nums text-[#111027] dark:text-foreground">
+                {isLoading ? <Skeleton className="h-8 w-12" /> : (value ?? 0)}
+              </div>
+              <p className="truncate text-base text-[#4B4A63] dark:text-muted-foreground">{label}</p>
             </div>
-            <div className="text-xs font-medium text-slate-500">Total Students</div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-            <UserCheck className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.assignedFaculty ?? 0)}
-            </div>
-            <div className="text-xs font-medium text-slate-500">Assigned Faculty</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
-            <BookOpen className="size-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">
-              {isLoading ? <Skeleton className="h-7 w-10" /> : (summary?.activeSemesters ?? 0)}
-            </div>
-            <div className="text-xs font-medium text-slate-500">Active Semesters</div>
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* 4. Batches DataTable */}

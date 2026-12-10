@@ -63,6 +63,12 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        // Manage Learners was renamed Manage Students (menu 107's route moved with it).
+        source: "/admin/learners",
+        destination: "/admin/students",
+        permanent: true,
+      },
+      {
         source: "/explore/universities",
         destination: "/universities",
         permanent: true,

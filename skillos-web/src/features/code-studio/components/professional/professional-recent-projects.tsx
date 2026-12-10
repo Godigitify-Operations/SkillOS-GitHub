@@ -144,7 +144,7 @@ export function ProfessionalRecentProjects({
                 <div className="min-w-0 space-y-1">
                   <Link
                     href={problemSolvingPath({ project: proj.id, lang: proj.primaryLang, name: proj.name })}
-                    className="block truncate text-sm font-semibold text-[#0F172A] hover:text-[#4F46E5]"
+                    className="block truncate text-sm font-semibold text-[#0F172A] hover:text-brand"
                   >
                     {proj.name}
                   </Link>
@@ -153,7 +153,7 @@ export function ProfessionalRecentProjects({
                     {proj.languages.map((l) => (
                       <span
                         key={l}
-                        className="rounded-md bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-medium text-[#3546CA]"
+                        className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[13px] font-normal text-brand"
                       >
                         {l}
                       </span>

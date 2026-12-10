@@ -28,7 +28,7 @@ export function CourseCard({ course }: Props) {
   const courseSlug = course.slug;
 
   return (
-    <div className="group flex h-[464px] w-full max-w-[355px] flex-col justify-between overflow-hidden rounded-[16px] border border-brand/25 bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.04)] transition-all duration-200 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[0px_8px_24px_rgba(52,69,201,0.12)]">
+    <div className="group flex h-[464px] w-full max-w-[344px] flex-col justify-between overflow-hidden rounded-[16px] bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.04)] transition-all duration-200 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[0px_8px_24px_rgba(52,69,201,0.12)]">
       {/* Top Container (#403:149) */}
       <div className="flex flex-col">
         {/* Course Thumbnail (#403:172) - 192px Height */}
@@ -120,20 +120,20 @@ export function CourseCard({ course }: Props) {
               {course.rating > 0 && (
                 <>
                   {/* Rating Pill (#403:159 - #403:162) */}
-                  <div className="flex h-[27px] items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 text-[12px]">
+                  <div className="flex h-[27px] items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[12px]">
                     <Star className="size-3.5 fill-status-warning text-status-warning" />
                     <span className="font-bold text-slate-900">{course.rating.toFixed(1)}</span>
                   </div>
 
                   {/* Ratings Count (#403:164 - #403:165) */}
-                  <div className="flex h-[27px] items-center rounded-full border border-slate-300 bg-white px-2.5 text-[12px] font-semibold text-slate-800">
+                  <div className="flex h-[27px] items-center rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-semibold text-slate-800">
                     <span>{course.ratingsCount}</span>
                   </div>
                 </>
               )}
 
               {/* Total Hours (#403:166 - #403:167) */}
-              <div className="flex h-[27px] items-center rounded-full border border-slate-300 bg-white px-2.5 text-[12px] font-semibold text-slate-800">
+              <div className="flex h-[27px] items-center rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-semibold text-slate-800">
                 <span>{course.totalHours}</span>
               </div>
             </div>
@@ -141,12 +141,12 @@ export function CourseCard({ course }: Props) {
             {/* Row 2: Level, Lectures */}
             <div className="flex items-center gap-1.5 flex-wrap">
               {/* Level (#403:170 - #403:171) */}
-              <div className="flex h-[27px] items-center rounded-full border border-slate-300 bg-white px-2.5 text-[12px] font-semibold text-slate-800">
+              <div className="flex h-[27px] items-center rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-semibold text-slate-800">
                 <span>{course.level}</span>
               </div>
 
               {/* Lectures (#403:168 - #403:169) */}
-              <div className="flex h-[27px] items-center rounded-full border border-slate-300 bg-white px-2.5 text-[12px] font-semibold text-slate-800">
+              <div className="flex h-[27px] items-center rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-semibold text-slate-800">
                 <span>{course.lecturesCount}</span>
               </div>
 

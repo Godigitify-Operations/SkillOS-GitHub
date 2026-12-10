@@ -140,6 +140,7 @@ export const API_PATH = {
     BATCHES: "admin/learners/batches",
     INVITE: "admin/learners/invite",
     INVITATION_TEMPLATE: "admin/learners/invitation-template",
+    CHECK_LEARNERS: "admin/learners/check-learners",
   },
 
   COHORTS: {

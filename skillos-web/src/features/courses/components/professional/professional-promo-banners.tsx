@@ -16,7 +16,7 @@ export function ProfessionalPromoBanners() {
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Banner 1: Emerald Student Offer (#314:4845) */}
-      <div className="relative flex h-[220px] flex-col justify-between overflow-hidden rounded-[19px] bg-[#149D4B] p-6 text-white shadow-xs sm:p-7 sm:pl-8">
+      <div className="relative flex h-[220px] flex-col justify-between overflow-hidden rounded-3xl bg-[#149D4B] p-6 text-white shadow-xs sm:p-7 sm:pl-8">
         {/* Right Graphic Cluster: Concentric Circles + Jumping Students + Floating Skill Chips */}
         <div className="pointer-events-none absolute right-0 top-0 bottom-0 h-full w-[270px] select-none sm:w-[320px]">
           {/* Concentric Green Circles (#314:4848) */}
@@ -84,7 +84,7 @@ export function ProfessionalPromoBanners() {
       </div>
 
       {/* Banner 2: Orange Working Professional Assistance (#314:4865) */}
-      <div className="relative flex h-[220px] flex-col justify-between overflow-hidden rounded-[19px] bg-[#F66D18] p-6 text-white shadow-xs sm:p-7 sm:pl-8">
+      <div className="relative flex h-[220px] flex-col justify-between overflow-hidden rounded-3xl bg-[#F66D18] p-6 text-white shadow-xs sm:p-7 sm:pl-8">
         {/* Right Office Woman SVG with Peach Panel (#FFEBDE) (#314:4875) */}
         <div className="pointer-events-none absolute right-0 top-0 bottom-0 h-full w-[170px] select-none overflow-hidden rounded-r-[19px] sm:w-[212px]">
           <Image

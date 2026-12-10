@@ -71,19 +71,18 @@ export function TopbarSearch({ placeholder = "Search", ariaLabel = "Search", wha
         comingSoon(what);
       }}
     >
-      <div
-        className="pointer-events-none absolute left-1.5 top-1/2 flex size-7 sm:size-8 -translate-y-1/2 items-center justify-center rounded-full bg-portal-theme-blue text-white shadow-xs"
+      <Search
+        className="pointer-events-none absolute left-3.5 sm:left-4 top-1/2 size-4.5 sm:size-5 -translate-y-1/2 text-[#9A9A9A]"
+        strokeWidth={1.75}
         aria-hidden="true"
-      >
-        <Search className="size-3.5 sm:size-4 text-white" strokeWidth={2.2} />
-      </div>
+      />
       <input
         ref={input}
         type="search"
         name="q"
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className="h-10 sm:h-11 w-full rounded-full bg-portal-search-bg border border-slate-300 pr-3 sm:pr-4 lg:pr-14 pl-10 sm:pl-12 text-xs lg:text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400 focus:border-portal-theme-blue focus:bg-white focus:ring-2 focus:ring-portal-theme-blue/20 transition-all font-sans"
+        className="h-10 sm:h-[50px] w-full rounded-xl bg-portal-search-bg border border-[#9A9A9A]/50 pr-3 sm:pr-4 lg:pr-14 pl-10 sm:pl-12 text-xs text-[#1E1E1E] outline-none placeholder:text-[#9A9A9A] focus:border-portal-theme-blue focus:bg-white focus:ring-2 focus:ring-portal-theme-blue/20 transition-all font-sans"
       />
 
       {modifier && (
@@ -122,7 +121,7 @@ export function TopbarIconButton({
       aria-label={unread > 0 ? `${label}, ${unread} unread` : label}
       onClick={onClick}
       className={cn(
-        "relative flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:ring-2 focus-visible:ring-portal-theme-blue/40 focus-visible:outline-none cursor-pointer",
+        "relative flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-xl bg-[#F5F7F9] text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:ring-2 focus-visible:ring-portal-theme-blue/40 focus-visible:outline-none cursor-pointer",
         className
       )}
     >
@@ -130,7 +129,7 @@ export function TopbarIconButton({
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 size-2 rounded-full bg-red-500 ring-2 ring-slate-100"
+          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 size-2 rounded-full bg-red-500 ring-2 ring-[#F5F7F9]"
         />
       )}
     </button>

@@ -68,12 +68,12 @@ export function ProfessionalHeroBanner({
     ) || careerGoals[0];
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-[#3445CA] px-6 py-5 sm:px-8 sm:py-5.5 text-white shadow-md min-h-[210px] lg:h-[214px]">
+    <div className="relative w-full overflow-hidden rounded-2xl bg-[#3445CA] p-6 text-white min-h-[207px] lg:h-[207px]">
       {/* 1. Left Section: Greetings & Metrics */}
       <div className="relative z-20 flex h-full flex-col justify-between max-w-2xl">
         {/* Greeting */}
         <div className="space-y-1">
-          <h1 suppressHydrationWarning className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-[1.25]">
+          <h1 suppressHydrationWarning className="text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-[32px] lg:leading-[1.25]">
             Good {greeting}, {displayName}!
           </h1>
           <p className="text-sm font-normal text-white/90">

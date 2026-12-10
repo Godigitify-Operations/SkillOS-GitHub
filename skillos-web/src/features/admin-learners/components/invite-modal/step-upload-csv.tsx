@@ -210,10 +210,10 @@ export function StepUploadCsv({
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-1.5 text-center sm:text-left">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+        <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Upload Student List
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Upload a CSV file with student details or download our template.
         </p>
       </div>
@@ -224,10 +224,10 @@ export function StepUploadCsv({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 sm:p-8 transition-all ${isDragging
-            ? "border-brand bg-brand-soft/30"
+            ? "border-brand bg-brand/10"
             : file
-              ? "border-emerald-300 bg-emerald-50/40"
-              : "border-slate-200 bg-slate-50/50 hover:bg-slate-50"
+              ? "border-emerald-300 bg-emerald-50/40 dark:border-emerald-800 dark:bg-emerald-950/20"
+              : "border-border bg-muted/40 hover:bg-muted/60"
           }`}
       >
         <input
@@ -240,16 +240,16 @@ export function StepUploadCsv({
 
         {file ? (
           <div className="flex flex-col items-center gap-3 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <div className="flex size-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
               <FileCheck className="size-6" />
             </div>
             <div className="flex flex-col gap-0.5">
-              <span className="text-sm font-semibold text-slate-900">{file.name}</span>
-              <span className="text-xs text-emerald-700 font-medium">
+              <span className="text-sm font-semibold text-foreground">{file.name}</span>
+              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                 {parsedCount} student{parsedCount !== 1 ? "s" : ""} detected and ready
               </span>
               {alreadyEnrolledInCsvCount > 0 && (
-                <span className="text-[11px] text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-2 py-0.5 mt-1 font-medium">
+                <span className="text-[11px] text-blue-700 bg-blue-50 border border-blue-200 dark:text-blue-300 dark:bg-blue-950/40 dark:border-blue-900/50 rounded-md px-2 py-0.5 mt-1 font-medium">
                   Notice: {alreadyEnrolledInCsvCount} student{alreadyEnrolledInCsvCount !== 1 ? "s are" : " is"} already active on SkillOS
                 </span>
               )}
@@ -261,7 +261,7 @@ export function StepUploadCsv({
                 setParsedCount(0);
                 if (fileInputRef.current) fileInputRef.current.value = "";
               }}
-              className="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-200/60"
+              className="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted cursor-pointer"
             >
               <X className="size-3" />
               <span>Remove file</span>
@@ -269,20 +269,20 @@ export function StepUploadCsv({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+            <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <UploadCloud className="size-6" />
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-slate-900">
+              <span className="text-sm font-semibold text-foreground">
                 Drag &amp; drop your CSV file here
               </span>
-              <span className="text-xs text-slate-400">or</span>
+              <span className="text-xs text-muted-foreground">or</span>
             </div>
             <Button
               type="button"
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-xl border-slate-300 text-xs font-semibold text-slate-700 shadow-xs hover:bg-white"
+              className="rounded-full px-5 text-xs font-semibold shadow-xs"
             >
               Browse File
             </Button>
@@ -290,7 +290,7 @@ export function StepUploadCsv({
         )}
 
         {/* Upload Constraints Bar */}
-        <div className="mt-6 flex items-center gap-3 text-xs text-slate-400">
+        <div className="mt-6 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <FileSpreadsheet className="size-3.5" />
             <span>Supported format: CSV</span>
@@ -304,7 +304,7 @@ export function StepUploadCsv({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -322,12 +322,12 @@ export function StepUploadCsv({
       </div>
 
       {/* Footer Actions */}
-      <div className="mt-2 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+      <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"
           onClick={onBack}
-          className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          className="h-10 rounded-full px-6"
         >
           Back
         </Button>
@@ -335,7 +335,7 @@ export function StepUploadCsv({
           type="button"
           onClick={onNext}
           disabled={!file || parsedCount === 0}
-          className="rounded-xl bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
+          className="h-10 rounded-full bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
         >
           Continue to Invite
         </Button>

@@ -227,7 +227,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     <div className="flex flex-col gap-5">
       {/* Top 3 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
             <ClipboardList className="size-5" />
           </div>
@@ -242,7 +242,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
           </div>
         </Card>
 
-        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-amber-500 text-white">
             <BarChart3 className="size-5" />
           </div>
@@ -259,7 +259,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
           </div>
         </Card>
 
-        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
             <Clock className="size-5" />
           </div>
@@ -354,7 +354,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
             return (
               <Card
                 key={problem.id}
-                className="gap-0 rounded-[18px] border border-border bg-white p-4 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.05)] transition-colors hover:border-border"
+                className="gap-0 rounded-[18px] border border-[#EDEBF8] bg-white p-4 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.05)] transition-colors hover:border-border"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-start gap-2.5">
@@ -495,13 +495,13 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
 
         {/* Right 4 cols */}
         <div className="flex flex-col gap-4 lg:col-span-4">
-          <Card className="gap-4 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_18px_0px_rgba(89,64,204,0.07)]">
+          <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-[0px_4px_18px_0px_rgba(89,64,204,0.07)]">
             <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
                 <Code2 className="size-4" />
               </div>
               <div>
-                <CardTitle className="text-[15px] font-bold text-foreground">
+                <CardTitle className="text-[17px] font-bold text-foreground">
                   Scoring &amp; Sandbox Engine
                 </CardTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">TechLearns V4 Virtual Compiler</p>
@@ -535,14 +535,14 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
               <div>
                 <p className="text-xs font-bold text-foreground">Default Limits &amp; Runtimes</p>
                 <div className="mt-2.5 flex flex-col gap-2 text-xs">
-                  <div className="flex items-center justify-between rounded-[12px] border border-border/80 bg-muted/40 px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Timer className="size-3.5 text-muted-foreground" />
                       Time Limit per Test
                     </span>
                     <span className="font-mono text-sm font-bold text-foreground">2.000s</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-[12px] border border-border/80 bg-muted/40 px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Code2 className="size-3.5 text-muted-foreground" />
                       Supported Languages
@@ -551,14 +551,14 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       {state.languages.length} Active
                     </span>
                   </div>
-                  <div className="flex items-center justify-between rounded-[12px] border border-border/80 bg-muted/40 px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <HardDrive className="size-3.5 text-muted-foreground" />
                       Memory Ceiling
                     </span>
                     <span className="font-mono text-sm font-bold text-foreground">256 MB</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-[12px] border border-border/80 bg-muted/40 px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Monitor className="size-3.5 text-muted-foreground" />
                       Compilers
@@ -570,7 +570,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
             </CardContent>
           </Card>
 
-          <Card className="gap-2 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+          <Card className="gap-2 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
             <div className="flex size-8 items-center justify-center rounded-lg bg-brand-tint text-brand">
               <Lightbulb className="size-4" />
             </div>
@@ -591,7 +591,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
               <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
                 <Plus className="size-4" />
               </div>
-              <DialogTitle className="text-[15px] font-bold text-foreground">
+              <DialogTitle className="text-[17px] font-bold text-foreground">
                 Create Custom Contest Problem
               </DialogTitle>
             </div>

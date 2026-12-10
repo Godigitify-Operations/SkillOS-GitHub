@@ -75,17 +75,16 @@ export function BatchesDataTable({
     () => [
       {
         id: "name",
-        accessorFn: (row) => `${row.name} ${row.programmeName ?? ""} ${row.courseName ?? ""}`,
+        accessorFn: (row) => `${row.name} ${row.programmeCode ?? ""} ${row.programmeName ?? ""} ${row.courseName ?? ""}`,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Batch Name" />,
-        enableColumnFilter: false,
         cell: ({ row }) => {
           const item = row.original;
           return (
             <Link
               href={instituteBatchDetailPath(item.id)}
-              className="font-semibold text-slate-900 hover:text-brand inline-flex items-center gap-2.5"
+              className="inline-flex items-center gap-2.5 text-[15px] font-bold text-foreground transition-colors hover:text-brand"
             >
-              <Users className="size-4 text-brand shrink-0" />
+              <Users className="size-4 shrink-0 text-brand" />
               <span>{item.name}</span>
             </Link>
           );
@@ -95,11 +94,11 @@ export function BatchesDataTable({
         id: "program",
         accessorFn: (row) =>
           row.cohortType === CohortType.University
-            ? (row.programmeName || row.universityName || "—")
+            ? (row.programmeCode || row.programmeName || row.universityName || "—")
             : (row.courseName || "—"),
         header: ({ column }) => <DataTableColumnHeader column={column} title="Program" />,
         cell: ({ getValue }) => (
-          <span className="text-xs sm:text-sm text-slate-700">{String(getValue() ?? "—")}</span>
+          <span className="text-xs sm:text-sm text-foreground/80">{String(getValue() ?? "—")}</span>
         ),
       },
       {
@@ -108,18 +107,17 @@ export function BatchesDataTable({
         header: ({ column }) => <DataTableColumnHeader column={column} title="Semester" />,
         cell: ({ row }) =>
           row.original.currentSemester ? (
-            <span className="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-brand">
+            <span className="inline-flex items-center rounded-md bg-brand-tint px-2.5 py-0.5 text-xs font-semibold text-brand">
               Sem {row.original.currentSemester}
             </span>
           ) : (
-            <span className="text-xs text-slate-400">—</span>
+            <span className="text-xs text-muted-foreground">—</span>
           ),
       },
       {
         id: "students",
         accessorFn: (row) => row.enrolledCount,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Students" />,
-        enableColumnFilter: false,
         cell: ({ row }) => {
           const item = row.original;
           return item.enrolledCount === 0 ? (
@@ -134,9 +132,9 @@ export function BatchesDataTable({
             <button
               type="button"
               onClick={() => onAddStudent(item)}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 hover:text-brand cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand cursor-pointer"
             >
-              <Users className="size-3.5 text-slate-500" />
+              <Users className="size-3.5 text-muted-foreground" />
               <span>{item.enrolledCount}</span>
             </button>
           );
@@ -146,13 +144,12 @@ export function BatchesDataTable({
         id: "mentors",
         accessorFn: (row) => row.leadInstructorName ?? "",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Faculty Mentors" />,
-        enableColumnFilter: false,
         cell: ({ row }) => {
           const item = row.original;
           return item.leadInstructorName ? (
-            <span className="text-xs sm:text-sm text-slate-700">{item.leadInstructorName}</span>
+            <span className="text-xs sm:text-sm text-foreground/80">{item.leadInstructorName}</span>
           ) : (
-            <span className="text-xs text-slate-400">—</span>
+            <span className="text-xs text-muted-foreground">—</span>
           );
         },
       },
@@ -160,12 +157,11 @@ export function BatchesDataTable({
         id: "courses",
         accessorFn: (row) => row.courseName ?? "",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Courses" />,
-        enableColumnFilter: false,
         cell: ({ row }) => {
           const item = row.original;
           return item.courseName ? (
-            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700">
-              <BookOpen className="size-3.5 text-slate-500" />
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-foreground/80">
+              <BookOpen className="size-3.5 text-muted-foreground" />
               <span>{item.courseName}</span>
             </span>
           ) : (
@@ -188,9 +184,8 @@ export function BatchesDataTable({
         id: "createdAt",
         accessorFn: (row) => row.createdAt,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Created On" />,
-        enableColumnFilter: false,
         cell: ({ row }) => (
-          <span className="text-xs sm:text-sm text-slate-600 whitespace-nowrap">
+          <span className="whitespace-nowrap text-xs sm:text-sm tabular-nums text-muted-foreground">
             {formatShortDate(row.original.createdAt)}
           </span>
         ),
@@ -205,8 +200,8 @@ export function BatchesDataTable({
           return (
             <div className="text-right">
               <DropdownMenu>
-                <DropdownMenuTrigger className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-slate-100 cursor-pointer">
-                  <MoreHorizontal className="size-4 text-slate-600" />
+                <DropdownMenuTrigger className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-tint hover:text-brand cursor-pointer">
+                  <MoreHorizontal className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem render={<Link href={instituteBatchDetailPath(item.id)} />}>
@@ -251,6 +246,10 @@ export function BatchesDataTable({
     }));
 
     return {
+      name: {
+        type: "text",
+        placeholder: "Filter batch...",
+      },
       program: {
         type: "select",
         options: programOptions,
@@ -260,6 +259,17 @@ export function BatchesDataTable({
         type: "select",
         options: semesterOptions,
         placeholder: "All Semesters",
+      },
+      students: {
+        type: "number",
+      },
+      mentors: {
+        type: "text",
+        placeholder: "Filter mentor...",
+      },
+      courses: {
+        type: "text",
+        placeholder: "Filter course...",
       },
       status: {
         type: "select",
@@ -272,21 +282,24 @@ export function BatchesDataTable({
         ],
         placeholder: "All Status",
       },
+      createdAt: {
+        type: "date",
+      },
     };
-  }, [items, lookups]);
+  }, [lookups]);
 
   const tableHeader = (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5">
       <div className="flex items-center gap-2.5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
           <Users className="size-4" />
         </div>
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[15px] font-semibold text-foreground">
             Academic Batches &amp; Cohorts
           </h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-            {totalCount} total
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-600 dark:bg-muted dark:text-slate-300">
+            {totalCount} {totalCount === 1 ? "batch" : "batches"}
           </span>
         </div>
       </div>
@@ -294,41 +307,69 @@ export function BatchesDataTable({
   );
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs">
-      <DataTable
-        columns={columns}
-        data={items}
-        isLoading={isLoading}
-        manualPagination={true}
-        manualFiltering={true}
-        rowCount={totalCount}
-        pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
-        state={{ pagination, globalFilter, columnFilters }}
-        onPaginationChange={onPaginationChange}
-        onGlobalFilterChange={onGlobalFilterChange}
-        onColumnFiltersChange={onColumnFiltersChange}
-        header={tableHeader}
-        searchPlaceholder="Search batches by name, program or semester..."
-        searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
-        enableColumnFilters={true}
-        initialShowColumnFilters={true}
-        columnFilterConfig={columnFilterConfig}
-        showToolbar={true}
-        showToolbarSearch={true}
-        showPagination={true}
-        pageSize={pagination.pageSize}
-        pageSizeOptions={[10, 20, 50, 100]}
-        showPageSizeSelect={true}
-        enableDensity={true}
-        defaultDensity="comfortable"
-        enableExport={true}
-        exportFilename="student-batches.csv"
-        emptyStateEntityName="batches"
-        emptyStateHeading="No cohorts yet"
-        emptyStateDescription="Create your first academic batch or cohort to start enrolling students and assigning courses."
-        emptyStateActionLabel="Create a Batch"
-        onEmptyStateAction={onCreateBatch}
-      />
-    </div>
+    <DataTable
+      columns={columns}
+      data={items}
+      isLoading={isLoading}
+      manualPagination={true}
+      manualFiltering={true}
+      rowCount={totalCount}
+      pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
+      state={{ pagination, globalFilter, columnFilters }}
+      onPaginationChange={onPaginationChange}
+      onGlobalFilterChange={onGlobalFilterChange}
+      onColumnFiltersChange={onColumnFiltersChange}
+      header={tableHeader}
+      searchPlaceholder="Search batches by name, program or semester..."
+      searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px] rounded-lg bg-background text-xs sm:text-sm"
+      enableColumnFilters={true}
+      initialShowColumnFilters={true}
+      columnFilterConfig={columnFilterConfig}
+      showToolbar={true}
+      showToolbarSearch={true}
+      showPagination={true}
+      pageSize={pagination.pageSize}
+      pageSizeOptions={[10, 20, 50, 100]}
+      showPageSizeSelect={true}
+      enableDensity={true}
+      defaultDensity="comfortable"
+      enableExport={true}
+      exportFilename="student-batches.csv"
+      className="rounded-2xl border-[#EEEDF5] shadow-none [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_td]:!text-[15px] [&_thead_tr:first-child_th]:!h-12 [&_thead_tr:first-child_th]:!text-sm [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!text-[#1F1E33] [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
+      headerClassName="bg-[#F3F5FF] dark:bg-muted/40 [&_th]:!bg-transparent"
+      emptyStateEntityName="batches"
+      emptyStateHeading="No cohorts yet"
+      emptyStateDescription="Create your first academic batch or cohort to start enrolling students and assigning courses."
+      emptyStateActionLabel="Create a Batch"
+      onEmptyStateAction={onCreateBatch}
+      renderMobileItem={(item) => (
+        <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40">
+          <div className="flex items-start justify-between gap-2">
+            <Link
+              href={instituteBatchDetailPath(item.id)}
+              className="text-sm font-semibold text-foreground hover:text-brand"
+            >
+              {item.name}
+            </Link>
+            <CohortStatusBadge status={item.status} />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {item.cohortType === CohortType.University
+              ? item.programmeCode || item.programmeName || item.universityName || "—"
+              : item.courseName || "—"}
+            {item.currentSemester ? ` • Sem ${item.currentSemester}` : ""}
+          </p>
+          <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+            <span>{item.enrolledCount} students</span>
+            <Link
+              href={instituteBatchDetailPath(item.id)}
+              className="font-semibold text-brand hover:underline"
+            >
+              View Batch →
+            </Link>
+          </div>
+        </div>
+      )}
+    />
   );
 }

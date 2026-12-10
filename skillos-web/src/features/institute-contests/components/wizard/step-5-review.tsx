@@ -97,7 +97,7 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
   return (
     <div className="flex flex-col gap-5">
       {/* Main Contest Summary Container */}
-      <Card className="gap-4 rounded-[18px] border border-border bg-white p-6 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+      <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
           <h2 className="text-[16px] font-bold text-foreground">Contest Summary</h2>
           <button
@@ -368,7 +368,7 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
 
       {/* Bottom 2-Card Overview & Final Checks */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Card className="gap-3 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-3 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <h3 className="text-sm font-bold text-foreground">Contest Overview</h3>
           <div className="flex flex-col gap-1 text-xs">
             {overviewRows.map((row, idx) => {
@@ -392,7 +392,7 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
           </div>
         </Card>
 
-        <Card className="gap-3 rounded-[18px] border border-border bg-white p-5 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <Card className="gap-3 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
           <h3 className="text-sm font-bold text-foreground">Final Checks</h3>
           <ul className="divide-y divide-border/60 text-xs font-medium text-foreground">
             {[

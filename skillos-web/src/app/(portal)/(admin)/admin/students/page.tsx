@@ -4,8 +4,8 @@ import { AdminLearnersPage } from "@/features/admin-learners/components/admin-le
 import { MenuType, PermissionType } from "@/services/types/enums";
 
 export const metadata: Metadata = {
-  title: "Manage Learners & Onboarding",
-  description: "Manage learners, batches, and send bulk onboarding invitations.",
+  title: "Manage Students & Onboarding",
+  description: "Manage students, batches, and send bulk onboarding invitations.",
 };
 
 export default function Page() {

@@ -33,7 +33,7 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
         GetCohortByIdQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -48,7 +48,7 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
             .Include(c => c.LeadInstructor)
             .FirstOrDefaultAsync(c => c.Id == request.Id && !c.IsDeleted, cancellationToken);
 
-        if (cohort == null || (scopedUniversityId.HasValue && cohort.UniversityId != scopedUniversityId.Value))
+        if (cohort == null || cohort.UniversityId != scopedUniversityId)
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }

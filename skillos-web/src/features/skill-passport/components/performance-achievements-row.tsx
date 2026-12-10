@@ -74,7 +74,7 @@ export function PerformanceAchievementsRow({
         {/* Left: Recent Performance (Read-only, system-calculated) */}
         <section
           aria-label="Recent Performance"
-          className="flex flex-col justify-between overflow-hidden rounded-2xl border border-course-green-border bg-gradient-to-br from-course-green-grad-start to-course-green-grad-end p-5 sm:p-6 shadow-xs"
+          className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#16A34B] bg-[#E5F8EF] p-5 sm:p-6 dark:border-course-green-border dark:bg-course-green-grad-start"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">

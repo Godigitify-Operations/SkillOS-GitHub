@@ -28,7 +28,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         GetCohortsQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveScopedUniversityIdAsync(PermissionType.View, cancellationToken);
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
@@ -37,7 +37,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
 
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted && (!scopedUniversityId.HasValue || c.UniversityId == scopedUniversityId.Value));
+            .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
         var totalBatches = await baseQuery.CountAsync(cancellationToken);
         var totalStudents = await _memberRepository.Get()
@@ -46,7 +46,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 m.Status == CohortMemberStatus.Active &&
                 m.Cohort != null &&
                 !m.Cohort.IsDeleted &&
-                (!scopedUniversityId.HasValue || m.Cohort.UniversityId == scopedUniversityId.Value))
+                m.Cohort.UniversityId == scopedUniversityId)
             .CountAsync(cancellationToken);
         var assignedFaculty = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)
@@ -80,7 +80,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             filteredQuery = filteredQuery.Where(c =>
                 EF.Functions.ILike(c.Name, pattern) ||
                 EF.Functions.ILike(c.Code, pattern) ||
-                (c.Programme != null && EF.Functions.ILike(c.Programme.Name, pattern)) ||
+                (c.Programme != null && (EF.Functions.ILike(c.Programme.Name, pattern) || (c.Programme.Code != null && EF.Functions.ILike(c.Programme.Code, pattern)))) ||
                 (c.University != null && EF.Functions.ILike(c.University.Name, pattern)) ||
                 (c.Course != null && EF.Functions.ILike(c.Course.Name, pattern)));
         }
@@ -96,6 +96,57 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
 
         if (request.Status.HasValue)
             filteredQuery = filteredQuery.Where(c => c.Status == request.Status.Value);
+
+        if (!string.IsNullOrWhiteSpace(request.Name))
+        {
+            var namePattern = $"%{request.Name.Trim()}%";
+            filteredQuery = filteredQuery.Where(c =>
+                EF.Functions.ILike(c.Name, namePattern) ||
+                EF.Functions.ILike(c.Code, namePattern) ||
+                (c.Programme != null && (EF.Functions.ILike(c.Programme.Name, namePattern) || (c.Programme.Code != null && EF.Functions.ILike(c.Programme.Code, namePattern)))) ||
+                (c.Course != null && EF.Functions.ILike(c.Course.Name, namePattern)));
+        }
+
+        if (request.MinStudents.HasValue)
+        {
+            var min = request.MinStudents.Value;
+            filteredQuery = filteredQuery.Where(c =>
+                _memberRepository.Get().Count(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && m.CohortId == c.Id) >= min);
+        }
+
+        if (request.MaxStudents.HasValue)
+        {
+            var max = request.MaxStudents.Value;
+            filteredQuery = filteredQuery.Where(c =>
+                _memberRepository.Get().Count(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && m.CohortId == c.Id) <= max);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Mentor))
+        {
+            var mentorPattern = $"%{request.Mentor.Trim()}%";
+            filteredQuery = filteredQuery.Where(c =>
+                c.LeadInstructor != null && EF.Functions.ILike(c.LeadInstructor.Name, mentorPattern));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Course))
+        {
+            var coursePattern = $"%{request.Course.Trim()}%";
+            filteredQuery = filteredQuery.Where(c =>
+                c.Course != null && EF.Functions.ILike(c.Course.Name, coursePattern));
+        }
+
+        // Instants from the browser carry the user's day boundaries; don't truncate to .Date.
+        if (request.CreatedFrom.HasValue)
+        {
+            var fromUtc = request.CreatedFrom.Value.UtcDateTime;
+            filteredQuery = filteredQuery.Where(c => c.CreatedAt >= fromUtc);
+        }
+
+        if (request.CreatedTo.HasValue)
+        {
+            var toExclusiveUtc = request.CreatedTo.Value.UtcDateTime;
+            filteredQuery = filteredQuery.Where(c => c.CreatedAt < toExclusiveUtc);
+        }
 
         var totalCount = await filteredQuery.CountAsync(cancellationToken);
         var page = Math.Max(1, request.Page);

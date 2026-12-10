@@ -41,7 +41,7 @@ export function ProfessionalCoursesHero() {
         <div className="mt-6">
           <Link
             href="#explore-courses"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#1531BA] px-6 py-3 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#102594] hover:shadow-lg active:scale-[0.98]"
+            className="inline-flex h-9 items-center gap-2 rounded-md bg-[#1531BA] px-6 text-sm font-semibold text-white transition-all hover:bg-[#102594] active:scale-[0.98]"
           >
             <span>Explore AI courses</span>
             <ArrowRight className="size-4" />

@@ -45,18 +45,19 @@ export function StepSelectInstitutionBatch({
   const universities = batchData?.universities;
   const hasUniversitySelector = Array.isArray(universities) && Boolean(onSelectUniversity);
   const activeUniversityId = selectedUniversityId || "";
-  const activeUniversityName =
-    universities?.find((u) => u.id === activeUniversityId)?.name ?? universityName;
+  const activeUniversityName = activeUniversityId
+    ? universities?.find((u) => u.id === activeUniversityId)?.name
+    : undefined;
   const batches = batchData?.batches || [];
 
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-1.5 text-center sm:text-left">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+        <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Onboard &amp; Invite Students
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Select an institution and assign students to a batch or cohort.
         </p>
       </div>
@@ -65,7 +66,7 @@ export function StepSelectInstitutionBatch({
       <div className="flex flex-col gap-5">
         {/* Field 1: Institution Name (dropdown for SuperAdmin, fixed badge for single-tenant) */}
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+          <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Institution Name {hasUniversitySelector && <span className="text-rose-500">*</span>}
           </label>
           {hasUniversitySelector ? (
@@ -77,12 +78,14 @@ export function StepSelectInstitutionBatch({
                 }
               }}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-800 shadow-xs focus:ring-2 focus:ring-brand">
-                <SelectValue placeholder="Select an institution">
-                  {activeUniversityName || "Select an institution"}
+              <SelectTrigger className="h-11 w-full rounded-xl border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+                <SelectValue placeholder="Select institute">
+                  <span className={activeUniversityName ? "text-foreground" : "text-muted-foreground font-normal"}>
+                    {activeUniversityName || "Select institute"}
+                  </span>
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="rounded-xl border-slate-200">
+              <SelectContent className="rounded-xl border-border">
                 {universities?.map((u) => (
                   <SelectItem key={u.id} value={u.id} className="py-2.5 text-xs sm:text-sm">
                     {u.name}
@@ -91,21 +94,21 @@ export function StepSelectInstitutionBatch({
               </SelectContent>
             </Select>
           ) : (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 sm:px-4 sm:py-3.5">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 p-3 sm:px-4 sm:py-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
                   <Building2 className="size-5" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-slate-900">
+                  <span className="text-sm font-semibold text-foreground">
                     {universityName}
                   </span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-muted-foreground">
                     Current Managed Institution
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200/80">
+              <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50">
                 <CheckCircle2 className="size-3.5" />
                 <span>Verified Tenant</span>
               </div>
@@ -115,7 +118,7 @@ export function StepSelectInstitutionBatch({
 
         {/* Field 2: Target Batch / Cohort */}
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+          <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Target Batch / Cohort <span className="text-rose-500">*</span>
           </label>
           {isLoading ? (
@@ -132,18 +135,20 @@ export function StepSelectInstitutionBatch({
                 }
               }}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-800 shadow-xs focus:ring-2 focus:ring-brand">
-                <SelectValue placeholder="Select Cohort (e.g. Batch 2024-2028)">
-                  {selectedBatch || "Select Cohort"}
+              <SelectTrigger className="h-11 w-full rounded-xl border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+                <SelectValue placeholder="Select cohort / batch">
+                  <span className={selectedBatch ? "text-foreground" : "text-muted-foreground font-normal"}>
+                    {selectedBatch || "Select cohort / batch"}
+                  </span>
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="rounded-xl border-slate-200">
+              <SelectContent className="rounded-xl border-border">
                 {batches.map((batch) => (
                   <SelectItem key={batch.id || batch.name} value={batch.id || batch.name} className="py-2.5 text-xs sm:text-sm">
                     <div className="flex items-center justify-between w-full gap-4">
                       <span>{batch.name}</span>
                       {batch.studentCount > 0 && (
-                        <span className="text-xs text-slate-400 font-normal">
+                        <span className="text-xs text-muted-foreground font-normal">
                           ({batch.studentCount} students)
                         </span>
                       )}
@@ -162,12 +167,12 @@ export function StepSelectInstitutionBatch({
       </div>
 
       {/* Footer Actions */}
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"
           onClick={onCancel}
-          className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          className="h-10 rounded-full px-6"
         >
           Cancel
         </Button>
@@ -175,7 +180,7 @@ export function StepSelectInstitutionBatch({
           type="button"
           onClick={onNext}
           disabled={!selectedBatch || (hasUniversitySelector && !selectedUniversityId)}
-          className="rounded-xl bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
+          className="h-10 rounded-full bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
         >
           Continue to Invite
         </Button>

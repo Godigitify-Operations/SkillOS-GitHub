@@ -10,7 +10,6 @@ using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.Cohorts.Endpoints;
 
-[SkillOSAccess(MenuTypes.ManageLearners, PermissionType.View)]
 [SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.View)]
 public class CheckLearnersByEmailEndpoint : Endpoint<
     CheckLearnersByEmailQuery,

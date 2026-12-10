@@ -34,7 +34,7 @@ export function PassportSkillGraphCard({ skills }: PassportSkillGraphCardProps) 
             />
           </div>
           <div>
-            <h2 className="text-base font-bold text-brand-deep">Skill Graph</h2>
+            <h2 className="text-base font-semibold text-[#15142E] dark:text-foreground">Skill Graph</h2>
             <p className="text-xs text-ink-secondary">
               Automatically calculated from your completed labs, assessments, and contests.
             </p>
