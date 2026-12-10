@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Award, CheckCircle2, Clock, Search, Trophy } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -144,12 +144,7 @@ export function StudentLeaderboardPage() {
   });
 
   const contestOptions = leaderboardQuery.data?.contestOptions ?? [];
-
-  useEffect(() => {
-    if (!selectedContestId && contestOptions.length > 0) {
-      setSelectedContestId(contestOptions[0].id);
-    }
-  }, [contestOptions, selectedContestId]);
+  const effectiveContestId = selectedContestId || contestOptions[0]?.id || "";
 
   const allProfiles = useMemo(
     () => (leaderboardQuery.data?.rows ?? []).map((row, idx) => mapRowToProfile(row, idx)),
@@ -325,7 +320,7 @@ export function StudentLeaderboardPage() {
             {contestOptions.length > 0 && (
               <select
                 aria-label="Filter by contest"
-                value={selectedContestId}
+                value={effectiveContestId}
                 onChange={(e) => {
                   setSelectedContestId(e.target.value);
                   setSelectedProfileId(null);

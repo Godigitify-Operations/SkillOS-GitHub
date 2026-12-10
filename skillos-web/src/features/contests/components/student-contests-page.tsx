@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, RotateCcw, Trophy } from "lucide-react";
 import {
   Dialog,
@@ -141,10 +141,6 @@ export function StudentContestsPage() {
   const [selectedContest, setSelectedContest] =
     useState<StudentContestCardItem | null>(null);
   const analyticsRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [search, selectedSkill, selectedDifficulty, selectedStatus]);
 
   const leaderboardRows = useMemo(
     () => leaderboardQuery.data?.rows ?? [],
@@ -439,7 +435,10 @@ export function StudentContestsPage() {
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search contests by name, skill or tag..."
                 className="w-full bg-transparent text-[13px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
               />
@@ -450,7 +449,10 @@ export function StudentContestsPage() {
                 <select
                   aria-label="Filter by skill"
                   value={selectedSkill}
-                    onChange={(e) => setSelectedSkill(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedSkill(e.target.value);
+                      setPage(1);
+                    }}
                   className="h-[40px] w-full appearance-none rounded-full border border-[#E2E8F0] bg-white pl-4 pr-9 text-[13px] font-semibold text-[#0F172A] focus:border-[#3546CA] focus:outline-none lg:w-auto lg:min-w-[115px]"
                 >
                   <option value="all">All Skills</option>
@@ -471,9 +473,10 @@ export function StudentContestsPage() {
                 <select
                   aria-label="Filter by difficulty"
                   value={selectedDifficulty}
-                  onChange={(e) =>
-                    setSelectedDifficulty(e.target.value as DifficultyFilter)
-                  }
+                  onChange={(e) => {
+                    setSelectedDifficulty(e.target.value as DifficultyFilter);
+                    setPage(1);
+                  }}
                   className="h-[40px] w-full appearance-none rounded-full border border-[#E2E8F0] bg-white pl-4 pr-9 text-[13px] font-semibold text-[#0F172A] focus:border-[#3546CA] focus:outline-none lg:w-auto"
                 >
                   <option value="all">All Difficulty</option>
@@ -494,9 +497,10 @@ export function StudentContestsPage() {
                 <select
                   aria-label="Filter by status"
                   value={selectedStatus}
-                  onChange={(e) =>
-                    setSelectedStatus(e.target.value as StatusFilter)
-                  }
+                  onChange={(e) => {
+                    setSelectedStatus(e.target.value as StatusFilter);
+                    setPage(1);
+                  }}
                   className="h-[40px] w-full appearance-none rounded-full border border-[#E2E8F0] bg-white pl-4 pr-9 text-[13px] font-semibold text-[#0F172A] focus:border-[#3546CA] focus:outline-none lg:w-auto"
                 >
                   <option value="all">All Status</option>
