@@ -15,6 +15,8 @@ public class GetCohortsQuery : IRequest<ErrorOr<CohortListResponseDto>>
     public CohortStatus? Status { get; set; }
     public int? MinStudents { get; set; }
     public int? MaxStudents { get; set; }
+    public int? MinMentors { get; set; }
+    public int? MaxMentors { get; set; }
     public string? Mentor { get; set; }
     public string? Course { get; set; }
     /// <summary>Inclusive lower bound, as an instant: the start of the user's local "from" day.</summary>

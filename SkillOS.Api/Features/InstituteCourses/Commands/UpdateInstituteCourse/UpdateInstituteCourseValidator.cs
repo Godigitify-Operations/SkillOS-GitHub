@@ -25,7 +25,7 @@ public class UpdateInstituteCourseValidator : LocalizedValidatorBase<UpdateInsti
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.Semester)
-            .InclusiveBetween(1, 8)
+            .InclusiveBetween(1, 12)
             .When(x => !x.IsSkillOsCourse)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 

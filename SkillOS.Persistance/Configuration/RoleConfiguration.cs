@@ -43,6 +43,15 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
                 IsActive = true,
                 CreatedAt = SeedData.SeedDate,
                 IsDeleted = false
+            },
+            new Role
+            {
+                Id = SeedData.InstructorRoleId,
+                Name = "Instructor",
+                Description = "Faculty instructor/mentor assigned to batches for courses, submissions, and grading",
+                IsActive = true,
+                CreatedAt = SeedData.SeedDate,
+                IsDeleted = false
             }
         );
     }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   BookOpen,
   MoreHorizontal,
+  UserCheck,
   Users,
 } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { instituteBatchDetailPath, INSTITUTE_COURSES_PATH } from "@/lib/routes";
@@ -41,7 +43,17 @@ interface Props {
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onCreateBatch: () => void;
   onAddStudent: (item: CohortListItemDto) => void;
+  onAddMentor?: (item: CohortListItemDto) => void;
   onEditBatch: (item: CohortListItemDto) => void;
+  onChangeStatus?: (item: CohortListItemDto, status: CohortStatus) => void;
+  onDeleteBatch?: (item: CohortListItemDto) => void;
+}
+
+function getLastSemester(item: CohortListItemDto): number | null {
+  if (item.semesters && item.semesters.length > 0) {
+    return Math.max(...item.semesters);
+  }
+  return item.currentSemester ?? null;
 }
 
 function formatShortDate(iso: string): string {
@@ -68,7 +80,10 @@ export function BatchesDataTable({
   onColumnFiltersChange,
   onCreateBatch,
   onAddStudent,
+  onAddMentor,
   onEditBatch,
+  onChangeStatus,
+  onDeleteBatch,
 }: Props) {
   const { data: lookups } = useCohortLookups();
   const columns = useMemo<ColumnDef<CohortListItemDto>[]>(
@@ -103,16 +118,21 @@ export function BatchesDataTable({
       },
       {
         id: "semester",
-        accessorFn: (row) => (row.currentSemester ? `Sem ${row.currentSemester}` : "—"),
+        accessorFn: (row) => {
+          const lastSem = getLastSemester(row);
+          return lastSem !== null ? `Sem ${lastSem}` : "—";
+        },
         header: ({ column }) => <DataTableColumnHeader column={column} title="Semester" />,
-        cell: ({ row }) =>
-          row.original.currentSemester ? (
+        cell: ({ row }) => {
+          const lastSem = getLastSemester(row.original);
+          return lastSem !== null ? (
             <span className="inline-flex items-center rounded-md bg-brand-tint px-2.5 py-0.5 text-xs font-semibold text-brand">
-              Sem {row.original.currentSemester}
+              Sem {lastSem}
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">—</span>
-          ),
+          );
+        },
       },
       {
         id: "students",
@@ -120,6 +140,22 @@ export function BatchesDataTable({
         header: ({ column }) => <DataTableColumnHeader column={column} title="Students" />,
         cell: ({ row }) => {
           const item = row.original;
+          const isReadOnly =
+            item.status === CohortStatus.Cancelled || item.status === CohortStatus.Completed;
+          if (isReadOnly) {
+            return item.enrolledCount === 0 ? (
+              <span className="text-xs sm:text-sm text-muted-foreground">0</span>
+            ) : (
+              <Link
+                href={instituteBatchDetailPath(item.id)}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand"
+              >
+                <Users className="size-3.5 text-muted-foreground" />
+                <span>{item.enrolledCount}</span>
+              </Link>
+            );
+          }
+
           return item.enrolledCount === 0 ? (
             <button
               type="button"
@@ -142,14 +178,51 @@ export function BatchesDataTable({
       },
       {
         id: "mentors",
-        accessorFn: (row) => row.leadInstructorName ?? "",
+        accessorFn: (row) => `${row.leadInstructorName ?? ""} ${row.mentorCount ?? 0}`,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Faculty Mentors" />,
         cell: ({ row }) => {
           const item = row.original;
-          return item.leadInstructorName ? (
-            <span className="text-xs sm:text-sm text-foreground/80">{item.leadInstructorName}</span>
-          ) : (
-            <span className="text-xs text-muted-foreground">—</span>
+          const mentorCount = item.mentorCount ?? (item.leadInstructorName ? 1 : 0);
+          const isReadOnly =
+            item.status === CohortStatus.Cancelled || item.status === CohortStatus.Completed;
+
+          if (isReadOnly) {
+            return mentorCount === 0 ? (
+              <span className="text-xs text-muted-foreground">—</span>
+            ) : (
+              <Link
+                href={instituteBatchDetailPath(item.id)}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand"
+              >
+                <UserCheck className="size-3.5 text-muted-foreground" />
+                <span>{mentorCount}</span>
+              </Link>
+            );
+          }
+
+          if (mentorCount === 0) {
+            return onAddMentor ? (
+              <button
+                type="button"
+                onClick={() => onAddMentor(item)}
+                className="text-xs sm:text-sm font-semibold text-brand underline underline-offset-2 hover:text-brand/80 cursor-pointer"
+              >
+                +Add Mentor
+              </button>
+            ) : (
+              <span className="text-xs text-muted-foreground">—</span>
+            );
+          }
+
+          return (
+            <button
+              type="button"
+              onClick={() => onAddMentor?.(item)}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-foreground hover:text-brand cursor-pointer"
+            >
+              <UserCheck className="size-3.5 text-muted-foreground" />
+              <span>{mentorCount}</span>
+            </button>
           );
         },
       },
@@ -197,26 +270,77 @@ export function BatchesDataTable({
         enableColumnFilter: false,
         cell: ({ row }) => {
           const item = row.original;
+          const isCancelled = item.status === CohortStatus.Cancelled;
+          const isCompleted = item.status === CohortStatus.Completed;
+          const isInProgress = item.status === CohortStatus.InProgress;
+          const isReadOnly = isCancelled || isCompleted;
+          const canDelete =
+            Boolean(onDeleteBatch) &&
+            item.enrolledCount === 0 &&
+            !isInProgress &&
+            !isCompleted;
+          const canComplete = Boolean(onChangeStatus) && !isReadOnly;
+          const canCancel = Boolean(onChangeStatus) && !isReadOnly;
+          const hasLifecycleActions = canComplete || canCancel || canDelete;
+
           return (
             <div className="text-right">
               <DropdownMenu>
-                <DropdownMenuTrigger className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-tint hover:text-brand cursor-pointer">
+                <DropdownMenuTrigger
+                  aria-label={`Actions for ${item.name}`}
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-tint hover:text-brand cursor-pointer"
+                >
                   <MoreHorizontal className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem render={<Link href={instituteBatchDetailPath(item.id)} />}>
                     View Details
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onAddStudent(item)}>
-                    + Add Student
-                  </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href={INSTITUTE_COURSES_PATH} />}>
-                    + Add Course
-                  </DropdownMenuItem>
-                  {item.cohortType !== CohortType.Public && (
-                    <DropdownMenuItem onClick={() => onEditBatch(item)}>
-                      Edit Batch
-                    </DropdownMenuItem>
+                  {!isReadOnly && (
+                    <>
+                      <DropdownMenuItem onClick={() => onAddStudent(item)}>
+                        + Add Student
+                      </DropdownMenuItem>
+                      {onAddMentor && (
+                        <DropdownMenuItem onClick={() => onAddMentor(item)}>
+                          + Add Mentor
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem render={<Link href={INSTITUTE_COURSES_PATH} />}>
+                        + Add Course
+                      </DropdownMenuItem>
+                      {item.cohortType !== CohortType.Public && (
+                        <DropdownMenuItem onClick={() => onEditBatch(item)}>
+                          Edit Batch
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  )}
+                  {hasLifecycleActions && (
+                    <>
+                      <DropdownMenuSeparator />
+                      {canComplete && (
+                        <DropdownMenuItem onClick={() => onChangeStatus?.(item, CohortStatus.Completed)}>
+                          Mark Completed
+                        </DropdownMenuItem>
+                      )}
+                      {canCancel && (
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => onChangeStatus?.(item, CohortStatus.Cancelled)}
+                        >
+                          Cancel Batch
+                        </DropdownMenuItem>
+                      )}
+                      {canDelete && (
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => onDeleteBatch?.(item)}
+                        >
+                          Delete Batch
+                        </DropdownMenuItem>
+                      )}
+                    </>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -225,7 +349,7 @@ export function BatchesDataTable({
         },
       },
     ],
-    [onAddStudent, onEditBatch],
+    [onAddMentor, onAddStudent, onChangeStatus, onDeleteBatch, onEditBatch],
   );
 
   const columnFilterConfig = useMemo<Record<string, ColumnFilterConfig>>(() => {
@@ -264,8 +388,7 @@ export function BatchesDataTable({
         type: "number",
       },
       mentors: {
-        type: "text",
-        placeholder: "Filter mentor...",
+        type: "number",
       },
       courses: {
         type: "text",
@@ -335,8 +458,8 @@ export function BatchesDataTable({
       defaultDensity="comfortable"
       enableExport={true}
       exportFilename="student-batches.csv"
-      className="rounded-2xl border-[#EEEDF5] shadow-none [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_td]:!text-[15px] [&_thead_tr:first-child_th]:!h-12 [&_thead_tr:first-child_th]:!text-sm [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!text-[#1F1E33] [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
-      headerClassName="bg-[#F3F5FF] dark:bg-muted/40 [&_th]:!bg-transparent"
+      className="rounded-2xl border-border shadow-none [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_td]:!text-[15px] [&_thead_tr:first-child_th]:!h-12 [&_thead_tr:first-child_th]:!text-sm [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!text-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
+      headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
       emptyStateEntityName="batches"
       emptyStateHeading="No cohorts yet"
       emptyStateDescription="Create your first academic batch or cohort to start enrolling students and assigning courses."
@@ -357,7 +480,10 @@ export function BatchesDataTable({
             {item.cohortType === CohortType.University
               ? item.programmeCode || item.programmeName || item.universityName || "—"
               : item.courseName || "—"}
-            {item.currentSemester ? ` • Sem ${item.currentSemester}` : ""}
+            {(() => {
+              const lastSem = getLastSemester(item);
+              return lastSem !== null ? ` • Sem ${lastSem}` : "";
+            })()}
           </p>
           <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
             <span>{item.enrolledCount} students</span>

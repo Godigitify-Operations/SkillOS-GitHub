@@ -4,8 +4,10 @@ import { createCohortsApi } from "@/services/cohorts-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createInstituteContestsApi } from "@/services/institute-contests-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
+import { createProgrammesApi } from "@/services/programmes-api";
 import { createInstituteStudentsApi, createInvitationApi } from "@/services/institute-students-api";
 import { createInstitutionsApi } from "@/services/institutions-api";
+import { createLearnerContestsApi } from "@/services/learner-contests-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { createSkillPassportApi } from "@/services/skill-passport-api";
@@ -35,11 +37,13 @@ export const api = {
   auth: createAuthApi(directHttp),
   onboarding: createOnboardingApi(directHttp),
   instituteCourses: createInstituteCoursesApi(directHttp),
+  programmes: createProgrammesApi(directHttp),
   instituteContests: createInstituteContestsApi(directHttp),
   instituteStudents: createInstituteStudentsApi(directHttp),
   adminLearners: createAdminLearnersApi(directHttp),
   cohorts: createCohortsApi(directHttp),
   skillPassports: createSkillPassportApi(directHttp),
+  learnerContests: createLearnerContestsApi(directHttp),
 };
 
 /**

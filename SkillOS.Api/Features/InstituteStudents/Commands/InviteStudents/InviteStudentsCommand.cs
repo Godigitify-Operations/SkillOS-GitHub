@@ -12,5 +12,6 @@ public class InviteStudentsCommand : IRequest<ErrorOr<List<StudentInvitationDto>
     public Guid? CohortId { get; set; }
     public string? BatchName { get; set; }
     public int? ProgrammeId { get; set; }
+    public int? Semester { get; set; }
     public List<StudentInviteItemDto> Students { get; set; } = new();
 }

@@ -149,6 +149,7 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  tone = "brand",
   className,
   children,
   ...props
@@ -156,6 +157,7 @@ function Sidebar({
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  tone?: "brand" | "light";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
@@ -181,7 +183,12 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-gradient-to-b from-[#3346C9] via-[#2D41C2] to-[#2638B0] p-0 text-white [&>button]:hidden"
+          className={cn(
+            "w-(--sidebar-width) p-0 [&>button]:hidden",
+            tone === "light"
+              ? "bg-white text-[#1E1E1E]"
+              : "bg-gradient-to-b from-[#3346C9] via-[#2D41C2] to-[#2638B0] text-white",
+          )}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -228,7 +235,10 @@ function Sidebar({
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l border-[#2434A6]",
+            : cn(
+                "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+                tone === "light" ? "border-slate-200/80" : "border-[#2434A6]",
+              ),
           className,
         )}
         {...props}
@@ -236,7 +246,12 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex h-full w-full flex-col bg-gradient-to-b from-[#3346C9] via-[#2D41C2] to-[#2638B0] text-white group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-white/15 group-data-[variant=floating]:shadow-sm"
+          className={cn(
+            "flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm",
+            tone === "light"
+              ? "bg-white text-[#1E1E1E] group-data-[variant=floating]:border-slate-200/80"
+              : "bg-gradient-to-b from-[#3346C9] via-[#2D41C2] to-[#2638B0] text-white group-data-[variant=floating]:border-white/15",
+          )}
         >
           {children}
         </div>
@@ -450,13 +465,19 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-btn flex w-full items-center gap-3 overflow-hidden rounded-l-none rounded-r-full pl-7 pr-3.5 py-2 text-left text-[13px] font-medium outline-hidden ring-white/40 transition-[width,height,padding,colors,box-shadow,background-color] hover:bg-white/15 hover:text-white focus-visible:ring-2 active:bg-white/20 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-[#2D41C2] data-[active=true]:shadow-[0_4px_14px_-2px_rgba(15,23,42,0.18)] data-[active=true]:hover:bg-white data-[active=true]:hover:text-[#2D41C2] group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:rounded-l-none! group-data-[collapsible=icon]:rounded-r-full! group-data-[collapsible=icon]:pl-3! group-data-[collapsible=icon]:pr-0! group-data-[collapsible=icon]:py-0! group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&>svg:not(:first-child)]:hidden [&>span:last-child]:truncate [&>svg]:size-[17px] [&>svg]:shrink-0 [&>svg]:text-white/75 [&>svg]:transition-colors group-hover/menu-btn:[&>svg]:text-white data-[active=true]:[&>svg]:text-[#2D41C2] cursor-pointer",
+  "peer/menu-button group/menu-btn flex w-full items-center gap-3 overflow-hidden py-2 text-left text-[13px] font-medium outline-hidden transition-[width,height,padding,colors,box-shadow,background-color] focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&>svg:not(:first-child)]:hidden [&>span:last-child]:truncate [&>svg]:size-[17px] [&>svg]:shrink-0 [&>svg]:transition-colors cursor-pointer",
   {
     variants: {
+      tone: {
+        brand:
+          "rounded-l-none rounded-r-full pl-7 pr-3.5 text-white/85 ring-white/40 hover:bg-white/15 hover:text-white active:bg-white/20 data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-[#2D41C2] data-[active=true]:shadow-[0_4px_14px_-2px_rgba(15,23,42,0.18)] data-[active=true]:hover:bg-white data-[active=true]:hover:text-[#2D41C2] group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:rounded-l-none! group-data-[collapsible=icon]:rounded-r-full! group-data-[collapsible=icon]:pl-3! group-data-[collapsible=icon]:pr-0! group-data-[collapsible=icon]:py-0! [&>svg]:text-white/75 group-hover/menu-btn:[&>svg]:text-white data-[active=true]:[&>svg]:text-[#2D41C2]",
+        light:
+          "rounded-lg px-3 text-[#1E1E1E] ring-portal-theme-blue/30 hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200/70 data-[active=true]:bg-portal-theme-blue data-[active=true]:font-semibold data-[active=true]:text-white data-[active=true]:shadow-[0_4px_14px_-2px_rgba(47,73,226,0.28)] data-[active=true]:hover:bg-portal-theme-blue data-[active=true]:hover:text-white group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:rounded-xl! group-data-[collapsible=icon]:p-0! [&>svg]:text-slate-600 group-hover/menu-btn:[&>svg]:text-slate-950 data-[active=true]:[&>svg]:text-white",
+      },
       variant: {
-        default: "text-white/85",
+        default: "",
         outline:
-          "bg-white/10 text-white shadow-[0_0_0_1px_rgba(255,255,255,0.2)] hover:bg-white/20 hover:text-white",
+          "bg-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.2)] hover:bg-white/20",
       },
       size: {
         default: "h-10 text-[13px]",
@@ -465,6 +486,7 @@ const sidebarMenuButtonVariants = cva(
       },
     },
     defaultVariants: {
+      tone: "brand",
       variant: "default",
       size: "default",
     },
@@ -474,6 +496,7 @@ const sidebarMenuButtonVariants = cva(
 function SidebarMenuButton({
   render,
   isActive = false,
+  tone = "brand",
   variant = "default",
   size = "default",
   tooltip,
@@ -491,7 +514,7 @@ function SidebarMenuButton({
     props: mergeProps<"button">(
       {
         "data-active": isActive ? "true" : undefined,
-        className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+        className: cn(sidebarMenuButtonVariants({ tone, variant, size }), className),
       } as React.ComponentProps<"button">,
       props,
     ),

@@ -10,7 +10,8 @@ export function useInstituteStudents(params?: GetInstituteStudentsParams) {
     queryKey: queryKeys.instituteStudents.list(params as Record<string, unknown>),
     queryFn: ({ signal }) => api.instituteStudents.getStudents(params, signal),
     select: (res) => res.data,
-    staleTime: 60 * 1000,
+    placeholderData: (prev) => prev,
+    staleTime: 30 * 1000,
   });
 }
 

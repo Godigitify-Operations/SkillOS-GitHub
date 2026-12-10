@@ -19,6 +19,8 @@ public enum MenuTypes
     LearnerDashboard = 201,
     MyProfile = 202,
     SkillPassport = 203,
+    StudentContests = 204,
+    StudentLeaderboard = 205,
 
     // Settings Module (3)
     Settings = 301,
@@ -35,4 +37,5 @@ public enum MenuTypes
     InstituteReports = 406,
     InstituteSettings = 407,
     InstituteContests = 408,
+    InstituteProgrammes = 409,
 }

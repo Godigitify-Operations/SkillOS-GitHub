@@ -10,7 +10,7 @@ namespace SkillOS.Api.Features.Auth.Endpoints;
 
 public class ValidateInvitationEndpoint : Endpoint<
     ValidateInvitationQuery,
-    Results<Ok<ApiResponse<ValidateInvitationResponseDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Ok<ApiResponse<ValidateInvitationResponseDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
 
@@ -31,11 +31,11 @@ public class ValidateInvitationEndpoint : Endpoint<
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<ValidateInvitationResponseDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Ok<ApiResponse<ValidateInvitationResponseDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         ValidateInvitationQuery req,
         CancellationToken ct)
     {
         var result = await _mediator.Send(req, ct);
-        return ResponseHandler.ProcessErrorOrOk(result);
+        return ResponseHandler.ProcessErrorOrOkWithConflict(result);
     }
 }

@@ -143,6 +143,9 @@
   <data name="SYS_004" xml:space="preserve">
     <value>A record with the same value already exists.</value>
   </data>
+  <data name="SYS_005" xml:space="preserve">
+    <value>The request payload is too large.</value>
+  </data>
 
   <!-- Activity Log Errors -->
   <data name="LOG_001" xml:space="preserve">
@@ -517,5 +520,98 @@
   </data>
   <data name="COHORT_022" xml:space="preserve">
     <value>Target cohort has reached its max seats.</value>
+  </data>
+  <data name="COHORT_023" xml:space="preserve">
+    <value>This cohort status transition is not allowed.</value>
+  </data>
+  <data name="COHORT_024" xml:space="preserve">
+    <value>Cannot delete a cohort that has enrolled students. Cancel it instead.</value>
+  </data>
+  <data name="COHORT_025" xml:space="preserve">
+    <value>Cannot delete an in-progress or completed cohort. Cancel it instead.</value>
+  </data>
+  <data name="COHORT_026" xml:space="preserve">
+    <value>Cannot invite or assign mentors to a completed or cancelled batch.</value>
+  </data>
+  <data name="COHORT_027" xml:space="preserve">
+    <value>At least one valid mentor email must be provided.</value>
+  </data>
+  <data name="COHORT_028" xml:space="preserve">
+    <value>Mentor or invitation not found for this batch.</value>
+  </data>
+  <data name="COHORT_029" xml:space="preserve">
+    <value>Cannot remove mentors from a completed or cancelled batch.</value>
+  </data>
+  <data name="COHORT_030" xml:space="preserve">
+    <value>Account does not belong to this institution.</value>
+  </data>
+  <data name="COHORT_031" xml:space="preserve">
+    <value>Student accounts cannot be invited as faculty mentors.</value>
+  </data>
+  <data name="COHORT_032" xml:space="preserve">
+    <value>Account does not have an instructor role.</value>
+  </data>
+  <data name="COHORT_033" xml:space="preserve">
+    <value>Mentor is already assigned to this batch.</value>
+  </data>
+  <data name="COHORT_034" xml:space="preserve">
+    <value>Existing account added as a mentor to this batch.</value>
+  </data>
+  <data name="INSTITUTE_002" xml:space="preserve">
+    <value>An active account already exists for this email. Please sign in.</value>
+  </data>
+  <data name="INSTITUTE_003" xml:space="preserve">
+    <value>At least one student must be provided for invitation.</value>
+  </data>
+  <data name="INSTITUTE_004" xml:space="preserve">
+    <value>Cannot invite more than 500 students in a single batch.</value>
+  </data>
+  <data name="INVITE_005" xml:space="preserve">
+    <value>Invitation token is required.</value>
+  </data>
+  <data name="INVITE_006" xml:space="preserve">
+    <value>Password must be at least 8 characters long.</value>
+  </data>
+  <data name="INVITE_007" xml:space="preserve">
+    <value>Password must contain at least one uppercase letter.</value>
+  </data>
+  <data name="INVITE_008" xml:space="preserve">
+    <value>Password must contain at least one number.</value>
+  </data>
+  <data name="INVITE_009" xml:space="preserve">
+    <value>Password must contain at least one special character / symbol.</value>
+  </data>
+  <data name="COHORT_035" xml:space="preserve">
+    <value>Cohort semester is not configured.</value>
+  </data>
+  <data name="COHORT_036" xml:space="preserve">
+    <value>Selected batch does not belong to the selected programme.</value>
+  </data>
+  <data name="PROGRAMME_001" xml:space="preserve">
+    <value>Programme not found.</value>
+  </data>
+  <data name="PROGRAMME_002" xml:space="preserve">
+    <value>University is required.</value>
+  </data>
+  <data name="PROGRAMME_003" xml:space="preserve">
+    <value>University not found.</value>
+  </data>
+  <data name="PROGRAMME_004" xml:space="preserve">
+    <value>Invalid field of study.</value>
+  </data>
+  <data name="PROGRAMME_005" xml:space="preserve">
+    <value>A programme with this code already exists.</value>
+  </data>
+  <data name="PROGRAMME_006" xml:space="preserve">
+    <value>Cannot delete programme because it has associated cohorts.</value>
+  </data>
+  <data name="PROGRAMME_007" xml:space="preserve">
+    <value>Cannot delete programme because it has associated courses.</value>
+  </data>
+  <data name="PROGRAMME_008" xml:space="preserve">
+    <value>Cannot delete programme because it has associated intakes.</value>
+  </data>
+  <data name="TENANT_001" xml:space="preserve">
+    <value>Your account is not associated with an institute.</value>
   </data>
 </root>

@@ -16,9 +16,13 @@ export interface InstituteStudentTableRowDto {
 
 export interface GetInstituteStudentsParams {
   search?: string;
+  student?: string;
+  rollNumber?: string;
   cohortId?: string;
   batchName?: string;
   status?: string;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   pageSize?: number;
 }
@@ -49,6 +53,7 @@ export interface InviteStudentsRequestDto {
   cohortId?: string;
   batchName?: string;
   programmeId?: number;
+  semester?: number | null;
   students: StudentInviteItemDto[];
 }
 
@@ -58,6 +63,7 @@ export interface StudentInvitationDto {
   fullName?: string | null;
   rollNumber?: string | null;
   batchName?: string | null;
+  semester?: number | null;
   status: string;
   message?: string | null;
   activationUrl: string;
@@ -70,6 +76,7 @@ export interface ValidateInvitationResponseDto {
   universityName: string;
   universityLogoUrl?: string | null;
   batchName?: string | null;
+  roleType?: string | null;
 }
 
 export interface ActivateStudentRequestDto {

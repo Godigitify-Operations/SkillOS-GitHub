@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { ChevronDown, Info, Sparkles } from "lucide-react";
+import { ONBOARDING_PATH } from "@/lib/routes";
 import type { CareerGoal, ReadinessScore } from "../../types/professional-dashboard";
 import {
   DropdownMenu,
@@ -17,6 +19,8 @@ interface Props {
   selectedGoalId: string;
   onGoalChange?: (goalId: string) => void;
   readinessScore: ReadinessScore;
+  isUniversityStudent?: boolean;
+  programName?: string | null;
 }
 
 /**
@@ -58,6 +62,8 @@ export function ProfessionalHeroBanner({
   selectedGoalId,
   onGoalChange,
   readinessScore,
+  isUniversityStudent = false,
+  programName,
 }: Props) {
   const greeting = getGreeting();
   const displayName = formatGreetingName(learnerName);
@@ -83,57 +89,79 @@ export function ProfessionalHeroBanner({
 
         {/* Career Goal & Readiness Row */}
         <div className="flex flex-wrap items-center gap-5 sm:gap-6 pt-2">
-          {/* Career Goal Dropdown */}
-          <div className="relative">
-            <span className="block text-[11px] font-semibold text-[#F0F0F0]">
-              Career Goal
-            </span>
-
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger
-                className="group mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none cursor-pointer max-w-[280px] sm:max-w-[340px]"
-                aria-label="Select career goal"
+          {/* University Academic Program or Career Goal Dropdown */}
+          {isUniversityStudent ? (
+            <div className="relative max-w-[280px] sm:max-w-[340px]">
+              <span className="block text-[11px] font-semibold text-[#F0F0F0]">
+                Academic Program
+              </span>
+              <p
+                className="mt-1 truncate text-sm font-semibold text-white"
+                title={programName || undefined}
               >
-                <span className="truncate" title={currentGoal?.label}>
-                  {currentGoal?.label || "Select Career Goal"}
-                </span>
-                <ChevronDown className="size-4 shrink-0 opacity-80 transition-transform duration-200 group-data-[popup-open]:rotate-180 group-data-[state=open]:rotate-180" />
-              </DropdownMenuTrigger>
+                {programName?.trim() || "Enrolled Student"}
+              </p>
+            </div>
+          ) : (
+            <div className="relative">
+              <span className="block text-[11px] font-semibold text-[#F0F0F0]">
+                Career Goal
+              </span>
 
-              <DropdownMenuContent
-                align="start"
-                side="bottom"
-                sideOffset={8}
-                className="z-50 min-w-[280px] max-w-md w-auto max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl"
-              >
-                {careerGoals.length > 1 && (
-                  <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                    Your Selected Goals
-                  </div>
-                )}
-                {careerGoals.map((goal) => {
-                  const isSelected =
-                    goal.id === selectedGoalId ||
-                    goal.label.toLowerCase() === (currentGoal?.label || "").toLowerCase();
-                  return (
-                    <DropdownMenuItem
-                      key={goal.id}
-                      onClick={() => onGoalChange?.(goal.id)}
-                      className={cn(
-                        "flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer",
-                        isSelected
-                          ? "bg-[#3445CA] text-white focus:bg-[#3445CA] focus:text-white"
-                          : "hover:bg-slate-100 text-slate-700 focus:bg-slate-100 focus:text-slate-900"
-                      )}
-                    >
-                      <span className="truncate">{goal.label}</span>
-                      {isSelected && <Sparkles className="size-3.5 shrink-0 ml-2 text-amber-300" />}
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger
+                  className="group mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none cursor-pointer max-w-[280px] sm:max-w-[340px]"
+                  aria-label="Select career goal"
+                >
+                  <span className="truncate" title={currentGoal?.label}>
+                    {currentGoal?.label || "Select Career Goal"}
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 opacity-80 transition-transform duration-200 group-data-[popup-open]:rotate-180 group-data-[state=open]:rotate-180" />
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent
+                  align="start"
+                  side="bottom"
+                  sideOffset={8}
+                  className="z-50 min-w-[280px] max-w-md w-auto max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl"
+                >
+                  {careerGoals.length > 1 && (
+                    <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                      Your Selected Goals
+                    </div>
+                  )}
+                  {careerGoals.length === 0 ? (
+                    <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-[#3445CA]">
+                      <Link href={ONBOARDING_PATH} className="block w-full">
+                        Set your career goal in onboarding →
+                      </Link>
                     </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                  ) : (
+                    careerGoals.map((goal) => {
+                      const isSelected =
+                        goal.id === selectedGoalId ||
+                        goal.label.toLowerCase() === (currentGoal?.label || "").toLowerCase();
+                      return (
+                        <DropdownMenuItem
+                          key={goal.id}
+                          onClick={() => onGoalChange?.(goal.id)}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                            isSelected
+                              ? "bg-[#3445CA] text-white focus:bg-[#3445CA] focus:text-white"
+                              : "hover:bg-slate-100 text-slate-700 focus:bg-slate-100 focus:text-slate-900"
+                          )}
+                        >
+                          <span className="truncate">{goal.label}</span>
+                          {isSelected && <Sparkles className="size-3.5 shrink-0 ml-2 text-amber-300" />}
+                        </DropdownMenuItem>
+                      );
+                    })
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
 
           {/* Divider Matching Figma #959:171 */}
           <div className="h-10 w-px bg-white/25 shrink-0" />

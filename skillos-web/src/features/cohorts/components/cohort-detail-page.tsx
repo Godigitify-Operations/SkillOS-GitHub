@@ -8,14 +8,18 @@ import {
   Calendar,
   ExternalLink,
   Layers,
+  Mail,
   Pencil,
   ShieldCheck,
   Ticket,
+  Trash2,
   UserCheck,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,9 +45,10 @@ import {
   CohortType,
   type CohortMemberDto,
 } from "@/services/cohorts-api";
-import { useCohortDetail, useCohortMembers, useCohorts } from "../data/queries";
+import { useCohortDetail, useCohortMembers, useCohortMentors, useCohorts } from "../data/queries";
 import {
   useExportCohortMembersMutation,
+  useRemoveCohortMentorMutation,
   useTransferCohortMemberMutation,
   useWithdrawCohortMemberMutation,
 } from "../data/mutations";
@@ -54,6 +59,7 @@ import {
 } from "./cohort-badges";
 import { CohortFormModal } from "./cohort-form-modal";
 import { AddCohortStudentsModal } from "./add-cohort-students-modal";
+import { InviteMentorsModal } from "./invite-mentors-modal";
 import { CohortStudentsDataTable } from "./cohort-students-data-table";
 
 type DetailTab = "students" | "courses" | "mentors";
@@ -77,6 +83,12 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
 
   const [tab, setTab] = useState<DetailTab>("students");
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
+  const [isInviteMentorOpen, setIsInviteMentorOpen] = useState(false);
+  const [removeMentorTarget, setRemoveMentorTarget] = useState<{
+    id: string;
+    label: string;
+    isInvitation: boolean;
+  } | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [withdrawTarget, setWithdrawTarget] = useState<CohortMemberDto | null>(null);
   const [withdrawReason, setWithdrawReason] = useState("");
@@ -93,8 +105,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
     return () => clearTimeout(timer);
   }, [transferCohortSearch]);
 
-  const { data: cohort, isLoading, refetch } = useCohortDetail(cohortId);
+  const { data: cohort, isLoading, isError, refetch } = useCohortDetail(cohortId);
   const { data: members = [], isLoading: isMembersLoading } = useCohortMembers(cohortId);
+  const { data: mentorsData, isLoading: isMentorsLoading } = useCohortMentors(cohortId);
   const { data: allCohortsData } = useCohorts({
     search: debouncedTransferSearch || undefined,
     pageSize: 20,
@@ -103,6 +116,14 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
   const withdrawMutation = useWithdrawCohortMemberMutation(cohortId);
   const transferMutation = useTransferCohortMemberMutation(cohortId);
   const exportMutation = useExportCohortMembersMutation(cohortId);
+  const removeMentorMutation = useRemoveCohortMentorMutation(cohortId);
+
+  const assignedMentors = mentorsData?.mentors ?? [];
+  const pendingMentorInvites = mentorsData?.invitations ?? [];
+  const existingMentorEmails = [
+    ...assignedMentors.map((m) => m.email ?? "").filter(Boolean),
+    ...pendingMentorInvites.map((i) => i.email),
+  ];
 
   const otherCohorts = (allCohortsData?.items ?? []).filter(
     (c) => c.id !== cohortId && c.status !== CohortStatus.Cancelled,
@@ -172,6 +193,17 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-border bg-card p-10 text-center shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
+        <p className="text-sm font-medium text-foreground">Failed to load cohort details.</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
   if (!cohort) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-border bg-card p-10 text-center shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
@@ -188,13 +220,15 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
   }
 
   const isCancelled = cohort.status === CohortStatus.Cancelled;
+  const isCompleted = cohort.status === CohortStatus.Completed;
+  const isReadOnly = isCancelled || isCompleted;
   const seatFillPercent =
     cohort.maxSeats && cohort.maxSeats > 0
       ? Math.min(100, Math.round((cohort.enrolledCount / cohort.maxSeats) * 100))
       : null;
 
   return (
-    <div className={`flex flex-col gap-5 pt-2 ${isCancelled ? "opacity-85" : ""}`}>
+    <div className={`flex flex-col gap-5 pt-2 ${isReadOnly ? "opacity-85" : ""}`}>
       {/* Back link */}
       <div>
         <Link
@@ -206,10 +240,15 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
         </Link>
       </div>
 
-      {/* Cancelled Read-only Banner */}
+      {/* Read-only Banner */}
       {isCancelled && (
         <div className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 sm:text-sm">
           This cohort is cancelled and is read-only.
+        </div>
+      )}
+      {isCompleted && (
+        <div className="rounded-[14px] border border-teal-200 bg-teal-50 px-4 py-3 text-xs font-medium text-teal-800 sm:text-sm">
+          This cohort is completed and is read-only.
         </div>
       )}
 
@@ -248,6 +287,16 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                 {cohort.programmeName ? ` • ${cohort.programmeName}` : ""}
               </span>
             )}
+            {(() => {
+              const sems = cohort.semesters?.length
+                ? cohort.semesters
+                : cohort.currentSemester
+                  ? [cohort.currentSemester]
+                  : [];
+              return sems.length > 0 ? (
+                <span>{sems.map((s) => `Sem ${s}`).join(", ")}</span>
+              ) : null;
+            })()}
             {cohort.cohortType === CohortType.Public && cohort.courseName && (
               <span>Course: {cohort.courseName}</span>
             )}
@@ -265,7 +314,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               <span>Public Page</span>
             </Link>
           )}
-          {!isCancelled && canEditCohort && cohort.cohortType !== CohortType.Public && (
+          {!isReadOnly && canEditCohort && cohort.cohortType !== CohortType.Public && (
             <Button
               type="button"
               variant="outline"
@@ -419,7 +468,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
         <CohortStudentsDataTable
           members={members}
           isLoading={isMembersLoading}
-          isCancelled={isCancelled}
+          isCancelled={isReadOnly}
           canAddMembers={canAddMembers}
           canEditCohort={canEditCohort}
           onExportCsv={handleExportCsv}
@@ -482,30 +531,134 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                 </p>
               </div>
             </div>
+            {!isReadOnly && canEditCohort && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setIsInviteMentorOpen(true)}
+                className="rounded-lg bg-brand text-white hover:bg-brand/90 gap-1.5"
+              >
+                <UserPlus className="size-4" />
+                Invite Mentor
+              </Button>
+            )}
           </div>
 
-          {cohort.leadInstructorName ? (
-            <div className="flex items-center justify-between rounded-xl border border-border/80 bg-muted/30 p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                  <UserCheck className="size-4" />
-                </div>
-                <div>
-                  <div className="font-semibold text-foreground">{cohort.leadInstructorName}</div>
-                  <div className="text-xs text-muted-foreground">Lead Mentor</div>
-                </div>
+          {isMentorsLoading ? (
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
+          ) : assignedMentors.length === 0 && pendingMentorInvites.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 py-12 text-center">
+              <UserCheck className="size-8 text-muted-foreground" />
+              <div>
+                <div className="text-sm font-semibold text-foreground">No mentors assigned yet</div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Mentor invitations and assignments for this batch will appear here.
+                </p>
               </div>
-              <span className="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
-                Assigned
-              </span>
+              {!isReadOnly && canEditCohort && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsInviteMentorOpen(true)}
+                  className="rounded-lg gap-1.5"
+                >
+                  <UserPlus className="size-4" />
+                  Invite Mentor
+                </Button>
+              )}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 py-12 text-center">
-              <UserCheck className="size-8 text-muted-foreground" />
-              <div className="text-sm font-semibold text-foreground">No mentors assigned yet</div>
-              <p className="text-xs text-muted-foreground">
-                Mentor invitations and assignments for this batch will appear here.
-              </p>
+            <div className="flex flex-col gap-3">
+              {assignedMentors.map((mentor) => (
+                <div
+                  key={mentor.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-muted/30 p-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                      <UserCheck className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-foreground">{mentor.fullName}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {mentor.isLead ? "Lead Mentor" : mentor.title || "Faculty Mentor"}
+                        {mentor.email ? ` • ${mentor.email}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                      {mentor.isLead ? "Lead Mentor" : "Assigned"}
+                    </span>
+                    {!isReadOnly && canEditCohort && !mentor.isLead && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={removeMentorMutation.isPending}
+                        onClick={() =>
+                          setRemoveMentorTarget({
+                            id: mentor.id,
+                            label: mentor.fullName,
+                            isInvitation: false,
+                          })
+                        }
+                        className="size-8 text-muted-foreground hover:text-destructive"
+                        aria-label={`Remove ${mentor.fullName}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              {pendingMentorInvites.map((invite) => (
+                <div
+                  key={invite.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-card p-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+                      <Mail className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-foreground">{invite.email}</div>
+                      <div className="text-xs text-muted-foreground">
+                        Invited {formatDate(invite.createdAt)} • Expires {formatDate(invite.expiresAt)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                      {invite.status}
+                    </span>
+                    {!isReadOnly && canEditCohort && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={removeMentorMutation.isPending}
+                        onClick={() =>
+                          setRemoveMentorTarget({
+                            id: invite.id,
+                            label: invite.email,
+                            isInvitation: true,
+                          })
+                        }
+                        className="size-8 text-muted-foreground hover:text-destructive"
+                        aria-label={`Revoke invitation for ${invite.email}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -520,6 +673,14 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
         existingMembers={members}
       />
 
+      <InviteMentorsModal
+        open={isInviteMentorOpen}
+        onOpenChange={setIsInviteMentorOpen}
+        cohortId={cohort.id}
+        cohortName={cohort.name}
+        existingMentorEmails={existingMentorEmails}
+      />
+
       {isEditOpen && (
         <CohortFormModal
           open={isEditOpen}
@@ -530,7 +691,15 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
       )}
 
       {/* Withdraw Dialog */}
-      <Dialog open={Boolean(withdrawTarget)} onOpenChange={(o) => !o && setWithdrawTarget(null)}>
+      <Dialog
+        open={Boolean(withdrawTarget)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setWithdrawTarget(null);
+            setWithdrawReason("");
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[440px] rounded-2xl p-6">
           <DialogHeader>
             <DialogTitle>Withdraw Student</DialogTitle>
@@ -539,8 +708,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
             </DialogDescription>
           </DialogHeader>
           <div className="mt-3 flex flex-col gap-3">
-            <Label className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
+            <Label htmlFor="withdraw-reason" className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
             <Input
+              id="withdraw-reason"
               value={withdrawReason}
               onChange={(e) => setWithdrawReason(e.target.value)}
               placeholder="e.g. Requested drop / moved"
@@ -567,6 +737,8 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           if (!o) {
             setTransferTarget(null);
             setTransferCohortSearch("");
+            setTargetCohortId("");
+            setTransferReason("");
           }
         }}
       >
@@ -579,8 +751,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           </DialogHeader>
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">Target Cohort</Label>
+              <Label htmlFor="transfer-cohort-search" className="text-xs font-semibold text-muted-foreground">Target Cohort</Label>
               <Input
+                id="transfer-cohort-search"
                 value={transferCohortSearch}
                 onChange={(e) => setTransferCohortSearch(e.target.value)}
                 placeholder="Search cohorts by name or code..."
@@ -599,8 +772,9 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
+              <Label htmlFor="transfer-reason" className="text-xs font-semibold text-muted-foreground">Reason (optional)</Label>
               <Input
+                id="transfer-reason"
                 value={transferReason}
                 onChange={(e) => setTransferReason(e.target.value)}
                 placeholder="e.g. Section change"
@@ -620,6 +794,45 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           </div>
         </DialogContent>
       </Dialog>
+
+      {removeMentorTarget && (
+        <ConfirmDialog
+          open={Boolean(removeMentorTarget)}
+          onOpenChange={(o) => !o && setRemoveMentorTarget(null)}
+          variant="danger"
+          title={
+            removeMentorTarget.isInvitation
+              ? "Revoke Mentor Invitation"
+              : "Remove Instructor from Batch"
+          }
+          description={
+            removeMentorTarget.isInvitation
+              ? `Are you sure you want to revoke the pending invitation for ${removeMentorTarget.label}?`
+              : `Are you sure you want to remove ${removeMentorTarget.label} from ${cohort.name}? This will only unassign them from this batch.`
+          }
+          confirmText={removeMentorTarget.isInvitation ? "Revoke Invitation" : "Remove Instructor"}
+          loading={removeMentorMutation.isPending}
+          closeOnConfirm={false}
+          onConfirm={async () => {
+            const target = removeMentorTarget;
+            try {
+              await removeMentorMutation.mutateAsync(target.id);
+              toast.success(
+                target.isInvitation
+                  ? `Revoked invitation for ${target.label}.`
+                  : `Removed ${target.label} from ${cohort.name}.`,
+              );
+              setRemoveMentorTarget(null);
+            } catch {
+              toast.error(
+                target.isInvitation
+                  ? "Failed to revoke invitation."
+                  : "Failed to remove instructor from batch.",
+              );
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -84,7 +84,9 @@ public class UpdateCohortHandler : IRequestHandler<UpdateCohortCommand, ErrorOr<
             cohort.EndYear = request.EndYear;
             cohort.Department = request.Department?.Trim();
             cohort.Section = request.Section?.Trim();
-            cohort.CurrentSemester = request.CurrentSemester;
+            var normalizedSemesters = CohortMapper.NormalizeSemesters(request.Semesters, request.CurrentSemester);
+            cohort.Semesters = normalizedSemesters;
+            cohort.CurrentSemester = CohortMapper.GetCurrentSemester(normalizedSemesters);
         }
         else
         {

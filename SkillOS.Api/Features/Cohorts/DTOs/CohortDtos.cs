@@ -25,6 +25,7 @@ public class CohortListItemDto
     public string? Department { get; set; }
     public string? Section { get; set; }
     public int? CurrentSemester { get; set; }
+    public List<int> Semesters { get; set; } = new();
     public int? StartYear { get; set; }
     public int? EndYear { get; set; }
 
@@ -35,6 +36,7 @@ public class CohortListItemDto
 
     public Guid? LeadInstructorId { get; set; }
     public string? LeadInstructorName { get; set; }
+    public int MentorCount { get; set; }
 
     public int? MaxSeats { get; set; }
     public int? MinSeats { get; set; }
@@ -62,6 +64,11 @@ public class CohortSummaryDto
     public int TotalStudents { get; set; }
     public int AssignedFaculty { get; set; }
     public int ActiveSemesters { get; set; }
+    public int OpenCount { get; set; }
+    public int InProgressCount { get; set; }
+    public int DraftCount { get; set; }
+    public int CompletedCount { get; set; }
+    public int CancelledCount { get; set; }
 }
 
 public class CohortListResponseDto
@@ -131,4 +138,60 @@ public class CheckLearnerResultDto
     public bool Found { get; set; }
     public Guid? LearnerId { get; set; }
     public string? FullName { get; set; }
+}
+
+public class CohortMentorItemDto
+{
+    public Guid Id { get; set; }
+    public Guid InstructorId { get; set; }
+    public Guid? UserId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string? Email { get; set; }
+    public string? Title { get; set; }
+    public string? AvatarUrl { get; set; }
+    public bool IsLead { get; set; }
+    public DateTime AssignedAt { get; set; }
+}
+
+public class MentorInvitationDto
+{
+    public Guid Id { get; set; }
+    public string Email { get; set; } = string.Empty;
+    public string? FullName { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public int? Semester { get; set; }
+    public MentorInviteDispatchStatus? DispatchStatus { get; set; }
+    public string? Code { get; set; }
+    public string? Message { get; set; }
+    public string ActivationUrl { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class CohortMentorsResponseDto
+{
+    public List<CohortMentorItemDto> Mentors { get; set; } = new();
+    public List<MentorInvitationDto> Invitations { get; set; } = new();
+}
+
+public class InstituteMentorRowDto
+{
+    public string Id { get; set; } = string.Empty;
+    public Guid? InstructorId { get; set; }
+    public Guid CohortId { get; set; }
+    public string CohortName { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public bool IsLead { get; set; }
+    public string Status { get; set; } = "Assigned";
+    public DateTime Date { get; set; }
+}
+
+public class GetInstituteMentorsResponseDto
+{
+    public List<InstituteMentorRowDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
 }

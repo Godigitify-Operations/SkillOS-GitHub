@@ -15,6 +15,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
     private readonly ICourseDetailRepository _courses;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeRepository _programmes;
+    private readonly ICohortRepository _cohorts;
     private readonly IUserRoleRepository _userRoles;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
@@ -23,6 +24,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         ICourseDetailRepository courses,
         IProgrammeCourseRepository programmeCourses,
         IProgrammeRepository programmes,
+        ICohortRepository cohorts,
         IUserRoleRepository userRoles,
         UserContext userContext,
         IStringLocalizer localizer)
@@ -30,6 +32,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         _courses = courses;
         _programmeCourses = programmeCourses;
         _programmes = programmes;
+        _cohorts = cohorts;
         _userRoles = userRoles;
         _userContext = userContext;
         _localizer = localizer;
@@ -72,6 +75,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
             : request.CourseCode.Trim().ToUpperInvariant();
 
         Programme? programme = null;
+        Cohort? cohort = null;
         if (!isStandaloneSkillOs)
         {
             programme = await _programmes.FindFirstAsync(
@@ -83,6 +87,29 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
                 return Error.NotFound(
                     ErrorCodes.Course.DepartmentNotFound,
                     _localizer[ErrorCodes.Course.DepartmentNotFound, request.DepartmentId]);
+            }
+
+            if (request.CohortId.HasValue && request.CohortId.Value != Guid.Empty)
+            {
+                cohort = await _cohorts.FindFirstAsync(
+                    c => c.Id == request.CohortId.Value &&
+                         c.UniversityId == programme.UniversityId &&
+                         !c.IsDeleted,
+                    cancellationToken);
+
+                if (cohort is null)
+                {
+                    return Error.NotFound(
+                        ErrorCodes.Cohort.NotFound,
+                        _localizer[ErrorCodes.Cohort.NotFound]);
+                }
+
+                if (cohort.ProgrammeId.HasValue && cohort.ProgrammeId.Value != request.DepartmentId)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Cohort.ProgrammeMismatch,
+                        _localizer[ErrorCodes.Cohort.ProgrammeMismatch]);
+                }
             }
 
             var codeExists = await _programmeCourses.ExistsAsync(
@@ -108,6 +135,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
             {
                 pc.CourseCode = normalizedCode;
                 pc.ProgrammeId = request.DepartmentId;
+                pc.CohortId = cohort?.Id;
                 pc.Semester = request.Semester;
                 pc.Credits = request.Credits;
                 pc.UpdatedAt = DateTime.UtcNow;
@@ -120,6 +148,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
                 {
                     CourseId = course.Id,
                     ProgrammeId = request.DepartmentId,
+                    CohortId = cohort?.Id,
                     CourseCode = normalizedCode,
                     Semester = request.Semester,
                     Credits = request.Credits,
@@ -158,6 +187,8 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
             CourseCode = isStandaloneSkillOs ? normalizedCode : normalizedCode,
             DepartmentId = programme?.Id ?? 0,
             DepartmentName = programme?.Name ?? "SkillOS",
+            CohortId = isStandaloneSkillOs ? null : cohort?.Id,
+            CohortName = isStandaloneSkillOs ? null : cohort?.Name,
             Semester = isStandaloneSkillOs ? 0 : request.Semester,
             Credits = isStandaloneSkillOs ? 0 : request.Credits
         };

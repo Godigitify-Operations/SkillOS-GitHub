@@ -110,6 +110,12 @@ export const API_PATH = {
     LIST: "tech-roles",
   },
 
+  INSTITUTE_PROGRAMMES: {
+    LIST: "institute/programmes",
+    BY_ID: "institute/programmes/{id}",
+    LOOKUPS: "institute/programmes/lookups",
+  },
+
   INSTITUTE_COURSES: {
     LIST: "institute/courses",
     BY_SLUG: "institute/courses/{slug}",
@@ -118,6 +124,8 @@ export const API_PATH = {
     META: "institute/course-metadata",
     MODULES: "institute/courses/{slug}/modules",
     MEDIA_UPLOAD: "institute/media/upload",
+    MEDIA_UPLOAD_URL: "institute/media/upload-url",
+    MEDIA_CONFIRM: "institute/media/confirm",
     LABS: "institute/courses/{slug}/labs",
     LAB_BY_ID: "institute/courses/{slug}/labs/{id}",
     ASSIGNMENTS: "institute/courses/{slug}/assignments",
@@ -148,11 +156,16 @@ export const API_PATH = {
     LOOKUPS: "cohorts/lookups",
     CHECK_LEARNERS: "cohorts/check-learners",
     BY_ID: "cohorts/{id}",
+    STATUS: "cohorts/{id}/status",
     PUBLIC_BY_SLUG: "cohorts/public/{slug}",
     MEMBERS: "cohorts/{cohortId}/members",
     WITHDRAW_MEMBER: "cohorts/{cohortId}/members/{memberId}/withdraw",
     TRANSFER_MEMBER: "cohorts/{cohortId}/members/{memberId}/transfer",
     EXPORT_MEMBERS: "cohorts/{cohortId}/members/export",
+    MENTORS: "cohorts/{cohortId}/mentors",
+    INSTITUTE_MENTORS: "institute/mentors",
+    INVITE_MENTORS: "cohorts/{cohortId}/mentors/invite",
+    REMOVE_MENTOR: "cohorts/{cohortId}/mentors/{id}",
   },
 
   INSTITUTE_CONTESTS: {
@@ -168,6 +181,13 @@ export const API_PATH = {
     ANNOUNCEMENTS: "institute/contests/{slug}/announcements",
     SUBMISSION_SOURCE: "institute/contests/{slug}/submissions/{submissionId}/source",
     EVALUATE_SUBMISSION: "institute/contests/{slug}/submissions/{submissionId}/evaluate",
+  },
+
+  CONTESTS: {
+    LIST: "contests",
+    JOIN: "contests/{slug}/join",
+    LEADERBOARD: "contests/leaderboard",
+    ANALYTICS: "contests/analytics",
   },
 
   INVITATION: {

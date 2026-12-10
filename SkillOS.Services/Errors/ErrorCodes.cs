@@ -130,6 +130,7 @@ public static class ErrorCodes
         /// GlobalExceptionHandlingMiddleware.
         /// </summary>
         public const string DuplicateRecord = "SYS_004";
+        public const string PayloadTooLarge = "SYS_005";
     }
 
     // Activity-log errors
@@ -174,10 +175,18 @@ public static class ErrorCodes
     public static class Institute
     {
         public const string NotFound = "INSTITUTE_001";
+        public const string AccountAlreadyExists = "INSTITUTE_002";
+        public const string StudentsRequired = "INSTITUTE_003";
+        public const string BatchTooLarge = "INSTITUTE_004";
         public const string InviteNotFound = "INVITE_001";
         public const string InviteAlreadyAccepted = "INVITE_002";
         public const string InviteRevoked = "INVITE_003";
         public const string InviteExpired = "INVITE_004";
+        public const string InviteTokenRequired = "INVITE_005";
+        public const string InvitePasswordTooShort = "INVITE_006";
+        public const string InvitePasswordUppercase = "INVITE_007";
+        public const string InvitePasswordNumber = "INVITE_008";
+        public const string InvitePasswordSymbol = "INVITE_009";
     }
 
     // Storage errors (STORAGE_xxx)
@@ -264,5 +273,36 @@ public static class ErrorCodes
         public const string TargetCancelled = "COHORT_020";
         public const string AlreadyInTarget = "COHORT_021";
         public const string TargetFull = "COHORT_022";
+        public const string InvalidStatusTransition = "COHORT_023";
+        public const string CannotDeleteWithMembers = "COHORT_024";
+        public const string CannotDeleteActiveOrCompleted = "COHORT_025";
+        public const string ClosedForMentors = "COHORT_026";
+        public const string MentorEmailsRequired = "COHORT_027";
+        public const string MentorNotFound = "COHORT_028";
+        public const string CannotModifyClosedMentor = "COHORT_029";
+        public const string MentorWrongInstitution = "COHORT_030";
+        public const string CannotInviteLearnerAsMentor = "COHORT_031";
+        public const string MentorRoleRequired = "COHORT_032";
+        public const string MentorAlreadyAssigned = "COHORT_033";
+        public const string MentorAddedToBatch = "COHORT_034";
+        public const string SemesterNotConfigured = "COHORT_035";
+        public const string ProgrammeMismatch = "COHORT_036";
+    }
+
+    public static class Programme
+    {
+        public const string NotFound = "PROGRAMME_001";
+        public const string UniversityRequired = "PROGRAMME_002";
+        public const string UniversityNotFound = "PROGRAMME_003";
+        public const string InvalidFieldOfStudy = "PROGRAMME_004";
+        public const string DuplicateCode = "PROGRAMME_005";
+        public const string HasCohorts = "PROGRAMME_006";
+        public const string HasCourses = "PROGRAMME_007";
+        public const string HasIntakes = "PROGRAMME_008";
+    }
+
+    public static class Tenant
+    {
+        public const string AccountNotAssociatedWithInstitute = "TENANT_001";
     }
 }

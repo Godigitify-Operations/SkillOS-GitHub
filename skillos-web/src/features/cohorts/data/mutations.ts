@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { StudentInviteItemDto } from "@/services/institute-students-api";
 import type {
+  CohortStatus,
   CreateCohortPayload,
   UpdateCohortPayload,
 } from "@/services/cohorts-api";
@@ -15,6 +16,7 @@ export function useCreateCohortMutation() {
     mutationFn: (payload: CreateCohortPayload) => api.cohorts.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
     },
   });
 }
@@ -26,6 +28,7 @@ export function useUpdateCohortMutation() {
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(vars.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
     },
   });
 }
@@ -39,6 +42,7 @@ export function useWithdrawCohortMemberMutation(cohortId: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
     },
   });
 }
@@ -52,6 +56,7 @@ export function useTransferCohortMemberMutation(cohortId: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
     },
   });
 }
@@ -62,19 +67,82 @@ export function useExportCohortMembersMutation(cohortId: string) {
   });
 }
 
-export function useInviteCohortStudentsMutation(cohortId: string, cohortName: string) {
+export function useInviteCohortStudentsMutation(defaultCohortId: string, defaultCohortName: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (items: StudentInviteItemDto[]) =>
+    mutationFn: (payload: {
+      items: StudentInviteItemDto[];
+      cohortId?: string;
+      cohortName?: string;
+      semester?: number | null;
+    }) =>
       api.instituteStudents.inviteStudents({
-        cohortId,
-        batchName: cohortName,
-        students: items,
+        cohortId: payload.cohortId ?? defaultCohortId,
+        batchName: payload.cohortName ?? defaultCohortName,
+        semester: payload.semester ?? null,
+        students: payload.items,
       }),
+    onSuccess: (_res, variables) => {
+      const targetId = variables.cohortId ?? defaultCohortId;
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(targetId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(targetId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
+    },
+  });
+}
+
+export function useInviteCohortMentorsMutation(cohortId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { emails: string[]; semester?: number | null }) =>
+      api.cohorts.inviteMentors(cohortId, payload.emails, payload.semester),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.members(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.mentors(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.instituteMentors() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
+    },
+  });
+}
+
+export function useRemoveCohortMentorMutation(cohortId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mentorId: string) => api.cohorts.removeMentor(cohortId, mentorId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.mentors(cohortId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.instituteMentors() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
+    },
+  });
+}
+
+export function useUpdateCohortStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: CohortStatus }) =>
+      api.cohorts.updateStatus(id, status),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
+    },
+  });
+}
+
+export function useDeleteCohort() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.cohorts.remove(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cohorts.instituteMentors() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.all() });
     },
   });
 }

@@ -7,11 +7,7 @@ import { ProblemDescriptionPanel } from "./problem-description-panel";
 import { CodeEditorPanel } from "./code-editor-panel";
 import { TestCasesPanel } from "./test-cases-panel";
 import { AIAssistantDrawer } from "./ai-assistant-drawer";
-import {
-  MOCK_PROBLEM_TWO_SUM,
-  MOCK_TEST_CASES,
-  MOCK_EXECUTION_RESULT,
-} from "@/features/code-studio/data/mock-problem-solving";
+import { MOCK_PROBLEM_TWO_SUM } from "@/features/code-studio/data/mock-problem-solving";
 import type {
   TestCaseItem,
   ExecutionResult,
@@ -32,75 +28,30 @@ export function ProblemSolvingScreen() {
   const langParam = searchParams.get("lang") as SupportedLanguage | null;
   const aiParam = searchParams.get("ai");
 
-  const [testCases, setTestCases] = useState<TestCaseItem[]>(MOCK_TEST_CASES);
-  const [result, setResult] = useState<ExecutionResult | null>(MOCK_EXECUTION_RESULT);
-  const [isRunning, setIsRunning] = useState(false);
+  const testCases: TestCaseItem[] = [];
+  const result: ExecutionResult | null = null;
+  const isRunning = false;
   const [isAIOpen, setIsAIOpen] = useState(aiParam === "true");
 
   useEffect(() => {
     if (projectNameParam || projectParam) {
       const name = projectNameParam || projectParam;
-      toast.success(`Workspace: ${name}`, {
-        description: `Active sandbox loaded with ${langParam ? langParam.toUpperCase() : "Python"} runtime.`,
+      toast.info(`Workspace: ${name}`, {
+        description: `Selected ${langParam ? langParam.toUpperCase() : "Python"} runtime. Code execution is not connected yet.`,
       });
     }
   }, [projectNameParam, projectParam, langParam]);
 
   const handleRunCode = () => {
-    setIsRunning(true);
-
-    setTimeout(() => {
-      const runtime = Math.floor(Math.random() * 20) + 45;
-      // Simulate running against all 4 test cases
-      setTestCases((prev) =>
-        prev.map((tc) => ({
-          ...tc,
-          passed: true,
-          actualOutput: tc.expectedOutput,
-        })),
-      );
-      setResult({
-        status: "Accepted",
-        runtimeMs: runtime,
-        runtimeBeatsPercent: 92,
-        memoryMb: 16.4,
-        memoryBeatsPercent: 88,
-        totalTestCases: 4,
-        passedTestCases: 4,
-      });
-      setIsRunning(false);
-      toast.success("All 4 test cases passed!", {
-        description: `Runtime: ${runtime}ms • Beats 92% of submissions`,
-      });
-    }, 600);
+    toast.info("Code execution is not connected yet", {
+      description: "Run and submit will be enabled when the Judge service is integrated.",
+    });
   };
 
-  const handleSubmitCode = (code: string) => {
-    void code;
-    setIsRunning(true);
-
-    setTimeout(() => {
-      setTestCases((prev) =>
-        prev.map((tc) => ({
-          ...tc,
-          passed: true,
-          actualOutput: tc.expectedOutput,
-        })),
-      );
-      setResult({
-        status: "Accepted",
-        runtimeMs: 46,
-        runtimeBeatsPercent: 95,
-        memoryMb: 16.2,
-        memoryBeatsPercent: 90,
-        totalTestCases: 4,
-        passedTestCases: 4,
-      });
-      setIsRunning(false);
-      toast.success("Solution Accepted!", {
-        description: "Runtime: 46ms (Beats 95%) • Memory: 16.2MB (Beats 90%)",
-      });
-    }, 700);
+  const handleSubmitCode = (_code: string) => {
+    toast.info("Submission is not connected yet", {
+      description: "Your code has not been submitted or evaluated.",
+    });
   };
 
   return (

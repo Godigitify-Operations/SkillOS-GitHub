@@ -11,6 +11,8 @@ interface Props {
   onSelectMethod: (method: InviteMethod) => void;
   onNext: () => void;
   onBack: () => void;
+  canProceed?: boolean;
+  children?: React.ReactNode;
 }
 
 export function StepChooseInviteMethod({
@@ -18,6 +20,8 @@ export function StepChooseInviteMethod({
   onSelectMethod,
   onNext,
   onBack,
+  canProceed = true,
+  children,
 }: Props) {
   return (
     <div className="flex flex-col gap-6">
@@ -30,6 +34,9 @@ export function StepChooseInviteMethod({
           Choose how you want to add and invite students.
         </p>
       </div>
+
+      {/* Optional Batch / Semester Selection */}
+      {children}
 
       {/* Two Selectable Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -140,7 +147,8 @@ export function StepChooseInviteMethod({
         <Button
           type="button"
           onClick={onNext}
-          className="h-10 rounded-full bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer"
+          disabled={!canProceed}
+          className="h-10 rounded-full bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
         >
           Continue to Invite
         </Button>

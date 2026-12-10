@@ -4,7 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
+using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Api.Features.Onboarding.DTOs;
 
@@ -12,16 +12,19 @@ namespace SkillOS.Api.Features.Onboarding.Queries.GetLearnerOnboarding;
 
 public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQuery, ErrorOr<LearnerOnboardingResponse>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly ILearnerRepository _learners;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
     public GetLearnerOnboardingHandler(
-        ApplicationDbContext dbContext,
+        IUserRoleRepository userRoles,
+        ILearnerRepository learners,
         UserContext userContext,
         IStringLocalizer localizer)
     {
-        _dbContext = dbContext;
+        _userRoles = userRoles;
+        _learners = learners;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -36,7 +39,7 @@ public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQ
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        var isLearner = await _dbContext.UserRoles
+        var isLearner = await _userRoles.Get()
             .AnyAsync(ur => ur.UserId == userId && ur.RoleId == SystemRoles.Learner, cancellationToken);
 
         if (!isLearner)
@@ -44,7 +47,7 @@ public class GetLearnerOnboardingHandler : IRequestHandler<GetLearnerOnboardingQ
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
 
-        var learner = await _dbContext.Learners
+        var learner = await _learners.Get()
             .AsNoTracking()
             .Include(l => l.Course)
             .Include(l => l.Institution)

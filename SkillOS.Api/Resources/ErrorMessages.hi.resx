@@ -143,6 +143,9 @@
   <data name="SYS_004" xml:space="preserve">
     <value>समान मान वाला रिकॉर्ड पहले से मौजूद है।</value>
   </data>
+  <data name="SYS_005" xml:space="preserve">
+    <value>अनुरोध पेलोड बहुत बड़ा है।</value>
+  </data>
 
   <!-- Activity Log Errors -->
   <data name="LOG_001" xml:space="preserve">
@@ -517,5 +520,98 @@
   </data>
   <data name="COHORT_022" xml:space="preserve">
     <value>लक्ष्य कोहोर्ट अपनी अधिकतम सीटों पर पहुंच गया है।</value>
+  </data>
+  <data name="COHORT_023" xml:space="preserve">
+    <value>इस कोहोर्ट की स्थिति में यह परिवर्तन अनुमत नहीं है।</value>
+  </data>
+  <data name="COHORT_024" xml:space="preserve">
+    <value>नामांकित छात्रों वाले कोहोर्ट को हटाया नहीं जा सकता। इसके बजाय इसे रद्द करें।</value>
+  </data>
+  <data name="COHORT_025" xml:space="preserve">
+    <value>चल रहे या पूर्ण हो चुके कोहोर्ट को हटाया नहीं जा सकता। इसके बजाय इसे रद्द करें।</value>
+  </data>
+  <data name="COHORT_026" xml:space="preserve">
+    <value>पूर्ण या रद्द किए गए बैच में मेंटर आमंत्रित या नियुक्त नहीं किए जा सकते।</value>
+  </data>
+  <data name="COHORT_027" xml:space="preserve">
+    <value>कम से कम एक मान्य मेंटर ईमेल प्रदान करना आवश्यक है।</value>
+  </data>
+  <data name="COHORT_028" xml:space="preserve">
+    <value>इस बैच के लिए मेंटर या आमंत्रण नहीं मिला।</value>
+  </data>
+  <data name="COHORT_029" xml:space="preserve">
+    <value>पूर्ण या रद्द किए गए बैच से मेंटर हटाए नहीं जा सकते।</value>
+  </data>
+  <data name="COHORT_030" xml:space="preserve">
+    <value>यह खाता इस संस्थान से संबंधित नहीं है।</value>
+  </data>
+  <data name="COHORT_031" xml:space="preserve">
+    <value>छात्र खातों को संकाय मेंटर के रूप में आमंत्रित नहीं किया जा सकता।</value>
+  </data>
+  <data name="COHORT_032" xml:space="preserve">
+    <value>खाते में प्रशिक्षक की भूमिका नहीं है।</value>
+  </data>
+  <data name="COHORT_033" xml:space="preserve">
+    <value>मेंटर पहले से इस बैच में असाइन है।</value>
+  </data>
+  <data name="COHORT_034" xml:space="preserve">
+    <value>मौजूदा खाता इस बैच में मेंटर के रूप में जोड़ा गया।</value>
+  </data>
+  <data name="INSTITUTE_002" xml:space="preserve">
+    <value>इस ईमेल के लिए पहले से एक सक्रिय खाता मौजूद है। कृपया साइन इन करें।</value>
+  </data>
+  <data name="INSTITUTE_003" xml:space="preserve">
+    <value>आमंत्रण के लिए कम से कम एक छात्र प्रदान करना आवश्यक है।</value>
+  </data>
+  <data name="INSTITUTE_004" xml:space="preserve">
+    <value>एक बैच में 500 से अधिक छात्रों को आमंत्रित नहीं किया जा सकता।</value>
+  </data>
+  <data name="INVITE_005" xml:space="preserve">
+    <value>आमंत्रण टोकन आवश्यक है।</value>
+  </data>
+  <data name="INVITE_006" xml:space="preserve">
+    <value>पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।</value>
+  </data>
+  <data name="INVITE_007" xml:space="preserve">
+    <value>पासवर्ड में कम से कम एक बड़ा अक्षर होना चाहिए।</value>
+  </data>
+  <data name="INVITE_008" xml:space="preserve">
+    <value>पासवर्ड में कम से कम एक संख्या होनी चाहिए।</value>
+  </data>
+  <data name="INVITE_009" xml:space="preserve">
+    <value>पासवर्ड में कम से कम एक विशेष वर्ण या प्रतीक होना चाहिए।</value>
+  </data>
+  <data name="COHORT_035" xml:space="preserve">
+    <value>कोहोर्ट सेमेस्टर कॉन्फ़िगर नहीं है।</value>
+  </data>
+  <data name="COHORT_036" xml:space="preserve">
+    <value>चयनित बैच चयनित प्रोग्राम से संबंधित नहीं है।</value>
+  </data>
+  <data name="PROGRAMME_001" xml:space="preserve">
+    <value>प्रोग्राम नहीं मिला।</value>
+  </data>
+  <data name="PROGRAMME_002" xml:space="preserve">
+    <value>विश्वविद्यालय आवश्यक है।</value>
+  </data>
+  <data name="PROGRAMME_003" xml:space="preserve">
+    <value>विश्वविद्यालय नहीं मिला।</value>
+  </data>
+  <data name="PROGRAMME_004" xml:space="preserve">
+    <value>अध्ययन का क्षेत्र अमान्य है।</value>
+  </data>
+  <data name="PROGRAMME_005" xml:space="preserve">
+    <value>इस कोड वाला प्रोग्राम पहले से मौजूद है।</value>
+  </data>
+  <data name="PROGRAMME_006" xml:space="preserve">
+    <value>प्रोग्राम को हटाया नहीं जा सकता क्योंकि इससे कोहोर्ट जुड़े हुए हैं।</value>
+  </data>
+  <data name="PROGRAMME_007" xml:space="preserve">
+    <value>प्रोग्राम को हटाया नहीं जा सकता क्योंकि इससे पाठ्यक्रम जुड़े हुए हैं।</value>
+  </data>
+  <data name="PROGRAMME_008" xml:space="preserve">
+    <value>प्रोग्राम को हटाया नहीं जा सकता क्योंकि इससे इंटेक जुड़े हुए हैं।</value>
+  </data>
+  <data name="TENANT_001" xml:space="preserve">
+    <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
   </data>
 </root>

@@ -7,6 +7,7 @@ import { createCoursesApi } from "@/services/courses-api";
 import { createGoogleApi } from "@/services/google-api";
 import { createGitHubApi } from "@/services/github-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
+import { createProgrammesApi } from "@/services/programmes-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { createSkillPassportApi } from "@/services/skill-passport-api";
 import { createInvitationApi } from "@/services/institute-students-api";
@@ -39,6 +40,7 @@ export async function serverApi() {
   return {
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
+    programmes: createProgrammesApi(http),
     skillPassports: createSkillPassportApi(http),
   };
 }
@@ -55,6 +57,7 @@ export function apiAs(token: string) {
   return {
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
+    programmes: createProgrammesApi(http),
     skillPassports: createSkillPassportApi(http),
   };
 }

@@ -19,6 +19,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
     private readonly ICourseDetailRepository _courses;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeRepository _programmes;
+    private readonly ICohortRepository _cohorts;
     private readonly IInstructorRepository _instructors;
     private readonly ICourseCurriculumModuleRepository _modules;
     private readonly IUserRoleRepository _userRoles;
@@ -29,6 +30,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         ICourseDetailRepository courses,
         IProgrammeCourseRepository programmeCourses,
         IProgrammeRepository programmes,
+        ICohortRepository cohorts,
         IInstructorRepository instructors,
         ICourseCurriculumModuleRepository modules,
         IUserRoleRepository userRoles,
@@ -38,6 +40,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         _courses = courses;
         _programmeCourses = programmeCourses;
         _programmes = programmes;
+        _cohorts = cohorts;
         _instructors = instructors;
         _modules = modules;
         _userRoles = userRoles;
@@ -61,6 +64,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         }
 
         Programme? programme = null;
+        Cohort? cohort = null;
         var normalizedCode = request.CourseCode.Trim().ToUpperInvariant();
 
         if (!request.IsSkillOsCourse)
@@ -74,6 +78,29 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
                 return Error.NotFound(
                     ErrorCodes.Course.DepartmentNotFound,
                     _localizer[ErrorCodes.Course.DepartmentNotFound, request.DepartmentId]);
+            }
+
+            if (request.CohortId.HasValue && request.CohortId.Value != Guid.Empty)
+            {
+                cohort = await _cohorts.FindFirstAsync(
+                    c => c.Id == request.CohortId.Value &&
+                         c.UniversityId == programme.UniversityId &&
+                         !c.IsDeleted,
+                    cancellationToken);
+
+                if (cohort is null)
+                {
+                    return Error.NotFound(
+                        ErrorCodes.Cohort.NotFound,
+                        _localizer[ErrorCodes.Cohort.NotFound]);
+                }
+
+                if (cohort.ProgrammeId.HasValue && cohort.ProgrammeId.Value != request.DepartmentId)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Cohort.ProgrammeMismatch,
+                        _localizer[ErrorCodes.Cohort.ProgrammeMismatch]);
+                }
             }
 
             var codeExists = await _programmeCourses.ExistsAsync(
@@ -155,6 +182,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             programmeCourse = new ProgrammeCourse
             {
                 ProgrammeId = request.DepartmentId,
+                CohortId = cohort?.Id,
                 CourseId = course.Id,
                 CourseCode = normalizedCode,
                 Semester = request.Semester,
@@ -192,6 +220,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             CourseCode = programmeCourse?.CourseCode ?? normalizedCode,
             DepartmentId = programme?.Id ?? 0,
             DepartmentName = programme?.Name ?? "SkillOS",
+            CohortId = programmeCourse?.CohortId,
+            CohortName = cohort?.Name,
             Semester = programmeCourse?.Semester ?? 0,
             Credits = programmeCourse?.Credits ?? 0,
         };

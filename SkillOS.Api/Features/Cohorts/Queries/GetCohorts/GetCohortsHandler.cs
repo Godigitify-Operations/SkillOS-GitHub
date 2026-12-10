@@ -12,15 +12,21 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly ICohortMentorRepository _cohortMentorRepository;
+    private readonly IMentorInvitationRepository _mentorInvitationRepository;
     private readonly ICohortTenantScope _tenantScope;
 
     public GetCohortsHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
+        ICohortMentorRepository cohortMentorRepository,
+        IMentorInvitationRepository mentorInvitationRepository,
         ICohortTenantScope tenantScope)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _cohortMentorRepository = cohortMentorRepository;
+        _mentorInvitationRepository = mentorInvitationRepository;
         _tenantScope = tenantScope;
     }
 
@@ -39,7 +45,11 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .AsNoTracking()
             .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
-        var totalBatches = await baseQuery.CountAsync(cancellationToken);
+        var statusCounts = await baseQuery
+            .GroupBy(c => c.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
+        var totalBatches = statusCounts.Values.Sum();
         var totalStudents = await _memberRepository.Get()
             .AsNoTracking()
             .Where(m => !m.IsDeleted &&
@@ -48,16 +58,31 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 !m.Cohort.IsDeleted &&
                 m.Cohort.UniversityId == scopedUniversityId)
             .CountAsync(cancellationToken);
-        var assignedFaculty = await baseQuery
+        var leadInstructorIds = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)
             .Select(c => c.LeadInstructorId!.Value)
             .Distinct()
-            .CountAsync(cancellationToken);
-        var activeSemesters = await baseQuery
-            .Where(c => c.CurrentSemester.HasValue && c.Status != CohortStatus.Cancelled)
-            .Select(c => c.CurrentSemester!.Value)
+            .ToListAsync(cancellationToken);
+        var cohortMentorInstructorIds = await _cohortMentorRepository.Get()
+            .AsNoTracking()
+            .Where(cm => !cm.IsDeleted &&
+                cm.Cohort != null &&
+                !cm.Cohort.IsDeleted &&
+                cm.Cohort.UniversityId == scopedUniversityId)
+            .Select(cm => cm.InstructorId)
             .Distinct()
-            .CountAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+        var assignedFaculty = leadInstructorIds.Union(cohortMentorInstructorIds).Count();
+        var semesterRows = await baseQuery
+            .Where(c => c.Status != CohortStatus.Cancelled)
+            .Select(c => new { c.CurrentSemester, c.Semesters })
+            .ToListAsync(cancellationToken);
+        var activeSemesters = semesterRows
+            .SelectMany(r => r.Semesters.Count > 0
+                ? r.Semesters
+                : (r.CurrentSemester.HasValue ? [r.CurrentSemester.Value] : new List<int>()))
+            .Distinct()
+            .Count();
 
         var summary = new CohortSummaryDto
         {
@@ -65,6 +90,11 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             TotalStudents = totalStudents,
             AssignedFaculty = assignedFaculty,
             ActiveSemesters = activeSemesters,
+            OpenCount = statusCounts.GetValueOrDefault(CohortStatus.Open),
+            InProgressCount = statusCounts.GetValueOrDefault(CohortStatus.InProgress),
+            DraftCount = statusCounts.GetValueOrDefault(CohortStatus.Draft),
+            CompletedCount = statusCounts.GetValueOrDefault(CohortStatus.Completed),
+            CancelledCount = statusCounts.GetValueOrDefault(CohortStatus.Cancelled),
         };
 
         var filteredQuery = baseQuery
@@ -92,7 +122,10 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             filteredQuery = filteredQuery.Where(c => c.ProgrammeId == request.ProgrammeId.Value);
 
         if (request.Semester.HasValue)
-            filteredQuery = filteredQuery.Where(c => c.CurrentSemester == request.Semester.Value);
+        {
+            var sem = request.Semester.Value;
+            filteredQuery = filteredQuery.Where(c => c.Semesters.Contains(sem) || c.CurrentSemester == sem);
+        }
 
         if (request.Status.HasValue)
             filteredQuery = filteredQuery.Where(c => c.Status == request.Status.Value);
@@ -119,6 +152,26 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             var max = request.MaxStudents.Value;
             filteredQuery = filteredQuery.Where(c =>
                 _memberRepository.Get().Count(m => !m.IsDeleted && m.Status == CohortMemberStatus.Active && m.CohortId == c.Id) <= max);
+        }
+
+        if (request.MinMentors.HasValue)
+        {
+            var minMentors = request.MinMentors.Value;
+            filteredQuery = filteredQuery.Where(c =>
+                _cohortMentorRepository.Get().Count(cm =>
+                    !cm.IsDeleted && cm.CohortId == c.Id && (!c.LeadInstructorId.HasValue || cm.InstructorId != c.LeadInstructorId.Value))
+                + (c.LeadInstructorId.HasValue ? 1 : 0)
+                + _mentorInvitationRepository.Get().Count(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && mi.CohortId == c.Id) >= minMentors);
+        }
+
+        if (request.MaxMentors.HasValue)
+        {
+            var maxMentors = request.MaxMentors.Value;
+            filteredQuery = filteredQuery.Where(c =>
+                _cohortMentorRepository.Get().Count(cm =>
+                    !cm.IsDeleted && cm.CohortId == c.Id && (!c.LeadInstructorId.HasValue || cm.InstructorId != c.LeadInstructorId.Value))
+                + (c.LeadInstructorId.HasValue ? 1 : 0)
+                + _mentorInvitationRepository.Get().Count(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && mi.CohortId == c.Id) <= maxMentors);
         }
 
         if (!string.IsNullOrWhiteSpace(request.Mentor))
@@ -170,8 +223,39 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 .Select(g => new { CohortId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
 
+        var assignedMentorsByCohort = pagedCohortIds.Count == 0
+            ? new Dictionary<Guid, HashSet<Guid>>()
+            : (await _cohortMentorRepository.Get()
+                .AsNoTracking()
+                .Where(cm => !cm.IsDeleted && pagedCohortIds.Contains(cm.CohortId))
+                .Select(cm => new { cm.CohortId, cm.InstructorId })
+                .ToListAsync(cancellationToken))
+                .GroupBy(x => x.CohortId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.InstructorId).ToHashSet());
+
+        var pendingMentorInviteCounts = pagedCohortIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _mentorInvitationRepository.Get()
+                .AsNoTracking()
+                .Where(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && pagedCohortIds.Contains(mi.CohortId))
+                .GroupBy(mi => mi.CohortId)
+                .Select(g => new { CohortId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
+
         var items = pagedCohorts
-            .Select(c => CohortMapper.ToListItemDto(c, activeCounts.GetValueOrDefault(c.Id, 0), utcNow))
+            .Select(c =>
+            {
+                var dto = CohortMapper.ToListItemDto(c, activeCounts.GetValueOrDefault(c.Id, 0), utcNow);
+                var instructorSet = assignedMentorsByCohort.TryGetValue(c.Id, out var set)
+                    ? new HashSet<Guid>(set)
+                    : new HashSet<Guid>();
+                if (c.LeadInstructorId.HasValue)
+                {
+                    instructorSet.Add(c.LeadInstructorId.Value);
+                }
+                dto.MentorCount = instructorSet.Count + pendingMentorInviteCounts.GetValueOrDefault(c.Id, 0);
+                return dto;
+            })
             .ToList();
 
         return new CohortListResponseDto

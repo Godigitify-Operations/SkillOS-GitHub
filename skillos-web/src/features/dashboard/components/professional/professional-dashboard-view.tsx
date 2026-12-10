@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { MOCK_PROFESSIONAL_DASHBOARD } from "../../data/mock-professional-dashboard";
 import { ProfessionalHeroBanner } from "./professional-hero-banner";
 import { TodaysFocusCard } from "./todays-focus-card";
 import { AICoachCard } from "./ai-coach-card";
@@ -16,24 +15,39 @@ import { CertificatesEarnedCard } from "./certificates-earned-card";
 import { ReferFriendCard } from "./refer-friend-card";
 import { FooterActivityTrio } from "./footer-activity-trio";
 import { useSaveOnboardingStepMutation } from "@/features/onboarding/data/queries";
+import { useMySkillPassport } from "@/features/skill-passport/data/queries";
+import {
+  useLearnerContestAnalyticsQuery,
+  useLearnerContestsQuery,
+} from "@/features/contests/hooks/use-learner-contests";
+import { useCourses, useUniversityCourses } from "@/features/courses/hooks/use-courses";
+import { buildProfessionalDashboardData } from "../../utils/map-learner-dashboard";
 import type { CareerGoal } from "../../types/professional-dashboard";
 
 interface ProfessionalDashboardViewProps {
   learnerName?: string;
   initialCareerGoal?: string;
   selectedRoles?: string[];
+  universityId?: string | null;
 }
 
 export function ProfessionalDashboardView({
   learnerName,
   initialCareerGoal,
   selectedRoles,
+  universityId,
 }: ProfessionalDashboardViewProps = {}) {
-  const data = MOCK_PROFESSIONAL_DASHBOARD;
+  const passportQuery = useMySkillPassport();
+  const analyticsQuery = useLearnerContestAnalyticsQuery({ range: "6m" });
+  const contestsQuery = useLearnerContestsQuery({ pageSize: 6 });
+  const coursesQuery = useCourses({ page: 1, pageSize: 3 });
+  const universityCoursesQuery = useUniversityCourses(
+    { universityId: universityId ?? undefined, page: 1, pageSize: 1 },
+    Boolean(universityId),
+  );
 
-  // Build career goals: ONLY show roles selected during onboarding!
+  // Build career goals from onboarding profile; fall back to a single default goal only if unset
   const careerGoals: CareerGoal[] = useMemo(() => {
-    // 1. If learner selected specific roles during onboarding, show ONLY those!
     if (selectedRoles && selectedRoles.length > 0) {
       return selectedRoles.map((role) => ({
         id: role,
@@ -42,7 +56,6 @@ export function ProfessionalDashboardView({
       }));
     }
 
-    // 2. If single initialCareerGoal is provided, parse and show ONLY selected role(s)
     if (initialCareerGoal && initialCareerGoal.trim().length > 0) {
       const parsed = initialCareerGoal
         .split(",")
@@ -57,9 +70,8 @@ export function ProfessionalDashboardView({
       }
     }
 
-    // 3. Fallback to default mock career goals only if nothing was set during onboarding
-    return data.careerGoals;
-  }, [selectedRoles, initialCareerGoal, data.careerGoals]);
+    return [];
+  }, [selectedRoles, initialCareerGoal]);
 
   const defaultGoalId = useMemo(() => {
     if (initialCareerGoal) {
@@ -70,12 +82,34 @@ export function ProfessionalDashboardView({
       );
       if (match) return match.id;
     }
-    return careerGoals[0]?.id || data.selectedCareerGoalId;
-  }, [careerGoals, initialCareerGoal, data.selectedCareerGoalId]);
+    return careerGoals[0]?.id ?? "";
+  }, [careerGoals, initialCareerGoal]);
 
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   const activeGoalId = selectedGoalId ?? defaultGoalId;
   const saveStepMutation = useSaveOnboardingStepMutation();
+
+  const data = useMemo(
+    () =>
+      buildProfessionalDashboardData({
+        learnerName: learnerName || "Learner",
+        careerGoals,
+        activeGoalId,
+        passport: passportQuery.data,
+        analytics: analyticsQuery.data,
+        contests: contestsQuery.data?.items,
+        courses: coursesQuery.data?.items,
+      }),
+    [
+      learnerName,
+      careerGoals,
+      activeGoalId,
+      passportQuery.data,
+      analyticsQuery.data,
+      contestsQuery.data?.items,
+      coursesQuery.data?.items,
+    ],
+  );
 
   const handleGoalChange = (goalId: string) => {
     setSelectedGoalId(goalId);
@@ -100,6 +134,8 @@ export function ProfessionalDashboardView({
           selectedGoalId={activeGoalId}
           onGoalChange={handleGoalChange}
           readinessScore={data.readinessScore}
+          isUniversityStudent={Boolean(universityId)}
+          programName={universityCoursesQuery.data?.programmeName}
         />
       </section>
 

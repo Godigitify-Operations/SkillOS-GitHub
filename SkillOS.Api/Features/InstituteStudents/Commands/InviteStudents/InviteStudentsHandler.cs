@@ -69,12 +69,12 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
     {
         if (request.Students == null || request.Students.Count == 0)
         {
-            return Error.Validation("STUDENTS_REQUIRED", "At least one student must be provided for invitation.");
+            return Error.Validation(ErrorCodes.Institute.StudentsRequired, _localizer[ErrorCodes.Institute.StudentsRequired]);
         }
 
         if (request.Students.Count > 500)
         {
-            return Error.Validation("BATCH_TOO_LARGE", "Cannot invite more than 500 students in a single batch.");
+            return Error.Validation(ErrorCodes.Institute.BatchTooLarge, _localizer[ErrorCodes.Institute.BatchTooLarge]);
         }
 
         // 1. Resolve target University
@@ -112,25 +112,49 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         Guid? cohortId = request.CohortId;
         var batchName = request.BatchName?.Trim();
 
+        Domain.Universities.Cohort? resolvedCohort = null;
         if (!cohortId.HasValue && !string.IsNullOrWhiteSpace(batchName))
         {
-            var matchedCohort = await _cohortRepository.Get()
+            resolvedCohort = await _cohortRepository.Get()
                 .FirstOrDefaultAsync(c =>
                     (university != null ? c.UniversityId == university.Id : c.UniversityId == null) &&
                     c.Name == batchName &&
                     !c.IsDeleted, cancellationToken);
-            if (matchedCohort != null)
+            if (resolvedCohort != null)
             {
-                cohortId = matchedCohort.Id;
+                cohortId = resolvedCohort.Id;
             }
         }
-        else if (cohortId.HasValue && string.IsNullOrWhiteSpace(batchName))
+        else if (cohortId.HasValue)
         {
-            var matchedCohort = await _cohortRepository.Get()
+            resolvedCohort = await _cohortRepository.Get()
                 .FirstOrDefaultAsync(c => c.Id == cohortId.Value && !c.IsDeleted, cancellationToken);
-            if (matchedCohort != null)
+            if (resolvedCohort == null || (university != null && resolvedCohort.UniversityId != university.Id))
             {
-                batchName = matchedCohort.Name;
+                return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
+            }
+            if (string.IsNullOrWhiteSpace(batchName))
+            {
+                batchName = resolvedCohort.Name;
+            }
+        }
+
+        if (resolvedCohort != null &&
+            (resolvedCohort.Status == CohortStatus.Cancelled || resolvedCohort.Status == CohortStatus.Completed))
+        {
+            return Error.Validation(ErrorCodes.Cohort.Cancelled, _localizer[ErrorCodes.Cohort.Cancelled]);
+        }
+
+        if (resolvedCohort != null && request.Semester.HasValue)
+        {
+            var hasConfiguredSemesters = resolvedCohort.Semesters.Count > 0 || resolvedCohort.CurrentSemester.HasValue;
+            if (hasConfiguredSemesters &&
+                !resolvedCohort.Semesters.Contains(request.Semester.Value) &&
+                resolvedCohort.CurrentSemester != request.Semester.Value)
+            {
+                return Error.Validation(
+                    ErrorCodes.Cohort.SemesterNotConfigured,
+                    _localizer[ErrorCodes.Cohort.SemesterNotConfigured]);
             }
         }
 
@@ -147,17 +171,22 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         // Fetch existing invitations for these emails in this university (or global pool) to avoid duplicate records
         var targetUniversityId = university?.Id;
         var existingInvitations = await _studentInvitationRepository.Get()
+            .AsTracking()
             .Where(si => si.UniversityId == targetUniversityId && !si.IsDeleted && candidateEmails.Contains(si.Email.ToLower()))
             .ToListAsync(cancellationToken);
 
         // Fetch existing users & learners to detect students who are already enrolled
         var existingUsers = await _userRepository.Get()
+            .AsTracking()
             .Include(u => u.Learner)
             .Where(u => !u.IsDeleted && u.Email != null && candidateEmails.Contains(u.Email.ToLower()))
             .ToListAsync(cancellationToken);
 
         var processedInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        await using var tx = await _studentInvitationRepository.BeginTransactionAsync(cancellationToken);
+        try
+        {
         foreach (var student in request.Students)
         {
             if (string.IsNullOrWhiteSpace(student.Email))
@@ -199,6 +228,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                             CohortId = cohortId.Value,
                             LearnerId = existingUser.Learner.Id,
                             Status = CohortMemberStatus.Active,
+                            Semester = request.Semester,
                             JoinedAt = now,
                             IsActive = true,
                         }, cancellationToken);
@@ -213,6 +243,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     FullName = student.FullName ?? existingInvite?.FullName ?? existingUser?.Learner?.FullName,
                     RollNumber = student.RollNumber ?? existingInvite?.RollNumber,
                     BatchName = effectiveBatchName,
+                    Semester = request.Semester ?? existingInvite?.Semester,
                     Status = "Already Enrolled",
                     Message = university != null
                         ? $"{studentDisplayName} is already an active enrolled student in {university.Name}."
@@ -234,6 +265,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                 existingInvite.CohortId = cohortId;
                 existingInvite.BatchName = effectiveBatchName;
                 existingInvite.ProgrammeId = request.ProgrammeId ?? existingInvite.ProgrammeId;
+                existingInvite.Semester = request.Semester ?? existingInvite.Semester;
                 if (!string.IsNullOrWhiteSpace(student.FullName)) existingInvite.FullName = student.FullName.Trim();
                 if (!string.IsNullOrWhiteSpace(student.RollNumber)) existingInvite.RollNumber = student.RollNumber.Trim();
                 existingInvite.InvitationTokenHash = lookupHash;
@@ -251,6 +283,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     FullName = existingInvite.FullName,
                     RollNumber = existingInvite.RollNumber,
                     BatchName = effectiveBatchName,
+                    Semester = existingInvite.Semester,
                     Status = "Pending",
                     ActivationUrl = activationUrl,
                     ExpiresAt = expiresAt
@@ -265,6 +298,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     CohortId = cohortId,
                     BatchName = effectiveBatchName,
                     ProgrammeId = request.ProgrammeId,
+                    Semester = request.Semester,
                     Email = normalizedEmail,
                     FullName = student.FullName?.Trim(),
                     RollNumber = student.RollNumber?.Trim(),
@@ -286,6 +320,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     FullName = invitation.FullName,
                     RollNumber = invitation.RollNumber,
                     BatchName = effectiveBatchName,
+                    Semester = invitation.Semester,
                     Status = "Pending",
                     ActivationUrl = activationUrl,
                     ExpiresAt = expiresAt
@@ -298,6 +333,13 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             await _studentInvitationRepository.BulkAddAsync(invitationsToAdd, cancellationToken);
         }
         await _studentInvitationRepository.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
 
         // Dispatches emails asynchronously (in background scope, error-tolerant)
         var scopeFactory = _serviceScopeFactory;

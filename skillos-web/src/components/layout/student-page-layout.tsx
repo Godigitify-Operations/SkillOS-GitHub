@@ -1,10 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
-import { Search, Bell, Menu, ChevronLeft } from "lucide-react";
+import { Search, Bell } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { StudentSidebarNav } from "./student-sidebar-nav";
 import { StudentProfilePill } from "./student-profile-pill";
 import { DASHBOARD_PATH } from "@/lib/routes";
@@ -29,6 +39,42 @@ interface StudentPageLayoutProps {
  *   notification bell with red dot badge (#338:5865), and student profile pill (#338:5873)
  * - Responsive content body with max-w-[1720px] space-y-8
  */
+function StudentBrandHeader() {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
+
+  return (
+    <div
+      className={cn(
+        "flex h-[72px] shrink-0 items-center border-b border-slate-200/70 lg:h-[84px]",
+        collapsed ? "justify-center px-2" : "px-5",
+      )}
+    >
+      <Link
+        href={DASHBOARD_PATH}
+        onClick={() => setOpenMobile(false)}
+        className="flex items-center transition-opacity hover:opacity-90"
+        aria-label="techlearns™ — home"
+      >
+        {collapsed ? (
+          <div className="flex size-10 items-center justify-center rounded-xl bg-slate-100 ring-1 ring-slate-200/80 transition-colors hover:bg-slate-200/70">
+            <Image
+              src="/logo/techlearns-single.png"
+              alt="techlearns™"
+              width={24}
+              height={24}
+              priority
+              className="size-6 object-contain"
+            />
+          </div>
+        ) : (
+          <TechlearnsLogo className="h-9" />
+        )}
+      </Link>
+    </div>
+  );
+}
+
 export function StudentPageLayout({
   children,
   searchPlaceholder = "Search",
@@ -39,8 +85,6 @@ export function StudentPageLayout({
   noPadding = false,
   className,
 }: StudentPageLayoutProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   const handleNotificationsClick = () => {
     toast.info("Notifications (Visual Demo): All caught up! No unread notifications.", {
       description: "This is a prototype action demonstrating the student alert center.",
@@ -48,68 +92,23 @@ export function StudentPageLayout({
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F5F8FE] font-sans text-slate-800 antialiased">
-      {/* 1. Left Sidebar (#338:5721) - Fixed / Sticky on Desktop */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[280px] shrink-0 flex-col border-r border-black/[0.06] bg-[#F9F9F9] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-          mobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
-        )}
-      >
-        {/* Brand Header (#338:5810) */}
-        <div className="flex h-[72px] shrink-0 items-center justify-between px-5 lg:h-[106px]">
-          <Link
-            href={DASHBOARD_PATH}
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center transition-opacity hover:opacity-90"
-            aria-label="techlearns™ — home"
-          >
-            <TechlearnsLogo className="h-9" />
-          </Link>
+    <SidebarProvider>
+      <Sidebar collapsible="icon" tone="light">
+        <SidebarHeader className="p-0">
+          <StudentBrandHeader />
+        </SidebarHeader>
+        <SidebarContent>
+          <StudentSidebarNav />
+        </SidebarContent>
+        <SidebarRail />
+      </Sidebar>
 
-          {/* Close button on mobile */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex size-6 items-center justify-center rounded-full border border-slate-300 text-slate-500 transition-colors hover:bg-slate-200 lg:hidden cursor-pointer"
-            aria-label="Close sidebar"
-          >
-            <ChevronLeft className="size-3.5" />
-          </button>
-        </div>
-
-        {/* Sidebar Nav */}
-        <StudentSidebarNav onNavigate={() => setMobileMenuOpen(false)} />
-      </aside>
-
-      {/* Backdrop for mobile drawer */}
-      {mobileMenuOpen && (
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label="Close sidebar overlay"
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-xs transition-opacity lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" || e.key === "Enter") setMobileMenuOpen(false);
-          }}
-        />
-      )}
-
-      {/* 2. Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Navbar (#338:5857) - Fixed / Sticky on Scroll */}
-        <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between bg-portal-canvas px-4 sm:px-[30px] lg:h-[106px]">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            {/* Hamburger Button for mobile */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-200 lg:hidden cursor-pointer"
-              aria-label="Open sidebar"
-            >
-              <Menu className="size-5" />
-            </button>
+      <SidebarInset className="bg-[#F5F8FE] font-sans text-slate-800 antialiased">
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-30 flex h-[64px] shrink-0 items-center justify-between bg-portal-canvas px-3 sm:h-[72px] sm:px-4 md:px-6 lg:h-[84px] lg:pl-14 lg:pr-[30px]">
+          <SidebarTrigger className="hidden lg:inline-flex absolute left-3 top-1/2 z-40 -translate-y-1/2 size-9 cursor-pointer rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-2xs hover:bg-slate-100 hover:text-slate-900" />
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <SidebarTrigger className="size-9 shrink-0 rounded-lg text-slate-600 hover:bg-slate-200/70 lg:hidden cursor-pointer" />
 
             {/* Custom header left content (e.g. breadcrumbs or title) or Searchbar (#338:5858) */}
             {headerLeft ? (
@@ -165,7 +164,7 @@ export function StudentPageLayout({
             <div className="mx-auto w-full max-w-[1720px] space-y-6">{children}</div>
           )}
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

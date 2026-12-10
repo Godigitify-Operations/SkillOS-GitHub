@@ -3,16 +3,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, publicApi } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { CohortDetailDto, CohortMemberStatus, GetCohortsParams } from "@/services/cohorts-api";
+import type {
+  CohortDetailDto,
+  CohortMemberStatus,
+  GetCohortsParams,
+  GetInstituteMentorsParams,
+} from "@/services/cohorts-api";
 import type { ApiOkResponse } from "@/services/types/api-types";
 
-export function useCohorts(params?: GetCohortsParams) {
+export function useCohorts(params?: GetCohortsParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.cohorts.list(params as Record<string, unknown>),
     queryFn: ({ signal }) => api.cohorts.list(params, signal),
     select: (res) => res.data,
     placeholderData: (prev) => prev,
     staleTime: 30 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -54,6 +60,24 @@ export function useCohortMembers(cohortId: string, params?: { status?: CohortMem
     queryFn: ({ signal }) => api.cohorts.getMembers(cohortId, params, signal),
     select: (res) => res.data,
     enabled: Boolean(cohortId),
+  });
+}
+
+export function useCohortMentors(cohortId: string) {
+  return useQuery({
+    queryKey: queryKeys.cohorts.mentors(cohortId),
+    queryFn: ({ signal }) => api.cohorts.getMentors(cohortId, signal),
+    select: (res) => res.data,
+    enabled: Boolean(cohortId),
+  });
+}
+
+export function useInstituteMentors(params?: GetInstituteMentorsParams) {
+  return useQuery({
+    queryKey: queryKeys.cohorts.instituteMentors(params as Record<string, unknown>),
+    queryFn: ({ signal }) => api.cohorts.getInstituteMentors(params, signal),
+    select: (res) => res.data,
+    placeholderData: (prev) => prev,
   });
 }
 
