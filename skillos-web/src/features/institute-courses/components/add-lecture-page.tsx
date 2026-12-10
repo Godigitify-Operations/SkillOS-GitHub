@@ -255,7 +255,7 @@ function LectureForm({
 
   const handleFileUpload = async (file: File) => {
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("Video file size exceeds the 100 MB limit.");
+      toast.error("Video file size exceeds the 1 GB limit.");
       return;
     }
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
@@ -667,7 +667,7 @@ function LectureForm({
                         {isUploading ? "Uploading video recording..." : "Click or drag video file here"}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        MP4, WebM, MOV, or MKV up to 100 MB
+                        MP4, WebM, MOV, or MKV up to 1 GB
                       </span>
                     </div>
                   </div>

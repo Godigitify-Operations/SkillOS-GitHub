@@ -11,6 +11,7 @@ using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
 using SkillOS.Services.Storage.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
@@ -23,24 +24,7 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
     private readonly IStringLocalizer _localizer;
     private readonly string _privateContainer;
 
-    public const long MaxFileSizeBytes = 100 * 1024 * 1024; // 100 MB
-    private static readonly Dictionary<string, string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [".pdf"] = "application/pdf",
-        [".doc"] = "application/msword",
-        [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        [".ppt"] = "application/vnd.ms-powerpoint",
-        [".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        [".txt"] = "text/plain",
-        [".zip"] = "application/zip",
-        [".mp4"] = "video/mp4",
-        [".webm"] = "video/webm",
-        [".mov"] = "video/quicktime",
-        [".mkv"] = "video/x-matroska",
-        [".png"] = "image/png",
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg"
-    };
+    public const long MaxFileSizeBytes = CourseMediaHelper.MaxApiUploadBytes;
 
     public UploadCourseMediaEndpoint(
         IBlobStorageService blobStorage,
@@ -104,8 +88,7 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
                 [new SkillOSError(ErrorCodes.Course.FileTooLarge, "file", msg)]));
         }
 
-        var fileExt = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedContentTypes.TryGetValue(fileExt, out var safeContentType))
+        if (!CourseMediaHelper.TryGetAllowedContentType(file.FileName, out var safeContentType))
         {
             var msg = _localizer[ErrorCodes.Course.InvalidFileType].Value;
             return TypedResults.BadRequest(new ApiErrorResponse(
@@ -114,12 +97,7 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
                 [new SkillOSError(ErrorCodes.Course.InvalidFileType, "file", msg)]));
         }
 
-        var uniqueId = Guid.NewGuid().ToString("N");
-        var sanitizedOriginalName = Path.GetFileNameWithoutExtension(file.FileName)
-            .Replace(" ", "_")
-            .Replace("-", "_");
-        
-        var blobKey = $"courses/media/{uniqueId}_{sanitizedOriginalName}{fileExt}";
+        var blobKey = CourseMediaHelper.BuildBlobKey(file.FileName);
 
         await using var stream = file.OpenReadStream();
         await _blobStorage.UploadAsync(_privateContainer, blobKey, stream, safeContentType, ct);

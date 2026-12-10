@@ -55,6 +55,7 @@ export const MenuType = {
   InstituteReports: 406,
   InstituteSettings: 407,
   InstituteContests: 408,
+  InstituteProgrammes: 409,
 } as const;
 export type MenuType = (typeof MenuType)[keyof typeof MenuType];
 
@@ -167,4 +168,33 @@ export const CohortMemberStatus = {
   Transferred: 4,
 } as const;
 export type CohortMemberStatus = (typeof CohortMemberStatus)[keyof typeof CohortMemberStatus];
+
+export const ProgrammeStatus = {
+  Draft: 1,
+  Active: 2,
+  Archived: 3,
+} as const;
+export type ProgrammeStatus = (typeof ProgrammeStatus)[keyof typeof ProgrammeStatus];
+
+export const ProgrammeMode = {
+  FullTime: 1,
+  PartTime: 2,
+  Online: 3,
+  Hybrid: 4,
+  Distance: 5,
+} as const;
+export type ProgrammeMode = (typeof ProgrammeMode)[keyof typeof ProgrammeMode];
+
+export const EducationLevel = {
+  PreMatricPrimary: 1,
+  PreMatricSecondary: 2,
+  PostMatricSeniorSecondary: 3,
+  UnderGraduate: 4,
+  PostGraduate: 5,
+  Doctoral: 6,
+  PostDoctoral: 7,
+  Diploma: 8,
+  Professional: 9,
+} as const;
+export type EducationLevel = (typeof EducationLevel)[keyof typeof EducationLevel];
 

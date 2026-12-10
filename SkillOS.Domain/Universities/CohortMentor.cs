@@ -15,6 +15,7 @@ public class CohortMentor : AuditableGuidBase
     public Instructor? Instructor { get; set; }
 
     public bool IsLead { get; set; }
+    public int? Semester { get; set; }
     public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
 
     public override string? GetEntityName() => $"Mentor {InstructorId} in Cohort {CohortId}";

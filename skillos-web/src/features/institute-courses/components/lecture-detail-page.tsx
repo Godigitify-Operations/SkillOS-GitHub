@@ -230,7 +230,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
     if (!file) return;
 
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("Video file size exceeds the 100 MB limit.");
+      toast.error("Video file size exceeds the 1 GB limit.");
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }

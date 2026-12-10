@@ -143,6 +143,9 @@
   <data name="SYS_004" xml:space="preserve">
     <value>समान मान वाला रिकॉर्ड पहले से मौजूद है।</value>
   </data>
+  <data name="SYS_005" xml:space="preserve">
+    <value>अनुरोध पेलोड बहुत बड़ा है।</value>
+  </data>
 
   <!-- Activity Log Errors -->
   <data name="LOG_001" xml:space="preserve">
@@ -577,5 +580,38 @@
   </data>
   <data name="INVITE_009" xml:space="preserve">
     <value>पासवर्ड में कम से कम एक विशेष वर्ण या प्रतीक होना चाहिए।</value>
+  </data>
+  <data name="COHORT_035" xml:space="preserve">
+    <value>कोहोर्ट सेमेस्टर कॉन्फ़िगर नहीं है।</value>
+  </data>
+  <data name="COHORT_036" xml:space="preserve">
+    <value>चयनित बैच चयनित प्रोग्राम से संबंधित नहीं है।</value>
+  </data>
+  <data name="PROGRAMME_001" xml:space="preserve">
+    <value>प्रोग्राम नहीं मिला।</value>
+  </data>
+  <data name="PROGRAMME_002" xml:space="preserve">
+    <value>विश्वविद्यालय आवश्यक है।</value>
+  </data>
+  <data name="PROGRAMME_003" xml:space="preserve">
+    <value>विश्वविद्यालय नहीं मिला।</value>
+  </data>
+  <data name="PROGRAMME_004" xml:space="preserve">
+    <value>अध्ययन का क्षेत्र अमान्य है।</value>
+  </data>
+  <data name="PROGRAMME_005" xml:space="preserve">
+    <value>इस कोड वाला प्रोग्राम पहले से मौजूद है।</value>
+  </data>
+  <data name="PROGRAMME_006" xml:space="preserve">
+    <value>प्रोग्राम को हटाया नहीं जा सकता क्योंकि इससे कोहोर्ट जुड़े हुए हैं।</value>
+  </data>
+  <data name="PROGRAMME_007" xml:space="preserve">
+    <value>प्रोग्राम को हटाया नहीं जा सकता क्योंकि इससे पाठ्यक्रम जुड़े हुए हैं।</value>
+  </data>
+  <data name="PROGRAMME_008" xml:space="preserve">
+    <value>प्रोग्राम को हटाया नहीं जा सकता क्योंकि इससे इंटेक जुड़े हुए हैं।</value>
+  </data>
+  <data name="TENANT_001" xml:space="preserve">
+    <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
   </data>
 </root>

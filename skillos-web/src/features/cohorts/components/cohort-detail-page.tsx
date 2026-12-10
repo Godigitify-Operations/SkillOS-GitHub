@@ -287,6 +287,16 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                 {cohort.programmeName ? ` • ${cohort.programmeName}` : ""}
               </span>
             )}
+            {(() => {
+              const sems = cohort.semesters?.length
+                ? cohort.semesters
+                : cohort.currentSemester
+                  ? [cohort.currentSemester]
+                  : [];
+              return sems.length > 0 ? (
+                <span>{sems.map((s) => `Sem ${s}`).join(", ")}</span>
+              ) : null;
+            })()}
             {cohort.cohortType === CohortType.Public && cohort.courseName && (
               <span>Course: {cohort.courseName}</span>
             )}

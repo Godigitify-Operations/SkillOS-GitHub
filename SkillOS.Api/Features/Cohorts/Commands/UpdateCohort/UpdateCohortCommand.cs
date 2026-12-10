@@ -29,6 +29,7 @@ public class UpdateCohortCommand : IRequest<ErrorOr<CohortDetailDto>>
     public string? Department { get; set; }
     public string? Section { get; set; }
     public int? CurrentSemester { get; set; }
+    public List<int>? Semesters { get; set; }
 
     // Public fields
     public Guid? CourseId { get; set; }

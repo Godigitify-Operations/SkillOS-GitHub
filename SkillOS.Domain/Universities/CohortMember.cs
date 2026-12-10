@@ -16,6 +16,7 @@ public class CohortMember : AuditableGuidBase
     public Learner? Learner { get; set; }
 
     public CohortMemberStatus Status { get; set; } = CohortMemberStatus.Active;
+    public int? Semester { get; set; }
     public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LeftAt { get; set; }
     public string? LeftReason { get; set; }

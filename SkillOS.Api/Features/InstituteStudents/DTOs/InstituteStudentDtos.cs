@@ -40,6 +40,7 @@ public class StudentInvitationDto
     public string? FullName { get; set; }
     public string? RollNumber { get; set; }
     public string? BatchName { get; set; }
+    public int? Semester { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? Message { get; set; }
     public string ActivationUrl { get; set; } = string.Empty;

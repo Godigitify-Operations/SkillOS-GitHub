@@ -41,6 +41,7 @@ public class Cohort : AuditableGuidBase
     public string? Department { get; set; }
     public string? Section { get; set; }
     public int? CurrentSemester { get; set; }
+    public List<int> Semesters { get; set; } = new();
 
     // Public cohort fields (nullable for University cohorts; Price 0/null = free)
     public Guid? CourseId { get; set; }

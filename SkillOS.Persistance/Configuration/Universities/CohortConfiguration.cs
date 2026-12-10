@@ -15,6 +15,10 @@ public class CohortConfiguration : IEntityTypeConfiguration<Cohort>
         builder.Property(x => x.Timezone).IsRequired().HasMaxLength(64).HasDefaultValue("Asia/Kolkata");
         builder.Property(x => x.Department).HasMaxLength(100);
         builder.Property(x => x.Section).HasMaxLength(50);
+        builder.Property(x => x.Semesters)
+            .HasColumnType("integer[]")
+            .HasDefaultValueSql("'{}'::integer[]")
+            .IsRequired();
         builder.Property(x => x.Slug).HasMaxLength(200);
         builder.Property(x => x.Price).HasPrecision(18, 2);
         builder.Property(x => x.Currency).HasMaxLength(10).HasDefaultValue("INR");

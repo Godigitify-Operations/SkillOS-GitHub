@@ -143,6 +143,9 @@
   <data name="SYS_004" xml:space="preserve">
     <value>A record with the same value already exists.</value>
   </data>
+  <data name="SYS_005" xml:space="preserve">
+    <value>The request payload is too large.</value>
+  </data>
 
   <!-- Activity Log Errors -->
   <data name="LOG_001" xml:space="preserve">
@@ -577,5 +580,38 @@
   </data>
   <data name="INVITE_009" xml:space="preserve">
     <value>Password must contain at least one special character / symbol.</value>
+  </data>
+  <data name="COHORT_035" xml:space="preserve">
+    <value>Cohort semester is not configured.</value>
+  </data>
+  <data name="COHORT_036" xml:space="preserve">
+    <value>Selected batch does not belong to the selected programme.</value>
+  </data>
+  <data name="PROGRAMME_001" xml:space="preserve">
+    <value>Programme not found.</value>
+  </data>
+  <data name="PROGRAMME_002" xml:space="preserve">
+    <value>University is required.</value>
+  </data>
+  <data name="PROGRAMME_003" xml:space="preserve">
+    <value>University not found.</value>
+  </data>
+  <data name="PROGRAMME_004" xml:space="preserve">
+    <value>Invalid field of study.</value>
+  </data>
+  <data name="PROGRAMME_005" xml:space="preserve">
+    <value>A programme with this code already exists.</value>
+  </data>
+  <data name="PROGRAMME_006" xml:space="preserve">
+    <value>Cannot delete programme because it has associated cohorts.</value>
+  </data>
+  <data name="PROGRAMME_007" xml:space="preserve">
+    <value>Cannot delete programme because it has associated courses.</value>
+  </data>
+  <data name="PROGRAMME_008" xml:space="preserve">
+    <value>Cannot delete programme because it has associated intakes.</value>
+  </data>
+  <data name="TENANT_001" xml:space="preserve">
+    <value>Your account is not associated with an institute.</value>
   </data>
 </root>

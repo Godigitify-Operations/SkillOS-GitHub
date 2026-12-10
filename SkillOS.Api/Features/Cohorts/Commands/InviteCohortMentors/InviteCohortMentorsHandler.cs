@@ -93,6 +93,19 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                 _localizer[ErrorCodes.Cohort.ClosedForMentors]);
         }
 
+        if (request.Semester.HasValue)
+        {
+            var hasConfiguredSemesters = cohort.Semesters.Count > 0 || cohort.CurrentSemester.HasValue;
+            if (hasConfiguredSemesters &&
+                !cohort.Semesters.Contains(request.Semester.Value) &&
+                cohort.CurrentSemester != request.Semester.Value)
+            {
+                return Error.Validation(
+                    ErrorCodes.Cohort.SemesterNotConfigured,
+                    _localizer[ErrorCodes.Cohort.SemesterNotConfigured]);
+            }
+        }
+
         var normalizedEmails = request.Emails
             .Select(e => e.Trim().ToLowerInvariant())
             .Where(e => !string.IsNullOrWhiteSpace(e))
@@ -252,6 +265,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         CohortId = cohort.Id,
                         InstructorId = instructor.Id,
                         IsLead = false,
+                        Semester = request.Semester,
                         AssignedAt = now,
                         CreatedAt = now
                     }, cancellationToken);
@@ -264,6 +278,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         FullName = instructor.Name,
                         Status = nameof(MentorInviteDispatchStatus.AddedToBatch),
                         DispatchStatus = MentorInviteDispatchStatus.AddedToBatch,
+                        Semester = request.Semester,
                         Code = ErrorCodes.Cohort.MentorAddedToBatch,
                         Message = _localizer[ErrorCodes.Cohort.MentorAddedToBatch],
                         ActivationUrl = string.Empty,
@@ -284,6 +299,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
 
                 if (pendingByEmail.TryGetValue(email, out var existingInvite))
                 {
+                    existingInvite.Semester = request.Semester ?? existingInvite.Semester;
                     existingInvite.InvitationTokenHash = lookupHash;
                     existingInvite.ExpiresAt = expiresAt;
                     existingInvite.UpdatedAt = now;
@@ -297,6 +313,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         FullName = existingInvite.FullName,
                         Status = nameof(MentorInviteDispatchStatus.Sent),
                         DispatchStatus = MentorInviteDispatchStatus.Sent,
+                        Semester = existingInvite.Semester,
                         ActivationUrl = activationUrl,
                         ExpiresAt = expiresAt,
                         CreatedAt = existingInvite.CreatedAt
@@ -309,6 +326,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         Id = Guid.CreateVersion7(),
                         UniversityId = cohort.UniversityId,
                         CohortId = cohort.Id,
+                        Semester = request.Semester,
                         Email = email,
                         InvitationTokenHash = lookupHash,
                         InvitationTokenSalt = string.Empty,
@@ -328,6 +346,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         FullName = null,
                         Status = nameof(MentorInviteDispatchStatus.Sent),
                         DispatchStatus = MentorInviteDispatchStatus.Sent,
+                        Semester = invitation.Semester,
                         ActivationUrl = activationUrl,
                         ExpiresAt = expiresAt,
                         CreatedAt = now

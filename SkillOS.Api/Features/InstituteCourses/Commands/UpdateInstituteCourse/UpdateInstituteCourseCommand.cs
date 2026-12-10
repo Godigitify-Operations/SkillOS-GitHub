@@ -11,6 +11,7 @@ public class UpdateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public string Title { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;
     public int DepartmentId { get; set; }
+    public Guid? CohortId { get; set; }
     public int Semester { get; set; }
     public decimal Credits { get; set; } = 4.0m;
     public string? Subtitle { get; set; }

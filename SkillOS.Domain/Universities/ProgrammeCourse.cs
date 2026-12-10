@@ -10,6 +10,9 @@ public class ProgrammeCourse : AuditableGuidBase
     public int ProgrammeId { get; set; }
     public Programme? Programme { get; set; }
 
+    public Guid? CohortId { get; set; }
+    public Cohort? Cohort { get; set; }
+
     public Guid? CourseId { get; set; }
     public CourseDetail? Course { get; set; }
 

@@ -8,6 +8,11 @@ public class InviteStudentsValidator : LocalizedValidatorBase<InviteStudentsComm
 {
     public InviteStudentsValidator()
     {
+        RuleFor(x => x.Semester)
+            .InclusiveBetween(1, 12)
+            .When(x => x.Semester.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
         RuleFor(x => x.Students)
             .NotEmpty()
             .WithErrorCode(ErrorCodes.Validation.Required)

@@ -205,6 +205,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                         CohortId = invitation.CohortId.Value,
                         LearnerId = learner.Id,
                         Status = CohortMemberStatus.Active,
+                        Semester = invitation.Semester,
                         JoinedAt = now,
                         IsActive = true,
                     }, cancellationToken);
@@ -255,6 +256,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                                 CohortId = invitation.CohortId.Value,
                                 LearnerId = existingLearner.Id,
                                 Status = CohortMemberStatus.Active,
+                                Semester = invitation.Semester,
                                 JoinedAt = now,
                                 IsActive = true,
                             }, cancellationToken);
@@ -285,6 +287,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                             CohortId = invitation.CohortId.Value,
                             LearnerId = learner.Id,
                             Status = CohortMemberStatus.Active,
+                            Semester = invitation.Semester,
                             JoinedAt = now,
                             IsActive = true,
                         }, cancellationToken);
@@ -471,6 +474,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                         CohortId = invitation.CohortId,
                         InstructorId = instructor.Id,
                         IsLead = false,
+                        Semester = invitation.Semester,
                         AssignedAt = now,
                         CreatedAt = now
                     }, cancellationToken);

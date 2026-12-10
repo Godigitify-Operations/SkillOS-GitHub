@@ -14,11 +14,17 @@ public class ProgrammeCourseConfiguration : IEntityTypeConfiguration<ProgrammeCo
 
         builder.HasIndex(x => new { x.ProgrammeId, x.Semester, x.CourseCode }).IsUnique();
         builder.HasIndex(x => x.CourseId);
+        builder.HasIndex(x => x.CohortId);
 
         builder.HasOne(x => x.Programme)
             .WithMany(p => p.ProgrammeCourses)
             .HasForeignKey(x => x.ProgrammeId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Cohort)
+            .WithMany()
+            .HasForeignKey(x => x.CohortId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(x => x.Course)
             .WithMany(c => c.ProgrammeCourses)

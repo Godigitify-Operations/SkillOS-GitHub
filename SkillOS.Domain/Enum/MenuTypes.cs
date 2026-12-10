@@ -37,4 +37,5 @@ public enum MenuTypes
     InstituteReports = 406,
     InstituteSettings = 407,
     InstituteContests = 408,
+    InstituteProgrammes = 409,
 }

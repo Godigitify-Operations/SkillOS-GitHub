@@ -17,6 +17,7 @@ public class StudentInvitation : AuditableGuidBase
     public string? BatchName { get; set; }
     public int? ProgrammeId { get; set; }
     public Programme? Programme { get; set; }
+    public int? Semester { get; set; }
 
     public string Email { get; set; } = string.Empty;
     public string? FullName { get; set; }

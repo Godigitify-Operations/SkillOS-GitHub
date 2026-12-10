@@ -9,6 +9,10 @@ public class InviteCohortMentorsValidator : LocalizedValidatorBase<InviteCohortM
     public InviteCohortMentorsValidator()
     {
         NotEmpty(x => x.CohortId);
+        RuleFor(x => x.Semester)
+            .InclusiveBetween(1, 12)
+            .When(x => x.Semester.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
         NotEmpty(x => x.Emails);
         RuleFor(x => x.Emails)
             .Must(e => e == null || e.Count <= 100)

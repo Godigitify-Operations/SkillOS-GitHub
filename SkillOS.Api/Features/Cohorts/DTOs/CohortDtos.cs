@@ -25,6 +25,7 @@ public class CohortListItemDto
     public string? Department { get; set; }
     public string? Section { get; set; }
     public int? CurrentSemester { get; set; }
+    public List<int> Semesters { get; set; } = new();
     public int? StartYear { get; set; }
     public int? EndYear { get; set; }
 
@@ -158,6 +159,7 @@ public class MentorInvitationDto
     public string Email { get; set; } = string.Empty;
     public string? FullName { get; set; }
     public string Status { get; set; } = string.Empty;
+    public int? Semester { get; set; }
     public MentorInviteDispatchStatus? DispatchStatus { get; set; }
     public string? Code { get; set; }
     public string? Message { get; set; }

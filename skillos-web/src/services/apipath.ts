@@ -110,6 +110,12 @@ export const API_PATH = {
     LIST: "tech-roles",
   },
 
+  INSTITUTE_PROGRAMMES: {
+    LIST: "institute/programmes",
+    BY_ID: "institute/programmes/{id}",
+    LOOKUPS: "institute/programmes/lookups",
+  },
+
   INSTITUTE_COURSES: {
     LIST: "institute/courses",
     BY_SLUG: "institute/courses/{slug}",
@@ -118,6 +124,8 @@ export const API_PATH = {
     META: "institute/course-metadata",
     MODULES: "institute/courses/{slug}/modules",
     MEDIA_UPLOAD: "institute/media/upload",
+    MEDIA_UPLOAD_URL: "institute/media/upload-url",
+    MEDIA_CONFIRM: "institute/media/confirm",
     LABS: "institute/courses/{slug}/labs",
     LAB_BY_ID: "institute/courses/{slug}/labs/{id}",
     ASSIGNMENTS: "institute/courses/{slug}/assignments",
