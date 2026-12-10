@@ -46,6 +46,11 @@ export const COLLABORATE_PATH = "/collaborate";
 export const STUDENT_SKILL_PASSPORT_PATH = "/skill-passport";
 export const STUDENT_CONTESTS_PATH = "/contests";
 export const STUDENT_LEADERBOARD_PATH = "/leaderboard";
+export const STUDENT_SUBMISSIONS_PATH = "/submissions";
+export function studentSubmissionPath(id: string): string {
+  return `${STUDENT_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
+}
+export const STUDENT_SETTINGS_PATH = "/settings";
 export const PUBLIC_PASSPORT_BASE_PATH = "/passport";
 
 /** Builds `/courses/{slug}` when a course slug is provided, otherwise `/courses`. */
