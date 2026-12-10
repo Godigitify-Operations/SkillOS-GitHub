@@ -50,10 +50,119 @@ public sealed class GetLearnerContestsHandler
                              && (!c.Cohorts.Any(cc => !cc.IsDeleted)
                                  || (cohortId.HasValue && c.Cohorts.Any(cc => !cc.IsDeleted && cc.CohortId == cohortId.Value))))));
 
-        var projected = await baseVisibleQuery
+        var counts = await baseVisibleQuery
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                AllCount = g.Count(),
+                OngoingCount = g.Count(c => c.Status == "live"),
+                UpcomingCount = g.Count(c => c.Status == "upcoming"),
+                CompletedCount = g.Count(c => c.Status != "live" && c.Status != "upcoming"),
+                MyContestsCount = userId == Guid.Empty
+                    ? 0
+                    : g.Count(c => c.Participants.Any(p => p.UserId == userId && !p.IsDeleted)),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var filterFacets = await baseVisibleQuery
+            .Select(c => new { c.Domains, c.CompetencyTier })
+            .ToListAsync(cancellationToken);
+
+        var skillOptions = filterFacets
+            .SelectMany(c => c.Domains)
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var difficultyOptions = filterFacets
+            .Select(c => string.IsNullOrWhiteSpace(c.CompetencyTier) ? "Intermediate" : c.CompetencyTier.Trim())
+            .Where(d => !string.IsNullOrWhiteSpace(d))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var summary = new LearnerContestsSummaryDto(
+            AllCount: counts?.AllCount ?? 0,
+            OngoingCount: counts?.OngoingCount ?? 0,
+            UpcomingCount: counts?.UpcomingCount ?? 0,
+            CompletedCount: counts?.CompletedCount ?? 0,
+            MyContestsCount: counts?.MyContestsCount ?? 0,
+            SkillOptions: skillOptions,
+            DifficultyOptions: difficultyOptions);
+
+        var filteredQuery = baseVisibleQuery;
+
+        if (request.MineOnly)
+        {
+            filteredQuery = filteredQuery.Where(c =>
+                userId != Guid.Empty && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Status) &&
+            !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var targetStatus = request.Status.Trim().ToLowerInvariant();
+            if (targetStatus == "live" || targetStatus == "ongoing")
+            {
+                filteredQuery = filteredQuery.Where(c => c.Status == "live");
+            }
+            else if (targetStatus == "upcoming")
+            {
+                filteredQuery = filteredQuery.Where(c => c.Status == "upcoming");
+            }
+            else
+            {
+                filteredQuery = filteredQuery.Where(c => c.Status != "live" && c.Status != "upcoming");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Skill) &&
+            !string.Equals(request.Skill, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var skillLower = request.Skill.Trim().ToLower();
+            filteredQuery = filteredQuery.Where(c =>
+                c.Domains.Any(t => t.ToLower() == skillLower));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Difficulty) &&
+            !string.Equals(request.Difficulty, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var difficultyLower = request.Difficulty.Trim().ToLower();
+            if (difficultyLower == "intermediate")
+            {
+                filteredQuery = filteredQuery.Where(c =>
+                    c.CompetencyTier == null
+                    || c.CompetencyTier == ""
+                    || c.CompetencyTier.ToLower() == "intermediate");
+            }
+            else
+            {
+                filteredQuery = filteredQuery.Where(c =>
+                    c.CompetencyTier != null && c.CompetencyTier.ToLower() == difficultyLower);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var termLower = request.Search.Trim().ToLower();
+            filteredQuery = filteredQuery.Where(c =>
+                c.Title.ToLower().Contains(termLower)
+                || c.Code.ToLower().Contains(termLower)
+                || (c.Subtitle != null && c.Subtitle.ToLower().Contains(termLower))
+                || c.Domains.Any(t => t.ToLower().Contains(termLower)));
+        }
+
+        var totalCount = await filteredQuery.CountAsync(cancellationToken);
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 50);
+
+        var projected = await filteredQuery
             .OrderByDescending(c => c.Status == "live")
             .ThenBy(c => c.Status == "upcoming" ? 0 : 1)
             .ThenBy(c => c.StartAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(c => new
             {
                 c.Id,
@@ -82,7 +191,7 @@ public sealed class GetLearnerContestsHandler
             return "completed";
         }
 
-        var mapped = projected.Select(c => new LearnerContestCardDto(
+        var items = projected.Select(c => new LearnerContestCardDto(
             c.Id,
             c.Slug,
             c.Code,
@@ -100,80 +209,9 @@ public sealed class GetLearnerContestsHandler
             c.Domains,
             c.IsJoined)).ToList();
 
-        var skillOptions = mapped
-            .SelectMany(c => c.Tags)
-            .Where(t => !string.IsNullOrWhiteSpace(t))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var difficultyOptions = mapped
-            .Select(c => c.Difficulty.Trim())
-            .Where(d => !string.IsNullOrWhiteSpace(d))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var summary = new LearnerContestsSummaryDto(
-            AllCount: mapped.Count,
-            OngoingCount: mapped.Count(c => c.Status == "ongoing"),
-            UpcomingCount: mapped.Count(c => c.Status == "upcoming"),
-            CompletedCount: mapped.Count(c => c.Status == "completed"),
-            MyContestsCount: mapped.Count(c => c.IsJoined),
-            SkillOptions: skillOptions,
-            DifficultyOptions: difficultyOptions);
-
-        IEnumerable<LearnerContestCardDto> filtered = mapped;
-
-        if (request.MineOnly)
-        {
-            filtered = filtered.Where(c => c.IsJoined);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Status) &&
-            !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
-        {
-            var targetStatus = request.Status.Trim().ToLowerInvariant();
-            if (targetStatus == "live") targetStatus = "ongoing";
-            if (targetStatus == "ended") targetStatus = "completed";
-            filtered = filtered.Where(c => c.Status == targetStatus);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Skill) &&
-            !string.Equals(request.Skill, "all", StringComparison.OrdinalIgnoreCase))
-        {
-            var skill = request.Skill.Trim();
-            filtered = filtered.Where(c => c.Tags.Any(t => string.Equals(t, skill, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Difficulty) &&
-            !string.Equals(request.Difficulty, "all", StringComparison.OrdinalIgnoreCase))
-        {
-            var difficulty = request.Difficulty.Trim();
-            filtered = filtered.Where(c => string.Equals(c.Difficulty, difficulty, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Search))
-        {
-            var term = request.Search.Trim();
-            filtered = filtered.Where(c =>
-                c.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
-                || c.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
-                || (!string.IsNullOrWhiteSpace(c.Subtitle) && c.Subtitle.Contains(term, StringComparison.OrdinalIgnoreCase))
-                || c.Tags.Any(t => t.Contains(term, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        var filteredList = filtered.ToList();
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 50);
-        var items = filteredList
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
-
         return new LearnerContestsPageDto(
             Items: items,
-            TotalCount: filteredList.Count,
+            TotalCount: totalCount,
             Page: page,
             PageSize: pageSize,
             Summary: summary);

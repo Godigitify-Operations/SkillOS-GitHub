@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
+import { queryKeys } from "@/lib/query/keys";
 import type {
   GetLearnerContestAnalyticsParams,
   ListLearnerContestsParams,
@@ -9,19 +10,9 @@ import type {
 } from "@/services/learner-contests-api";
 import { toast } from "sonner";
 
-export const LEARNER_CONTESTS_KEYS = {
-  all: ["learner-contests"] as const,
-  list: (params: ListLearnerContestsParams) =>
-    ["learner-contests", "list", params] as const,
-  leaderboard: (params: ListLearnerLeaderboardParams) =>
-    ["learner-contests", "leaderboard", params] as const,
-  analytics: (params: GetLearnerContestAnalyticsParams) =>
-    ["learner-contests", "analytics", params] as const,
-};
-
 export function useLearnerContestsQuery(params: ListLearnerContestsParams = {}) {
   return useQuery({
-    queryKey: LEARNER_CONTESTS_KEYS.list(params),
+    queryKey: queryKeys.learnerContests.list(params),
     queryFn: async ({ signal }) => {
       const res = await api.learnerContests.list(params, signal);
       return res.data;
@@ -34,7 +25,7 @@ export function useLearnerLeaderboardQuery(
   params: ListLearnerLeaderboardParams = {},
 ) {
   return useQuery({
-    queryKey: LEARNER_CONTESTS_KEYS.leaderboard(params),
+    queryKey: queryKeys.learnerContests.leaderboard(params),
     queryFn: async ({ signal }) => {
       const res = await api.learnerContests.leaderboard(params, signal);
       return res.data;
@@ -47,7 +38,7 @@ export function useLearnerContestAnalyticsQuery(
   params: GetLearnerContestAnalyticsParams = {},
 ) {
   return useQuery({
-    queryKey: LEARNER_CONTESTS_KEYS.analytics(params),
+    queryKey: queryKeys.learnerContests.analytics(params),
     queryFn: async ({ signal }) => {
       const res = await api.learnerContests.analytics(params, signal);
       return res.data;
@@ -75,7 +66,7 @@ export function useJoinContestMutation() {
           : "Enrolled in contest",
       );
       void queryClient.invalidateQueries({
-        queryKey: LEARNER_CONTESTS_KEYS.all,
+        queryKey: queryKeys.learnerContests.all(),
       });
     },
     onError: (error: unknown) => {

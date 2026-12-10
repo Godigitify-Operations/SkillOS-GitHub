@@ -69,18 +69,13 @@ public sealed class GetLearnerContestLeaderboardHandler
             .ToList();
 
         // A public leaderboard must be scoped to one contest. Combining unrelated contest
-        // scores produces meaningless ranks. The MineOnly mode is used for the learner's
-        // own per-contest placements on dashboards and contest cards.
-        if (!request.ContestId.HasValue && !request.MineOnly)
-        {
-            return new LearnerLeaderboardPageDto(
-                Rows: Array.Empty<LearnerLeaderboardRowDto>(),
-                ContestOptions: contestOptions);
-        }
-
+        // scores produces meaningless ranks. When no ContestId is specified (and not MineOnly),
+        // default to the most recent visible contest so the initial load returns its rankings.
         var contestIds = request.ContestId.HasValue
             ? visibleContests.Where(c => c.Id == request.ContestId.Value).Select(c => c.Id).ToList()
-            : visibleContests.Select(c => c.Id).ToList();
+            : request.MineOnly
+                ? visibleContests.Select(c => c.Id).ToList()
+                : visibleContests.Take(1).Select(c => c.Id).ToList();
 
         if (contestIds.Count == 0)
         {

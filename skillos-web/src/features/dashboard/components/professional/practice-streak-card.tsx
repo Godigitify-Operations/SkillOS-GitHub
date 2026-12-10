@@ -158,14 +158,16 @@ export function PracticeStreakCard({ challenge, streak }: Props) {
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <span
-                className={cn(
-                  "flex h-[23px] items-center rounded-lg px-2.5 text-[10px] font-semibold",
-                  currentTab.badgeBg
-                )}
-              >
-                {currentTab.badgeText(challenge)}
-              </span>
+              {currentTab.badgeText(challenge) && (
+                <span
+                  className={cn(
+                    "flex h-[23px] items-center rounded-lg px-2.5 text-[10px] font-semibold",
+                    currentTab.badgeBg
+                  )}
+                >
+                  {currentTab.badgeText(challenge)}
+                </span>
+              )}
 
               <Link
                 href={currentTab.ctaHref(challenge)}

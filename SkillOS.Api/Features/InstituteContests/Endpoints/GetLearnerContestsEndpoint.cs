@@ -6,10 +6,11 @@ using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Queries.GetLearnerContests;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
+using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.InstituteContests.Endpoints;
 
-[SkillOSAuthenticated]
+[SkillOSAccess(MenuTypes.StudentContests, PermissionType.View)]
 public sealed class GetLearnerContestsEndpoint : Endpoint<
     GetLearnerContestsQuery,
     Results<Ok<ApiResponse<LearnerContestsPageDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

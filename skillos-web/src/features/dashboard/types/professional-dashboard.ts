@@ -58,7 +58,7 @@ export interface StreakInfo {
 export interface DailyChallenge {
   id: string;
   title: string;
-  difficulty: "Easy" | "Medium" | "Hard";
+  difficulty?: "Easy" | "Medium" | "Hard";
   category: string;
   solveHref: string;
 }
@@ -117,8 +117,8 @@ export interface ScheduledEvent {
 }
 
 export interface LearningStatSummary {
-  coursesCompleted: number;
-  hoursLearned: number;
+  coursesCompleted?: number;
+  hoursLearned?: number;
   certificatesEarned: number;
 }
 

@@ -45,37 +45,63 @@ public sealed class GetLearnerContestAnalyticsHandler
             return BuildEmptyAnalytics(monthsCount);
         }
 
-        var joinedContests = await _contests.Get()
+        var joinedQuery = _contests.Get()
             .AsNoTracking()
-            .AsSplitQuery()
-            .Include(c => c.Problems)
-            .Include(c => c.Participants)
             .Where(c => !c.IsDeleted
                      && c.Status != "draft"
-                     && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted))
-            .OrderByDescending(c => c.StartAtUtc)
-            .ToListAsync(cancellationToken);
+                     && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted));
 
         if (!string.IsNullOrWhiteSpace(request.SkillTrack) &&
             !string.Equals(request.SkillTrack, "all", StringComparison.OrdinalIgnoreCase))
         {
-            var track = request.SkillTrack.Trim();
-            joinedContests = joinedContests
-                .Where(c => string.Equals(c.Category, track, StringComparison.OrdinalIgnoreCase)
-                         || c.Domains.Any(d => string.Equals(d, track, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
+            var trackLower = request.SkillTrack.Trim().ToLower();
+            joinedQuery = joinedQuery.Where(c =>
+                c.Category.ToLower() == trackLower
+                || c.Domains.Any(d => d.ToLower() == trackLower));
         }
 
+        var joinedContests = await joinedQuery
+            .OrderByDescending(c => c.StartAtUtc)
+            .Select(c => new
+            {
+                c.Id,
+                c.Slug,
+                c.Title,
+                c.Status,
+                c.Category,
+                c.CompetencyTier,
+                c.Domains,
+                c.StartAtUtc,
+                Problems = c.Problems
+                    .Where(p => !p.IsDeleted)
+                    .Select(p => new { p.Id, p.Points, p.Tags })
+                    .ToList(),
+                ParticipantsCount = c.Participants.Count(p => !p.IsDeleted),
+                MyParticipant = c.Participants
+                    .Where(p => p.UserId == userId && !p.IsDeleted)
+                    .Select(p => new { p.Id, p.TotalScore })
+                    .FirstOrDefault(),
+                Rank = 1 + c.Participants.Count(other =>
+                    !other.IsDeleted
+                    && c.Participants.Any(me =>
+                        me.UserId == userId && !me.IsDeleted
+                        && (other.TotalScore > me.TotalScore
+                            || (other.TotalScore == me.TotalScore && other.PenaltySeconds < me.PenaltySeconds)
+                            || (other.TotalScore == me.TotalScore && other.PenaltySeconds == me.PenaltySeconds && other.JoinedAtUtc < me.JoinedAtUtc)))),
+            })
+            .ToListAsync(cancellationToken);
+
         var myParticipantIds = joinedContests
-            .SelectMany(c => c.Participants.Where(p => p.UserId == userId && !p.IsDeleted))
-            .Select(p => p.Id)
+            .Where(c => c.MyParticipant is not null)
+            .Select(c => c.MyParticipant!.Id)
             .ToList();
 
         var mySubmissions = myParticipantIds.Count == 0
-            ? new List<SkillOS.Domain.InstituteContests.InstituteContestSubmission>()
+            ? new()
             : await _submissions.Get()
                 .AsNoTracking()
                 .Where(s => !s.IsDeleted && myParticipantIds.Contains(s.ParticipantId))
+                .Select(s => new { s.ParticipantId, s.ProblemId, s.Verdict })
                 .ToListAsync(cancellationToken);
 
         var solvedProblemIds = mySubmissions
@@ -112,21 +138,13 @@ public sealed class GetLearnerContestAnalyticsHandler
 
         foreach (var contest in joinedContests)
         {
-            var activeParticipants = contest.Participants
-                .Where(p => !p.IsDeleted)
-                .OrderByDescending(p => p.TotalScore)
-                .ThenBy(p => p.PenaltySeconds)
-                .ThenBy(p => p.JoinedAtUtc)
-                .ToList();
+            if (contest.MyParticipant is null) continue;
 
-            var myIndex = activeParticipants.FindIndex(p => p.UserId == userId);
-            if (myIndex < 0) continue;
-
-            var myParticipant = activeParticipants[myIndex];
-            var rank = myIndex + 1;
-            var problemsCount = contest.Problems.Count(p => !p.IsDeleted);
+            var myParticipant = contest.MyParticipant;
+            var rank = contest.Rank;
+            var problemsCount = contest.Problems.Count;
             var solvedCount = solvedByParticipant.GetValueOrDefault(myParticipant.Id, 0);
-            var maxPoints = contest.Problems.Where(p => !p.IsDeleted).Sum(p => p.Points);
+            var maxPoints = contest.Problems.Sum(p => p.Points);
 
             totalXp += myParticipant.TotalScore;
 
@@ -159,7 +177,7 @@ public sealed class GetLearnerContestAnalyticsHandler
                 {
                     bestRank = rank;
                     bestRankContest = contest.Title;
-                    bestRankParticipants = activeParticipants.Count;
+                    bestRankParticipants = contest.ParticipantsCount;
                 }
             }
 
@@ -171,7 +189,7 @@ public sealed class GetLearnerContestAnalyticsHandler
                 string.IsNullOrWhiteSpace(contest.CompetencyTier) ? "Intermediate" : contest.CompetencyTier,
                 contest.StartAtUtc.ToString("O", CultureInfo.InvariantCulture),
                 normalizedStatus == "completed" ? rank : null,
-                activeParticipants.Count,
+                contest.ParticipantsCount,
                 solvedCount,
                 problemsCount,
                 scorePercent,
@@ -253,7 +271,7 @@ public sealed class GetLearnerContestAnalyticsHandler
                 fallbackSkills.Add(string.IsNullOrWhiteSpace(contest.Category) ? "General" : contest.Category.Trim());
             }
 
-            foreach (var problem in contest.Problems.Where(p => !p.IsDeleted))
+            foreach (var problem in contest.Problems)
             {
                 var problemSkills = problem.Tags
                     .Where(t => !string.IsNullOrWhiteSpace(t))

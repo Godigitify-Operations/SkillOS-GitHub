@@ -115,9 +115,11 @@ export const queryKeys = {
   },
   learnerContests: {
     all: () => ["learner-contests"] as const,
-    list: (params?: Record<string, unknown>) =>
+    list: (params?: object) =>
       [...queryKeys.learnerContests.all(), "list", params] as const,
-    leaderboard: (params?: Record<string, unknown>) =>
+    leaderboard: (params?: object) =>
       [...queryKeys.learnerContests.all(), "leaderboard", params] as const,
+    analytics: (params?: object) =>
+      [...queryKeys.learnerContests.all(), "analytics", params] as const,
   },
 } as const;

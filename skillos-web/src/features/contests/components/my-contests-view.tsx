@@ -6,7 +6,7 @@ import type {
   MyContestStatus,
 } from "../data/types";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 
 type StatusPill = "all" | MyContestStatus;
 
@@ -63,7 +63,7 @@ export function MyContestsView({
       onViewReport(row.title);
       return;
     }
-    toast.info(`${row.actionLabel}: ${row.title}`);
+    comingSoon(`${row.actionLabel}: ${row.title}`);
   };
 
   const filterPills: Array<{ id: StatusPill; label: string }> = [

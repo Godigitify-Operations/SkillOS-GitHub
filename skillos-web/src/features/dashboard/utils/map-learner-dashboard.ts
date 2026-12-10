@@ -293,14 +293,12 @@ export function buildProfessionalDashboardData(params: {
       ? {
           id: liveOrUpcomingContest.id,
           title: liveOrUpcomingContest.title,
-          difficulty: "Medium",
           category: liveOrUpcomingContest.category || "Contest",
           solveHref: STUDENT_CONTESTS_PATH,
         }
       : {
           id: "practice-studio",
           title: "Explore Problem Solving Arena",
-          difficulty: "Medium",
           category: activeGoalLabel || "Algorithms",
           solveHref: CODE_STUDIO_PROBLEM_SOLVING_PATH,
         },
@@ -327,8 +325,6 @@ export function buildProfessionalDashboardData(params: {
     communityTopics: [],
     upcomingEvents,
     learningStats: {
-      coursesCompleted: analytics?.completedCount ?? 0,
-      hoursLearned: 0,
       certificatesEarned: passport?.certifications.length ?? 0,
     },
   };

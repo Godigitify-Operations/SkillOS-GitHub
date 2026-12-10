@@ -28,6 +28,7 @@ import { ContestQueryErrorBanner } from "./contest-query-error-banner";
 import { MyContestsView } from "./my-contests-view";
 import { ReportsAnalyticsView } from "./reports-analytics-view";
 import { StudentContestsSkeleton } from "./student-contests-skeleton";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 
 type PrimaryTab = "explore" | "my-contests" | "reports";
@@ -121,12 +122,14 @@ export function StudentContestsPage() {
   const [myPage, setMyPage] = useState(1);
   const [activeTab, setActiveTab] = useState<PrimaryTab>("explore");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
+  const effectiveSearch = debouncedSearch.length >= 2 ? debouncedSearch : "";
   const [selectedSkill, setSelectedSkill] = useState("all");
   const [selectedDifficulty, setSelectedDifficulty] =
     useState<DifficultyFilter>("all");
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>("all");
   const contestsQuery = useLearnerContestsQuery({
-    search,
+    search: effectiveSearch,
     status: selectedStatus,
     skill: selectedSkill,
     difficulty: selectedDifficulty,
@@ -730,7 +733,7 @@ export function StudentContestsPage() {
 
       {activeTab === "reports" && (
         <div ref={analyticsRef}>
-          <ReportsAnalyticsView />
+          <ReportsAnalyticsView skillOptions={skillOptions} />
         </div>
       )}
 

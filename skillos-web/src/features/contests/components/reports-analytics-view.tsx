@@ -6,7 +6,7 @@ import { useLearnerContestAnalyticsQuery } from "../hooks/use-learner-contests";
 import { formatShortDate } from "../utils/map-learner-contests";
 import { ContestQueryErrorBanner } from "./contest-query-error-banner";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { comingSoon } from "@/lib/coming-soon";
 
 function ScoreProgressionChart({
   points,
@@ -124,7 +124,11 @@ function ScoreProgressionChart({
   );
 }
 
-export function ReportsAnalyticsView() {
+export function ReportsAnalyticsView({
+  skillOptions = [],
+}: {
+  skillOptions?: string[];
+}) {
   const [timeframe, setTimeframe] = useState("6m");
   const [skillTrack, setSkillTrack] = useState("all");
 
@@ -230,7 +234,7 @@ export function ReportsAnalyticsView() {
         };
 
   const handleViewReport = (row: ReportsHistoryRow) => {
-    toast.success(`Opened performance report for ${row.contestTitle} (${row.score}%)`);
+    comingSoon(`Performance report for ${row.contestTitle}`);
   };
 
   return (
@@ -272,10 +276,11 @@ export function ReportsAnalyticsView() {
               className="h-[34px] appearance-none rounded-full border border-[#E2E8F0] bg-white pl-3.5 pr-9 text-[12px] font-medium text-[#0F172A] focus:border-[#3546CA] focus:outline-none"
             >
               <option value="all">All Skill Tracks</option>
-              <option value="Coding">Coding</option>
-              <option value="UI/UX Design">UI/UX Design</option>
-              <option value="Algorithms">Algorithms</option>
-              <option value="Data Analytics">Data Analytics</option>
+              {skillOptions.map((skill) => (
+                <option key={skill} value={skill}>
+                  {skill}
+                </option>
+              ))}
             </select>
             <img
               src="/contests/icon-chevron-down.svg"
@@ -285,9 +290,11 @@ export function ReportsAnalyticsView() {
           </div>
         </div>
 
-        <p className="text-[12px] font-medium text-[#475569]">
-          Updated 09 Dec 2026
-        </p>
+        {analyticsQuery.dataUpdatedAt > 0 && (
+          <p className="text-[12px] font-medium text-[#475569]">
+            Updated {formatShortDate(new Date(analyticsQuery.dataUpdatedAt).toISOString())}
+          </p>
+        )}
       </div>
 
       {/* 4 Top Analytics KPIs */}
