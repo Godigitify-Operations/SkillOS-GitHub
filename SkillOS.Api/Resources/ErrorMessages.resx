@@ -539,6 +539,21 @@
   <data name="COHORT_029" xml:space="preserve">
     <value>Cannot remove mentors from a completed or cancelled batch.</value>
   </data>
+  <data name="COHORT_030" xml:space="preserve">
+    <value>Account does not belong to this institution.</value>
+  </data>
+  <data name="COHORT_031" xml:space="preserve">
+    <value>Student accounts cannot be invited as faculty mentors.</value>
+  </data>
+  <data name="COHORT_032" xml:space="preserve">
+    <value>Account does not have an instructor role.</value>
+  </data>
+  <data name="COHORT_033" xml:space="preserve">
+    <value>Mentor is already assigned to this batch.</value>
+  </data>
+  <data name="COHORT_034" xml:space="preserve">
+    <value>Existing account added as a mentor to this batch.</value>
+  </data>
   <data name="INSTITUTE_002" xml:space="preserve">
     <value>An active account already exists for this email. Please sign in.</value>
   </data>

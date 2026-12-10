@@ -45,7 +45,11 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .AsNoTracking()
             .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
-        var totalBatches = await baseQuery.CountAsync(cancellationToken);
+        var statusCounts = await baseQuery
+            .GroupBy(c => c.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
+        var totalBatches = statusCounts.Values.Sum();
         var totalStudents = await _memberRepository.Get()
             .AsNoTracking()
             .Where(m => !m.IsDeleted &&
@@ -81,6 +85,11 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             TotalStudents = totalStudents,
             AssignedFaculty = assignedFaculty,
             ActiveSemesters = activeSemesters,
+            OpenCount = statusCounts.GetValueOrDefault(CohortStatus.Open),
+            InProgressCount = statusCounts.GetValueOrDefault(CohortStatus.InProgress),
+            DraftCount = statusCounts.GetValueOrDefault(CohortStatus.Draft),
+            CompletedCount = statusCounts.GetValueOrDefault(CohortStatus.Completed),
+            CancelledCount = statusCounts.GetValueOrDefault(CohortStatus.Cancelled),
         };
 
         var filteredQuery = baseQuery

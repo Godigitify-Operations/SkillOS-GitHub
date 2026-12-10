@@ -155,7 +155,7 @@ export const API_PATH = {
     TRANSFER_MEMBER: "cohorts/{cohortId}/members/{memberId}/transfer",
     EXPORT_MEMBERS: "cohorts/{cohortId}/members/export",
     MENTORS: "cohorts/{cohortId}/mentors",
-    INSTITUTE_MENTORS: "cohorts/mentors",
+    INSTITUTE_MENTORS: "institute/mentors",
     INVITE_MENTORS: "cohorts/{cohortId}/mentors/invite",
     REMOVE_MENTOR: "cohorts/{cohortId}/mentors/{id}",
   },
