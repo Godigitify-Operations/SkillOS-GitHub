@@ -4,9 +4,13 @@ import { useId, useRef, useState } from "react";
 import { CheckCircle2, Download, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/form/field";
+import { Input } from "@/components/ui/input";
 import type { SubmissionDetail } from "../data/types";
 import { formatDateTime } from "../utils/submission-format";
-import { Panel, PanelTitle } from "./submission-parts";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 
 export interface PrecheckResult {
   covered: number;
@@ -81,13 +85,14 @@ export function AssignmentSubmitPanel({
           {detail.item.dueAt && <> You can replace it until {formatDateTime(detail.item.dueAt)}.</>} Your
           latest file is the one graded.
         </p>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="lg"
           onClick={() => setSubmittedAt(null)}
-          className="h-[38px] cursor-pointer self-start rounded-[10px] border border-[#16A34A] bg-white px-3.5 text-[13px] font-bold text-[#166534]"
+          className="self-start border-[#16A34A] text-[#166534] hover:text-[#14532D]"
         >
           Replace submission
-        </button>
+        </Button>
       </section>
     );
   }
@@ -95,8 +100,8 @@ export function AssignmentSubmitPanel({
   const missing = precheck ? rubric[precheck.missingIndex]?.criterion : undefined;
 
   return (
-    <Panel className="flex flex-col gap-3.5 p-5">
-      <PanelTitle>Your submission</PanelTitle>
+    <Card className="gap-3.5 rounded-2xl p-5">
+      <CardTitle>Your submission</CardTitle>
 
       {file ? (
         <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
@@ -107,17 +112,18 @@ export function AssignmentSubmitPanel({
             <div className="truncate text-[13px] font-bold">{file.name}</div>
             <div className="text-xs text-slate-500">{formatBytes(file.size)}</div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setFile(null);
               onPrecheck(null);
               if (inputRef.current) inputRef.current.value = "";
             }}
-            className="cursor-pointer text-xs font-semibold text-[#991B1B]"
+            className="text-destructive hover:text-destructive"
           >
             Remove
-          </button>
+          </Button>
         </div>
       ) : (
         <div
@@ -140,13 +146,9 @@ export function AssignmentSubmitPanel({
           <div className="text-[13px] text-slate-700">
             Drop your {upload.fileTypes} here, up to {upload.maxFileMb} MB
           </div>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="h-[38px] cursor-pointer rounded-[10px] bg-[#E8EDFF] px-4 text-[13px] font-bold text-[#2838A6]"
-          >
+          <Button variant="secondary" size="lg" onClick={() => inputRef.current?.click()}>
             Choose file
-          </button>
+          </Button>
           <input
             ref={inputRef}
             type="file"
@@ -160,9 +162,8 @@ export function AssignmentSubmitPanel({
       )}
 
       {upload.allowsLink && (
-        <label htmlFor={linkId} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-          Or a link (GitHub, deployed site)
-          <input
+        <Field label="Or a link (GitHub, deployed site)" htmlFor={linkId}>
+          <Input
             id={linkId}
             type="url"
             inputMode="url"
@@ -172,19 +173,20 @@ export function AssignmentSubmitPanel({
               onPrecheck(null);
             }}
             placeholder="https://github.com/…"
-            className="h-[42px] rounded-[10px] border border-slate-200 px-3 text-[13px] font-normal text-slate-900 focus:border-portal-theme-blue focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
+            className="h-[42px] rounded-[10px] px-3 md:text-[13px]"
           />
-        </label>
+        </Field>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="lg"
         onClick={runPrecheck}
-        className="flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#E9D5FF] bg-[#FAF5FF] text-[13px] font-bold text-[#6D28D9]"
+        className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800"
       >
-        <Sparkles className="size-4" aria-hidden="true" />
+        <Sparkles aria-hidden="true" />
         {precheck ? "Run AI pre-check again" : "Run AI pre-check (optional)"}
-      </button>
+      </Button>
 
       {precheck && (
         <div
@@ -213,18 +215,17 @@ export function AssignmentSubmitPanel({
         </div>
       )}
 
-      <label className="flex items-start gap-2.5 text-[13px] leading-5 text-slate-700">
-        <input
-          type="checkbox"
+      <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-5 text-slate-700">
+        <Checkbox
           checked={declared}
-          onChange={() => setDeclared((v) => !v)}
-          className="mt-px size-[18px] shrink-0 accent-portal-theme-blue"
+          onCheckedChange={(checked) => setDeclared(checked)}
+          className="mt-0.5"
         />
         This is my own work. I&apos;ve cited any sources and AI help I used.
       </label>
 
-      <button
-        type="button"
+      <Button
+        size="lg"
         disabled={!ready}
         onClick={() => {
           setSubmittedAt(new Date().toISOString());
@@ -232,19 +233,14 @@ export function AssignmentSubmitPanel({
             description: "Submissions aren't sent to your instructor yet.",
           });
         }}
-        className={cn(
-          "h-[46px] rounded-xl text-sm font-bold",
-          ready
-            ? "cursor-pointer bg-portal-theme-blue text-white hover:bg-portal-theme-blue-hover"
-            : "cursor-not-allowed bg-slate-300 text-slate-700",
-        )}
+        className="h-11 text-sm font-bold"
       >
         {ready
           ? "Submit assignment"
           : !hasWork
             ? "Add a file or link to submit"
             : "Tick the declaration to submit"}
-      </button>
-    </Panel>
+      </Button>
+    </Card>
   );
 }

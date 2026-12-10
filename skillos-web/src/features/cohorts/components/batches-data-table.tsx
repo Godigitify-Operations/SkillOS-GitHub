@@ -30,6 +30,7 @@ import {
 } from "@/services/cohorts-api";
 import { useCohortLookups } from "../data/queries";
 import { CohortStatusBadge } from "./cohort-badges";
+import { formatDisplayDate } from "@/lib/date-format";
 
 interface Props {
   items: CohortListItemDto[];
@@ -54,18 +55,6 @@ function getLastSemester(item: CohortListItemDto): number | null {
     return Math.max(...item.semesters);
   }
   return item.currentSemester ?? null;
-}
-
-function formatShortDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return iso.slice(0, 10);
-  }
 }
 
 export function BatchesDataTable({
@@ -259,7 +248,7 @@ export function BatchesDataTable({
         header: ({ column }) => <DataTableColumnHeader column={column} title="Created On" />,
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs sm:text-sm tabular-nums text-muted-foreground">
-            {formatShortDate(row.original.createdAt)}
+            {formatDisplayDate(row.original.createdAt)}
           </span>
         ),
       },

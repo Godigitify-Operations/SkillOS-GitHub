@@ -17,6 +17,7 @@ import { AccountMenuItems } from "./account-menu";
 import { AppSidebar } from "./app-sidebar";
 import { MobileNav } from "./mobile-nav";
 import { TopbarIconButton, TopbarSearch, TopbarShell } from "./topbar-parts";
+import { getInitials } from "@/lib/initials";
 
 /**
  * The topbar matching Figma node #338:5857:
@@ -124,7 +125,7 @@ function AccountMenu() {
       >
         {/* 48x48 Avatar matching Figma node #338:5875 */}
         <div className="flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-full bg-[#D2DAFE] text-xs sm:text-sm font-bold text-[#2F49E2] ring-2 ring-white/80 shadow-2xs">
-          {initials(name)}
+          {getInitials(name)}
         </div>
 
         {/* Identity column matching Figma node #338:5881 */}
@@ -148,7 +149,3 @@ function AccountMenu() {
   );
 }
 
-/** Two letters for the avatar initials */
-function initials(name: string | undefined) {
-  return (name ?? "US").slice(0, 2).toUpperCase();
-}

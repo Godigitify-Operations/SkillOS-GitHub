@@ -6,18 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { CohortDetailDto } from "@/services/cohorts-api";
 import { usePublicCohortBySlug } from "../data/queries";
 import { CohortStatusBadge, deliveryModeLabel } from "./cohort-badges";
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return iso.slice(0, 10);
-  }
-}
+import { formatDisplayDate } from "@/lib/date-format";
 
 export function PublicCohortPage({
   slug,
@@ -85,7 +74,7 @@ export function PublicCohortPage({
             <div>
               <div className="text-xs text-slate-500">Dates</div>
               <div className="text-sm font-semibold text-slate-900">
-                {formatDate(cohort.startDate)} – {formatDate(cohort.endDate)}
+                {formatDisplayDate(cohort.startDate)} – {formatDisplayDate(cohort.endDate)}
               </div>
             </div>
           </div>

@@ -19,6 +19,7 @@ import {
   type CohortSummaryDto,
 } from "@/services/cohorts-api";
 import { CohortStatusBadge } from "./cohort-badges";
+import { formatDisplayDate } from "@/lib/date-format";
 
 interface Props {
   summary?: CohortSummaryDto;
@@ -26,19 +27,6 @@ interface Props {
   isLoading: boolean;
   onCreateBatch: () => void;
   onNavigateTab: (tab: "batches" | "roster" | "mentors") => void;
-}
-
-function formatShortDate(iso?: string | null): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return iso.slice(0, 10);
-  }
 }
 
 export function BatchesOverviewTab({
@@ -144,7 +132,7 @@ export function BatchesOverviewTab({
                       })()}
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="size-3" />
-                        {formatShortDate(batch.startDate)}
+                        {formatDisplayDate(batch.startDate)}
                       </span>
                     </div>
                   </div>

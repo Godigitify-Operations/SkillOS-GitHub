@@ -61,20 +61,9 @@ import { CohortFormModal } from "./cohort-form-modal";
 import { AddCohortStudentsModal } from "./add-cohort-students-modal";
 import { InviteMentorsModal } from "./invite-mentors-modal";
 import { CohortStudentsDataTable } from "./cohort-students-data-table";
+import { formatDisplayDate } from "@/lib/date-format";
 
 type DetailTab = "students" | "courses" | "mentors";
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return iso.slice(0, 10);
-  }
-}
 
 export function CohortDetailPage({ cohortId }: { cohortId: string }) {
   const { can } = useSession();
@@ -278,7 +267,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="size-3.5 shrink-0" />
-              {formatDate(cohort.startDate)} – {formatDate(cohort.endDate)} ({cohort.timezone})
+              {formatDisplayDate(cohort.startDate)} – {formatDisplayDate(cohort.endDate)} ({cohort.timezone})
             </span>
             <span>Mode: {deliveryModeLabel(cohort.deliveryMode)}</span>
             {cohort.cohortType === CohortType.University && cohort.universityName && (
@@ -629,7 +618,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-foreground">{invite.email}</div>
                       <div className="text-xs text-muted-foreground">
-                        Invited {formatDate(invite.createdAt)} • Expires {formatDate(invite.expiresAt)}
+                        Invited {formatDisplayDate(invite.createdAt)} • Expires {formatDisplayDate(invite.expiresAt)}
                       </div>
                     </div>
                   </div>

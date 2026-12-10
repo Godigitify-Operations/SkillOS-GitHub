@@ -1,0 +1,12 @@
+import type { Metadata } from "next";
+import { SettingsPage } from "@/features/settings/components/settings-page";
+
+export const metadata: Metadata = {
+  title: "Settings",
+  description: "Your profile, sign-in, learning profile, notifications and Skill Passport privacy.",
+  robots: { index: false, follow: false },
+};
+
+export default function StudentSettingsPage() {
+  return <SettingsPage />;
+}

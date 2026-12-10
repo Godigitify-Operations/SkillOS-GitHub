@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Calendar } from "lucide-react";
+import { ProgressRing } from "@/components/shared/progress-ring";
 
 export function CampusLicenseCard({
   allocatedSeats,
@@ -16,12 +17,6 @@ export function CampusLicenseCard({
   const safeTotal = hasLicenseQuota ? totalSeats : 0;
   const availableSeats = hasLicenseQuota ? Math.max(0, safeTotal - allocatedSeats) : null;
   const allocatedPct = hasLicenseQuota ? Math.min(100, (allocatedSeats / safeTotal) * 100) : 0;
-
-  const size = 112;
-  const strokeWidth = 12;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dashLength = (allocatedPct / 100) * circumference;
 
   return (
     <section className="rounded-2xl border border-[#EEEDF5] bg-white p-4 shadow-[0px_6px_24px_0px_rgba(76,29,149,0.06)]">
@@ -51,38 +46,22 @@ export function CampusLicenseCard({
       </div>
 
       <div className="mt-4 flex items-center gap-4">
-        <div className="relative flex size-[112px] shrink-0 items-center justify-center">
-          <svg viewBox={`0 0 ${size} ${size}`} className="size-full -rotate-90">
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke="#DCDBE8"
-              strokeWidth={strokeWidth}
-            />
-            {hasLicenseQuota && (
-              <circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="none"
-                stroke="#3546CA"
-                strokeWidth={strokeWidth}
-                strokeLinecap="round"
-                strokeDasharray={`${dashLength} ${circumference}`}
-              />
-            )}
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <ProgressRing
+          value={allocatedPct}
+          size={112}
+          strokeWidth={12}
+          color="#3546CA"
+          trackColor="#DCDBE8"
+          label="Seats allocated"
+          className="size-[112px]"
+        >
             <span className="text-lg leading-none font-bold text-[#111027]">
               {hasLicenseQuota ? `${allocatedPct.toFixed(1)}%` : allocatedSeats}
             </span>
             <span className="mt-1 text-[11px] font-medium text-[#4B4A63]">
               {hasLicenseQuota ? "Allocated" : "Enrolled"}
             </span>
-          </div>
-        </div>
+        </ProgressRing>
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">

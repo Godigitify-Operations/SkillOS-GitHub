@@ -4,13 +4,9 @@ import { useMemo } from "react";
 import Link from "next/link";
 import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import {
-  Ban,
   Calendar,
-  CheckCircle2,
-  Clock,
   GraduationCap,
   Users,
-  XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -25,6 +21,8 @@ import type {
   BatchOptionDto,
   InstituteStudentTableRowDto,
 } from "@/services/institute-students-api";
+import { formatDisplayDate } from "@/lib/date-format";
+import { InviteStatusPill } from "@/components/shared/invite-status-pill";
 
 interface Props {
   students: InstituteStudentTableRowDto[];
@@ -38,65 +36,6 @@ interface Props {
   columnFilters: ColumnFiltersState;
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onCreateBatch?: () => void;
-}
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  try {
-    return new Date(dateStr).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr.slice(0, 10);
-  }
-}
-
-function StudentStatusBadge({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
-
-  if (normalized === "enrolled") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-        <CheckCircle2 className="size-3" />
-        <span>Enrolled</span>
-      </span>
-    );
-  }
-
-  if (normalized === "invited") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-400">
-        <Clock className="size-3" />
-        <span>Invited</span>
-      </span>
-    );
-  }
-
-  if (normalized === "expired") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/80 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
-        <XCircle className="size-3" />
-        <span>Expired</span>
-      </span>
-    );
-  }
-
-  if (normalized === "revoked") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-border dark:bg-muted dark:text-muted-foreground">
-        <Ban className="size-3" />
-        <span>Revoked</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-muted dark:text-muted-foreground">
-      <span>{status}</span>
-    </span>
-  );
 }
 
 export function StudentRosterTable({
@@ -199,7 +138,7 @@ export function StudentRosterTable({
           <DataTableColumnHeader column={column} title="Status" />
         ),
         enableColumnFilter: true,
-        cell: ({ row }) => <StudentStatusBadge status={row.original.status} />,
+        cell: ({ row }) => <InviteStatusPill status={row.original.status} />,
       },
       {
         id: "date",
@@ -215,8 +154,8 @@ export function StudentRosterTable({
               <Calendar className="size-3.5 shrink-0" />
               <span>
                 {isEnrolled
-                  ? formatDate(student.activatedAt || student.createdAt)
-                  : formatDate(student.createdAt)}
+                  ? formatDisplayDate(student.activatedAt || student.createdAt)
+                  : formatDisplayDate(student.createdAt)}
               </span>
             </div>
           );
@@ -327,7 +266,7 @@ export function StudentRosterTable({
                 {student.email}
               </p>
             </div>
-            <StudentStatusBadge status={student.status} />
+            <InviteStatusPill status={student.status} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
             <span>

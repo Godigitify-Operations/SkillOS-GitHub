@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type StatusTone = "positive" | "neutral" | "warning" | "destructive" | "info";
+export type StatusTone = "positive" | "neutral" | "warning" | "destructive" | "info" | "accent";
 
 export const STATUS_TONE_STYLES: Record<StatusTone, { dot: string; pill: string }> = {
   positive: { dot: "bg-emerald-500", pill: "bg-emerald-50 text-emerald-700" },
@@ -9,16 +10,25 @@ export const STATUS_TONE_STYLES: Record<StatusTone, { dot: string; pill: string 
   warning: { dot: "bg-amber-500", pill: "bg-amber-50 text-amber-700" },
   destructive: { dot: "bg-rose-500", pill: "bg-rose-50 text-rose-700" },
   info: { dot: "bg-blue-500", pill: "bg-blue-50 text-blue-700" },
+  /** AI and lab content — violet, distinct from the status tones. */
+  accent: { dot: "bg-violet-500", pill: "bg-violet-50 text-violet-700" },
 };
 
 export interface DotPillProps {
   tone: StatusTone;
   label: ReactNode;
+  /**
+   * Hide the dot for a plain tinted pill — only where the word alone names the state (e.g. "Soon",
+   * "AI · clear"), so colour is still never the only signal.
+   */
+  dot?: boolean;
+  /** An icon in place of the dot, for a state that reads better as a symbol (✓ enrolled, ⏱ pending). */
+  icon?: LucideIcon;
   className?: string;
 }
 
 /** A generic dotted pill. The dot and the word both carry the state, so colour is never the only signal. */
-export function DotPill({ tone, label, className }: DotPillProps) {
+export function DotPill({ tone, label, dot = true, icon: Icon, className }: DotPillProps) {
   const style = STATUS_TONE_STYLES[tone];
   return (
     <span
@@ -28,7 +38,11 @@ export function DotPill({ tone, label, className }: DotPillProps) {
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", style.dot)} />
+      {Icon ? (
+        <Icon aria-hidden="true" className="size-3" />
+      ) : (
+        dot && <span aria-hidden="true" className={cn("size-1.5 rounded-full", style.dot)} />
+      )}
       {label}
     </span>
   );

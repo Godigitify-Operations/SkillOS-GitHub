@@ -4,14 +4,10 @@ import { useMemo } from "react";
 import Link from "next/link";
 import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import {
-  Ban,
   Calendar,
-  CheckCircle2,
-  Clock,
   GraduationCap,
   ShieldCheck,
   UserCheck,
-  XCircle,
 } from "lucide-react";
 import {
   DataTable,
@@ -23,6 +19,8 @@ import {
 import { instituteBatchDetailPath } from "@/lib/routes";
 import type { BatchOptionDto } from "@/services/institute-students-api";
 import type { InstituteMentorRowDto } from "@/services/cohorts-api";
+import { formatDisplayDate } from "@/lib/date-format";
+import { InviteStatusPill } from "@/components/shared/invite-status-pill";
 
 interface Props {
   mentors: InstituteMentorRowDto[];
@@ -36,65 +34,6 @@ interface Props {
   columnFilters: ColumnFiltersState;
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onCreateBatch?: () => void;
-}
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  try {
-    return new Date(dateStr).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr.slice(0, 10);
-  }
-}
-
-function MentorStatusBadge({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
-
-  if (normalized === "assigned") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-        <CheckCircle2 className="size-3" />
-        <span>Assigned</span>
-      </span>
-    );
-  }
-
-  if (normalized === "pending") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-400">
-        <Clock className="size-3" />
-        <span>Pending</span>
-      </span>
-    );
-  }
-
-  if (normalized === "expired") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/80 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
-        <XCircle className="size-3" />
-        <span>Expired</span>
-      </span>
-    );
-  }
-
-  if (normalized === "revoked") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-border dark:bg-muted dark:text-muted-foreground">
-        <Ban className="size-3" />
-        <span>Revoked</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-muted dark:text-muted-foreground">
-      <span>{status}</span>
-    </span>
-  );
 }
 
 export function FacultyMentorsTable({
@@ -168,7 +107,7 @@ export function FacultyMentorsTable({
         id: "status",
         accessorFn: (row) => row.status,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
-        cell: ({ row }) => <MentorStatusBadge status={row.original.status} />,
+        cell: ({ row }) => <InviteStatusPill status={row.original.status} />,
       },
       {
         id: "date",
@@ -177,7 +116,7 @@ export function FacultyMentorsTable({
         cell: ({ row }) => (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-sm tabular-nums text-muted-foreground">
             <Calendar className="size-3.5" />
-            <span>{formatDate(row.original.date)}</span>
+            <span>{formatDisplayDate(row.original.date)}</span>
           </span>
         ),
       },
@@ -282,7 +221,7 @@ export function FacultyMentorsTable({
                 <p className="truncate text-xs text-muted-foreground">{item.email}</p>
               )}
             </div>
-            <MentorStatusBadge status={item.status} />
+            <InviteStatusPill status={item.status} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
             <span>{item.title || "Faculty Mentor"}</span>

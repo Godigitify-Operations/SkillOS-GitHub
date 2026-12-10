@@ -24,7 +24,7 @@ import {
 } from "../utils/map-learner-contests";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { ContestAnalyticsSection } from "./contest-analytics-section";
-import { ContestQueryErrorBanner } from "./contest-query-error-banner";
+import { QueryErrorBanner } from "@/components/shared/query-error-banner";
 import { MyContestsView } from "./my-contests-view";
 import { ReportsAnalyticsView } from "./reports-analytics-view";
 import { StudentContestsSkeleton } from "./student-contests-skeleton";
@@ -378,7 +378,7 @@ export function StudentContestsPage() {
       </section>
 
       {analyticsQuery.isError && !analyticsQuery.data && (
-        <ContestQueryErrorBanner
+        <QueryErrorBanner
           title="Unable to load performance summary"
           description="Your contest KPIs could not be fetched right now."
           onRetry={() => void analyticsQuery.refetch()}
@@ -387,7 +387,7 @@ export function StudentContestsPage() {
       )}
 
       {leaderboardQuery.isError && !leaderboardQuery.data && (
-        <ContestQueryErrorBanner
+        <QueryErrorBanner
           title="Unable to load leaderboard placements"
           description="Top-3 placement badges and rank summaries may be incomplete until rankings load."
           onRetry={() => void leaderboardQuery.refetch()}
@@ -694,7 +694,7 @@ export function StudentContestsPage() {
 
       {activeTab === "my-contests" && (
         myContestsQuery.isError && myContestRows.length === 0 ? (
-          <ContestQueryErrorBanner
+          <QueryErrorBanner
             title="Unable to load your contests"
             description="Your enrolled contests could not be fetched right now."
             onRetry={() => void myContestsQuery.refetch()}

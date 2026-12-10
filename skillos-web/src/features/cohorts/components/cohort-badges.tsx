@@ -4,52 +4,43 @@ import {
   CohortStatus,
   CohortType,
 } from "@/services/cohorts-api";
+import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 
 export function CohortTypeBadge({ type }: { type: CohortType }) {
   const isUniversity = type === CohortType.University;
   return (
-    <span
-      className={
-        isUniversity
-          ? "inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700"
-          : "inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700"
-      }
-    >
-      {isUniversity ? "University" : "Public"}
-    </span>
+    <DotPill
+      tone={isUniversity ? "info" : "accent"}
+      dot={false}
+      label={isUniversity ? "University" : "Public"}
+      className="font-semibold"
+    />
   );
 }
+
+const COHORT_STATUS: Record<CohortStatus, { label: string; tone: StatusTone }> = {
+  [CohortStatus.Draft]: { label: "Draft", tone: "neutral" },
+  [CohortStatus.Open]: { label: "Open", tone: "positive" },
+  [CohortStatus.InProgress]: { label: "In progress", tone: "info" },
+  [CohortStatus.Completed]: { label: "Completed", tone: "positive" },
+  [CohortStatus.Cancelled]: { label: "Cancelled", tone: "destructive" },
+};
 
 export function CohortStatusBadge({ status }: { status: CohortStatus }) {
-  const config: Record<CohortStatus, { label: string; cls: string }> = {
-    [CohortStatus.Draft]: { label: "Draft", cls: "bg-slate-100 text-slate-700" },
-    [CohortStatus.Open]: { label: "Open", cls: "bg-emerald-50 text-emerald-700" },
-    [CohortStatus.InProgress]: { label: "In progress", cls: "bg-blue-50 text-blue-700" },
-    [CohortStatus.Completed]: { label: "Completed", cls: "bg-teal-50 text-teal-700" },
-    [CohortStatus.Cancelled]: { label: "Cancelled", cls: "bg-rose-50 text-rose-700" },
-  };
-  const { label, cls } = config[status] ?? config[CohortStatus.Draft];
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
-      <span className="size-1.5 rounded-full bg-current" />
-      {label}
-    </span>
-  );
+  const { label, tone } = COHORT_STATUS[status] ?? COHORT_STATUS[CohortStatus.Draft];
+  return <DotPill tone={tone} label={label} className="font-semibold" />;
 }
 
+const MEMBER_STATUS: Record<CohortMemberStatus, { label: string; tone: StatusTone }> = {
+  [CohortMemberStatus.Active]: { label: "Active", tone: "positive" },
+  [CohortMemberStatus.Completed]: { label: "Completed", tone: "positive" },
+  [CohortMemberStatus.Withdrawn]: { label: "Withdrawn", tone: "warning" },
+  [CohortMemberStatus.Transferred]: { label: "Transferred", tone: "neutral" },
+};
+
 export function MemberStatusBadge({ status }: { status: CohortMemberStatus }) {
-  const config: Record<CohortMemberStatus, { label: string; cls: string }> = {
-    [CohortMemberStatus.Active]: { label: "Active", cls: "bg-emerald-50 text-emerald-700" },
-    [CohortMemberStatus.Completed]: { label: "Completed", cls: "bg-teal-50 text-teal-700" },
-    [CohortMemberStatus.Withdrawn]: { label: "Withdrawn", cls: "bg-amber-50 text-amber-700" },
-    [CohortMemberStatus.Transferred]: { label: "Transferred", cls: "bg-slate-100 text-slate-700" },
-  };
-  const { label, cls } = config[status] ?? config[CohortMemberStatus.Active];
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
-      {label}
-    </span>
-  );
+  const { label, tone } = MEMBER_STATUS[status] ?? MEMBER_STATUS[CohortMemberStatus.Active];
+  return <DotPill tone={tone} dot={false} label={label} className="font-semibold" />;
 }
 
 export function deliveryModeLabel(mode: CohortDeliveryMode): string {

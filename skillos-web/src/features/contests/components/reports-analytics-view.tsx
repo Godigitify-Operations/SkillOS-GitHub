@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { ReportsHistoryRow } from "../data/types";
 import { useLearnerContestAnalyticsQuery } from "../hooks/use-learner-contests";
 import { formatShortDate } from "../utils/map-learner-contests";
-import { ContestQueryErrorBanner } from "./contest-query-error-banner";
+import { QueryErrorBanner } from "@/components/shared/query-error-banner";
 import { cn } from "@/lib/utils";
 import { comingSoon } from "@/lib/coming-soon";
 
@@ -240,7 +240,7 @@ export function ReportsAnalyticsView({
   return (
     <div className="space-y-5">
       {analyticsQuery.isError && !analyticsQuery.data && (
-        <ContestQueryErrorBanner
+        <QueryErrorBanner
           title="Unable to load detailed reports and analytics"
           description="Your score progression, skill mastery, and contest history could not be fetched."
           onRetry={() => void analyticsQuery.refetch()}
