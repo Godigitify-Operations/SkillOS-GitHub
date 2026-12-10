@@ -63,6 +63,11 @@ public class CohortSummaryDto
     public int TotalStudents { get; set; }
     public int AssignedFaculty { get; set; }
     public int ActiveSemesters { get; set; }
+    public int OpenCount { get; set; }
+    public int InProgressCount { get; set; }
+    public int DraftCount { get; set; }
+    public int CompletedCount { get; set; }
+    public int CancelledCount { get; set; }
 }
 
 public class CohortListResponseDto
@@ -153,6 +158,8 @@ public class MentorInvitationDto
     public string Email { get; set; } = string.Empty;
     public string? FullName { get; set; }
     public string Status { get; set; } = string.Empty;
+    public MentorInviteDispatchStatus? DispatchStatus { get; set; }
+    public string? Code { get; set; }
     public string? Message { get; set; }
     public string ActivationUrl { get; set; } = string.Empty;
     public DateTime ExpiresAt { get; set; }

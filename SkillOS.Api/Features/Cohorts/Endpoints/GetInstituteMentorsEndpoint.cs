@@ -24,8 +24,8 @@ public class GetInstituteMentorsEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("mentors");
-        Group<CohortsGroup>();
+        Get("");
+        Group<InstituteMentorsGroup>();
         Summary(s =>
         {
             s.Summary = "List all faculty mentors and pending mentor invitations across the institute's cohorts";

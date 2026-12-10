@@ -279,5 +279,10 @@ public static class ErrorCodes
         public const string MentorEmailsRequired = "COHORT_027";
         public const string MentorNotFound = "COHORT_028";
         public const string CannotModifyClosedMentor = "COHORT_029";
+        public const string MentorWrongInstitution = "COHORT_030";
+        public const string CannotInviteLearnerAsMentor = "COHORT_031";
+        public const string MentorRoleRequired = "COHORT_032";
+        public const string MentorAlreadyAssigned = "COHORT_033";
+        public const string MentorAddedToBatch = "COHORT_034";
     }
 }

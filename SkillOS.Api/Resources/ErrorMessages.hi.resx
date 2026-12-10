@@ -539,6 +539,21 @@
   <data name="COHORT_029" xml:space="preserve">
     <value>पूर्ण या रद्द किए गए बैच से मेंटर हटाए नहीं जा सकते।</value>
   </data>
+  <data name="COHORT_030" xml:space="preserve">
+    <value>यह खाता इस संस्थान से संबंधित नहीं है।</value>
+  </data>
+  <data name="COHORT_031" xml:space="preserve">
+    <value>छात्र खातों को संकाय मेंटर के रूप में आमंत्रित नहीं किया जा सकता।</value>
+  </data>
+  <data name="COHORT_032" xml:space="preserve">
+    <value>खाते में प्रशिक्षक की भूमिका नहीं है।</value>
+  </data>
+  <data name="COHORT_033" xml:space="preserve">
+    <value>मेंटर पहले से इस बैच में असाइन है।</value>
+  </data>
+  <data name="COHORT_034" xml:space="preserve">
+    <value>मौजूदा खाता इस बैच में मेंटर के रूप में जोड़ा गया।</value>
+  </data>
   <data name="INSTITUTE_002" xml:space="preserve">
     <value>इस ईमेल के लिए पहले से एक सक्रिय खाता मौजूद है। कृपया साइन इन करें।</value>
   </data>

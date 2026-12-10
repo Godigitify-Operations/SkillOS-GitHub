@@ -85,10 +85,13 @@ export function StudentBatchesPage() {
     createdTo: createdAtFilter?.to ? localDayEndExclusiveIso(createdAtFilter.to) : undefined,
   });
 
-  const { data: overviewData, isLoading: isOverviewLoading } = useCohorts({
-    page: 1,
-    pageSize: 20,
-  });
+  const { data: overviewData, isLoading: isOverviewLoading } = useCohorts(
+    {
+      page: 1,
+      pageSize: 5,
+    },
+    { enabled: activeTab === "overview" },
+  );
 
   const summary = data?.summary;
   const items = data?.items ?? [];
@@ -179,8 +182,8 @@ export function StudentBatchesPage() {
               type="button"
               onClick={() => setActiveTab(tab.key)}
               className={`whitespace-nowrap border-b-2 -mb-px px-1 py-2.5 text-base transition-colors cursor-pointer ${isActive
-                  ? "border-brand font-semibold text-brand"
-                  : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground"
+                ? "border-brand font-semibold text-brand"
+                : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground"
                 }`}
             >
               {tab.label}

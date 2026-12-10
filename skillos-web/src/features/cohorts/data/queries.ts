@@ -11,13 +11,14 @@ import type {
 } from "@/services/cohorts-api";
 import type { ApiOkResponse } from "@/services/types/api-types";
 
-export function useCohorts(params?: GetCohortsParams) {
+export function useCohorts(params?: GetCohortsParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.cohorts.list(params as Record<string, unknown>),
     queryFn: ({ signal }) => api.cohorts.list(params, signal),
     select: (res) => res.data,
     placeholderData: (prev) => prev,
     staleTime: 30 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 

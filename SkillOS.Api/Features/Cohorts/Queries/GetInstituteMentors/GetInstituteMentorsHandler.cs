@@ -43,175 +43,189 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
         }
         var scopedUniversityId = scopeResult.Value;
 
-        var cohortQuery = _cohortRepository.Get()
-            .AsNoTracking()
-            .Include(c => c.LeadInstructor)
-                .ThenInclude(i => i!.User)
+        var now = DateTime.UtcNow;
+
+        var cohortsQuery = _cohortRepository.Get()
             .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
         if (request.CohortId.HasValue)
         {
-            cohortQuery = cohortQuery.Where(c => c.Id == request.CohortId.Value);
+            cohortsQuery = cohortsQuery.Where(c => c.Id == request.CohortId.Value);
         }
 
-        var cohorts = await cohortQuery.ToListAsync(cancellationToken);
-        var cohortIds = cohorts.Select(c => c.Id).ToList();
-        var cohortById = cohorts.ToDictionary(c => c.Id, c => c);
-
-        if (cohortIds.Count == 0)
-        {
-            return new GetInstituteMentorsResponseDto
+        var leadRows = cohortsQuery
+            .Where(c => c.LeadInstructor != null)
+            .Select(c => new InstituteMentorQueryRow
             {
-                Items = new List<InstituteMentorRowDto>(),
-                TotalCount = 0,
-                Page = Math.Max(1, request.Page),
-                PageSize = Math.Clamp(request.PageSize, 1, 100)
-            };
-        }
-
-        var cohortMentors = await _cohortMentorRepository.Get()
-            .AsNoTracking()
-            .Include(cm => cm.Instructor)
-                .ThenInclude(i => i!.User)
-            .Where(cm => cohortIds.Contains(cm.CohortId) && !cm.IsDeleted)
-            .ToListAsync(cancellationToken);
-
-        var invitations = await _mentorInvitationRepository.Get()
-            .AsNoTracking()
-            .Where(mi => cohortIds.Contains(mi.CohortId) && !mi.IsDeleted && mi.Status != InvitationStatus.Accepted)
-            .ToListAsync(cancellationToken);
-
-        var rows = new List<InstituteMentorRowDto>();
-        var seenPerCohort = new HashSet<(Guid CohortId, Guid InstructorId)>();
-
-        foreach (var cohort in cohorts)
-        {
-            if (cohort.LeadInstructor != null)
-            {
-                seenPerCohort.Add((cohort.Id, cohort.LeadInstructor.Id));
-                rows.Add(new InstituteMentorRowDto
-                {
-                    Id = $"lead-{cohort.Id}-{cohort.LeadInstructor.Id}",
-                    InstructorId = cohort.LeadInstructor.Id,
-                    CohortId = cohort.Id,
-                    CohortName = cohort.Name,
-                    FullName = cohort.LeadInstructor.Name,
-                    Email = cohort.LeadInstructor.User?.Email ?? string.Empty,
-                    Title = string.IsNullOrWhiteSpace(cohort.LeadInstructor.Title) ? "Lead Mentor" : cohort.LeadInstructor.Title,
-                    IsLead = true,
-                    Status = "Assigned",
-                    Date = cohort.CreatedAt
-                });
-            }
-        }
-
-        foreach (var cm in cohortMentors)
-        {
-            if (cm.Instructor == null || !cohortById.TryGetValue(cm.CohortId, out var cohort))
-            {
-                continue;
-            }
-            if (!seenPerCohort.Add((cm.CohortId, cm.InstructorId)))
-            {
-                continue;
-            }
-            rows.Add(new InstituteMentorRowDto
-            {
-                Id = $"mentor-{cm.Id}",
-                InstructorId = cm.InstructorId,
-                CohortId = cm.CohortId,
-                CohortName = cohort.Name,
-                FullName = cm.Instructor.Name,
-                Email = cm.Instructor.User?.Email ?? string.Empty,
-                Title = string.IsNullOrWhiteSpace(cm.Instructor.Title) ? "Faculty Mentor" : cm.Instructor.Title,
-                IsLead = cm.IsLead,
+                RowKind = "lead",
+                PrimaryId = c.Id,
+                InstructorId = (Guid?)c.LeadInstructor!.Id,
+                CohortId = c.Id,
+                CohortName = c.Name,
+                FullName = c.LeadInstructor.Name,
+                Email = c.LeadInstructor.User != null ? (c.LeadInstructor.User.Email ?? string.Empty) : string.Empty,
+                Title = !string.IsNullOrWhiteSpace(c.LeadInstructor.Title) ? c.LeadInstructor.Title : "Lead Mentor",
+                IsLead = true,
                 Status = "Assigned",
-                Date = cm.AssignedAt
+                Date = c.CreatedAt
             });
-        }
 
-        var now = DateTime.UtcNow;
-        foreach (var mi in invitations)
+        var cohortMentorsQuery = _cohortMentorRepository.Get()
+            .Where(cm => !cm.IsDeleted
+                && cm.Cohort != null
+                && !cm.Cohort.IsDeleted
+                && cm.Cohort.UniversityId == scopedUniversityId
+                && cm.Instructor != null
+                && (cm.Cohort.LeadInstructorId == null || cm.Cohort.LeadInstructorId != cm.InstructorId));
+
+        if (request.CohortId.HasValue)
         {
-            if (!cohortById.TryGetValue(mi.CohortId, out var cohort))
-            {
-                continue;
-            }
-            var effectiveStatus = mi.Status == InvitationStatus.Pending && mi.ExpiresAt <= now
-                ? "Expired"
-                : mi.Status.ToString();
-
-            rows.Add(new InstituteMentorRowDto
-            {
-                Id = $"invite-{mi.Id}",
-                InstructorId = null,
-                CohortId = mi.CohortId,
-                CohortName = cohort.Name,
-                FullName = string.IsNullOrWhiteSpace(mi.FullName) ? mi.Email : mi.FullName,
-                Email = mi.Email,
-                Title = "Faculty Mentor",
-                IsLead = false,
-                Status = effectiveStatus,
-                Date = mi.CreatedAt
-            });
+            cohortMentorsQuery = cohortMentorsQuery.Where(cm => cm.CohortId == request.CohortId.Value);
         }
 
-        IEnumerable<InstituteMentorRowDto> filtered = rows;
+        var mentorRows = cohortMentorsQuery.Select(cm => new InstituteMentorQueryRow
+        {
+            RowKind = "mentor",
+            PrimaryId = cm.Id,
+            InstructorId = (Guid?)cm.InstructorId,
+            CohortId = cm.CohortId,
+            CohortName = cm.Cohort!.Name,
+            FullName = cm.Instructor!.Name,
+            Email = cm.Instructor.User != null ? (cm.Instructor.User.Email ?? string.Empty) : string.Empty,
+            Title = !string.IsNullOrWhiteSpace(cm.Instructor.Title) ? cm.Instructor.Title : "Faculty Mentor",
+            IsLead = cm.IsLead,
+            Status = "Assigned",
+            Date = cm.AssignedAt
+        });
+
+        var invitationsQuery = _mentorInvitationRepository.Get()
+            .IgnoreQueryFilters()
+            .Where(mi => mi.Cohort != null
+                && !mi.Cohort.IsDeleted
+                && mi.Cohort.UniversityId == scopedUniversityId
+                && ((!mi.IsDeleted && mi.Status != InvitationStatus.Accepted)
+                    || (mi.IsDeleted && mi.Status == InvitationStatus.Revoked)));
+
+        if (request.CohortId.HasValue)
+        {
+            invitationsQuery = invitationsQuery.Where(mi => mi.CohortId == request.CohortId.Value);
+        }
+
+        var invitationRows = invitationsQuery.Select(mi => new InstituteMentorQueryRow
+        {
+            RowKind = "invite",
+            PrimaryId = mi.Id,
+            InstructorId = (Guid?)null,
+            CohortId = mi.CohortId,
+            CohortName = mi.Cohort!.Name,
+            FullName = !string.IsNullOrWhiteSpace(mi.FullName) ? mi.FullName : mi.Email,
+            Email = mi.Email,
+            Title = "Faculty Mentor",
+            IsLead = false,
+            Status = mi.Status == InvitationStatus.Revoked
+                ? "Revoked"
+                : (mi.Status == InvitationStatus.Pending && mi.ExpiresAt <= now)
+                    ? "Expired"
+                    : mi.Status == InvitationStatus.Pending
+                        ? "Pending"
+                        : mi.Status == InvitationStatus.Expired
+                            ? "Expired"
+                            : "Pending",
+            Date = mi.CreatedAt
+        });
+
+        var combined = leadRows
+            .Concat(mentorRows)
+            .Concat(invitationRows);
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var term = request.Search.Trim().ToLowerInvariant();
-            filtered = filtered.Where(r =>
-                r.FullName.ToLowerInvariant().Contains(term) ||
-                r.Email.ToLowerInvariant().Contains(term) ||
-                r.CohortName.ToLowerInvariant().Contains(term) ||
-                r.Title.ToLowerInvariant().Contains(term));
+            var pattern = $"%{request.Search.Trim()}%";
+            combined = combined.Where(r =>
+                EF.Functions.ILike(r.FullName, pattern) ||
+                EF.Functions.ILike(r.Email, pattern) ||
+                EF.Functions.ILike(r.CohortName, pattern) ||
+                EF.Functions.ILike(r.Title, pattern));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Mentor))
         {
-            var mentorTerm = request.Mentor.Trim().ToLowerInvariant();
-            filtered = filtered.Where(r =>
-                r.FullName.ToLowerInvariant().Contains(mentorTerm) ||
-                r.Email.ToLowerInvariant().Contains(mentorTerm));
+            var mentorPattern = $"%{request.Mentor.Trim()}%";
+            combined = combined.Where(r =>
+                EF.Functions.ILike(r.FullName, mentorPattern) ||
+                EF.Functions.ILike(r.Email, mentorPattern));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
-            var statusTerm = request.Status.Trim();
-            filtered = filtered.Where(r => string.Equals(r.Status, statusTerm, StringComparison.OrdinalIgnoreCase));
+            var statusTerm = request.Status.Trim().ToLower();
+            combined = combined.Where(r => r.Status.ToLower() == statusTerm);
         }
 
         if (request.DateFrom.HasValue)
         {
             var fromUtc = DateTime.SpecifyKind(request.DateFrom.Value.Date, DateTimeKind.Utc);
-            filtered = filtered.Where(r => r.Date >= fromUtc);
+            combined = combined.Where(r => r.Date >= fromUtc);
         }
 
         if (request.DateTo.HasValue)
         {
             var toUtc = DateTime.SpecifyKind(request.DateTo.Value.Date.AddDays(1), DateTimeKind.Utc);
-            filtered = filtered.Where(r => r.Date < toUtc);
+            combined = combined.Where(r => r.Date < toUtc);
         }
-
-        var ordered = filtered
-            .OrderByDescending(r => r.Date)
-            .ThenBy(r => r.FullName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
 
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
-        var paged = ordered
+
+        var totalCount = await combined.CountAsync(cancellationToken);
+
+        var pagedRows = await combined
+            .OrderByDescending(r => r.Date)
+            .ThenBy(r => r.FullName)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToList();
+            .ToListAsync(cancellationToken);
+
+        var items = pagedRows.Select(r => new InstituteMentorRowDto
+        {
+            Id = r.RowKind switch
+            {
+                "lead" => $"lead-{r.CohortId}-{r.InstructorId}",
+                "mentor" => $"mentor-{r.PrimaryId}",
+                _ => $"invite-{r.PrimaryId}"
+            },
+            InstructorId = r.InstructorId,
+            CohortId = r.CohortId,
+            CohortName = r.CohortName,
+            FullName = r.FullName,
+            Email = r.Email,
+            Title = r.Title,
+            IsLead = r.IsLead,
+            Status = r.Status,
+            Date = r.Date
+        }).ToList();
 
         return new GetInstituteMentorsResponseDto
         {
-            Items = paged,
-            TotalCount = ordered.Count,
+            Items = items,
+            TotalCount = totalCount,
             Page = page,
             PageSize = pageSize
         };
+    }
+
+    private sealed class InstituteMentorQueryRow
+    {
+        public string RowKind { get; set; } = string.Empty;
+        public Guid PrimaryId { get; set; }
+        public Guid? InstructorId { get; set; }
+        public Guid CohortId { get; set; }
+        public string CohortName { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public bool IsLead { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public DateTime Date { get; set; }
     }
 }

@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { instituteBatchDetailPath } from "@/lib/routes";
 import {
-  CohortStatus,
   CohortType,
   type CohortListItemDto,
   type CohortSummaryDto,
@@ -50,11 +49,11 @@ export function BatchesOverviewTab({
   onNavigateTab,
 }: Props) {
   const statusCounts = {
-    open: recentBatches.filter((b) => b.status === CohortStatus.Open).length,
-    inProgress: recentBatches.filter((b) => b.status === CohortStatus.InProgress).length,
-    draft: recentBatches.filter((b) => b.status === CohortStatus.Draft).length,
-    completed: recentBatches.filter((b) => b.status === CohortStatus.Completed).length,
-    cancelled: recentBatches.filter((b) => b.status === CohortStatus.Cancelled).length,
+    open: summary?.openCount ?? 0,
+    inProgress: summary?.inProgressCount ?? 0,
+    draft: summary?.draftCount ?? 0,
+    completed: summary?.completedCount ?? 0,
+    cancelled: summary?.cancelledCount ?? 0,
   };
 
   return (

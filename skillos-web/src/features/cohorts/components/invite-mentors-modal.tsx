@@ -8,7 +8,6 @@ import {
   Copy,
   Loader2,
   Mail,
-  Plus,
   User,
   X,
 } from "lucide-react";
@@ -16,7 +15,10 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/services/errors";
-import type { MentorInvitationDto } from "@/services/cohorts-api";
+import {
+  MentorInviteDispatchStatus,
+  type MentorInvitationDto,
+} from "@/services/cohorts-api";
 import { useInviteCohortMentorsMutation } from "../data/mutations";
 
 interface Props {
@@ -29,7 +31,6 @@ interface Props {
   onViewBatch?: () => void;
 }
 
-const EXAMPLE_EMAILS = ["john@university.edu", "alex@university.edu"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function normalizeEmail(raw: string): string {
@@ -232,27 +233,6 @@ export function InviteMentorsModal({
               </p>
             </div>
 
-            {/* Examples row */}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="italic">Examples:</span>
-              {EXAMPLE_EMAILS.map((ex) => (
-                <button
-                  key={ex}
-                  type="button"
-                  onClick={() => {
-                    if (!emails.includes(ex)) {
-                      setEmails((prev) => [...prev, ex]);
-                    }
-                    inputRef.current?.focus();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/15 transition-colors cursor-pointer"
-                >
-                  <span>{ex}</span>
-                  <Plus className="size-3 opacity-60" />
-                </button>
-              ))}
-            </div>
-
             {/* Multi-email input box */}
             <div className="flex flex-col gap-2">
               <div
@@ -288,7 +268,7 @@ export function InviteMentorsModal({
                   onKeyDown={handleKeyDown}
                   onPaste={handlePaste}
                   onBlur={handleBlur}
-                  placeholder={emails.length === 0 ? "Enter mentor email addresses..." : "Add another email..."}
+                  placeholder={emails.length === 0 ? "Enter mentor emails (e.g. john@university.edu, alex@university.edu)..." : "Add another email..."}
                   className="min-w-[180px] flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
               </div>
@@ -374,10 +354,27 @@ export function InviteMentorsModal({
               <div className="flex max-h-[240px] w-full min-w-0 flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-1">
                 {dispatched.map((invite) => {
                   const isCopied = copiedId === invite.id;
-                  const isEmailSent = invite.status.toLowerCase() === "email sent";
-                  const badgeClass = isEmailSent
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300";
+                  let badgeLabel = invite.status;
+                  let badgeClass = "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300";
+
+                  switch (invite.dispatchStatus) {
+                    case MentorInviteDispatchStatus.Sent:
+                      badgeLabel = "Email Sent";
+                      badgeClass = "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
+                      break;
+                    case MentorInviteDispatchStatus.AddedToBatch:
+                      badgeLabel = "Added to Batch";
+                      badgeClass = "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300";
+                      break;
+                    case MentorInviteDispatchStatus.AlreadyMentor:
+                      badgeLabel = "Already Mentor";
+                      badgeClass = "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300";
+                      break;
+                    case MentorInviteDispatchStatus.Skipped:
+                      badgeLabel = "Skipped";
+                      badgeClass = "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
+                      break;
+                  }
 
                   return (
                     <div
@@ -396,7 +393,7 @@ export function InviteMentorsModal({
                             <span
                               className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}
                             >
-                              {invite.status}
+                              {badgeLabel}
                             </span>
                           </div>
                           {invite.activationUrl ? (

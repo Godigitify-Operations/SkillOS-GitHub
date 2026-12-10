@@ -32,7 +32,6 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
     private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
     private readonly IUserRepository _userRepository;
-    private readonly IUserRoleRepository _userRoleRepository;
     private readonly IInstructorRepository _instructorRepository;
     private readonly ICohortTenantScope _tenantScope;
     private readonly UserContext _userContext;
@@ -46,7 +45,6 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         ICohortMentorRepository cohortMentorRepository,
         IMentorInvitationRepository mentorInvitationRepository,
         IUserRepository userRepository,
-        IUserRoleRepository userRoleRepository,
         IInstructorRepository instructorRepository,
         ICohortTenantScope tenantScope,
         UserContext userContext,
@@ -59,7 +57,6 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         _cohortMentorRepository = cohortMentorRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
         _userRepository = userRepository;
-        _userRoleRepository = userRoleRepository;
         _instructorRepository = instructorRepository;
         _tenantScope = tenantScope;
         _userContext = userContext;
@@ -167,8 +164,10 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                             Id = existingUser.Id,
                             Email = email,
                             FullName = existingUser.UserName,
-                            Status = "Skipped",
-                            Message = "Account does not belong to this institution.",
+                            Status = nameof(MentorInviteDispatchStatus.Skipped),
+                            DispatchStatus = MentorInviteDispatchStatus.Skipped,
+                            Code = ErrorCodes.Cohort.MentorWrongInstitution,
+                            Message = _localizer[ErrorCodes.Cohort.MentorWrongInstitution],
                             ActivationUrl = string.Empty,
                             ExpiresAt = now,
                             CreatedAt = now
@@ -176,16 +175,40 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         continue;
                     }
 
-                    // Ensure Instructor role is assigned
+                    if (existingUser.UserRoles.Any(ur => ur.RoleId == SystemRoles.Learner && !ur.IsDeleted))
+                    {
+                        results.Add(new MentorInvitationDto
+                        {
+                            Id = existingUser.Id,
+                            Email = email,
+                            FullName = existingUser.UserName,
+                            Status = nameof(MentorInviteDispatchStatus.Skipped),
+                            DispatchStatus = MentorInviteDispatchStatus.Skipped,
+                            Code = ErrorCodes.Cohort.CannotInviteLearnerAsMentor,
+                            Message = _localizer[ErrorCodes.Cohort.CannotInviteLearnerAsMentor],
+                            ActivationUrl = string.Empty,
+                            ExpiresAt = now,
+                            CreatedAt = now
+                        });
+                        continue;
+                    }
+
                     if (!existingUser.UserRoles.Any(ur => ur.RoleId == SystemRoles.Instructor && !ur.IsDeleted))
                     {
-                        await _userRoleRepository.AddAsync(new UserRole
+                        results.Add(new MentorInvitationDto
                         {
-                            UserId = existingUser.Id,
-                            RoleId = SystemRoles.Instructor,
-                            IsActive = true,
+                            Id = existingUser.Id,
+                            Email = email,
+                            FullName = existingUser.UserName,
+                            Status = nameof(MentorInviteDispatchStatus.Skipped),
+                            DispatchStatus = MentorInviteDispatchStatus.Skipped,
+                            Code = ErrorCodes.Cohort.MentorRoleRequired,
+                            Message = _localizer[ErrorCodes.Cohort.MentorRoleRequired],
+                            ActivationUrl = string.Empty,
+                            ExpiresAt = now,
                             CreatedAt = now
-                        }, cancellationToken);
+                        });
+                        continue;
                     }
 
                     // Ensure Instructor profile exists
@@ -212,8 +235,10 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                             Id = instructor.Id,
                             Email = email,
                             FullName = instructor.Name,
-                            Status = "Already Assigned",
-                            Message = "Mentor is already assigned to this batch.",
+                            Status = nameof(MentorInviteDispatchStatus.AlreadyMentor),
+                            DispatchStatus = MentorInviteDispatchStatus.AlreadyMentor,
+                            Code = ErrorCodes.Cohort.MentorAlreadyAssigned,
+                            Message = _localizer[ErrorCodes.Cohort.MentorAlreadyAssigned],
                             ActivationUrl = string.Empty,
                             ExpiresAt = now,
                             CreatedAt = now
@@ -237,8 +262,10 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         Id = instructor.Id,
                         Email = email,
                         FullName = instructor.Name,
-                        Status = "Added to Batch",
-                        Message = "Existing account added as a mentor to this batch.",
+                        Status = nameof(MentorInviteDispatchStatus.AddedToBatch),
+                        DispatchStatus = MentorInviteDispatchStatus.AddedToBatch,
+                        Code = ErrorCodes.Cohort.MentorAddedToBatch,
+                        Message = _localizer[ErrorCodes.Cohort.MentorAddedToBatch],
                         ActivationUrl = string.Empty,
                         ExpiresAt = now,
                         CreatedAt = now
@@ -268,7 +295,8 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         Id = existingInvite.Id,
                         Email = email,
                         FullName = existingInvite.FullName,
-                        Status = "Email Sent",
+                        Status = nameof(MentorInviteDispatchStatus.Sent),
+                        DispatchStatus = MentorInviteDispatchStatus.Sent,
                         ActivationUrl = activationUrl,
                         ExpiresAt = expiresAt,
                         CreatedAt = existingInvite.CreatedAt
@@ -298,7 +326,8 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                         Id = invitation.Id,
                         Email = email,
                         FullName = null,
-                        Status = "Email Sent",
+                        Status = nameof(MentorInviteDispatchStatus.Sent),
+                        DispatchStatus = MentorInviteDispatchStatus.Sent,
                         ActivationUrl = activationUrl,
                         ExpiresAt = expiresAt,
                         CreatedAt = now

@@ -260,11 +260,13 @@ export function BatchesDataTable({
           const item = row.original;
           const isCancelled = item.status === CohortStatus.Cancelled;
           const isCompleted = item.status === CohortStatus.Completed;
+          const isInProgress = item.status === CohortStatus.InProgress;
           const isReadOnly = isCancelled || isCompleted;
           const canDelete =
             Boolean(onDeleteBatch) &&
             item.enrolledCount === 0 &&
-            (!isCompleted);
+            !isInProgress &&
+            !isCompleted;
           const canComplete = Boolean(onChangeStatus) && !isReadOnly;
           const canCancel = Boolean(onChangeStatus) && !isReadOnly;
           const hasLifecycleActions = canComplete || canCancel || canDelete;

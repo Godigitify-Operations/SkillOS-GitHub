@@ -70,6 +70,11 @@ export interface CohortSummaryDto {
   totalStudents: number;
   assignedFaculty: number;
   activeSemesters: number;
+  openCount?: number;
+  inProgressCount?: number;
+  draftCount?: number;
+  completedCount?: number;
+  cancelledCount?: number;
 }
 
 export interface CohortListResponseDto {
@@ -108,11 +113,20 @@ export interface CohortMentorItemDto {
   assignedAt: string;
 }
 
+export enum MentorInviteDispatchStatus {
+  Sent = 1,
+  AddedToBatch = 2,
+  AlreadyMentor = 3,
+  Skipped = 4,
+}
+
 export interface MentorInvitationDto {
   id: string;
   email: string;
   fullName?: string | null;
   status: string;
+  dispatchStatus?: MentorInviteDispatchStatus | null;
+  code?: string | null;
   message?: string | null;
   activationUrl: string;
   expiresAt: string;
