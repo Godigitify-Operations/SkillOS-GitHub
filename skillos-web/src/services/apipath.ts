@@ -215,4 +215,8 @@ export const API_PATH = {
   INSTITUTE_DASHBOARD: {
     OVERVIEW: "institute-admin/dashboard",
   },
+  CODE_STUDIO: {
+    EXECUTE: "code-studio/execute",
+    RUN: "code-studio/run",
+  },
 } as const;

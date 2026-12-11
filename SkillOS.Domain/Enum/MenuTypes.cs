@@ -21,6 +21,7 @@ public enum MenuTypes
     SkillPassport = 203,
     StudentContests = 204,
     StudentLeaderboard = 205,
+    CodeStudio = 206,
 
     // Settings Module (3)
     Settings = 301,

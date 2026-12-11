@@ -11,6 +11,7 @@ import { CONTEST_STATUS_META } from "./mock-contests";
 import type {
   ContestAnnouncement,
   ContestEnrolledStudent,
+  ContestEvaluatedVerdict,
   ContestIntegrityAlert,
   ContestLeaderboardRow,
   ContestProblemConfig,
@@ -249,7 +250,7 @@ export function useEvaluateContestSubmissionMutation() {
     }: {
       slug: string;
       submissionId: string;
-      verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded";
+      verdict: ContestEvaluatedVerdict;
       score: number;
       runtimeMs: number;
       contestId?: string;

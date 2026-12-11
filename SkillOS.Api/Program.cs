@@ -6,9 +6,12 @@ using Serilog;
 using SkillOS.Api.EventHandlers;
 using SkillOS.Api.Extensions;
 using SkillOS.Api.Middleware;
+using SkillOS.Services.JudgeBox;
 using SkillOS.Api.Utilities;
 using SkillOS.Background.Executor;
+using SkillOS.Background.Executor.Interface;
 using SkillOS.Background.Extensions;
+using SkillOS.Domain;
 using SkillOS.Domain.Events;
 using SkillOS.Services.Configuration;
 
@@ -35,12 +38,14 @@ builder.Services.ConfigureLocalization();
 
 builder.Services.AddScoped<IDomainEventEnqueuer, SchedularDomainEventEnqueuer>();
 builder.Services.AddExecutorRegistrations();
+builder.Services.AddKeyedScoped<IExecutor, JudgeContestSubmissionExecutor>(JobConstants.JudgeContestSubmissionJob);
 
 builder.Services.AddApplicationDatabase(appConfig);
 builder.Services.AddRepositoriesWithScrutorAndLoggingProxy();
 builder.Services.AddUtilityServices();
 builder.Services.AddGoogleTokenClient();
 builder.Services.AddGitHubTokenClient();
+builder.Services.AddJudgeBoxClient(builder.Configuration);
 builder.Services.AddServicesWithScrutorAndLoggingProxy();
 
 builder.Services.AddMemoryCache();

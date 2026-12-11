@@ -4,6 +4,13 @@ using SkillOS.Api.Features.InstituteContests.DTOs;
 
 namespace SkillOS.Api.Features.InstituteContests.Commands.CreateInstituteContest;
 
+public sealed record CreateContestProblemTestCaseItem(
+    string Title,
+    string? Input,
+    string ExpectedOutput,
+    bool IsHidden = false,
+    int PointsWeight = 10);
+
 public sealed record CreateContestProblemItem(
     string Code,
     string Title,
@@ -11,7 +18,9 @@ public sealed record CreateContestProblemItem(
     int Points,
     int TestCasesCount,
     int HiddenCasesCount,
-    List<string>? Tags);
+    List<string>? Tags,
+    string? SetupSql = null,
+    List<CreateContestProblemTestCaseItem>? TestCases = null);
 
 public sealed record CreateInstituteContestCommand : IRequest<ErrorOr<InstituteContestDto>>
 {

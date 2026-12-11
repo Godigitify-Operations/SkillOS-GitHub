@@ -125,8 +125,9 @@ export const INITIAL_WIZARD_PROBLEMS: ContestProblemConfig[] = [
     title: "Two Sum – Optimized Dynamic Hashing",
     difficulty: "Easy",
     points: 50,
-    testCasesCount: 24,
-    hiddenCasesCount: 20,
+    testCasesCount: 0,
+    hiddenCasesCount: 0,
+    testCases: [],
     tags: ["Hash Table", "Arrays"],
     solvedCount: 0,
     attemptsCount: 0,
@@ -137,8 +138,9 @@ export const INITIAL_WIZARD_PROBLEMS: ContestProblemConfig[] = [
     title: "Binary Tree Maximum Path Sum",
     difficulty: "Medium",
     points: 100,
-    testCasesCount: 24,
-    hiddenCasesCount: 20,
+    testCasesCount: 0,
+    hiddenCasesCount: 0,
+    testCases: [],
     tags: ["Trees", "DFS"],
     solvedCount: 0,
     attemptsCount: 0,
@@ -149,8 +151,9 @@ export const INITIAL_WIZARD_PROBLEMS: ContestProblemConfig[] = [
     title: "Shortest Path in Directed Acyclic Graph",
     difficulty: "Medium",
     points: 100,
-    testCasesCount: 30,
-    hiddenCasesCount: 25,
+    testCasesCount: 0,
+    hiddenCasesCount: 0,
+    testCases: [],
     tags: ["Graph", "Topo Sort"],
     solvedCount: 0,
     attemptsCount: 0,
@@ -161,8 +164,9 @@ export const INITIAL_WIZARD_PROBLEMS: ContestProblemConfig[] = [
     title: "Distributed Cache Eviction Engine",
     difficulty: "Hard",
     points: 150,
-    testCasesCount: 40,
-    hiddenCasesCount: 34,
+    testCasesCount: 0,
+    hiddenCasesCount: 0,
+    testCases: [],
     tags: ["Concurrency", "LFU"],
     solvedCount: 0,
     attemptsCount: 0,
@@ -276,9 +280,28 @@ export const contestStep3Schema = z.object({
     .array(
       z.object({
         points: z.number().min(10, "Each problem must be 10–500 points.").max(500, "Each problem must be 10–500 points."),
+        testCases: z.array(z.object({
+          title: z.string().trim().min(1, "Each test case needs a title.").max(200),
+          input: z.string().max(4096, "Test case input must be 4,096 characters or fewer."),
+          expectedOutput: z.string().max(4096, "Expected output must be 4,096 characters or fewer."),
+          isHidden: z.boolean(),
+          pointsWeight: z.number().int().min(0).max(10000),
+        })).min(1, "Add at least one test case to every problem.").max(50, "Each problem can have at most 50 test cases."),
       }),
     )
-    .min(1, "Add at least one coding problem to continue."),
+    .min(1, "Add at least one coding problem to continue.")
+    .superRefine((problems, ctx) => {
+      problems.forEach((problem, problemIndex) => {
+        const totalWeight = problem.testCases.reduce((sum, testCase) => sum + testCase.pointsWeight, 0);
+        if (totalWeight > 10000) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Test case points for a problem cannot exceed 10,000.",
+            path: [problemIndex, "testCases"],
+          });
+        }
+      });
+    }),
 });
 
 export const contestStep4Schema = z.object({

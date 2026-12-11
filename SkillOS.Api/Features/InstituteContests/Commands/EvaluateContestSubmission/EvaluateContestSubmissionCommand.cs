@@ -127,35 +127,11 @@ public sealed class EvaluateContestSubmissionHandler
         await _submissions.SaveChangesAsync(cancellationToken);
 
         // Recalculate participant's total score (best score per problem) and penalty seconds per contest ScoringStyle.
-        var allParticipantSubs = await _submissions.Get()
-            .AsNoTracking()
-            .Where(s => s.ContestId == contest.Id && s.ParticipantId == participant.Id && !s.IsDeleted)
-            .ToListAsync(cancellationToken);
-
-        var problemGroups = allParticipantSubs.GroupBy(s => s.ProblemId).ToList();
-        participant.TotalScore = problemGroups.Sum(g => g.Max(x => x.Score));
-
-        var acceptedPenaltySeconds = 0;
-        var wrongAttemptsBeforeAc = 0;
-        foreach (var group in problemGroups)
-        {
-            var firstAc = group
-                .Where(s => s.Verdict == "Accepted")
-                .OrderBy(s => s.SubmittedAtUtc)
-                .FirstOrDefault();
-            if (firstAc is null) continue;
-
-            acceptedPenaltySeconds += firstAc.MinutesElapsed * 60;
-            wrongAttemptsBeforeAc += group.Count(
-                s => s.Verdict != "Accepted"
-                  && s.Verdict != "Pending"
-                  && s.SubmittedAtUtc < firstAc.SubmittedAtUtc);
-        }
-
-        participant.PenaltySeconds = ContestStatusRules.ComputePenaltySeconds(
-            contest.ScoringStyle,
-            acceptedPenaltySeconds,
-            wrongAttemptsBeforeAc);
+        await ContestStandingsHelper.RecalculateParticipantStandingsAsync(
+            _submissions.Get(),
+            contest,
+            participant,
+            cancellationToken);
         await _participants.SaveChangesAsync(cancellationToken);
 
         return new ContestSubmissionRowDto(

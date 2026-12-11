@@ -7,5 +7,6 @@ namespace SkillOS.Domain
     public static class JobConstants
     {
         public const string DomainEventDispatcherJob = "DomainEventDispatcher";
+        public const string JudgeContestSubmissionJob = "JudgeContestSubmission";
     }
 }

@@ -188,13 +188,11 @@ export function TestCasesPanel({ testCases, result, isRunning }: Props) {
         /* Console Tab */
         <div className="flex-1 min-h-0 overflow-y-auto p-4 font-mono text-xs text-slate-300 space-y-3 custom-dark-scrollbar">
           <p className="text-slate-500">{"// Execution standard output and debug logs"}</p>
-          <div className="rounded bg-studio-card p-3 text-slate-300">
-            <span className="text-emerald-400">&gt;</span> python main.py
-            <br />
-            <span className="text-slate-400">All 4 test cases passed successfully.</span>
-            <br />
-            <span className="text-slate-400">Time: 0.056s | Memory: 16.4 MB</span>
-          </div>
+          <pre className="whitespace-pre-wrap rounded bg-studio-card p-3 text-slate-300">
+            {isRunning
+              ? "Running against JudgeBox..."
+              : result?.consoleOutput || "Click Run or Submit to execute your code."}
+          </pre>
         </div>
       )}
     </div>

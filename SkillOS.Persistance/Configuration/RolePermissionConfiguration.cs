@@ -80,6 +80,10 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         (SeedData.InstituteAdminRoleId, MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
         (SeedData.AdminRoleId,          MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
         (SeedData.InstructorRoleId,     MenuTypes.InstituteProgrammes, PermissionTypeExtensions.ViewOnly),
+
+        // ids 47-48: CodeStudio (appended so existing grant ids stay unchanged)
+        (SeedData.LearnerRoleId,        MenuTypes.CodeStudio,          PermissionTypeExtensions.ViewOnly),
+        (SeedData.AdminRoleId,          MenuTypes.CodeStudio,          PermissionTypeExtensions.ViewOnly),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

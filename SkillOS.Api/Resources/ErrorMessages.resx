@@ -381,7 +381,7 @@
     <value>Status must be draft, upcoming, live, or ended.</value>
   </data>
   <data name="CONTEST_010" xml:space="preserve">
-    <value>Verdict must be Accepted, Partial, Wrong Answer, or Time Limit Exceeded.</value>
+    <value>Verdict must be Accepted, Partial, Wrong Answer, Time Limit Exceeded, Memory Limit Exceeded, Compilation Error, or Runtime Error.</value>
   </data>
   <data name="CONTEST_011" xml:space="preserve">
     <value>Submitted source code exceeds the maximum allowed length.</value>
@@ -469,6 +469,30 @@
   </data>
   <data name="CONTEST_039" xml:space="preserve">
     <value>Integrity event limit reached for this contest.</value>
+  </data>
+  <data name="CONTEST_040" xml:space="preserve">
+    <value>Every contest problem must have at least one test case before publishing.</value>
+  </data>
+  <data name="CODESTUDIO_001" xml:space="preserve">
+    <value>The selected programming language is not supported.</value>
+  </data>
+  <data name="CODESTUDIO_002" xml:space="preserve">
+    <value>Too many test cases provided for a single execution.</value>
+  </data>
+  <data name="CODESTUDIO_003" xml:space="preserve">
+    <value>Code execution service is currently unavailable.</value>
+  </data>
+  <data name="CODESTUDIO_004" xml:space="preserve">
+    <value>Too many code execution requests. Please wait a moment and try again.</value>
+  </data>
+  <data name="CODESTUDIO_005" xml:space="preserve">
+    <value>Code execution timed out. Please try again.</value>
+  </data>
+  <data name="CODESTUDIO_006" xml:space="preserve">
+    <value>Invalid code execution request.</value>
+  </data>
+  <data name="CODESTUDIO_007" xml:space="preserve">
+    <value>Code execution failed due to an upstream error.</value>
   </data>
   <data name="COHORT_001" xml:space="preserve">
     <value>Cohort not found.</value>

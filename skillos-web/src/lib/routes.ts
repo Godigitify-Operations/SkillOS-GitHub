@@ -41,6 +41,7 @@ export const AUTH_ACTIVATE_API_PATH = "/api/auth/activate";
 export const COURSES_PATH = "/courses";
 export const CODE_STUDIO_PATH = "/code-studio";
 export const CODE_STUDIO_PROBLEM_SOLVING_PATH = "/code-studio/problem-solving";
+export const COMPILER_PATH = "/compiler";
 export const CODE_STUDIO_COLLABORATORS_PATH = "/code-studio/collaborators";
 export const COLLABORATE_PATH = "/collaborate";
 export const STUDENT_SKILL_PASSPORT_PATH = "/skill-passport";

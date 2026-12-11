@@ -283,9 +283,17 @@ export function CreateContestPage() {
           title: p.title,
           difficulty: p.difficulty,
           points: p.points,
-          testCasesCount: p.testCasesCount,
-          hiddenCasesCount: p.hiddenCasesCount,
+          testCasesCount: p.testCases?.length ?? 0,
+          hiddenCasesCount: p.testCases?.filter((testCase) => testCase.isHidden).length ?? 0,
           tags: p.tags,
+          setupSql: p.setupSql?.trim() || null,
+          testCases: (p.testCases ?? []).map(({ title, input, expectedOutput, isHidden, pointsWeight }) => ({
+            title,
+            input,
+            expectedOutput,
+            isHidden,
+            pointsWeight,
+          })),
         })),
       });
 

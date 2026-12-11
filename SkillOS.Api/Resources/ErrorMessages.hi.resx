@@ -381,7 +381,7 @@
     <value>स्थिति ड्राफ्ट, आगामी, लाइव या समाप्त होनी चाहिए।</value>
   </data>
   <data name="CONTEST_010" xml:space="preserve">
-    <value>निर्णय Accepted, Partial, Wrong Answer, या Time Limit Exceeded होना चाहिए।</value>
+    <value>निर्णय Accepted, Partial, Wrong Answer, Time Limit Exceeded, Memory Limit Exceeded, Compilation Error, या Runtime Error होना चाहिए।</value>
   </data>
   <data name="CONTEST_011" xml:space="preserve">
     <value>प्रस्तुत सोर्स कोड अधिकतम अनुमत लंबाई से अधिक है।</value>
@@ -469,6 +469,30 @@
   </data>
   <data name="CONTEST_039" xml:space="preserve">
     <value>इस प्रतियोगिता के लिए अखंडता इवेंट सीमा पूरी हो गई है।</value>
+  </data>
+  <data name="CONTEST_040" xml:space="preserve">
+    <value>प्रकाशन से पहले प्रत्येक प्रतियोगिता समस्या में कम से कम एक टेस्ट केस होना आवश्यक है।</value>
+  </data>
+  <data name="CODESTUDIO_001" xml:space="preserve">
+    <value>चयनित प्रोग्रामिंग भाषा समर्थित नहीं है।</value>
+  </data>
+  <data name="CODESTUDIO_002" xml:space="preserve">
+    <value>एक निष्पादन के लिए बहुत अधिक टेस्ट केस प्रदान किए गए हैं।</value>
+  </data>
+  <data name="CODESTUDIO_003" xml:space="preserve">
+    <value>कोड निष्पादन सेवा वर्तमान में उपलब्ध नहीं है।</value>
+  </data>
+  <data name="CODESTUDIO_004" xml:space="preserve">
+    <value>बहुत अधिक कोड निष्पादन अनुरोध। कृपया कुछ क्षण प्रतीक्षा करें और पुनः प्रयास करें।</value>
+  </data>
+  <data name="CODESTUDIO_005" xml:space="preserve">
+    <value>कोड निष्पादन समय समाप्त हो गया। कृपया पुनः प्रयास करें।</value>
+  </data>
+  <data name="CODESTUDIO_006" xml:space="preserve">
+    <value>अमान्य कोड निष्पादन अनुरोध।</value>
+  </data>
+  <data name="CODESTUDIO_007" xml:space="preserve">
+    <value>अपस्ट्रीम त्रुटि के कारण कोड निष्पादन विफल रहा।</value>
   </data>
   <data name="COHORT_001" xml:space="preserve">
     <value>कोहोर्ट नहीं मिला।</value>

@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useContestProblemBank } from "../../data/queries";
 import type { ContestProblemConfig } from "../../types/contest";
@@ -141,6 +142,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
   const [customDifficulty, setCustomDifficulty] =
     useState<ContestProblemConfig["difficulty"]>("Medium");
   const [customPoints, setCustomPoints] = useState(100);
+  const [expandedProblemId, setExpandedProblemId] = useState<string | null>(null);
 
   const totalPoints = useMemo(
     () => state.problems.reduce((sum, p) => sum + p.points, 0),
@@ -179,8 +181,20 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       problems: next.map((item, idx) => ({
         ...item,
         code: String(idx + 1).padStart(2, "0"),
+        testCases: item.testCases ?? [],
+        testCasesCount: item.testCases?.length ?? 0,
+        hiddenCasesCount: item.testCases?.filter((testCase) => testCase.isHidden).length ?? 0,
       })),
     });
+  };
+
+  const updateTestCases = (
+    problemId: string,
+    testCases: NonNullable<ContestProblemConfig["testCases"]>,
+  ) => {
+    updateProblems(state.problems.map((problem) =>
+      problem.id === problemId ? { ...problem, testCases } : problem,
+    ));
   };
 
   const moveProblem = (id: string, delta: -1 | 1) => {
@@ -211,8 +225,9 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       title: customTitle.trim(),
       difficulty: customDifficulty,
       points: customPoints,
-      testCasesCount: 16,
-      hiddenCasesCount: 12,
+      testCasesCount: 0,
+      hiddenCasesCount: 0,
+      testCases: [],
       tags: ["Custom", customDifficulty],
       solvedCount: 0,
       attemptsCount: 0,
@@ -347,6 +362,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
         {/* Left 8 cols */}
         <div className="flex flex-col gap-3.5 lg:col-span-8">
           {visibleProblems.map((problem) => {
+            const testCases = problem.testCases ?? [];
             const sharePct =
               totalPoints > 0 ? ((problem.points / totalPoints) * 100).toFixed(1) : "0.0";
             const avgSolveMins =
@@ -409,9 +425,9 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     <Code2 className="size-3.5 text-muted-foreground" />
-                    {problem.testCasesCount} Test cases (
+                    {testCases.length} configured test cases (
                     <strong className="font-semibold text-foreground">
-                      {problem.testCasesCount - problem.hiddenCasesCount} visible
+                      {testCases.length - testCases.filter((testCase) => testCase.isHidden).length} visible
                     </strong>
                     )
                   </span>
@@ -427,9 +443,12 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
 
                 {/* Footer actions */}
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    Auto-grader verification active
+                  <span className={cn(
+                    "inline-flex items-center gap-1.5 text-[11px] font-semibold",
+                    testCases.length > 0 ? "text-emerald-600" : "text-amber-700",
+                  )}>
+                    <span className={cn("size-1.5 rounded-full", testCases.length > 0 ? "bg-emerald-500" : "bg-amber-500")} />
+                    {testCases.length > 0 ? `${testCases.length} cases ready for grading` : "Add cases before publishing"}
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -448,10 +467,10 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       variant="ghost"
                       size="xs"
                       className="h-7 gap-1 px-2 text-xs font-semibold text-foreground hover:bg-muted/40 cursor-pointer"
-                      onClick={() => comingSoon(`Test case editor for "${problem.title}"`)}
+                      onClick={() => setExpandedProblemId((current) => current === problem.id ? null : problem.id)}
                     >
                       <SlidersHorizontal className="size-3" />
-                      Configure
+                      {expandedProblemId === problem.id ? "Close cases" : "Configure cases"}
                     </Button>
                     <button
                       type="button"
@@ -481,6 +500,119 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                     </button>
                   </div>
                 </div>
+
+                {expandedProblemId === problem.id && (
+                  <section className="mt-3 space-y-3 border-t border-border/60 pt-3" aria-label={`${problem.title} test cases`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold text-foreground">Test cases</h4>
+                        <p className="text-[11px] text-muted-foreground">Add up to 50 cases. Hidden case outputs stay private from students.</p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={testCases.length >= 50}
+                        onClick={() => updateTestCases(problem.id, [...testCases, {
+                          id: crypto.randomUUID(),
+                          title: `Case ${testCases.length + 1}`,
+                          input: "",
+                          expectedOutput: "",
+                          isHidden: false,
+                          pointsWeight: 10,
+                        }])}
+                        className="h-8 gap-1.5 text-xs"
+                      >
+                        <Plus className="size-3" /> Add case
+                      </Button>
+                    </div>
+
+                    {testCases.length === 0 ? (
+                      <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+                        No test cases configured. Add at least one before publishing this contest.
+                      </p>
+                    ) : testCases.map((testCase, index) => (
+                      <div key={testCase.id} className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label className="text-xs font-semibold">Test case {index + 1}</Label>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`Remove test case ${index + 1}`}
+                            onClick={() => updateTestCases(problem.id, testCases.filter((item) => item.id !== testCase.id))}
+                          >
+                            <Trash2 className="size-3" /> Remove
+                          </Button>
+                        </div>
+                        <Input
+                          value={testCase.title}
+                          maxLength={200}
+                          aria-label={`Test case ${index + 1} title`}
+                          onChange={(event) => updateTestCases(problem.id, testCases.map((item) => item.id === testCase.id ? { ...item, title: event.target.value } : item))}
+                          placeholder="Case title"
+                          className="h-9 text-xs"
+                        />
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <div className="space-y-1.5">
+                            <Label className="text-[11px]">Input (stdin)</Label>
+                            <Textarea
+                              value={testCase.input}
+                              maxLength={4096}
+                              rows={3}
+                              onChange={(event) => updateTestCases(problem.id, testCases.map((item) => item.id === testCase.id ? { ...item, input: event.target.value } : item))}
+                              placeholder="Input passed to the program"
+                              className="text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-[11px]">Expected output</Label>
+                            <Textarea
+                              value={testCase.expectedOutput}
+                              maxLength={4096}
+                              rows={3}
+                              onChange={(event) => updateTestCases(problem.id, testCases.map((item) => item.id === testCase.id ? { ...item, expectedOutput: event.target.value } : item))}
+                              placeholder="Expected program output"
+                              className="text-xs"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <label className="flex items-center gap-2 text-xs font-medium">
+                            <Switch
+                              checked={testCase.isHidden}
+                              onCheckedChange={(checked) => updateTestCases(problem.id, testCases.map((item) => item.id === testCase.id ? { ...item, isHidden: checked } : item))}
+                            />
+                            Hidden from students
+                          </label>
+                          <label className="flex items-center gap-2 text-xs font-medium">
+                            Points
+                            <Input
+                              type="number"
+                              min={0}
+                              max={10000}
+                              value={testCase.pointsWeight}
+                              onChange={(event) => updateTestCases(problem.id, testCases.map((item) => item.id === testCase.id ? { ...item, pointsWeight: Number(event.target.value) } : item))}
+                              className="h-8 w-24 text-xs"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px]">SQL setup script (optional)</Label>
+                      <Textarea
+                        value={problem.setupSql ?? ""}
+                        maxLength={65536}
+                        rows={3}
+                        onChange={(event) => updateProblems(state.problems.map((item) => item.id === problem.id ? { ...item, setupSql: event.target.value } : item))}
+                        placeholder="CREATE TABLE ...; INSERT INTO ...;"
+                        className="font-mono text-xs"
+                      />
+                      <p className="text-[10px] text-muted-foreground">Used before each SQL test case. Leave empty for non-SQL problems.</p>
+                    </div>
+                  </section>
+                )}
               </Card>
             );
           })}
@@ -520,7 +652,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       <Info className="size-3 text-muted-foreground" />
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                      5 Points deducted for runtime error submissions before success.
+                      Award points based on passing test cases when partial credit is enabled.
                     </p>
                   </div>
                 </div>
@@ -540,7 +672,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       <Timer className="size-3.5 text-muted-foreground" />
                       Time Limit per Test
                     </span>
-                    <span className="font-mono text-sm font-bold text-foreground">2.000s</span>
+                    <span className="text-right text-xs font-semibold text-foreground">JudgeBox service default</span>
                   </div>
                   <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
@@ -556,14 +688,14 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       <HardDrive className="size-3.5 text-muted-foreground" />
                       Memory Ceiling
                     </span>
-                    <span className="font-mono text-sm font-bold text-foreground">256 MB</span>
+                    <span className="text-right text-xs font-semibold text-foreground">JudgeBox service default</span>
                   </div>
                   <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Monitor className="size-3.5 text-muted-foreground" />
-                      Compilers
+                      Enabled languages
                     </span>
-                    <span className="font-mono text-sm font-bold text-foreground">14</span>
+                    <span className="font-mono text-sm font-bold text-foreground">{state.languages.length}</span>
                   </div>
                 </div>
               </div>

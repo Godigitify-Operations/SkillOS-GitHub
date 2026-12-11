@@ -15,6 +15,7 @@ public class InstituteContestParticipantConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.RollNumberSnapshot).IsRequired().HasMaxLength(60);
         builder.Property(x => x.SectionSnapshot).HasMaxLength(80);
         builder.Property(x => x.IntegrityNote).HasMaxLength(200);
+        builder.Property<uint>("Version").IsRowVersion();
 
         builder.HasIndex(x => new { x.ContestId, x.UserId })
             .IsUnique()

@@ -134,6 +134,7 @@ public sealed class SubmitContestSolutionHandler
         };
 
         participant.LastActiveAtUtc = nowUtc;
+        submission.AddDomainEvent(new SkillOS.Domain.Events.ContestSubmissionQueuedEvent(submission.Id));
         await _submissions.AddAsync(submission, cancellationToken);
 
         return new ContestSubmissionRowDto(

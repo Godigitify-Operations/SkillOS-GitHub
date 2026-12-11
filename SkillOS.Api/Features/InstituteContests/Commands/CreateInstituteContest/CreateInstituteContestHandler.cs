@@ -226,7 +226,11 @@ public sealed class CreateInstituteContestHandler
         for (var i = 0; i < problems.Count; i++)
         {
             var p = problems[i];
-            contest.Problems.Add(new InstituteContestProblem
+            var testCases = (p.TestCases ?? new List<CreateContestProblemTestCaseItem>())
+                .Where(tc => !string.IsNullOrWhiteSpace(tc.Title))
+                .ToList();
+
+            var problemEntity = new InstituteContestProblem
             {
                 Id = Guid.NewGuid(),
                 ContestId = contest.Id,
@@ -234,11 +238,30 @@ public sealed class CreateInstituteContestHandler
                 Title = p.Title.Trim(),
                 Difficulty = p.Difficulty.Trim(),
                 Points = p.Points,
-                TestCasesCount = p.TestCasesCount,
-                HiddenCasesCount = p.HiddenCasesCount,
+                TestCasesCount = testCases.Count > 0 ? testCases.Count : p.TestCasesCount,
+                HiddenCasesCount = testCases.Count > 0 ? testCases.Count(tc => tc.IsHidden) : p.HiddenCasesCount,
                 Tags = (p.Tags ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()).Distinct().ToList(),
                 DisplayOrder = i + 1,
-            });
+                SetupSql = string.IsNullOrWhiteSpace(p.SetupSql) ? null : p.SetupSql,
+            };
+
+            for (var j = 0; j < testCases.Count; j++)
+            {
+                var tc = testCases[j];
+                problemEntity.TestCases.Add(new InstituteContestProblemTestCase
+                {
+                    Id = Guid.NewGuid(),
+                    ProblemId = problemEntity.Id,
+                    Title = tc.Title.Trim(),
+                    Input = tc.Input,
+                    ExpectedOutput = tc.ExpectedOutput,
+                    IsHidden = tc.IsHidden,
+                    PointsWeight = Math.Max(0, tc.PointsWeight),
+                    OrderIndex = j + 1,
+                });
+            }
+
+            contest.Problems.Add(problemEntity);
         }
 
         foreach (var cohort in cohortEntities)

@@ -3,6 +3,10 @@ namespace SkillOS.Api.Features.InstituteContests.Shared;
 public static class ContestStatusRules
 {
     public const int MaxSourceCodeLength = 100_000;
+    public const int MaxTestCasesPerProblem = 50;
+    public const int MaxTestCaseTextLength = 4_096;
+    public const int MaxTestCaseSetupSqlLength = 65_536;
+    public const int MaxTotalTestCasePoints = 10_000;
     public const int DefaultGracePeriodMinutes = 5;
 
     public static int GetGraceMinutes(bool gracePeriodEnabled) =>
@@ -19,6 +23,17 @@ public static class ContestStatusRules
         "upcoming",
         "live",
         "ended",
+    };
+
+    public static readonly HashSet<string> AllowedVerdicts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Accepted",
+        "Partial",
+        "Wrong Answer",
+        "Time Limit Exceeded",
+        "Memory Limit Exceeded",
+        "Compilation Error",
+        "Runtime Error",
     };
 
     public static readonly HashSet<string> ValidCategories = new(StringComparer.OrdinalIgnoreCase)

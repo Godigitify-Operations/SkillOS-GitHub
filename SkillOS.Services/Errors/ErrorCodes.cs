@@ -252,6 +252,19 @@ public static class ErrorCodes
         public const string ProblemsRequiredForLive = "CONTEST_037";
         public const string AccountNotAssociatedWithInstitute = "CONTEST_038";
         public const string IntegrityEventLimitReached = "CONTEST_039";
+        public const string TestCasesRequiredForLive = "CONTEST_040";
+    }
+
+    // Code Studio errors (CODESTUDIO_xxx)
+    public static class CodeStudio
+    {
+        public const string UnsupportedLanguage = "CODESTUDIO_001";
+        public const string TooManyTestCases = "CODESTUDIO_002";
+        public const string JudgeUnavailable = "CODESTUDIO_003";
+        public const string JudgeRateLimited = "CODESTUDIO_004";
+        public const string JudgeTimedOut = "CODESTUDIO_005";
+        public const string JudgeBadRequest = "CODESTUDIO_006";
+        public const string JudgeExecutionFailed = "CODESTUDIO_007";
     }
 
     public static class Cohort

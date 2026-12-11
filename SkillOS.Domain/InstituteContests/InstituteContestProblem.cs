@@ -17,6 +17,9 @@ public class InstituteContestProblem : AuditableGuidBase
     public int HiddenCasesCount { get; set; }
     public List<string> Tags { get; set; } = new();
     public int DisplayOrder { get; set; }
+    public string? SetupSql { get; set; }
+
+    public ICollection<InstituteContestProblemTestCase> TestCases { get; set; } = new List<InstituteContestProblemTestCase>();
 
     public override string? GetEntityName() => Title;
 }

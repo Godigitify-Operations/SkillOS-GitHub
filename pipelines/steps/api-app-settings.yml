@@ -52,6 +52,11 @@ steps:
           "Authentication__GitHub__ClientId=$GITHUB_CLIENT_ID"
           "Authentication__GitHub__ClientSecret=${KV}github-client-secret)"
           "Authentication__GitHub__RedirectUri=$GITHUB_REDIRECT_URI"
+          # Disabled until private JudgeBox + `judgebox-internal-api-key` Key Vault secret exist.
+          "JudgeBox__BaseUrl=$JUDGEBOX_BASE_URL"
+          "JudgeBox__ContestAutoJudgingEnabled=$JUDGEBOX_CONTEST_AUTO_JUDGING_ENABLED"
+          # Uncomment once `judgebox-internal-api-key` is created in Key Vault:
+          # "JudgeBox__InternalApiKey=${KV}judgebox-internal-api-key)"
         )
 
         # Cors:AllowedOrigins binds from indexed keys, so the origins are expanded into
@@ -95,3 +100,5 @@ steps:
       GOOGLE_REDIRECT_URI: $(googleRedirectUri)
       GITHUB_CLIENT_ID: $(githubClientId)
       GITHUB_REDIRECT_URI: $(githubRedirectUri)
+      JUDGEBOX_BASE_URL: $(judgeBoxBaseUrl)
+      JUDGEBOX_CONTEST_AUTO_JUDGING_ENABLED: $(judgeBoxContestAutoJudgingEnabled)
