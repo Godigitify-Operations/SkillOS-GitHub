@@ -24,6 +24,8 @@ public sealed class RapidApiJudge0Options
     public int MaxTestCasesPerRequest { get; set; } = 50;
     public int MaxTotalPointsWeight { get; set; } = 10000;
     public int RateLimitPermitLimit { get; set; } = 60;
+    public int ContestRateLimitPermitLimit { get; set; } = 600;
+    public int PracticeRateLimitPermitLimit { get; set; } = 120;
     public int RateLimitWindowSeconds { get; set; } = 60;
     public int PollIntervalMs { get; set; } = 500;
     public int MaxPollAttempts { get; set; } = 30;

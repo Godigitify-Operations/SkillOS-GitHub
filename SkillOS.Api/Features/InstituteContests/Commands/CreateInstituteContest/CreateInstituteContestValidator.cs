@@ -108,11 +108,5 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
                 string.Equals(command.Status, "draft", StringComparison.OrdinalIgnoreCase)
                 || (problems is not null && problems.All(problem => problem.TestCases is { Count: > 0 })))
             .WithErrorCode(ErrorCodes.Validation.Required);
-
-        RuleFor(x => x.Problems)
-            .Must((command, problems) =>
-                string.Equals(command.Status, "draft", StringComparison.OrdinalIgnoreCase)
-                || (problems is not null && problems.All(problem => problem.TestCases is { Count: > 0 })))
-            .WithErrorCode(ErrorCodes.Validation.Required);
     }
 }

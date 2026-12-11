@@ -2,6 +2,7 @@ import type { Http } from "@/api/core/http";
 import type {
   ContestAnnouncement,
   ContestCategory,
+  ContestEvaluatedVerdict,
   ContestIntegrityAlert,
   ContestMonitorData,
   ContestProblemConfig,
@@ -193,7 +194,7 @@ export function createInstituteContestsApi(http: Http) {
       slug: string,
       submissionId: string,
       payload: {
-        verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded";
+        verdict: ContestEvaluatedVerdict;
         score: number;
         runtimeMs: number;
       },

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { api } from "@/api/client";
+import { useExecuteCode } from "@/features/code-studio/data/queries";
 import { ProblemDescriptionPanel } from "./problem-description-panel";
 import { CodeEditorPanel } from "./code-editor-panel";
 import { TestCasesPanel } from "./test-cases-panel";
@@ -57,7 +57,8 @@ export function ProblemSolvingScreen() {
     MOCK_TEST_CASES.map(({ actualOutput: _a, passed: _p, ...tc }) => tc),
   );
   const [result, setResult] = useState<ExecutionResult | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
+  const executeCodeMutation = useExecuteCode();
+  const isRunning = executeCodeMutation.isPending;
   const [isAIOpen, setIsAIOpen] = useState(aiParam === "true");
 
   useEffect(() => {
@@ -75,11 +76,10 @@ export function ProblemSolvingScreen() {
     mode: "run" | "submit",
   ) => {
     if (isRunning) return;
-    setIsRunning(true);
     try {
       const wrappedSource = wrapTwoSumForJudgeBox(code, language);
       const casesToRun = mode === "run" ? testCases.slice(0, 2) : testCases;
-      const res = await api.codeStudio.execute({
+      const data = await executeCodeMutation.mutateAsync({
         language,
         sourceCode: wrappedSource,
         testCases: casesToRun.map((tc) => ({
@@ -90,8 +90,6 @@ export function ProblemSolvingScreen() {
           isHidden: false,
         })),
       });
-
-      const data = res.data;
       const resultMap = new Map(data.results.map((r) => [r.testCaseId, r]));
 
       setTestCases((prev) =>
@@ -140,8 +138,6 @@ export function ProblemSolvingScreen() {
           ? error.message
           : "Unable to reach JudgeBox execution service.";
       toast.error("Execution failed", { description: message });
-    } finally {
-      setIsRunning(false);
     }
   };
 

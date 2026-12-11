@@ -1,6 +1,8 @@
 # SkillOS JudgeBox
 
-JudgeBox runs code through the configured Judge0 provider. It must stay on a private network; callers authenticate with `X-JudgeBox-Key`.
+JudgeBox runs code through the configured `IJudgeEngine` provider (`RapidApiJudge0Engine`). In production, JudgeBox must stay on a private network with both keys stored in Key Vault; callers authenticate with `X-JudgeBox-Key` and pass `X-JudgeBox-Caller` (`contest` or `practice`) for rate-limit partitioning.
+
+In `SkillOS.Api`, contest auto-judging is gated behind `JudgeBox:ContestAutoJudgingEnabled` (`false` by default) so production contest submissions are not sent until the production JudgeBox deployment and Key Vault secrets are provisioned.
 
 ## Local setup
 

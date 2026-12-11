@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { api } from "@/api/client";
+import { useRunCode } from "@/features/code-studio/data/queries";
 import type { CodeStudioRunResponse } from "@/services/code-studio-api";
 import {
   COMPILER_LANGUAGES,
@@ -28,7 +28,8 @@ export function CompilerScreen() {
   const [isDragging, setIsDragging] = useState(false);
   const [stdin, setStdin] = useState("");
   const [runResult, setRunResult] = useState<CodeStudioRunResponse | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
+  const runCodeMutation = useRunCode();
+  const isRunning = runCodeMutation.isPending;
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -68,14 +69,12 @@ export function CompilerScreen() {
     if (consoleView === "collapsed") {
       setConsoleView("normal");
     }
-    setIsRunning(true);
     try {
-      const res = await api.codeStudio.run({
+      const data = await runCodeMutation.mutateAsync({
         language,
         sourceCode: code,
         stdin,
       });
-      const data = res.data;
       setRunResult(data);
 
       if (data.verdict === "Accepted") {
@@ -93,8 +92,6 @@ export function CompilerScreen() {
           ? error.message
           : "Unable to reach JudgeBox execution service.";
       toast.error("Execution failed", { description: message });
-    } finally {
-      setIsRunning(false);
     }
   };
 

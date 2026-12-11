@@ -112,6 +112,17 @@ export interface ContestLeaderboardRow {
   integrityNote: string;
 }
 
+export type ContestEvaluatedVerdict =
+  | "Accepted"
+  | "Partial"
+  | "Wrong Answer"
+  | "Time Limit Exceeded"
+  | "Memory Limit Exceeded"
+  | "Compilation Error"
+  | "Runtime Error";
+
+export type ContestSubmissionVerdict = ContestEvaluatedVerdict | "Pending";
+
 export interface ContestSubmissionRow {
   id: string;
   submittedAt: string;
@@ -120,7 +131,7 @@ export interface ContestSubmissionRow {
   problemCode: string;
   problemTitle: string;
   language: string;
-  verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded" | "Pending";
+  verdict: ContestSubmissionVerdict;
   score: number;
   runtimeMs: number;
   sourceCode?: string | null;

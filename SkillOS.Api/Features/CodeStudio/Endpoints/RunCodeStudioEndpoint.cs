@@ -1,29 +1,34 @@
-using ErrorOr;
 using FastEndpoints;
+using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Services.JudgeBox;
+using SkillOS.Api.Extensions;
+using SkillOS.Api.Features.CodeStudio.Commands.RunCode;
+using SkillOS.Api.Features.CodeStudio.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
+using SkillOS.Domain.Enum;
+using SkillOS.Services.JudgeBox;
 
 namespace SkillOS.Api.Features.CodeStudio.Endpoints;
 
-[SkillOSAuthenticated]
+[SkillOSAccess(MenuTypes.CodeStudio, PermissionType.View)]
 public sealed class RunCodeStudioEndpoint : Endpoint<
-    JudgeBoxRunRequest,
+    RunCodeStudioRequest,
     Results<Ok<ApiResponse<JudgeBoxRunResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
-    private readonly IJudgeBoxClient _judgeBoxClient;
+    private readonly IMediator _mediator;
 
-    public RunCodeStudioEndpoint(IJudgeBoxClient judgeBoxClient)
+    public RunCodeStudioEndpoint(IMediator mediator)
     {
-        _judgeBoxClient = judgeBoxClient;
+        _mediator = mediator;
     }
 
     public override void Configure()
     {
         Post("run");
         Group<CodeStudioGroup>();
+        Options(x => x.RequireRateLimiting(HttpPolicyExtensions.CodeExecutionRateLimitPolicy));
         Summary(s =>
         {
             s.Summary = "Run Code Studio compiler code via JudgeBox";
@@ -32,30 +37,12 @@ public sealed class RunCodeStudioEndpoint : Endpoint<
     }
 
     public override async Task<Results<Ok<ApiResponse<JudgeBoxRunResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
-        JudgeBoxRunRequest req,
+        RunCodeStudioRequest req,
         CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(req.Language) || string.IsNullOrWhiteSpace(req.SourceCode))
-        {
-            return ResponseHandler.ProcessErrorOrOk<JudgeBoxRunResponse>(
-                Error.Validation("CodeStudio.InvalidInput", "Language and sourceCode are required."));
-        }
-
-        if (!_judgeBoxClient.IsConfigured)
-        {
-            return ResponseHandler.ProcessErrorOrOk<JudgeBoxRunResponse>(
-                Error.Failure("CodeStudio.JudgeUnavailable", "JudgeBox is not configured."));
-        }
-
-        try
-        {
-            var result = await _judgeBoxClient.RunAsync(req, ct);
-            return ResponseHandler.ProcessErrorOrOk<JudgeBoxRunResponse>(result);
-        }
-        catch (HttpRequestException ex)
-        {
-            return ResponseHandler.ProcessErrorOrOk<JudgeBoxRunResponse>(
-                Error.Failure("CodeStudio.JudgeError", $"JudgeBox request failed: {ex.Message}"));
-        }
+        var result = await _mediator.Send(
+            new RunCodeCommand(req.Language, req.SourceCode, req.Stdin, req.SetupSql),
+            ct);
+        return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

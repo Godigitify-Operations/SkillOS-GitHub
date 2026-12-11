@@ -6,10 +6,12 @@ using Serilog;
 using SkillOS.Api.EventHandlers;
 using SkillOS.Api.Extensions;
 using SkillOS.Api.Middleware;
-using SkillOS.Api.Services.JudgeBox;
+using SkillOS.Services.JudgeBox;
 using SkillOS.Api.Utilities;
 using SkillOS.Background.Executor;
+using SkillOS.Background.Executor.Interface;
 using SkillOS.Background.Extensions;
+using SkillOS.Domain;
 using SkillOS.Domain.Events;
 using SkillOS.Services.Configuration;
 
@@ -36,22 +38,14 @@ builder.Services.ConfigureLocalization();
 
 builder.Services.AddScoped<IDomainEventEnqueuer, SchedularDomainEventEnqueuer>();
 builder.Services.AddExecutorRegistrations();
+builder.Services.AddKeyedScoped<IExecutor, JudgeContestSubmissionExecutor>(JobConstants.JudgeContestSubmissionJob);
 
 builder.Services.AddApplicationDatabase(appConfig);
 builder.Services.AddRepositoriesWithScrutorAndLoggingProxy();
 builder.Services.AddUtilityServices();
 builder.Services.AddGoogleTokenClient();
 builder.Services.AddGitHubTokenClient();
-builder.Services.Configure<JudgeBoxOptions>(builder.Configuration.GetSection(JudgeBoxOptions.SectionName));
-builder.Services.AddHttpClient<IJudgeBoxClient, JudgeBoxClient>((sp, client) =>
-{
-    var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<JudgeBoxOptions>>().Value;
-    if (!string.IsNullOrWhiteSpace(options.BaseUrl))
-    {
-        client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-    }
-    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 5, 180));
-});
+builder.Services.AddJudgeBoxClient(builder.Configuration);
 builder.Services.AddServicesWithScrutorAndLoggingProxy();
 
 builder.Services.AddMemoryCache();

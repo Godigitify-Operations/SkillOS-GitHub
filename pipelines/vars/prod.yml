@@ -109,6 +109,14 @@ variables:
   - name: githubRedirectUri
     value: https://skillos.techlearns.in/api/auth/github
 
+  # --- JudgeBox (disabled until JudgeBox deployment + Key Vault secrets are provisioned) ---
+  # Leave judgeBoxBaseUrl empty and judgeBoxContestAutoJudgingEnabled false until JudgeBox
+  # hosting and `judgebox-internal-api-key` are provisioned.
+  - name: judgeBoxBaseUrl
+    value: ''
+  - name: judgeBoxContestAutoJudgingEnabled
+    value: 'false'
+
   # --- Frontend settings ---------------------------------------------------------------------
   # Where the Next.js SERVER reaches the API. Server-side only; never sent to the browser.
   - name: apiBaseUrl

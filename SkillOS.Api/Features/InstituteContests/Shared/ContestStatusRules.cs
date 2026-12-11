@@ -25,6 +25,17 @@ public static class ContestStatusRules
         "ended",
     };
 
+    public static readonly HashSet<string> AllowedVerdicts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Accepted",
+        "Partial",
+        "Wrong Answer",
+        "Time Limit Exceeded",
+        "Memory Limit Exceeded",
+        "Compilation Error",
+        "Runtime Error",
+    };
+
     public static readonly HashSet<string> ValidCategories = new(StringComparer.OrdinalIgnoreCase)
     {
         "sprint",

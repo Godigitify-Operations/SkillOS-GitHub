@@ -9668,6 +9668,12 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedBy");
@@ -12609,6 +12615,20 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 206,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Interactive code editor, compiler, and problem practice",
+                            DisplayOrder = 6,
+                            Icon = "Code2",
+                            IsDeleted = false,
+                            ModuleId = 2,
+                            Name = "Code Studio",
+                            NavSection = 1,
+                            PermissionsSupported = new[] { 1 },
+                            Route = "/code-studio"
+                        },
+                        new
+                        {
                             Id = 301,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Account settings",
@@ -13478,6 +13498,26 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 409,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
+                        },
+                        new
+                        {
+                            Id = 47,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 206,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
+                        },
+                        new
+                        {
+                            Id = 48,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 206,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });
                 });
 

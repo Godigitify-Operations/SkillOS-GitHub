@@ -29,11 +29,18 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("judge-api", context =>
     {
         var judgeOptions = context.RequestServices.GetRequiredService<IOptions<RapidApiJudge0Options>>().Value;
+        var callerHeader = context.Request.Headers["X-JudgeBox-Caller"].ToString();
+        var isContest = string.Equals(callerHeader, "contest", StringComparison.OrdinalIgnoreCase);
+        var partitionKey = isContest ? "contest" : "practice";
+        var permitLimit = isContest
+            ? Math.Max(1, judgeOptions.ContestRateLimitPermitLimit)
+            : Math.Max(1, judgeOptions.PracticeRateLimitPermitLimit);
+
         return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "global",
+            partitionKey: partitionKey,
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = Math.Max(1, judgeOptions.RateLimitPermitLimit),
+                PermitLimit = permitLimit,
                 Window = TimeSpan.FromSeconds(Math.Max(1, judgeOptions.RateLimitWindowSeconds)),
                 QueueLimit = 0
             });

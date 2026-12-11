@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
 namespace SkillOS.Persistance.Migrations
 {
     /// <inheritdoc />
@@ -16,6 +18,14 @@ namespace SkillOS.Persistance.Migrations
                 table: "tbl_institute_contest_problems",
                 type: "text",
                 nullable: true);
+
+            migrationBuilder.AddColumn<uint>(
+                name: "xmin",
+                table: "tbl_institute_contest_participants",
+                type: "xid",
+                rowVersion: true,
+                nullable: false,
+                defaultValue: 0u);
 
             migrationBuilder.CreateTable(
                 name: "tbl_institute_contest_problem_test_cases",
@@ -59,6 +69,20 @@ namespace SkillOS.Persistance.Migrations
                         onDelete: ReferentialAction.SetNull);
                 });
 
+            migrationBuilder.InsertData(
+                table: "tbl_menus",
+                columns: new[] { "id", "created_at", "description", "display_order", "icon", "is_deleted", "module_id", "name", "nav_section", "parent_menu_id", "permissions_supported", "route", "updated_at" },
+                values: new object[] { 206, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Interactive code editor, compiler, and problem practice", 6, "Code2", false, 2, "Code Studio", 1, null, new[] { 1 }, "/code-studio", null });
+
+            migrationBuilder.InsertData(
+                table: "tbl_role_permissions",
+                columns: new[] { "id", "created_at", "created_by", "is_active", "is_deleted", "menu_id", "permissions", "role_id", "updated_at", "updated_by" },
+                values: new object[,]
+                {
+                    { 47, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 206, new[] { 1 }, new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824"), null, null },
+                    { 48, new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, true, false, 206, new[] { 1 }, new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3"), null, null }
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_tbl_institute_contest_problem_test_cases_created_by",
                 table: "tbl_institute_contest_problem_test_cases",
@@ -81,9 +105,28 @@ namespace SkillOS.Persistance.Migrations
             migrationBuilder.DropTable(
                 name: "tbl_institute_contest_problem_test_cases");
 
+            migrationBuilder.DeleteData(
+                table: "tbl_role_permissions",
+                keyColumn: "id",
+                keyValue: 47);
+
+            migrationBuilder.DeleteData(
+                table: "tbl_role_permissions",
+                keyColumn: "id",
+                keyValue: 48);
+
+            migrationBuilder.DeleteData(
+                table: "tbl_menus",
+                keyColumn: "id",
+                keyValue: 206);
+
             migrationBuilder.DropColumn(
                 name: "setup_sql",
                 table: "tbl_institute_contest_problems");
+
+            migrationBuilder.DropColumn(
+                name: "xmin",
+                table: "tbl_institute_contest_participants");
         }
     }
 }
