@@ -75,6 +75,44 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
             problem.RuleFor(p => p.Points).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
             problem.RuleFor(p => p.TestCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
             problem.RuleFor(p => p.HiddenCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            problem.RuleFor(p => p.SetupSql)
+                .MaximumLength(ContestStatusRules.MaxTestCaseSetupSqlLength)
+                .WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.TestCases)
+                .Must(testCases => testCases is null || testCases.Count <= ContestStatusRules.MaxTestCasesPerProblem)
+                .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            problem.RuleFor(p => p.TestCases)
+                .Must(testCases => testCases is null || (testCases.All(tc => tc is not null)
+                    && testCases.Sum(tc => (long)tc.PointsWeight) <= ContestStatusRules.MaxTotalTestCasePoints))
+                .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            problem.RuleForEach(p => p.TestCases).ChildRules(testCase =>
+            {
+                testCase.RuleFor(tc => tc.Title)
+                    .NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
+                    .MaximumLength(200).WithErrorCode(ErrorCodes.Validation.MaxLength);
+                testCase.RuleFor(tc => tc.Input)
+                    .MaximumLength(ContestStatusRules.MaxTestCaseTextLength)
+                    .WithErrorCode(ErrorCodes.Validation.MaxLength);
+                testCase.RuleFor(tc => tc.ExpectedOutput)
+                    .NotNull().WithErrorCode(ErrorCodes.Validation.Required)
+                    .MaximumLength(ContestStatusRules.MaxTestCaseTextLength)
+                    .WithErrorCode(ErrorCodes.Validation.MaxLength);
+                testCase.RuleFor(tc => tc.PointsWeight)
+                    .InclusiveBetween(0, ContestStatusRules.MaxTotalTestCasePoints)
+                    .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+            });
         });
+
+        RuleFor(x => x.Problems)
+            .Must((command, problems) =>
+                string.Equals(command.Status, "draft", StringComparison.OrdinalIgnoreCase)
+                || (problems is not null && problems.All(problem => problem.TestCases is { Count: > 0 })))
+            .WithErrorCode(ErrorCodes.Validation.Required);
+
+        RuleFor(x => x.Problems)
+            .Must((command, problems) =>
+                string.Equals(command.Status, "draft", StringComparison.OrdinalIgnoreCase)
+                || (problems is not null && problems.All(problem => problem.TestCases is { Count: > 0 })))
+            .WithErrorCode(ErrorCodes.Validation.Required);
     }
 }

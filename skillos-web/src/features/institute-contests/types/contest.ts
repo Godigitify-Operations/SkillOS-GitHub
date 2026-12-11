@@ -6,6 +6,15 @@ export type ScoringModel = "ioi" | "icpc";
 
 export type RuntimeLanguageOption = "python" | "cpp" | "java" | "typescript" | "rust" | "go";
 
+export interface ContestProblemTestCaseConfig {
+  id: string;
+  title: string;
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+  pointsWeight: number;
+}
+
 export interface ContestProblemConfig {
   id: string;
   code: string;
@@ -14,6 +23,8 @@ export interface ContestProblemConfig {
   points: number;
   testCasesCount: number;
   hiddenCasesCount: number;
+  setupSql?: string | null;
+  testCases?: ContestProblemTestCaseConfig[];
   tags: string[];
   solvedCount: number;
   attemptsCount: number;

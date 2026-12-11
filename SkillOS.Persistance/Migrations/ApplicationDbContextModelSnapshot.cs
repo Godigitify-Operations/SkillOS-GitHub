@@ -9732,6 +9732,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("points");
 
+                    b.Property<string>("SetupSql")
+                        .HasColumnType("text")
+                        .HasColumnName("setup_sql");
+
                     b.PrimitiveCollection<List<string>>("Tags")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -9766,6 +9770,83 @@ namespace SkillOS.Persistance.Migrations
                         .HasFilter("is_deleted = false");
 
                     b.ToTable("tbl_institute_contest_problems", (string)null);
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.InstituteContests.InstituteContestProblemTestCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("ExpectedOutput")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("expected_output");
+
+                    b.Property<string>("Input")
+                        .HasColumnType("text")
+                        .HasColumnName("input");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsHidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_hidden");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_index");
+
+                    b.Property<int>("PointsWeight")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10)
+                        .HasColumnName("points_weight");
+
+                    b.Property<Guid>("ProblemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("problem_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("ProblemId", "OrderIndex");
+
+                    b.ToTable("tbl_institute_contest_problem_test_cases", (string)null);
                 });
 
             modelBuilder.Entity("SkillOS.Domain.InstituteContests.InstituteContestSubmission", b =>
@@ -14458,6 +14539,34 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.InstituteContests.InstituteContestProblemTestCase", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_institute_contest_problem_test_cases_tbl_users_created_~");
+
+                    b.HasOne("SkillOS.Domain.InstituteContests.InstituteContestProblem", "Problem")
+                        .WithMany("TestCases")
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_institute_contest_problem_test_cases_tbl_institute_cont~");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_institute_contest_problem_test_cases_tbl_users_updated_~");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Problem");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.InstituteContests.InstituteContestSubmission", b =>
                 {
                     b.HasOne("SkillOS.Domain.InstituteContests.InstituteContest", "Contest")
@@ -15473,6 +15582,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("IntegrityAlerts");
 
                     b.Navigation("Submissions");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.InstituteContests.InstituteContestProblem", b =>
+                {
+                    b.Navigation("TestCases");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.SkillPassport.SkillPassport", b =>

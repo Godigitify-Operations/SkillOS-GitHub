@@ -5,6 +5,7 @@ import type {
   ContestIntegrityAlert,
   ContestMonitorData,
   ContestProblemConfig,
+  ContestProblemTestCaseConfig,
   ContestStatus,
   ContestSubmissionRow,
   InstituteContest,
@@ -55,7 +56,10 @@ export interface CreateInstituteContestPayload {
     Pick<
       ContestProblemConfig,
       "code" | "title" | "difficulty" | "points" | "testCasesCount" | "hiddenCasesCount" | "tags"
-    >
+    > & {
+      setupSql?: string | null;
+      testCases: Array<Omit<ContestProblemTestCaseConfig, "id">>;
+    }
   >;
 }
 

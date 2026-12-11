@@ -343,6 +343,7 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<InstituteContest> InstituteContests { get; set; } = null!;
     public DbSet<InstituteContestProblem> InstituteContestProblems { get; set; } = null!;
+    public DbSet<InstituteContestProblemTestCase> InstituteContestProblemTestCases { get; set; } = null!;
     public DbSet<InstituteContestCohort> InstituteContestCohorts { get; set; } = null!;
     public DbSet<InstituteContestParticipant> InstituteContestParticipants { get; set; } = null!;
     public DbSet<InstituteContestSubmission> InstituteContestSubmissions { get; set; } = null!;

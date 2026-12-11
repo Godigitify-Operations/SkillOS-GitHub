@@ -6,6 +6,7 @@ using Serilog;
 using SkillOS.Api.EventHandlers;
 using SkillOS.Api.Extensions;
 using SkillOS.Api.Middleware;
+using SkillOS.Api.Services.JudgeBox;
 using SkillOS.Api.Utilities;
 using SkillOS.Background.Executor;
 using SkillOS.Background.Extensions;
@@ -41,6 +42,16 @@ builder.Services.AddRepositoriesWithScrutorAndLoggingProxy();
 builder.Services.AddUtilityServices();
 builder.Services.AddGoogleTokenClient();
 builder.Services.AddGitHubTokenClient();
+builder.Services.Configure<JudgeBoxOptions>(builder.Configuration.GetSection(JudgeBoxOptions.SectionName));
+builder.Services.AddHttpClient<IJudgeBoxClient, JudgeBoxClient>((sp, client) =>
+{
+    var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<JudgeBoxOptions>>().Value;
+    if (!string.IsNullOrWhiteSpace(options.BaseUrl))
+    {
+        client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+    }
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 5, 180));
+});
 builder.Services.AddServicesWithScrutorAndLoggingProxy();
 
 builder.Services.AddMemoryCache();

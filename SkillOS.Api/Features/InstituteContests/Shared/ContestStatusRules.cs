@@ -3,6 +3,10 @@ namespace SkillOS.Api.Features.InstituteContests.Shared;
 public static class ContestStatusRules
 {
     public const int MaxSourceCodeLength = 100_000;
+    public const int MaxTestCasesPerProblem = 50;
+    public const int MaxTestCaseTextLength = 4_096;
+    public const int MaxTestCaseSetupSqlLength = 65_536;
+    public const int MaxTotalTestCasePoints = 10_000;
     public const int DefaultGracePeriodMinutes = 5;
 
     public static int GetGraceMinutes(bool gracePeriodEnabled) =>

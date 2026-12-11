@@ -3,24 +3,49 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { api } from "@/api/client";
 import { ProblemDescriptionPanel } from "./problem-description-panel";
 import { CodeEditorPanel } from "./code-editor-panel";
 import { TestCasesPanel } from "./test-cases-panel";
 import { AIAssistantDrawer } from "./ai-assistant-drawer";
-import { MOCK_PROBLEM_TWO_SUM } from "@/features/code-studio/data/mock-problem-solving";
+import {
+  MOCK_PROBLEM_TWO_SUM,
+  MOCK_TEST_CASES,
+} from "@/features/code-studio/data/mock-problem-solving";
+import { wrapTwoSumForJudgeBox } from "@/features/code-studio/utils/two-sum-runner";
 import type {
   TestCaseItem,
   ExecutionResult,
   SupportedLanguage,
 } from "@/features/code-studio/types/problem-solving";
 
-/**
- * Problem Solving Code Screen matching Figma Frame #452:1752:
- * - Clean Split View:
- *     - Left: Problem Description Panel with embedded Prev/Next problem controls (#452:1923)
- *     - Right: Code Editor (#452:2023) + Test Cases & Results Panel (#452:2106)
- * - AI Assistant Floating Tab & Drawer (#452:2158 / #452:2165)
- */
+function parseOutputArray(raw?: string | null): number[] | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw.trim());
+    if (Array.isArray(parsed) && parsed.every((n) => typeof n === "number")) {
+      return parsed;
+    }
+  } catch {
+    // ignore unparseable stdout
+  }
+  return undefined;
+}
+
+function normalizeVerdict(verdict: string): ExecutionResult["status"] {
+  switch (verdict) {
+    case "Accepted":
+    case "Wrong Answer":
+    case "Time Limit Exceeded":
+    case "Runtime Error":
+    case "Compilation Error":
+    case "Internal Error":
+      return verdict;
+    default:
+      return "Runtime Error";
+  }
+}
+
 export function ProblemSolvingScreen() {
   const searchParams = useSearchParams();
   const projectParam = searchParams.get("project");
@@ -28,30 +53,96 @@ export function ProblemSolvingScreen() {
   const langParam = searchParams.get("lang") as SupportedLanguage | null;
   const aiParam = searchParams.get("ai");
 
-  const testCases: TestCaseItem[] = [];
-  const result: ExecutionResult | null = null;
-  const isRunning = false;
+  const [testCases, setTestCases] = useState<TestCaseItem[]>(() =>
+    MOCK_TEST_CASES.map(({ actualOutput: _a, passed: _p, ...tc }) => tc),
+  );
+  const [result, setResult] = useState<ExecutionResult | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
   const [isAIOpen, setIsAIOpen] = useState(aiParam === "true");
 
   useEffect(() => {
     if (projectNameParam || projectParam) {
       const name = projectNameParam || projectParam;
       toast.info(`Workspace: ${name}`, {
-        description: `Selected ${langParam ? langParam.toUpperCase() : "Python"} runtime. Code execution is not connected yet.`,
+        description: `Selected ${langParam ? langParam.toUpperCase() : "Python"} runtime.`,
       });
     }
   }, [projectNameParam, projectParam, langParam]);
 
-  const handleRunCode = () => {
-    toast.info("Code execution is not connected yet", {
-      description: "Run and submit will be enabled when the Judge service is integrated.",
-    });
-  };
+  const executeCases = async (
+    code: string,
+    language: SupportedLanguage,
+    mode: "run" | "submit",
+  ) => {
+    if (isRunning) return;
+    setIsRunning(true);
+    try {
+      const wrappedSource = wrapTwoSumForJudgeBox(code, language);
+      const casesToRun = mode === "run" ? testCases.slice(0, 2) : testCases;
+      const res = await api.codeStudio.execute({
+        language,
+        sourceCode: wrappedSource,
+        testCases: casesToRun.map((tc) => ({
+          testCaseId: String(tc.id),
+          input: JSON.stringify(tc.input),
+          expectedOutput: JSON.stringify(tc.expectedOutput),
+          pointsWeight: 25,
+          isHidden: false,
+        })),
+      });
 
-  const handleSubmitCode = (_code: string) => {
-    toast.info("Submission is not connected yet", {
-      description: "Your code has not been submitted or evaluated.",
-    });
+      const data = res.data;
+      const resultMap = new Map(data.results.map((r) => [r.testCaseId, r]));
+
+      setTestCases((prev) =>
+        prev.map((tc) => {
+          const matched = resultMap.get(String(tc.id));
+          if (!matched) return tc;
+          return {
+            ...tc,
+            passed: matched.passed,
+            actualOutput: parseOutputArray(matched.actualOutput),
+          };
+        }),
+      );
+
+      const firstError = data.results.find((r) => r.errorOutput)?.errorOutput;
+      const consoleLines = [
+        `> ${language} (${mode})`,
+        `Verdict: ${data.verdict} (${data.passedCount}/${data.totalCount} passed)`,
+        `Max Time: ${data.maxRuntimeMs} ms | Max Memory: ${(data.maxMemoryKb / 1024).toFixed(1)} MB`,
+        ...(firstError ? ["", firstError] : []),
+      ];
+
+      setResult({
+        status: normalizeVerdict(data.verdict),
+        runtimeMs: data.maxRuntimeMs,
+        runtimeBeatsPercent: 0,
+        memoryMb: Number((data.maxMemoryKb / 1024).toFixed(1)),
+        memoryBeatsPercent: 0,
+        totalTestCases: data.totalCount,
+        passedTestCases: data.passedCount,
+        consoleOutput: consoleLines.join("\n"),
+      });
+
+      if (data.verdict === "Accepted") {
+        toast.success(`${mode === "submit" ? "Submitted" : "Run"}: Accepted`, {
+          description: `${data.passedCount}/${data.totalCount} test cases passed in ${data.maxRuntimeMs} ms.`,
+        });
+      } else {
+        toast.error(`${mode === "submit" ? "Submitted" : "Run"}: ${data.verdict}`, {
+          description: `${data.passedCount}/${data.totalCount} test cases passed.`,
+        });
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Unable to reach JudgeBox execution service.";
+      toast.error("Execution failed", { description: message });
+    } finally {
+      setIsRunning(false);
+    }
   };
 
   return (
@@ -68,8 +159,8 @@ export function ProblemSolvingScreen() {
           {/* Top: Code Editor Panel (56% height, scrolls internally) */}
           <div className="flex-[56] min-h-[280px] flex flex-col min-h-0 overflow-hidden">
             <CodeEditorPanel
-              onRunCode={handleRunCode}
-              onSubmitCode={handleSubmitCode}
+              onRunCode={(code, lang) => void executeCases(code, lang, "run")}
+              onSubmitCode={(code, lang) => void executeCases(code, lang, "submit")}
               isRunning={isRunning}
               onToggleAIAssistant={() => setIsAIOpen((prev) => !prev)}
               isAIAssistantOpen={isAIOpen}

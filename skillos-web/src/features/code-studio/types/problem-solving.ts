@@ -40,13 +40,20 @@ export interface TestCaseItem {
 }
 
 export interface ExecutionResult {
-  status: "Accepted" | "Wrong Answer" | "Time Limit Exceeded" | "Runtime Error";
+  status:
+    | "Accepted"
+    | "Wrong Answer"
+    | "Time Limit Exceeded"
+    | "Runtime Error"
+    | "Compilation Error"
+    | "Internal Error";
   runtimeMs: number;
   runtimeBeatsPercent: number;
   memoryMb: number;
   memoryBeatsPercent: number;
   totalTestCases: number;
   passedTestCases: number;
+  consoleOutput?: string;
 }
 
 export type SupportedLanguage = "python" | "javascript" | "typescript" | "cpp" | "java";
