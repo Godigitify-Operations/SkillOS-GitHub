@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Auth.Shared;
+using SkillOS.Api.Features.Registration.Shared;
 using SkillOS.Api.Features.Users.DTOs;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
@@ -57,36 +58,28 @@ public sealed class UpdateMeHandler : IRequestHandler<UpdateMeCommand, ErrorOr<U
 
         var first = request.FirstName?.Trim();
         var last = request.LastName?.Trim();
-        var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        var normalizedPhone = string.IsNullOrWhiteSpace(request.Phone)
+            ? null
+            : VerificationDestination.NormalizePhone(request.Phone);
         var location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim();
         var state = string.IsNullOrWhiteSpace(request.State) ? null : request.State.Trim();
 
-        if (first != null && first.Length > 100)
+        if (!string.Equals(normalizedPhone, user.Phone, StringComparison.Ordinal))
         {
-            return Error.Validation(ErrorCodes.Validation.MaxLength, "First name is too long.");
-        }
+            if (normalizedPhone is not null)
+            {
+                var phoneTaken = await _userRepository.Get()
+                    .AnyAsync(u => !u.IsDeleted && u.Id != userId && u.Phone == normalizedPhone, cancellationToken);
+                if (phoneTaken)
+                {
+                    return Error.Conflict(
+                        ErrorCodes.User.PhoneAlreadyExists,
+                        _localizer[ErrorCodes.User.PhoneAlreadyExists, normalizedPhone]);
+                }
+            }
 
-        if (last != null && last.Length > 100)
-        {
-            return Error.Validation(ErrorCodes.Validation.MaxLength, "Last name is too long.");
+            user.Phone = normalizedPhone;
         }
-
-        if (phone != null && phone.Length > 30)
-        {
-            return Error.Validation(ErrorCodes.Validation.MaxLength, "Phone number is too long.");
-        }
-
-        if (location != null && location.Length > 150)
-        {
-            return Error.Validation(ErrorCodes.Validation.MaxLength, "City/Location is too long.");
-        }
-
-        if (state != null && state.Length > 150)
-        {
-            return Error.Validation(ErrorCodes.Validation.MaxLength, "State is too long.");
-        }
-
-        user.Phone = phone;
 
         if (user.Learner != null)
         {

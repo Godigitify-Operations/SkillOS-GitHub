@@ -66,7 +66,15 @@ export interface RegisterLearnerRequest {
   agreeTerms: boolean;
   /** From `verifyCode` on the Email channel. Required. */
   emailVerificationToken: string;
+  /**
+   * Optional while `Verification:RequirePhoneVerification` is false on the server; if supplied,
+   * the server still verifies it against the `Phone` channel.
+   */
   phoneVerificationToken?: string;
+  /**
+   * Advisory sign-up method recorded by the registration flow (`"password"` for email signup,
+   * `"google"` / `"github"` when completing an OAuth-assisted registration).
+   */
   signUpProvider?: "password" | "google" | "github";
 }
 

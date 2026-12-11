@@ -51,7 +51,8 @@ public sealed class GetMyNotificationPreferencesHandler
                         pref.EnableInApp,
                         pref.EnableEmail,
                         def.Title,
-                        def.Hint);
+                        def.Hint,
+                        def.IsAvailable);
                 }
 
                 return new NotificationPreferenceItemDto(
@@ -59,7 +60,8 @@ public sealed class GetMyNotificationPreferencesHandler
                     EnableInApp: true,
                     EnableEmail: true,
                     def.Title,
-                    def.Hint);
+                    def.Hint,
+                    def.IsAvailable);
             })
             .ToList();
 

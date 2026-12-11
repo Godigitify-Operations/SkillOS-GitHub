@@ -46,6 +46,21 @@
   <data name="USER_015" xml:space="preserve">
     <value>इस ईमेल पते से कोई खाता नहीं मिला।</value>
   </data>
+  <data name="USER_016" xml:space="preserve">
+    <value>नया पासवर्ड आपके वर्तमान पासवर्ड के समान नहीं हो सकता।</value>
+  </data>
+  <data name="USER_017" xml:space="preserve">
+    <value>कृपया अपलोड करने के लिए एक छवि फ़ाइल चुनें।</value>
+  </data>
+  <data name="USER_018" xml:space="preserve">
+    <value>चयनित फ़ाइल खाली है।</value>
+  </data>
+  <data name="USER_019" xml:space="preserve">
+    <value>प्रोफ़ाइल फ़ोटो 5 MB या उससे कम होनी चाहिए।</value>
+  </data>
+  <data name="USER_020" xml:space="preserve">
+    <value>कृपया एक मान्य JPG, PNG या WebP छवि अपलोड करें।</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">

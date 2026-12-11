@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, publicApi } from "@/api/client";
+import { appChangePassword } from "@/services/app-auth-api";
 import { queryKeys } from "@/lib/query/keys";
 import type {
   ChangePasswordRequest,
@@ -42,7 +43,7 @@ export function useUpdateMyProfileMutation() {
 
 export function useChangePasswordMutation() {
   return useMutation({
-    mutationFn: (payload: ChangePasswordRequest) => api.auth.changePassword(payload),
+    mutationFn: (payload: ChangePasswordRequest) => appChangePassword(payload),
   });
 }
 

@@ -13477,7 +13477,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnName("refresh_token_expires_at");
 
                     b.Property<string>("SignUpProvider")
-                        .HasColumnType("text")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("sign_up_provider");
 
                     b.Property<DateTime?>("TokensRevokedBefore")
@@ -13721,6 +13722,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider");
 
                     b.Property<int>("Purpose")
                         .HasColumnType("integer")

@@ -21,6 +21,11 @@ public static class ErrorCodes
         public const string PhoneAlreadyExists = "USER_013";
         public const string PasswordRotationRequired = "USER_014";
         public const string AccountNotFound = "USER_015";
+        public const string PasswordSameAsCurrent = "USER_016";
+        public const string ProfileImageRequired = "USER_017";
+        public const string ProfileImageEmpty = "USER_018";
+        public const string ProfileImageTooLarge = "USER_019";
+        public const string ProfileImageInvalidType = "USER_020";
     }
 
     // Registration / one-time code errors (VERIF_xxx)

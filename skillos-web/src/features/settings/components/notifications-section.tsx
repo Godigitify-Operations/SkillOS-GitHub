@@ -48,6 +48,7 @@ export function NotificationsSection() {
     overrides[key] ?? serverMap[key] ?? { enableInApp: true, enableEmail: true };
 
   const isDirty = rows.some((row) => {
+    if (!row.isAvailable) return false;
     const current = getRowState(row.key);
     const saved = serverMap[row.key];
     return current.enableInApp !== saved.enableInApp || current.enableEmail !== saved.enableEmail;
@@ -70,9 +71,12 @@ export function NotificationsSection() {
   };
 
   const handleSave = async () => {
+    const availableRows = rows.filter((row) => row.isAvailable);
+    if (availableRows.length === 0) return;
+
     try {
       await updateMutation.mutateAsync({
-        items: rows.map((row) => ({
+        items: availableRows.map((row) => ({
           key: row.key,
           ...getRowState(row.key),
         })),
@@ -133,13 +137,17 @@ export function NotificationsSection() {
                     const checked = state[c.key];
                     return (
                       <TableCell key={c.key} className="text-center">
-                        <Checkbox
-                          checked={checked}
-                          disabled={updateMutation.isPending}
-                          onCheckedChange={(value) => handleToggle(row.key, c.key, value === true)}
-                          aria-label={`${title} ${c.spoken}`}
-                          className="mx-auto"
-                        />
+                        {row.isAvailable ? (
+                          <Checkbox
+                            checked={checked}
+                            disabled={updateMutation.isPending}
+                            onCheckedChange={(value) => handleToggle(row.key, c.key, value === true)}
+                            aria-label={`${title} ${c.spoken}`}
+                            className="mx-auto"
+                          />
+                        ) : (
+                          <DotPill tone="neutral" label="Soon" dot={false} />
+                        )}
                       </TableCell>
                     );
                   })}

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-interface TechlearnsLogoProps {
+interface SkillOSLogoProps {
   className?: string;
   alt?: string;
 }
@@ -8,14 +8,14 @@ interface TechlearnsLogoProps {
 /**
  * Full SkillOS brand logo for light surfaces.
  */
-export function TechlearnsLogo({
+export function SkillOSLogo({
   className,
   alt = "SkillOS",
-}: TechlearnsLogoProps) {
+}: SkillOSLogoProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/SkillOS Logo & Fav icon/Brand Logo.svg"
+      src="/brand/skillos-logo.svg"
       alt={alt}
       className={cn("h-10 w-auto shrink-0 object-contain", className)}
     />

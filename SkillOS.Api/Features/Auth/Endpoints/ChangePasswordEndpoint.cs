@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
 using SkillOS.Api.Features.Auth.Commands.ChangePassword;
+using SkillOS.Api.Features.Auth.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 
@@ -11,7 +12,7 @@ namespace SkillOS.Api.Features.Auth.Endpoints;
 [SkillOSAuthenticated]
 public sealed class ChangePasswordEndpoint : Endpoint<
     ChangePasswordCommand,
-    Results<Ok<ApiResponse<bool>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
 
@@ -27,11 +28,11 @@ public sealed class ChangePasswordEndpoint : Endpoint<
         Summary(s =>
         {
             s.Summary = "Change current user password";
-            s.Description = "Verifies current password and updates the password for the signed-in user.";
+            s.Description = "Verifies current password, updates the password, and re-issues the caller's session.";
         });
     }
 
-    public override async Task<Results<Ok<ApiResponse<bool>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+    public override async Task<Results<Ok<ApiResponse<LoginResponse>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
         ChangePasswordCommand req,
         CancellationToken ct)
     {

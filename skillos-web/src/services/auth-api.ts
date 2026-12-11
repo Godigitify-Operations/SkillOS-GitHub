@@ -101,9 +101,9 @@ export function createAuthApi(http: Http) {
     languages: (signal?: AbortSignal) =>
       http.get<LanguageOption[]>(API_PATH.AUTH.LANGUAGES, undefined, signal),
 
-    /** Verifies the current password and updates it for the signed-in user. */
+    /** Verifies the current password, updates it, and re-issues the caller's session. */
     changePassword: (payload: ChangePasswordRequest) =>
-      http.post<boolean>(API_PATH.AUTH.CHANGE_PASSWORD, payload),
+      http.post<LoginResponse>(API_PATH.AUTH.CHANGE_PASSWORD, payload),
 
     /** Notification delivery preferences for the signed-in user. */
     myNotifications: (signal?: AbortSignal) =>

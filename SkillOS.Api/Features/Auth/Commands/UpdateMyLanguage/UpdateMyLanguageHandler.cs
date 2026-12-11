@@ -45,15 +45,10 @@ public sealed class UpdateMyLanguageHandler : IRequestHandler<UpdateMyLanguageCo
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        var code = request.LanguageCode?.Trim().ToLowerInvariant();
-        if (code is not (LanguageCodes.English or LanguageCodes.Hindi))
-        {
-            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "Unsupported language code.");
-        }
+        var code = request.LanguageCode.Trim().ToLowerInvariant();
 
         var user = await _userRepository.Get()
             .AsTracking()
-            .Include(u => u.Learner)
             .FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted, cancellationToken);
 
         if (user is null)
@@ -65,10 +60,13 @@ public sealed class UpdateMyLanguageHandler : IRequestHandler<UpdateMyLanguageCo
         user.UpdatedAt = DateTime.UtcNow;
         user.UpdatedBy = userId;
 
-        _userRepository.Update(user);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
-        var response = user.Adapt<UserResponse>();
+        var response = await _userRepository.Get()
+            .Where(u => u.Id == userId)
+            .ProjectToType<UserResponse>()
+            .FirstAsync(cancellationToken);
+
         ProfileImageHelper.ResolveUrl(response, _blobStorage, _privateContainer);
         return response;
     }

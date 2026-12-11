@@ -52,9 +52,8 @@ public sealed class GetCitiesHandler : IRequestHandler<GetCitiesQuery, ErrorOr<C
             .OrderByDescending(c => !string.IsNullOrEmpty(q) && c.ToLower().StartsWith(q))
             .ThenBy(c => c);
 
-        var cities = request.Limit is > 0
-            ? await ordered.Take(request.Limit.Value).ToListAsync(cancellationToken)
-            : await ordered.ToListAsync(cancellationToken);
+        var limit = Math.Clamp(request.Limit is > 0 ? request.Limit.Value : 200, 1, 500);
+        var cities = await ordered.Take(limit).ToListAsync(cancellationToken);
 
         return new CitiesResponseDto(cities);
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace SkillOS.Api.Features.Users.DTOs;
 
@@ -16,6 +17,8 @@ public class UserResponse
     public bool IsActive { get; set; }
     public string? LanguageCode { get; set; }
     public string? ProfileImageUrl { get; set; }
+    [JsonIgnore]
+    public string? ProfileImageBlobKey { get; set; }
     public string? SignUpProvider { get; set; }
     public string? GitHubUrl { get; set; }
     public string? LinkedInUrl { get; set; }

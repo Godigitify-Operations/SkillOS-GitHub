@@ -37,10 +37,13 @@ public sealed class UpdateMyNotificationPreferencesHandler
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        var allowed = NotificationPreferenceKeys.All.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var allowed = NotificationPreferenceKeys.Definitions
+            .Where(d => d.IsAvailable)
+            .ToDictionary(d => d.Key, d => d.Key, StringComparer.OrdinalIgnoreCase);
+
         var incoming = (request.Items ?? Array.Empty<NotificationPreferenceItemDto>())
-            .Where(i => !string.IsNullOrWhiteSpace(i.Key) && allowed.Contains(i.Key.Trim()))
-            .GroupBy(i => i.Key.Trim().ToLowerInvariant())
+            .Where(i => !string.IsNullOrWhiteSpace(i.Key) && allowed.ContainsKey(i.Key.Trim()))
+            .GroupBy(i => allowed[i.Key.Trim()])
             .ToDictionary(g => g.Key, g => g.Last());
 
         var existing = await _preferences.Get()
@@ -81,7 +84,8 @@ public sealed class UpdateMyNotificationPreferencesHandler
                         pref.EnableInApp,
                         pref.EnableEmail,
                         def.Title,
-                        def.Hint);
+                        def.Hint,
+                        def.IsAvailable);
                 }
 
                 return new NotificationPreferenceItemDto(
@@ -89,7 +93,8 @@ public sealed class UpdateMyNotificationPreferencesHandler
                     EnableInApp: true,
                     EnableEmail: true,
                     def.Title,
-                    def.Hint);
+                    def.Hint,
+                    def.IsAvailable);
             })
             .ToList();
 

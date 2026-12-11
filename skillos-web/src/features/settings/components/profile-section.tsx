@@ -35,6 +35,16 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { getInitials } from "@/lib/initials";
@@ -193,6 +203,7 @@ function ProfileForm({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
   const [stateOpen, setStateOpen] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
   const { data: stateOptions = [], isLoading: isStatesLoading } = useStateOptions(stateOpen);
@@ -314,7 +325,7 @@ function ProfileForm({
                   disabled={photoBusy}
                   title="Remove photo"
                   aria-label="Remove photo"
-                  onClick={handlePhotoRemove}
+                  onClick={() => setRemoveConfirmOpen(true)}
                 >
                   {deletePhoto.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                 </Button>
@@ -340,6 +351,30 @@ function ProfileForm({
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={removeConfirmOpen} onOpenChange={setRemoveConfirmOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove profile photo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete your profile photo. You can upload a new one at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletePhoto.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deletePhoto.isPending}
+              onClick={() => {
+                setRemoveConfirmOpen(false);
+                void handlePhotoRemove();
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Card className={SECTION_CARD}>
         <CardHeader>
@@ -374,6 +409,7 @@ function ProfileForm({
               <Input
                 id={ids.phone}
                 type="tel"
+                maxLength={20}
                 className={CONTROL_SIZE}
                 value={form.phone}
                 onChange={set("phone")}

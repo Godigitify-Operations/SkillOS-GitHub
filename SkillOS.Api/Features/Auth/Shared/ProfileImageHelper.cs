@@ -59,20 +59,19 @@ internal static class ProfileImageHelper
 
     public static void ResolveUrl(UserResponse? user, IBlobStorageService blobStorage, string container)
     {
-        if (user is null || string.IsNullOrWhiteSpace(user.ProfileImageUrl))
+        if (user is null)
         {
             return;
         }
 
-        if (!blobStorage.IsConfigured)
+        if (string.IsNullOrWhiteSpace(user.ProfileImageBlobKey) || !blobStorage.IsConfigured)
         {
             user.ProfileImageUrl = null;
             return;
         }
 
-        if (!Uri.TryCreate(user.ProfileImageUrl, UriKind.Absolute, out _))
-        {
-            user.ProfileImageUrl = blobStorage.GenerateReadSasUrl(container, user.ProfileImageUrl).Url.ToString();
-        }
+        user.ProfileImageUrl = Uri.TryCreate(user.ProfileImageBlobKey, UriKind.Absolute, out _)
+            ? user.ProfileImageBlobKey
+            : blobStorage.GenerateReadSasUrl(container, user.ProfileImageBlobKey).Url.ToString();
     }
 }

@@ -21,8 +21,9 @@ public class UserMappingConfig : IRegister
                  src => src.Learner != null ? src.Learner.Location : null)
             .Map(dest => dest.State,
                  src => src.Learner != null ? src.Learner.State : null)
-            .Map(dest => dest.ProfileImageUrl,
+            .Map(dest => dest.ProfileImageBlobKey,
                  src => src.ProfileImageBlobKey)
+            .Ignore(dest => dest.ProfileImageUrl!)
             .Map(dest => dest.SignUpProvider,
                  src => src.SignUpProvider ?? "password")
             .Map(dest => dest.Roles,

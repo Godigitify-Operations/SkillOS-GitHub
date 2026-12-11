@@ -1,32 +1,37 @@
-using System.Text.RegularExpressions;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using SkillOS.Api.Features.Auth.DTOs;
+using SkillOS.Api.Utilities;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Common;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.Auth.Commands.ChangePassword;
 
-public sealed class ChangePasswordHandler : IRequestHandler<ChangePasswordCommand, ErrorOr<bool>>
+public sealed class ChangePasswordHandler : IRequestHandler<ChangePasswordCommand, ErrorOr<LoginResponse>>
 {
     private readonly IUserRepository _userRepository;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
+    private readonly AppConfiguration _configuration;
 
     public ChangePasswordHandler(
         IUserRepository userRepository,
         UserContext userContext,
-        IStringLocalizer localizer)
+        IStringLocalizer localizer,
+        AppConfiguration configuration)
     {
         _userRepository = userRepository;
         _userContext = userContext;
         _localizer = localizer;
+        _configuration = configuration;
     }
 
-    public async Task<ErrorOr<bool>> Handle(
+    public async Task<ErrorOr<LoginResponse>> Handle(
         ChangePasswordCommand request,
         CancellationToken cancellationToken)
     {
@@ -36,34 +41,11 @@ public sealed class ChangePasswordHandler : IRequestHandler<ChangePasswordComman
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        if (string.IsNullOrWhiteSpace(request.CurrentPassword))
-        {
-            return Error.Validation(ErrorCodes.User.PasswordRequired, _localizer[ErrorCodes.User.PasswordRequired]);
-        }
-
         if (string.Equals(request.CurrentPassword, request.NewPassword, StringComparison.Ordinal))
         {
-            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "New password cannot be the same as your current password.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
-        {
-            return Error.Validation(ErrorCodes.Institute.InvitePasswordTooShort, _localizer[ErrorCodes.Institute.InvitePasswordTooShort]);
-        }
-
-        if (!Regex.IsMatch(request.NewPassword, "[A-Z]"))
-        {
-            return Error.Validation(ErrorCodes.Institute.InvitePasswordUppercase, _localizer[ErrorCodes.Institute.InvitePasswordUppercase]);
-        }
-
-        if (!Regex.IsMatch(request.NewPassword, "[0-9]"))
-        {
-            return Error.Validation(ErrorCodes.Institute.InvitePasswordNumber, _localizer[ErrorCodes.Institute.InvitePasswordNumber]);
-        }
-
-        if (!Regex.IsMatch(request.NewPassword, "[^a-zA-Z0-9]"))
-        {
-            return Error.Validation(ErrorCodes.Institute.InvitePasswordSymbol, _localizer[ErrorCodes.Institute.InvitePasswordSymbol]);
+            return Error.Validation(
+                ErrorCodes.User.PasswordSameAsCurrent,
+                _localizer[ErrorCodes.User.PasswordSameAsCurrent]);
         }
 
         var user = await _userRepository.Get()
@@ -86,14 +68,29 @@ public sealed class ChangePasswordHandler : IRequestHandler<ChangePasswordComman
         user.PasswordHash = hash;
         user.PasswordSalt = salt;
 
+        var tokenExpiresAt = DateTime.UtcNow.AddMinutes(_configuration.Jwt.TokenExpirationMinutes);
+        var refreshTokenExpiresAt = DateTime.UtcNow.AddHours(_configuration.Jwt.RefreshTokenExpirationInHours);
+        var refreshToken = JwtTokenGenerator.GenerateRefreshToken();
+
+        user.RefreshToken = JwtTokenGenerator.HashRefreshToken(refreshToken);
+        user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
+
         if (request.SignOutOtherDevices)
         {
-            user.RefreshToken = null;
-            user.RefreshTokenExpiresAt = null;
-            user.TokensRevokedBefore = DateTime.UtcNow;
+            // Stamp strictly before the newly minted token's iat_ticks so the caller stays signed in
+            // while every other access token issued before now is rejected.
+            user.TokensRevokedBefore = DateTime.UtcNow.AddMilliseconds(-1);
         }
 
         await _userRepository.SaveChangesAsync(cancellationToken);
-        return true;
+
+        return new LoginResponse
+        {
+            UserId = user.Id,
+            Token = JwtTokenGenerator.GenerateToken(user),
+            RefreshToken = refreshToken,
+            TokenExpiresAt = tokenExpiresAt,
+            RefreshTokenExpiresAt = refreshTokenExpiresAt,
+        };
     }
 }

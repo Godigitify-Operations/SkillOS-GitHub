@@ -1,3 +1,7 @@
+<!--
+  SkillOS code-chevron mark on brand-blue (#2A40D2) circle.
+  Keep icon.png (512x512), apple-icon.png (180x180 full-bleed), and favicon.ico (16, 32, 48) in sync.
+-->
 <svg width="50" height="50" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
 <rect width="50" height="50" rx="25" fill="#2A40D2"/>
 <path d="M19.2752 36L9 25L19.2752 14M30.7248 36L41 25L30.7248 14" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F7F8"/>

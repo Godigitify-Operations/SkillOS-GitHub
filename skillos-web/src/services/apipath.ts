@@ -64,6 +64,7 @@ export const API_PATH = {
   APP: {
     SIGNIN: "auth/signin",
     LOGOUT: "auth/logout",
+    CHANGE_PASSWORD: "auth/change-password",
 
     /**
      * Trades the httpOnly session cookie for a short-lived access token, so everything else the

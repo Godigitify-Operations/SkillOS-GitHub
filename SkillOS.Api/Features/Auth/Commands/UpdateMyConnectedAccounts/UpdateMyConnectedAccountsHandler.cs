@@ -46,21 +46,6 @@ public sealed class UpdateMyConnectedAccountsHandler
             return Error.Unauthorized(ErrorCodes.User.Unauthorized, _localizer[ErrorCodes.User.Unauthorized]);
         }
 
-        if (!TryNormalizeUrl(request.GitHubUrl, "GitHub URL", out var githubUrl, out var error))
-        {
-            return error;
-        }
-
-        if (!TryNormalizeUrl(request.LinkedInUrl, "LinkedIn URL", out var linkedInUrl, out error))
-        {
-            return error;
-        }
-
-        if (!TryNormalizeUrl(request.PortfolioUrl, "Portfolio URL", out var portfolioUrl, out error))
-        {
-            return error;
-        }
-
         var user = await _userRepository.Get()
             .AsTracking()
             .FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted, cancellationToken);
@@ -70,13 +55,12 @@ public sealed class UpdateMyConnectedAccountsHandler
             return Error.NotFound(ErrorCodes.User.NotFound, _localizer[ErrorCodes.User.NotFound, userId]);
         }
 
-        user.GitHubUrl = githubUrl;
-        user.LinkedInUrl = linkedInUrl;
-        user.PortfolioUrl = portfolioUrl;
+        user.GitHubUrl = NormalizeUrl(request.GitHubUrl);
+        user.LinkedInUrl = NormalizeUrl(request.LinkedInUrl);
+        user.PortfolioUrl = NormalizeUrl(request.PortfolioUrl);
         user.UpdatedAt = DateTime.UtcNow;
         user.UpdatedBy = userId;
 
-        _userRepository.Update(user);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         var updated = await _userRepository.Get()
@@ -88,33 +72,6 @@ public sealed class UpdateMyConnectedAccountsHandler
         return updated;
     }
 
-    private static bool TryNormalizeUrl(
-        string? raw,
-        string label,
-        out string? normalized,
-        out Error error)
-    {
-        normalized = string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
-        if (normalized is null)
-        {
-            error = default;
-            return true;
-        }
-
-        if (normalized.Length > 300)
-        {
-            error = Error.Validation(ErrorCodes.Validation.MaxLength, $"{label} must be 300 characters or fewer.");
-            return false;
-        }
-
-        if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            error = Error.Validation(ErrorCodes.Validation.InvalidFormat, $"{label} must be a valid http:// or https:// URL.");
-            return false;
-        }
-
-        error = default;
-        return true;
-    }
+    private static string? NormalizeUrl(string? raw) =>
+        string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
 }

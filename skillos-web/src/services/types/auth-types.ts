@@ -116,6 +116,7 @@ export interface NotificationPreferenceItem {
   enableEmail: boolean;
   title?: string | null;
   hint?: string | null;
+  isAvailable?: boolean;
 }
 
 export interface NotificationPreferencesResponse {

@@ -12,6 +12,7 @@ public class VerificationCodeConfiguration : IEntityTypeConfiguration<Verificati
 
         builder.Property(x => x.CodeHash).IsRequired().HasMaxLength(100);
         builder.Property(x => x.CodeSalt).IsRequired().HasMaxLength(100);
+        builder.Property(x => x.Provider).HasMaxLength(20);
 
         // The newest live code for an address and channel — run on every send and attempt.
         builder.HasIndex(x => new { x.Channel, x.Destination, x.CreatedAt })

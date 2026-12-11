@@ -11,8 +11,8 @@ interface Props {
 export function Logo({ className, priority = false, tone = "brand" }: Props) {
   const src =
     tone === "white"
-      ? "/SkillOS Logo & Fav icon/Dark Background Brand Logo.svg"
-      : "/SkillOS Logo & Fav icon/Brand Logo.svg";
+      ? "/brand/skillos-logo-dark.svg"
+      : "/brand/skillos-logo.svg";
 
   return (
     <Image
