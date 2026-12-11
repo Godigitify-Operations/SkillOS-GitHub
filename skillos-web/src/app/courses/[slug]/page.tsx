@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { anonymousApi } from "@/api/server";
 import { ApiError } from "@/services/errors";
 import { CourseDetailsView } from "@/features/courses/components/details/course-details-view";
+import { CourseLearningPage } from "@/features/course-learning/components/course-learning-page";
+import { LearnerShell } from "@/components/layout/learner-shell";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -57,6 +59,16 @@ export default async function CourseDetailsPage({
 
   if (!course) {
     notFound();
+  }
+
+  // An institute course is one the student is already enrolled in through their university: show
+  // their progress and course work inside the portal shell, not the catalogue page that sells it.
+  if (course.isUniversityCourse) {
+    return (
+      <LearnerShell>
+        <CourseLearningPage course={course} />
+      </LearnerShell>
+    );
   }
 
   return <CourseDetailsView course={course} />;

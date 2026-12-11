@@ -135,6 +135,10 @@ export const queryKeys = {
     overview: () => [...queryKeys.learnerSubmissions.all(), "overview"] as const,
     detail: (id: string) => [...queryKeys.learnerSubmissions.all(), "detail", id] as const,
   },
+  courseLearning: {
+    all: () => ["course-learning"] as const,
+    detail: (courseId: string) => [...queryKeys.courseLearning.all(), "detail", courseId] as const,
+  },
   instituteDashboard: {
     all: () => ["institute-dashboard"] as const,
     overview: () => [...queryKeys.instituteDashboard.all(), "overview"] as const,
