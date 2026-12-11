@@ -56,7 +56,10 @@ export function CompilerEditorPanel({
   const [savedDraft, setSavedDraft] = useState(false);
 
   useEffect(() => {
-    setCode(loadDraft(selectedLang));
+    const id = window.setTimeout(() => {
+      setCode(loadDraft(selectedLang));
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [selectedLang]);
 
   const activeLangConfig =
