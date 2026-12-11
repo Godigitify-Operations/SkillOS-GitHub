@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
+import { SkillOSLogo } from "@/components/brand/skillos-logo";
 import Link from "next/link";
 import { Bell, Search } from "lucide-react";
 import { StudentProfilePill } from "@/components/layout/student-profile-pill";
@@ -31,7 +31,7 @@ export function StudentPortalShell({
         <div className="mx-auto flex w-full max-w-[1360px] items-center justify-between gap-6 px-4 sm:px-8 lg:gap-10 lg:px-12">
           <div className="flex min-w-0 flex-1 items-center gap-6 lg:gap-10">
             <Link href={brandHref} className="flex shrink-0 items-center">
-              <TechlearnsLogo className="h-9 sm:h-10" />
+              <SkillOSLogo className="h-9 sm:h-10" />
             </Link>
 
             <div className="relative hidden w-full max-w-[540px] md:block xl:max-w-[660px]">

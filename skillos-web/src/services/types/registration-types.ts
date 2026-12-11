@@ -67,10 +67,14 @@ export interface RegisterLearnerRequest {
   /** From `verifyCode` on the Email channel. Required. */
   emailVerificationToken: string;
   /**
-   * The same for the mobile number. Optional while `Verification:RequirePhoneVerification` is false
-   * — which it must stay until an SMS provider exists, since no phone code can be delivered. A
-   * token sent here is still checked; optional means it may be absent, not that a bad one passes.
+   * Optional while `Verification:RequirePhoneVerification` is false on the server; if supplied,
+   * the server still verifies it against the `Phone` channel.
    */
   phoneVerificationToken?: string;
+  /**
+   * Advisory sign-up method recorded by the registration flow (`"password"` for email signup,
+   * `"google"` / `"github"` when completing an OAuth-assisted registration).
+   */
+  signUpProvider?: "password" | "google" | "github";
 }
 

@@ -343,6 +343,9 @@ rather than a failure, an exception, or silence.
   designing the API before there is a caller would be guessing.
 - **Delivery webhooks.** `Delivered` and bounce handling need an Event Grid subscription on the ACS
   resource. Until then every email stops at `Sent`.
-- **A preferences UI.** The table and the resolution logic are here; nothing writes to it yet.
+- **A preferences UI.** `GET/PUT /api/auth/me/notification-preferences` and the Settings →
+  Notifications UI read and write `UserNotificationPreference` rows keyed by
+  `NotificationTemplateKeys`. Categories without a seeded/live template yet are shown as **Soon**
+  (disabled) until their templates exist.
 - **Template seeding.** No templates ship in the migration, so `SendAsync` currently finds nothing
   and returns a result saying so.

@@ -58,5 +58,10 @@ public class RegisterLearnerValidator : LocalizedValidatorBase<RegisterLearnerCo
         RuleFor(x => x.AgreeTerms)
             .Equal(true)
             .WithErrorCode(ErrorCodes.Validation.Required);
+
+        RuleFor(x => x.SignUpProvider)
+            .Must(p => string.IsNullOrWhiteSpace(p) ||
+                       p.Trim().ToLowerInvariant() is "password" or "google" or "github")
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
     }
 }

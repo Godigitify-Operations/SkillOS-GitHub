@@ -1,6 +1,6 @@
 "use client";
 
-import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
+import { SkillOSLogo } from "@/components/brand/skillos-logo";
 import { Check, HelpCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function OnboardingStepper({
       <div className="mx-auto flex max-w-[1040px] xl:max-w-[1120px] 2xl:max-w-[1180px] flex-wrap items-center justify-between gap-x-3 gap-y-2.5 min-w-0">
         {/* Brand Logo on Left */}
         <div className="flex shrink-0 items-center">
-          <TechlearnsLogo alt="SkillOS Techlearns" className="h-8 sm:h-10" />
+          <SkillOSLogo alt="SkillOS" className="h-8 sm:h-10" />
         </div>
 
         {/* Need Help Button on Right (second in DOM on mobile so it stays on top row, third on md+) */}

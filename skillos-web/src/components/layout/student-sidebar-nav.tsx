@@ -174,7 +174,7 @@ export function StudentSidebarNav({ onNavigate }: Props) {
 
   if (isLoading) {
     return (
-      <SidebarGroup className="px-3 py-2">
+      <SidebarGroup className="px-3 py-2 group-data-[collapsible=icon]:px-3!">
         <SidebarMenu>
           {Array.from({ length: 5 }).map((_, i) => (
             <SidebarMenuItem key={i}>
@@ -188,7 +188,7 @@ export function StudentSidebarNav({ onNavigate }: Props) {
 
   return (
     <nav aria-label="Student Navigation" suppressHydrationWarning className="flex flex-1 flex-col">
-      <SidebarGroup className="px-3 py-2">
+      <SidebarGroup className="px-3 py-2 group-data-[collapsible=icon]:px-3!">
         <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
           Menu
         </SidebarGroupLabel>
@@ -202,7 +202,7 @@ export function StudentSidebarNav({ onNavigate }: Props) {
       </SidebarGroup>
 
       {/* Settings pinned to the bottom of the sidebar */}
-      <SidebarGroup className="mt-auto border-t border-slate-200/70 px-3 py-3">
+      <SidebarGroup className="mt-auto border-t border-slate-200/70 px-3 py-3 group-data-[collapsible=icon]:px-3!">
         <SidebarGroupContent>
           <SidebarMenu className="gap-1">{renderItem(SETTINGS_ITEM)}</SidebarMenu>
         </SidebarGroupContent>

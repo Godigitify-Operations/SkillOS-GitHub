@@ -3,8 +3,7 @@
  *
  * Shaped like the API this screen will eventually call, not like the design's render values: the
  * server returns facts (dates, counts, scores) and the client turns them into "Due in 2 days" or
- * "1 of 3 tries" (see `utils/submission-format.ts`). Today the data comes from
- * `mock-submissions.ts` — there is no student submission entity in the backend yet.
+ * "1 of 3 tries" (see `utils/submission-format.ts`). The API does not expose learner submissions yet.
  */
 
 export type SubmissionKind = "lab" | "assignment";

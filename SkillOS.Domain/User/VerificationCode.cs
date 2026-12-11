@@ -34,5 +34,8 @@ public class VerificationCode : AuditableGuidBase
     /// <summary>Set when an account is created with it, so one proof can't be replayed.</summary>
     public DateTime? ConsumedAt { get; set; }
 
+    /// <summary>OAuth provider that verified this email ("google", "github"), or null for code verification.</summary>
+    public string? Provider { get; set; }
+
     public override string? GetEntityName() => $"{Channel}:{Destination}";
 }

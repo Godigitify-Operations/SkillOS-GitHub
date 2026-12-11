@@ -17,6 +17,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Email).HasMaxLength(256);
         builder.Property(u => u.Phone).HasMaxLength(20);
         builder.Property(u => u.LanguageCode).HasMaxLength(10);
+        builder.Property(u => u.SignUpProvider).HasMaxLength(20);
 
         builder.HasIndex(u => u.UserName).IsUnique();
         builder.HasIndex(u => u.RefreshToken)

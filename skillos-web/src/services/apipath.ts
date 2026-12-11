@@ -20,6 +20,12 @@ export const API_PATH = {
     LOGIN: "auth/login",
     REFRESH_TOKEN: "auth/refresh",
     PROFILE: "auth/me",
+    PROFILE_IMAGE: "auth/me/profile-image",
+    CONNECTED_ACCOUNTS: "auth/me/connected-accounts",
+    LANGUAGE: "auth/me/language",
+    LANGUAGES: "auth/languages",
+    NOTIFICATIONS: "auth/me/notifications",
+    CHANGE_PASSWORD: "auth/change-password",
     MY_PERMISSIONS: "auth/me/permissions",
     LOGOUT: "auth/logout",
   },
@@ -58,6 +64,7 @@ export const API_PATH = {
   APP: {
     SIGNIN: "auth/signin",
     LOGOUT: "auth/logout",
+    CHANGE_PASSWORD: "auth/change-password",
 
     /**
      * Trades the httpOnly session cookie for a short-lived access token, so everything else the
@@ -104,6 +111,8 @@ export const API_PATH = {
 
   INSTITUTIONS: {
     LIST: "institutions",
+    STATES: "institutions/states",
+    CITIES: "institutions/cities",
   },
 
   TECH_ROLES: {

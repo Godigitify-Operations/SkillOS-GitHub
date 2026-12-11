@@ -9,4 +9,11 @@ public static class NotificationTemplateKeys
     public const string AccountVerificationCode = "ACCOUNT_VERIFICATION_CODE";
     public const string StudentInvitation = "STUDENT_INSTITUTION_INVITATION";
     public const string MentorInvitation = "MENTOR_INSTITUTION_INVITATION";
+
+    // Learner notification preference categories (see NotificationPreferenceKeys)
+    public const string DeadlineReminders = "DEADLINE_REMINDERS";
+    public const string GradesFeedback = "GRADES_FEEDBACK";
+    public const string CourseAnnouncements = "COURSE_ANNOUNCEMENTS";
+    public const string Contests = "CONTESTS";
+    public const string WeeklyAiInsights = "WEEKLY_AI_INSIGHTS";
 }

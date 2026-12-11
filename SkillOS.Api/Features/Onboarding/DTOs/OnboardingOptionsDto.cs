@@ -12,4 +12,5 @@ public class OnboardingOptionsResponse
     public List<string> LearningLanguages { get; set; } = new();
     public List<string> Skills { get; set; } = new();
     public List<string> TopInstitutions { get; set; } = new();
+    public int MaxTargetRoles { get; set; } = 10;
 }

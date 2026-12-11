@@ -1,6 +1,7 @@
 "use client";
 
 import { User, MoreVertical } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -61,9 +62,12 @@ export function StudentProfilePill() {
         aria-label="Student profile menu"
       >
         {/* Soft Blue Avatar Circle */}
-        <div className="flex size-11 items-center justify-center rounded-full bg-[#D2DAFE] text-[#3546CA] shadow-2xs">
-          <User className="size-5" />
-        </div>
+        <Avatar className="size-11 shadow-2xs">
+          <AvatarImage src={profile?.profileImageUrl ?? undefined} alt={name} />
+          <AvatarFallback className="bg-[#D2DAFE] text-[#3546CA]">
+            <User className="size-5" />
+          </AvatarFallback>
+        </Avatar>
         <div className="hidden flex-col text-left sm:flex max-w-[160px]">
           <span className="text-xs font-bold text-slate-900 leading-tight truncate">{name}</span>
           <span className="text-[11px] font-medium text-slate-700 leading-tight truncate">{email || "No email"}</span>
