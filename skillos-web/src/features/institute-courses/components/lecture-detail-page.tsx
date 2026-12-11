@@ -165,6 +165,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const debouncedVideoUrlInput = useDebouncedValue(videoUrlInput.trim(), 500);
   const [durationInput, setDurationInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   useEffect(() => {
     if (!isAttachModalOpen || attachMode !== "url" || !debouncedVideoUrlInput) return;
@@ -230,7 +231,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
     if (!file) return;
 
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("Video file size exceeds the 1 GB limit.");
+      toast.error("Video file size exceeds the 100 MB limit.");
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
@@ -243,9 +244,10 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
     try {
       setIsUploading(true);
+      setUploadProgress(0);
       const [durationSec, res] = await Promise.all([
         getVideoDurationSeconds(file),
-        uploadMediaMutation.mutateAsync(file),
+        uploadMediaMutation.mutateAsync({ file, onProgress: setUploadProgress }),
       ]);
       const uploadedUrl = res.data?.url;
       if (!uploadedUrl) {
@@ -275,6 +277,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
     try {
       await updateLectureMutation.mutateAsync({
         videoBlob: "",
+        durationFormatted: "",
       });
       toast.success("Lecture video removed");
       setIsRemoveVideoDialogOpen(false);
@@ -821,16 +824,14 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   <Link
                     key={targetId || lIdx}
                     href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(targetId || ""))}`}
-                    className={`flex items-center justify-between py-2.5 px-2.5 rounded-xl transition-all ${
-                      isCurrent
+                    className={`flex items-center justify-between py-2.5 px-2.5 rounded-xl transition-all ${isCurrent
                         ? "bg-brand text-white font-semibold shadow-xs"
                         : "hover:bg-muted/40 text-muted-foreground hover:text-foreground"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`flex size-6 shrink-0 items-center justify-center rounded-md ${
-                        isCurrent ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
-                      }`}>
+                      <div className={`flex size-6 shrink-0 items-center justify-center rounded-md ${isCurrent ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
+                        }`}>
                         <Video className="size-3.5" />
                       </div>
                       <div className="flex flex-col min-w-0">
@@ -947,11 +948,10 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             <button
               type="button"
               onClick={() => setAttachMode("url")}
-              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                attachMode === "url"
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${attachMode === "url"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <LinkIcon className="size-3.5" />
               Video URL / Embed
@@ -959,11 +959,10 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             <button
               type="button"
               onClick={() => setAttachMode("file")}
-              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                attachMode === "file"
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${attachMode === "file"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <Upload className="size-3.5" />
               Upload Video File
@@ -1006,7 +1005,13 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   {isUploading ? (
                     <>
                       <Loader2 className="size-6 text-brand animate-spin" />
-                      <span className="text-sm font-medium text-foreground">Uploading video file...</span>
+                      <span className="text-sm font-medium text-foreground">Uploading video file... {uploadProgress}%</span>
+                      <div className="w-48 h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div
+                          className="h-full bg-brand transition-all duration-150"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
                       <span className="text-xs text-muted-foreground">Please wait while the media is being uploaded</span>
                     </>
                   ) : (

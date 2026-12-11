@@ -10,7 +10,7 @@ import type {
 } from "@/services/types/enums";
 import { API_PATH } from "./apipath";
 
-export const MAX_COURSE_MEDIA_SIZE_BYTES = 1024 * 1024 * 1024; // 1 GB
+export const MAX_COURSE_MEDIA_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
 export const ALLOWED_RESOURCE_FILE_EXTENSIONS = [
   ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".zip",
   ".mp4", ".webm", ".mov", ".mkv", ".png", ".jpg", ".jpeg"
@@ -199,6 +199,8 @@ export interface ModuleContentDto {
 }
 
 export interface InstituteCourseDetailDto {
+  programmeCourseId: string | null;
+  isPublished: boolean;
   courseId: string;
   title: string;
   slug: string;
@@ -466,8 +468,160 @@ function bySlug(path: string, slug: string): string {
   return path.replace("{slug}", encodeURIComponent(slug));
 }
 
+export interface ManagedCourseAnnouncement {
+  id: string; title: string; body: string; isPinned: boolean; isPublished: boolean;
+}
+const CHUNK_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+const CHUNK_UPLOAD_CONCURRENCY = 4;
+const MAX_CHUNK_RETRIES = 3;
+
+function putXhr(
+  url: string,
+  body: Blob | string,
+  headers: Record<string, string>,
+  onProgress?: (loadedBytes: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url, true);
+    for (const [key, value] of Object.entries(headers)) {
+      xhr.setRequestHeader(key, value);
+    }
+
+    if (onProgress) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          onProgress(event.loaded);
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        const err = new Error(`Direct media upload failed (${xhr.status})`) as Error & { status?: number };
+        err.status = xhr.status;
+        reject(err);
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Direct media upload failed due to a network or CORS error."));
+    };
+
+    xhr.onabort = () => {
+      reject(new Error("Media upload was cancelled."));
+    };
+
+    xhr.send(body);
+  });
+}
+
+async function uploadChunkWithRetry(
+  uploadUrl: string,
+  chunk: Blob,
+  blockId: string,
+  onProgress: (loadedBytes: number) => void,
+): Promise<void> {
+  const separator = uploadUrl.includes("?") ? "&" : "?";
+  const blockUrl = `${uploadUrl}${separator}comp=block&blockid=${encodeURIComponent(blockId)}`;
+
+  for (let attempt = 1; attempt <= MAX_CHUNK_RETRIES; attempt++) {
+    try {
+      await putXhr(blockUrl, chunk, {}, onProgress);
+      onProgress(chunk.size);
+      return;
+    } catch (err) {
+      onProgress(0);
+      const status = (err as { status?: number })?.status;
+      const isNonRetryable = status !== undefined && status >= 400 && status < 500 && status !== 429 && status !== 408;
+      if (isNonRetryable || attempt === MAX_CHUNK_RETRIES) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
+  }
+}
+
+async function uploadFileWithProgress(
+  uploadUrl: string,
+  file: File,
+  contentType: string,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  if (file.size <= CHUNK_SIZE_BYTES) {
+    await putXhr(
+      uploadUrl,
+      file,
+      {
+        "x-ms-blob-type": "BlockBlob",
+        "Content-Type": contentType,
+      },
+      (loaded) => {
+        if (onProgress && file.size > 0) {
+          onProgress(Math.min(99, Math.round((loaded / file.size) * 100)));
+        }
+      },
+    );
+    return;
+  }
+
+  const totalChunks = Math.ceil(file.size / CHUNK_SIZE_BYTES);
+  const blockIds: string[] = Array.from({ length: totalChunks }, (_, idx) =>
+    btoa(String(idx).padStart(6, "0")),
+  );
+  const loadedPerChunk = new Float64Array(totalChunks);
+
+  const reportTotalProgress = () => {
+    if (!onProgress || file.size <= 0) return;
+    let totalLoaded = 0;
+    for (let i = 0; i < totalChunks; i++) {
+      totalLoaded += loadedPerChunk[i];
+    }
+    onProgress(Math.min(99, Math.round((totalLoaded / file.size) * 100)));
+  };
+
+  let nextIndex = 0;
+  const workerCount = Math.min(CHUNK_UPLOAD_CONCURRENCY, totalChunks);
+
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const idx = nextIndex++;
+      if (idx >= totalChunks) break;
+
+      const start = idx * CHUNK_SIZE_BYTES;
+      const end = Math.min(start + CHUNK_SIZE_BYTES, file.size);
+      const chunk = file.slice(start, end);
+
+      await uploadChunkWithRetry(uploadUrl, chunk, blockIds[idx], (loaded) => {
+        loadedPerChunk[idx] = loaded;
+        reportTotalProgress();
+      });
+    }
+  });
+
+  await Promise.all(workers);
+
+  const blockListXml = `<?xml version="1.0" encoding="utf-8"?><BlockList>${blockIds
+    .map((id) => `<Latest>${id}</Latest>`)
+    .join("")}</BlockList>`;
+  const separator = uploadUrl.includes("?") ? "&" : "?";
+  const blockListUrl = `${uploadUrl}${separator}comp=blocklist`;
+
+  await putXhr(blockListUrl, blockListXml, {
+    "Content-Type": "application/xml",
+    "x-ms-blob-content-type": contentType,
+  });
+}
+
 export function createInstituteCoursesApi(http: Http) {
   return {
+    setPublication: (id: string, isPublished: boolean) =>
+      http.put<boolean>(API_PATH.COURSE_MANAGEMENT.PUBLICATION.replace("{id}", id), { isPublished }),
+    announcements: (id: string) => http.getById<ManagedCourseAnnouncement[]>(API_PATH.COURSE_MANAGEMENT.ANNOUNCEMENT_LIST, id),
+    saveAnnouncement: (body: { programmeCourseId: string; id?: string; title: string; body: string; isPinned: boolean; isPublished: boolean }) =>
+      http.post<string>(API_PATH.COURSE_MANAGEMENT.ANNOUNCEMENTS, body),
     getTable: (params: InstituteCoursesQueryParams = {}, signal?: AbortSignal) =>
       http.get<PagedResult<InstituteCourseTableRowDto>>(
         API_PATH.INSTITUTE_COURSES.LIST,
@@ -501,30 +655,22 @@ export function createInstituteCoursesApi(http: Http) {
     createModule: (slug: string, payload: CreateCourseModuleRequest) =>
       http.post<CourseModuleDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.MODULES, slug), payload),
 
-    uploadMedia: async (file: File) => {
+    uploadMedia: async (file: File, onProgress?: (percent: number) => void) => {
+      onProgress?.(0);
       const sasRes = await http.post<RequestMediaUploadUrlResponse>(
         API_PATH.INSTITUTE_COURSES.MEDIA_UPLOAD_URL,
         { fileName: file.name, fileSizeBytes: file.size },
       );
 
       const { uploadUrl, blobKey, contentType } = sasRes.data;
-      const putRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: {
-          "x-ms-blob-type": "BlockBlob",
-          "Content-Type": contentType,
-        },
-        body: file,
-      });
+      await uploadFileWithProgress(uploadUrl, file, contentType, onProgress);
 
-      if (!putRes.ok) {
-        throw new Error(`Direct media upload failed (${putRes.status})`);
-      }
-
-      return http.post<UploadMediaResponse>(API_PATH.INSTITUTE_COURSES.MEDIA_CONFIRM, {
+      const confirmRes = await http.post<UploadMediaResponse>(API_PATH.INSTITUTE_COURSES.MEDIA_CONFIRM, {
         blobKey,
         fileName: file.name,
       });
+      onProgress?.(100);
+      return confirmRes;
     },
 
     createLab: (slug: string, payload: CreateCourseLabRequest) =>

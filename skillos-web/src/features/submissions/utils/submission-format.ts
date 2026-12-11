@@ -107,7 +107,7 @@ function isPreview(item: SubmissionItem, now: Date): boolean {
 export function primaryAction(item: SubmissionItem, now = new Date()): { label: string; primary: boolean } {
   switch (item.status) {
     case "overdue":
-      return item.lateWindowClosesAt && new Date(item.lateWindowClosesAt) > now
+      return !item.lateWindowClosesAt || new Date(item.lateWindowClosesAt) > now
         ? { label: "Submit late", primary: true }
         : { label: "View", primary: false };
     case "todo":

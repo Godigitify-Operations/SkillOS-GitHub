@@ -323,4 +323,18 @@ public static class ErrorCodes
     {
         public const string AccountNotAssociatedWithInstitute = "TENANT_001";
     }
+
+    public static class Submission
+    {
+        public const string NotFound = "SUB_001";
+        public const string WindowClosed = "SUB_002";
+        public const string MaxAttemptsReached = "SUB_003";
+        public const string InvalidFileType = "SUB_004";
+        public const string FileTooLarge = "SUB_005";
+        public const string IntegrityDeclarationRequired = "SUB_006";
+        public const string PayloadRequired = "SUB_007";
+        public const string BlobNotFound = "SUB_008";
+        public const string StorageUnavailable = "SUB_009";
+        public const string InvalidScore = "SUB_010";
+    }
 }

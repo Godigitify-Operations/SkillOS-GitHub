@@ -31,6 +31,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import {
+  formatVideoDurationLabel,
+  getVideoDurationSeconds,
+} from "../lib/video-duration";
+import {
   useCourseContentManagerDetail,
   useCreateCourseModule,
   useUploadMedia,
@@ -51,9 +55,11 @@ interface LectureDraft {
   title: string;
   lectureNumber: string;
   durationMinutes: string;
+  durationFormatted?: string;
   videoBlob?: string;
   videoFileName?: string;
   isUploading?: boolean;
+  uploadProgress?: number;
 }
 
 export function AddModulePage({ slug }: Props) {
@@ -120,7 +126,7 @@ export function AddModulePage({ slug }: Props) {
 
   const handleUploadLectureMedia = async (lectureId: string, file: File) => {
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("Video file size exceeds the 1 GB limit.");
+      toast.error("Video file size exceeds the 100 MB limit.");
       return;
     }
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
@@ -130,15 +136,28 @@ export function AddModulePage({ slug }: Props) {
     }
 
     try {
-      handleLectureChange(lectureId, { isUploading: true });
-      const res = await uploadMediaMutation.mutateAsync(file);
+      handleLectureChange(lectureId, { isUploading: true, uploadProgress: 0 });
+      const [durationSec, res] = await Promise.all([
+        getVideoDurationSeconds(file),
+        uploadMediaMutation.mutateAsync({
+          file,
+          onProgress: (percent) => handleLectureChange(lectureId, { uploadProgress: percent }),
+        }),
+      ]);
       const data = res.data;
       if (data?.url) {
-        handleLectureChange(lectureId, {
+        const updates: Partial<LectureDraft> = {
           videoBlob: data.url,
           videoFileName: data.fileName || file.name,
           isUploading: false,
-        });
+        };
+        if (durationSec !== null) {
+          updates.durationFormatted = formatVideoDurationLabel(durationSec);
+          if (durationSec >= 60) {
+            updates.durationMinutes = String(Math.round(durationSec / 60));
+          }
+        }
+        handleLectureChange(lectureId, updates);
         toast.success(`Uploaded ${file.name}`);
       }
     } catch (err) {
@@ -180,6 +199,7 @@ export function AddModulePage({ slug }: Props) {
         title: l.title.trim(),
         lectureNumber: l.lectureNumber.trim() || `${effectiveOrderIndex}.${idx + 1}`,
         durationMinutes: parsedDuration > 0 ? parsedDuration : null,
+        durationFormatted: l.durationFormatted || (parsedDuration > 0 ? `${parsedDuration} mins` : null),
         videoBlob: l.videoBlob || null,
         orderIndex: idx + 1,
       };
@@ -492,6 +512,7 @@ export function AddModulePage({ slug }: Props) {
                             handleLectureChange(lecture.id, {
                               videoBlob: undefined,
                               videoFileName: undefined,
+                              durationFormatted: undefined,
                             })
                           }
                           className="h-7 px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
@@ -525,7 +546,7 @@ export function AddModulePage({ slug }: Props) {
                           {lecture.isUploading && (
                             <div className="flex items-center gap-1.5 text-xs text-brand font-medium">
                               <Loader2 className="size-3.5 animate-spin" />
-                              Uploading media file...
+                              Uploading media file... {lecture.uploadProgress ?? 0}%
                             </div>
                           )}
                         </div>
@@ -563,12 +584,14 @@ export function AddModulePage({ slug }: Props) {
                   {courseDetail?.title ?? slug}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Semester</span>
-                <span className="font-semibold text-foreground">
-                  Semester {courseDetail?.semester ?? 1}
-                </span>
-              </div>
+              {(courseDetail?.semester ?? 0) > 0 && (
+                <div className="flex justify-between py-1 border-b border-border/40">
+                  <span className="text-muted-foreground">Semester</span>
+                  <span className="font-semibold text-foreground">
+                    Semester {courseDetail?.semester}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between py-1 border-b border-border/40">
                 <span className="text-muted-foreground">Existing Modules</span>
                 <span className="font-semibold text-foreground">

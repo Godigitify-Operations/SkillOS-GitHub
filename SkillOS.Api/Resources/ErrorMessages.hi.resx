@@ -653,4 +653,34 @@
   <data name="TENANT_001" xml:space="preserve">
     <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
   </data>
+  <data name="SUB_001" xml:space="preserve">
+    <value>सबमिशन या कार्य आइटम नहीं मिला।</value>
+  </data>
+  <data name="SUB_002" xml:space="preserve">
+    <value>इस आइटम के लिए सबमिशन विंडो बंद हो गई है।</value>
+  </data>
+  <data name="SUB_003" xml:space="preserve">
+    <value>इस लैब के लिए अधिकतम प्रयासों की सीमा पूरी हो गई है।</value>
+  </data>
+  <data name="SUB_004" xml:space="preserve">
+    <value>सबमिशन के लिए फ़ाइल प्रकार समर्थित नहीं है।</value>
+  </data>
+  <data name="SUB_005" xml:space="preserve">
+    <value>अपलोड की गई फ़ाइल अधिकतम अनुमत आकार से अधिक है।</value>
+  </data>
+  <data name="SUB_006" xml:space="preserve">
+    <value>सबमिट करने से पहले कृपया शैक्षणिक ईमानदारी घोषणा की पुष्टि करें।</value>
+  </data>
+  <data name="SUB_007" xml:space="preserve">
+    <value>सबमिट करने के लिए कृपया एक फ़ाइल या मान्य लिंक प्रदान करें।</value>
+  </data>
+  <data name="SUB_008" xml:space="preserve">
+    <value>अपलोड की गई सबमिशन फ़ाइल को स्टोरेज में सत्यापित नहीं किया जा सका।</value>
+  </data>
+  <data name="SUB_009" xml:space="preserve">
+    <value>सबमिशन फ़ाइल स्टोरेज वर्तमान में अनुपलब्ध है।</value>
+  </data>
+  <data name="SUB_010" xml:space="preserve">
+    <value>स्कोर 0 और इस आइटम के अधिकतम अंकों के बीच होना चाहिए।</value>
+  </data>
 </root>

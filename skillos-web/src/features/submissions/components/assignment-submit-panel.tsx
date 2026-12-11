@@ -1,13 +1,14 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { CheckCircle2, Download, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/form/field";
 import { Input } from "@/components/ui/input";
 import type { SubmissionDetail } from "../data/types";
+import { uploadSubmissionFile, useSubmitAssignmentMutation, type UploadedSubmissionFile } from "../hooks/use-learner-submissions";
 import { formatDateTime } from "../utils/submission-format";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -25,33 +26,57 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * The "Your submission" panel for an assignment that is still open.
- *
- * MOCK: picking a file, the AI pre-check and the submit button all run in the browser only —
- * there is no upload endpoint yet, so nothing leaves the page. The toast on submit says so.
+ * The "Your submission" panel for an assignment that is open for submission or replacement.
  */
 export function AssignmentSubmitPanel({
   detail,
   precheck,
   onPrecheck,
+  onSubmitted,
 }: {
   detail: SubmissionDetail;
   precheck: PrecheckResult | null;
   onPrecheck: (result: PrecheckResult | null) => void;
+  onSubmitted?: () => void;
 }) {
-  const upload = detail.upload ?? { fileTypes: "PDF", maxFileMb: 20, allowsLink: true };
+  const upload = detail.upload ?? { fileTypes: "Documents, media, archives, or code files", maxFileMb: 100, allowsLink: true };
   const rubric = detail.rubric ?? [];
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadSeqRef = useRef(0);
   const linkId = useId();
   const [file, setFile] = useState<File | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<UploadedSubmissionFile | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "uploaded" | "error">("idle");
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [declared, setDeclared] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const submitMutation = useSubmitAssignmentMutation(detail.item.id);
 
   const accept = upload.fileTypes.toUpperCase() === "PDF" ? ".pdf,application/pdf" : undefined;
-  const hasWork = !!file || /^https?:\/\/\S+$/i.test(link.trim());
-  const ready = hasWork && declared;
+  const hasUploadedFile = !!file && uploadStatus === "uploaded" && !!uploadedFile;
+  const hasWork = hasUploadedFile || /^https?:\/\/\S+$/i.test(link.trim());
+  const ready = hasWork && declared && uploadStatus !== "uploading" && (!file || uploadStatus === "uploaded");
+
+  const startUpload = async (targetFile: File) => {
+    const seq = ++uploadSeqRef.current;
+    setUploadedFile(null);
+    setUploadStatus("uploading");
+    setUploadError(null);
+    try {
+      const result = await uploadSubmissionFile(detail.item.id, targetFile);
+      if (uploadSeqRef.current !== seq) return;
+      setUploadedFile(result);
+      setUploadStatus("uploaded");
+    } catch (err) {
+      if (uploadSeqRef.current !== seq) return;
+      const msg = err instanceof Error ? err.message : "Failed to upload file.";
+      setUploadStatus("error");
+      setUploadError(msg);
+      toast.error(msg);
+    }
+  };
 
   const pickFile = (picked: File | undefined) => {
     if (!picked) return;
@@ -61,6 +86,17 @@ export function AssignmentSubmitPanel({
     }
     setFile(picked);
     onPrecheck(null);
+    void startUpload(picked);
+  };
+
+  const clearFile = () => {
+    uploadSeqRef.current++;
+    setFile(null);
+    setUploadedFile(null);
+    setUploadStatus("idle");
+    setUploadError(null);
+    onPrecheck(null);
+    if (inputRef.current) inputRef.current.value = "";
   };
 
   const runPrecheck = () => {
@@ -104,26 +140,60 @@ export function AssignmentSubmitPanel({
       <CardTitle>Your submission</CardTitle>
 
       {file ? (
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
-          <div className="flex size-[38px] items-center justify-center rounded-[10px] bg-[#FEE2E2] text-[10px] font-extrabold text-[#991B1B]">
+        <div
+          className={cn(
+            "flex items-center gap-3 rounded-xl border p-3",
+            uploadStatus === "error"
+              ? "border-rose-200 bg-rose-50/50"
+              : uploadStatus === "uploaded"
+                ? "border-emerald-200 bg-emerald-50/40"
+                : "border-slate-200 bg-slate-50/50",
+          )}
+        >
+          <div className="flex size-[38px] shrink-0 items-center justify-center rounded-[10px] bg-indigo-50 text-[10px] font-extrabold text-portal-theme-blue">
             {file.name.split(".").pop()?.toUpperCase().slice(0, 4) ?? "FILE"}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-bold">{file.name}</div>
-            <div className="text-xs text-slate-500">{formatBytes(file.size)}</div>
+            <div className="truncate text-[13px] font-bold text-slate-900">{file.name}</div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              <span>{formatBytes(file.size)}</span>
+              <span aria-hidden="true">·</span>
+              {uploadStatus === "uploading" && (
+                <span className="inline-flex items-center gap-1 font-medium text-portal-theme-blue">
+                  <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                  Uploading…
+                </span>
+              )}
+              {uploadStatus === "uploaded" && (
+                <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                  <CheckCircle2 className="size-3" aria-hidden="true" />
+                  Uploaded
+                </span>
+              )}
+              {uploadStatus === "error" && (
+                <span className="inline-flex items-center gap-1 font-medium text-rose-700">
+                  <AlertCircle className="size-3" aria-hidden="true" />
+                  {uploadError ?? "Upload failed"}
+                </span>
+              )}
+            </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setFile(null);
-              onPrecheck(null);
-              if (inputRef.current) inputRef.current.value = "";
-            }}
-            className="text-destructive hover:text-destructive"
-          >
-            Remove
-          </Button>
+          <div className="flex shrink-0 items-center gap-1">
+            {uploadStatus === "error" && (
+              <Button type="button" variant="outline" size="sm" onClick={() => void startUpload(file)}>
+                Retry
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={clearFile}
+              className="text-destructive hover:text-destructive"
+            >
+              Remove
+            </Button>
+          </div>
         </div>
       ) : (
         <div
@@ -142,7 +212,7 @@ export function AssignmentSubmitPanel({
             dragging ? "border-portal-theme-blue bg-[#E8EDFF]" : "border-[#93A6F8] bg-[#F8FAFF]",
           )}
         >
-          <Download className="size-[26px] rotate-180 text-portal-theme-blue" aria-hidden="true" />
+          <Upload className="size-[26px] text-portal-theme-blue" aria-hidden="true" />
           <div className="text-[13px] text-slate-700">
             Drop your {upload.fileTypes} here, up to {upload.maxFileMb} MB
           </div>
@@ -178,15 +248,17 @@ export function AssignmentSubmitPanel({
         </Field>
       )}
 
-      <Button
-        variant="outline"
-        size="lg"
-        onClick={runPrecheck}
-        className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800"
-      >
-        <Sparkles aria-hidden="true" />
-        {precheck ? "Run AI pre-check again" : "Run AI pre-check (optional)"}
-      </Button>
+      {rubric.length > 0 && (
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={runPrecheck}
+          className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800"
+        >
+          <Sparkles aria-hidden="true" />
+          {precheck ? "Run AI pre-check again" : "Run AI pre-check (optional)"}
+        </Button>
+      )}
 
       {precheck && (
         <div
@@ -226,20 +298,35 @@ export function AssignmentSubmitPanel({
 
       <Button
         size="lg"
-        disabled={!ready}
-        onClick={() => {
-          setSubmittedAt(new Date().toISOString());
-          toast.info("Preview only — nothing was uploaded.", {
-            description: "Submissions aren't sent to your instructor yet.",
-          });
+        disabled={!ready || submitMutation.isPending}
+        onClick={async () => {
+          try {
+            const updated = await submitMutation.mutateAsync({
+              file,
+              uploaded: uploadedFile,
+              externalUrl: link,
+              academicIntegrityDeclared: declared,
+            });
+            setSubmittedAt(updated.item.submittedAt ?? new Date().toISOString());
+            toast.success("Assignment submitted.");
+            onSubmitted?.();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Failed to submit assignment.");
+          }
         }}
         className="h-11 text-sm font-bold"
       >
-        {ready
-          ? "Submit assignment"
-          : !hasWork
-            ? "Add a file or link to submit"
-            : "Tick the declaration to submit"}
+        {submitMutation.isPending
+          ? "Submitting..."
+          : uploadStatus === "uploading"
+            ? "Uploading file..."
+            : uploadStatus === "error"
+              ? "Fix file upload to submit"
+              : ready
+                ? "Submit assignment"
+                : !hasWork
+                  ? "Add a file or link to submit"
+                  : "Tick the declaration to submit"}
       </Button>
     </Card>
   );

@@ -44,6 +44,8 @@ export interface SubmissionItem {
   kind: SubmissionKind;
   status: SubmissionStatus;
   points: number;
+  /** Read-only course brief; submission workflows are separate. */
+  brief?: string;
   /** ISO timestamps. */
   dueAt: string | null;
   opensAt?: string | null;
@@ -91,9 +93,25 @@ export interface SubmissionTestResult {
 }
 
 export interface SubmissionAttempt {
+  id?: string;
   label: string;
   summary: string;
   counted: boolean;
+  hasDownload?: boolean;
+}
+
+export interface LabStarterFile {
+  id: string;
+  fileName: string;
+  content?: string | null;
+  isReadOnly: boolean;
+}
+
+export interface LabVisibleTestCase {
+  title: string;
+  input?: string | null;
+  expectedOutput: string;
+  pointsWeight: number;
 }
 
 export type CheckTone = "ok" | "warn" | "flag" | "neutral";
@@ -109,6 +127,7 @@ export interface SubmissionDetail {
   course: SubmissionCourse;
   /** e.g. "Practice lab", "Assignment". */
   categoryLabel: string;
+  submissionType?: "Code" | "File" | "Link";
   language?: string;
   passPoints?: number;
   timeLimitMinutes?: number;
@@ -116,6 +135,8 @@ export interface SubmissionDetail {
   progress?: SubmissionProgressStep[];
   tests?: { summary: string; rows: SubmissionTestResult[] };
   code?: { fileName: string; source: string };
+  starterFiles?: LabStarterFile[];
+  testCases?: LabVisibleTestCase[];
   attempts?: { rows: SubmissionAttempt[]; note?: string };
   scoreSoFar?: {
     score: number;

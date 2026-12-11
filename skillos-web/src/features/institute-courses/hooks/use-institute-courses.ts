@@ -142,9 +142,14 @@ export function useCreateCourseModule(slug: string) {
   });
 }
 
+export type UploadMediaInput = File | { file: File; onProgress?: (percent: number) => void };
+
 export function useUploadMedia() {
   return useMutation({
-    mutationFn: (file: File) => api.instituteCourses.uploadMedia(file),
+    mutationFn: (input: UploadMediaInput) =>
+      input instanceof File
+        ? api.instituteCourses.uploadMedia(input)
+        : api.instituteCourses.uploadMedia(input.file, input.onProgress),
   });
 }
 

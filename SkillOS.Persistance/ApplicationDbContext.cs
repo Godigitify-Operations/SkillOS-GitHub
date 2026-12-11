@@ -13,6 +13,7 @@ using SkillOS.Domain.Catalog;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.InstituteContests;
 using SkillOS.Domain.SkillPassport;
+using SkillOS.Domain.Submissions;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.ModelBuilderExtensions;
 using UserModule = SkillOS.Domain.User.Module;
@@ -286,6 +287,11 @@ public class ApplicationDbContext : DbContext
             return (idProp.GetValue(entity) ?? string.Empty).ToString() ?? string.Empty;
         return Guid.Empty.ToString();
     }
+
+    public DbSet<LearnerLectureProgress> LearnerLectureProgress { get; set; } = null!;
+    public DbSet<CourseAnnouncement> CourseAnnouncements { get; set; } = null!;
+    public DbSet<LearnerSubmission> LearnerSubmissions { get; set; } = null!;
+    public DbSet<LearnerSubmissionAttempt> LearnerSubmissionAttempts { get; set; } = null!;
 
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<Learner> Learners { get; set; } = null!;

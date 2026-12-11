@@ -16,6 +16,8 @@ namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourse;
 public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery, ErrorOr<InstituteCourseDetailDto>>
 {
     private readonly ICourseDetailRepository _courses;
+    private readonly ILearnerSubmissionRepository _submissions;
+    private readonly ICohortMemberRepository _cohortMembers;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _publicContainer;
     private readonly string _privateContainer;
@@ -23,11 +25,15 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
 
     public GetInstituteCourseHandler(
         ICourseDetailRepository courses,
+        ILearnerSubmissionRepository submissions,
+        ICohortMemberRepository cohortMembers,
         IBlobStorageService blobStorage,
         AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _courses = courses;
+        _submissions = submissions;
+        _cohortMembers = cohortMembers;
         _blobStorage = blobStorage;
         _publicContainer = configuration.Storage.PublicContainer;
         _privateContainer = configuration.Storage.PrivateContainer;
@@ -90,6 +96,51 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             .OrderBy(m => m.OrderIndex)
             .ThenBy(m => m.CreatedAt)
             .ToList();
+
+        var labIds = activeModules.SelectMany(m => m.Labs).Select(l => l.Id).ToList();
+        var assignmentIds = activeModules.SelectMany(m => m.Assignments).Select(a => a.Id).ToList();
+        var programmeCourseIds = course.ProgrammeCourses.Select(pc => pc.Id).ToList();
+
+        var submissions = await _submissions.Get()
+            .AsNoTracking()
+            .Where(s => !s.IsDeleted && s.IsActive &&
+                (programmeCourseIds.Contains(s.ProgrammeCourseId) ||
+                 (s.CourseLabId.HasValue && labIds.Contains(s.CourseLabId.Value)) ||
+                 (s.CourseAssignmentId.HasValue && assignmentIds.Contains(s.CourseAssignmentId.Value))))
+            .Select(s => new { s.Status, s.CourseLabId, s.CourseAssignmentId })
+            .ToListAsync(cancellationToken);
+
+        var totalSubmissions = submissions.Count;
+        var gradedSubmissions = submissions.Count(s => s.Status == LearnerSubmissionStatus.Graded);
+        var pendingReviewSubmissions = submissions.Count(s => s.Status == LearnerSubmissionStatus.Submitted);
+        var needsAttentionSubmissions = submissions.Count(s => s.Status == LearnerSubmissionStatus.Returned);
+
+        var labSubmissionCounts = submissions
+            .Where(s => s.CourseLabId.HasValue)
+            .GroupBy(s => s.CourseLabId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var assignmentSubmissionCounts = submissions
+            .Where(s => s.CourseAssignmentId.HasValue)
+            .GroupBy(s => s.CourseAssignmentId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var totalStudentsCount = 0;
+        if (programmeMapping is not null)
+        {
+            var memberQuery = _cohortMembers.Get()
+                .AsNoTracking()
+                .Where(m => !m.IsDeleted && m.IsActive &&
+                    m.Status == CohortMemberStatus.Active &&
+                    m.LeftAt == null &&
+                    m.Semester == programmeMapping.Semester);
+
+            memberQuery = programmeMapping.CohortId.HasValue
+                ? memberQuery.Where(m => m.CohortId == programmeMapping.CohortId.Value)
+                : memberQuery.Where(m => m.Cohort != null && !m.Cohort.IsDeleted && m.Cohort.IsActive && m.Cohort.ProgrammeId == programmeMapping.ProgrammeId);
+
+            totalStudentsCount = await memberQuery.Select(m => m.LearnerId).Distinct().CountAsync(cancellationToken);
+        }
 
         foreach (var mod in sortedModules)
         {
@@ -192,8 +243,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     TimeLimitMinutes = lab.TimeLimitMinutes,
                     AvailableFrom = lab.AvailableFrom,
                     AvailableUntil = lab.AvailableUntil,
-                    SubmittedCount = 0,
-                    TotalStudentsCount = 0,
+                    SubmittedCount = labSubmissionCounts.GetValueOrDefault(lab.Id),
+                    TotalStudentsCount = totalStudentsCount,
                     StarterFiles = lab.StarterFiles.OrderBy(f => f.OrderIndex).Adapt<List<LabStarterFileDto>>(),
                     Attachments = attachmentsDto,
                     TestCases = lab.TestCases.OrderBy(t => t.OrderIndex).Adapt<List<LabTestCaseDto>>()
@@ -221,8 +272,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     DueDateIso = assign.DueDate,
                     Visibility = assign.Visibility,
                     OrderIndex = assign.OrderIndex,
-                    SubmittedCount = 0,
-                    TotalStudentsCount = 0,
+                    SubmittedCount = assignmentSubmissionCounts.GetValueOrDefault(assign.Id),
+                    TotalStudentsCount = totalStudentsCount,
                 });
             }
 
@@ -238,6 +289,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         return new InstituteCourseDetailDto
         {
             CourseId = course.Id,
+            ProgrammeCourseId = programmeMapping?.Id,
+            IsPublished = course.IsPublished,
             Title = course.Title,
             Slug = course.Slug,
             CourseCode = programmeMapping?.CourseCode ?? string.Empty,
@@ -245,13 +298,13 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             DepartmentName = programmeMapping?.Programme?.Name ?? programmeMapping?.Programme?.FieldOfStudy?.Name ?? string.Empty,
             CohortId = programmeMapping?.CohortId,
             CohortName = programmeMapping?.Cohort?.Name,
-            Semester = programmeMapping?.Semester ?? 1,
-            Credits = programmeMapping?.Credits ?? 4.0m,
+            Semester = programmeMapping?.Semester ?? 0,
+            Credits = programmeMapping?.Credits ?? 0m,
             Subtitle = course.Subtitle,
             Category = (int)course.Category,
             DifficultyLevel = (int)course.DifficultyLevel,
-            DurationWeeks = course.DurationWeeks > 0 ? course.DurationWeeks : 16,
-            TotalHours = course.TotalHours > 0 ? course.TotalHours : 60,
+            DurationWeeks = course.DurationWeeks,
+            TotalHours = course.TotalHours,
             IsActive = course.IsActive,
             TotalModules = totalModules,
             TotalLabs = totalLabs,
@@ -259,10 +312,10 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             TotalResources = totalResources,
             CourseProgressPercentage = readinessPercentage,
             CompletedModulesCount = readyModulesCount,
-            TotalSubmissions = 0,
-            GradedSubmissions = 0,
-            PendingReviewSubmissions = 0,
-            NeedsAttentionSubmissions = 0,
+            TotalSubmissions = totalSubmissions,
+            GradedSubmissions = gradedSubmissions,
+            PendingReviewSubmissions = pendingReviewSubmissions,
+            NeedsAttentionSubmissions = needsAttentionSubmissions,
             Modules = modulesDto
         };
     }

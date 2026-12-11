@@ -653,4 +653,34 @@
   <data name="TENANT_001" xml:space="preserve">
     <value>Your account is not associated with an institute.</value>
   </data>
+  <data name="SUB_001" xml:space="preserve">
+    <value>Submission or work item not found.</value>
+  </data>
+  <data name="SUB_002" xml:space="preserve">
+    <value>The submission window for this item is closed.</value>
+  </data>
+  <data name="SUB_003" xml:space="preserve">
+    <value>Maximum number of attempts reached for this lab.</value>
+  </data>
+  <data name="SUB_004" xml:space="preserve">
+    <value>Unsupported file type for submission.</value>
+  </data>
+  <data name="SUB_005" xml:space="preserve">
+    <value>The uploaded file exceeds the maximum allowed size.</value>
+  </data>
+  <data name="SUB_006" xml:space="preserve">
+    <value>Please confirm the academic integrity declaration before submitting.</value>
+  </data>
+  <data name="SUB_007" xml:space="preserve">
+    <value>Please provide a file or a valid link to submit.</value>
+  </data>
+  <data name="SUB_008" xml:space="preserve">
+    <value>Uploaded submission file could not be verified in storage.</value>
+  </data>
+  <data name="SUB_009" xml:space="preserve">
+    <value>Submission file storage is currently unavailable.</value>
+  </data>
+  <data name="SUB_010" xml:space="preserve">
+    <value>Score must be between 0 and the maximum points for this item.</value>
+  </data>
 </root>

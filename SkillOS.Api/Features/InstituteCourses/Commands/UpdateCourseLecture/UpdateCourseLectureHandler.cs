@@ -32,6 +32,7 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
 
     public async Task<ErrorOr<CreatedLectureDto>> Handle(UpdateCourseLectureCommand request, CancellationToken cancellationToken)
     {
+        if (request.DurationSeconds is <= 0) return Error.Validation("Courses.InvalidDuration", "Duration must be positive.");
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
         var courseExists = await _lectures.Get()
@@ -65,7 +66,7 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
             lecture.LectureNumber = request.LectureNumber.Trim();
         }
 
-        if (!string.IsNullOrWhiteSpace(request.DurationFormatted))
+        if (request.DurationFormatted != null)
         {
             lecture.DurationFormatted = request.DurationFormatted.Trim();
         }
@@ -75,6 +76,7 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
             lecture.IsFreePreview = request.IsFreePreview.Value;
         }
 
+        if (request.DurationSeconds.HasValue) lecture.DurationSeconds = request.DurationSeconds;
         lecture.UpdatedAt = DateTime.UtcNow;
 
         await _lectures.UpdateAsync(lecture, cancellationToken);
@@ -85,6 +87,7 @@ public class UpdateCourseLectureHandler : IRequestHandler<UpdateCourseLectureCom
             LectureNumber = lecture.LectureNumber,
             Title = lecture.Title,
             DurationFormatted = lecture.DurationFormatted,
+            DurationSeconds = lecture.DurationSeconds,
             VideoBlob = lecture.VideoBlob,
             IsFreePreview = lecture.IsFreePreview,
             OrderIndex = lecture.OrderIndex
