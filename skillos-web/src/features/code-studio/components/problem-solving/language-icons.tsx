@@ -1,5 +1,15 @@
 import React from "react";
-import { SiPython, SiJavascript, SiTypescript, SiCplusplus } from "react-icons/si";
+import {
+  SiPython,
+  SiJavascript,
+  SiTypescript,
+  SiCplusplus,
+  SiC,
+  SiSharp,
+  SiGo,
+  SiRust,
+  SiSqlite,
+} from "react-icons/si";
 import { FaJava } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import type { SupportedLanguage } from "@/features/code-studio/types/problem-solving";
@@ -30,6 +40,26 @@ export function CppIcon({ className }: { className?: string }) {
 
 export function JavaIcon({ className }: { className?: string }) {
   return <FaJava className={cn("size-3.5 text-[#E76F00] shrink-0", className)} />;
+}
+
+export function CIcon({ className }: { className?: string }) {
+  return <SiC className={cn("size-3.5 text-[#A8B9CC] shrink-0", className)} />;
+}
+
+export function CSharpIcon({ className }: { className?: string }) {
+  return <SiSharp className={cn("size-3.5 text-[#9B4F96] shrink-0", className)} />;
+}
+
+export function GoIcon({ className }: { className?: string }) {
+  return <SiGo className={cn("size-3.5 text-[#00ADD8] shrink-0", className)} />;
+}
+
+export function RustIcon({ className }: { className?: string }) {
+  return <SiRust className={cn("size-3.5 text-[#DEA584] shrink-0", className)} />;
+}
+
+export function SqlIcon({ className }: { className?: string }) {
+  return <SiSqlite className={cn("size-3.5 text-[#38BDF8] shrink-0", className)} />;
 }
 
 export function getLanguageIcon(lang: SupportedLanguage): React.ComponentType<{ className?: string }> {

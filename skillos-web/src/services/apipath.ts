@@ -208,5 +208,6 @@ export const API_PATH = {
   },
   CODE_STUDIO: {
     EXECUTE: "code-studio/execute",
+    RUN: "code-studio/run",
   },
 } as const;

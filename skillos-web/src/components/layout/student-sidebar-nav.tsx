@@ -9,6 +9,7 @@ import {
   Trophy,
   Award,
   Settings,
+  Terminal,
 } from "lucide-react";
 import { useSession } from "@/lib/auth/use-session";
 import { hasPage } from "./implemented-routes";
@@ -29,6 +30,7 @@ import {
   LEGACY_STUDENT_DASHBOARD_PATH,
   COURSES_PATH,
   CODE_STUDIO_PATH,
+  COMPILER_PATH,
   COLLABORATE_PATH,
   STUDENT_SKILL_PASSPORT_PATH,
   STUDENT_SUBMISSIONS_PATH,
@@ -83,6 +85,12 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
     route: STUDENT_SKILL_PASSPORT_PATH,
     icon: Award,
     menuType: MenuType.SkillPassport,
+  },
+  {
+    id: "compiler",
+    label: "Compiler",
+    route: COMPILER_PATH,
+    icon: Terminal,
   },
 ];
 

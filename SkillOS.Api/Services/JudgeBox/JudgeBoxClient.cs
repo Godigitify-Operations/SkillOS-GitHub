@@ -12,6 +12,24 @@ public sealed class JudgeBoxOptions
     public int TimeoutSeconds { get; set; } = 60;
 }
 
+public sealed record JudgeBoxRunRequest(
+    string Language,
+    string SourceCode,
+    string? Stdin = null,
+    string? SetupSql = null,
+    double? CpuTimeLimitSeconds = null,
+    int? MemoryLimitKb = null);
+
+public sealed record JudgeBoxRunResponse(
+    string Verdict,
+    int StatusId,
+    string StatusDescription,
+    string? Stdout,
+    string? Stderr,
+    string? CompileOutput,
+    int RuntimeMs,
+    int MemoryKb);
+
 public sealed record JudgeBoxTestCaseInput(
     string TestCaseId,
     string? Input,
@@ -54,6 +72,10 @@ public interface IJudgeBoxClient
 {
     bool IsConfigured { get; }
 
+    Task<JudgeBoxRunResponse> RunAsync(
+        JudgeBoxRunRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<JudgeBoxEvaluateResponse> EvaluateAsync(
         JudgeBoxEvaluateRequest request,
         CancellationToken cancellationToken = default);
@@ -74,23 +96,34 @@ public sealed class JudgeBoxClient : IJudgeBoxClient
         !string.IsNullOrWhiteSpace(_options.BaseUrl) &&
         !string.IsNullOrWhiteSpace(_options.InternalApiKey);
 
-    public async Task<JudgeBoxEvaluateResponse> EvaluateAsync(
+    public Task<JudgeBoxRunResponse> RunAsync(
+        JudgeBoxRunRequest request,
+        CancellationToken cancellationToken = default) =>
+        PostToJudgeBoxAsync<JudgeBoxRunRequest, JudgeBoxRunResponse>("api/judge/run", request, cancellationToken);
+
+    public Task<JudgeBoxEvaluateResponse> EvaluateAsync(
         JudgeBoxEvaluateRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        PostToJudgeBoxAsync<JudgeBoxEvaluateRequest, JudgeBoxEvaluateResponse>("api/judge/evaluate", request, cancellationToken);
+
+    private async Task<TResponse> PostToJudgeBoxAsync<TRequest, TResponse>(
+        string path,
+        TRequest request,
+        CancellationToken cancellationToken)
     {
         if (!IsConfigured)
         {
             throw new InvalidOperationException("JudgeBox:BaseUrl and JudgeBox:InternalApiKey must be configured.");
         }
 
-        using var message = new HttpRequestMessage(HttpMethod.Post, "api/judge/evaluate");
+        using var message = new HttpRequestMessage(HttpMethod.Post, path);
         message.Headers.TryAddWithoutValidation("X-JudgeBox-Key", _options.InternalApiKey);
         message.Content = JsonContent.Create(request);
 
         using var response = await _httpClient.SendAsync(message, cancellationToken);
         response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadFromJsonAsync<JudgeBoxEvaluateResponse>(cancellationToken)
+        return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken)
             ?? throw new InvalidOperationException("Empty response from JudgeBox.");
     }
 }
