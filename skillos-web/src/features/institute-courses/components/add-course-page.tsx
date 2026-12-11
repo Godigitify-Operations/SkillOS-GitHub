@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
+import { SkillOsCourseForm } from "@/features/courses/components/admin/skillos-course-form";
 import { useSession } from "@/lib/auth/use-session";
 import { MenuType } from "@/services/types/enums";
 import { CohortStatus } from "@/services/cohorts-api";
@@ -227,6 +228,15 @@ export function AddCoursePage() {
       toast.error(msg);
     }
   };
+
+  if (isSkillOsCourse) {
+    return (
+      <SkillOsCourseForm
+        mode="create"
+        onSwitchToUniversity={() => setCourseType("university")}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 pb-12">

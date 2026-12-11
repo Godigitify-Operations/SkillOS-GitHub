@@ -37,6 +37,7 @@ import { directHttp, publicDirectHttp } from "./transports/direct";
 export const api = {
   auth: createAuthApi(directHttp),
   onboarding: createOnboardingApi(directHttp),
+  courses: createCoursesApi(directHttp),
   instituteCourses: createInstituteCoursesApi(directHttp),
   programmes: createProgrammesApi(directHttp),
   instituteContests: createInstituteContestsApi(directHttp),

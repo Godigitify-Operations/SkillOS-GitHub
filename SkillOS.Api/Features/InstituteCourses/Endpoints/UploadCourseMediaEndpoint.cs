@@ -23,6 +23,7 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
     private readonly IBlobStorageService _blobStorage;
     private readonly IStringLocalizer _localizer;
     private readonly string _privateContainer;
+    private readonly string _publicContainer;
 
     public const long MaxFileSizeBytes = CourseMediaHelper.MaxApiUploadBytes;
 
@@ -33,6 +34,7 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
     {
         _blobStorage = blobStorage;
         _privateContainer = configuration.Storage.PrivateContainer;
+        _publicContainer = configuration.Storage.PublicContainer;
         _localizer = localizer;
     }
 
@@ -99,14 +101,19 @@ public class UploadCourseMediaEndpoint : EndpointWithoutRequest<
 
         var blobKey = CourseMediaHelper.BuildBlobKey(file.FileName);
 
+        var isPublic = string.Equals(HttpContext.Request.Query["isPublic"], "true", StringComparison.OrdinalIgnoreCase);
+        var container = isPublic ? _publicContainer : _privateContainer;
+
         await using var stream = file.OpenReadStream();
-        await _blobStorage.UploadAsync(_privateContainer, blobKey, stream, safeContentType, ct);
-        var signedUrl = _blobStorage.GenerateReadSasUrl(_privateContainer, blobKey).Url.ToString();
+        await _blobStorage.UploadAsync(container, blobKey, stream, safeContentType, ct);
+        var resolvedUrl = isPublic
+            ? _blobStorage.GetPublicUrl(container, blobKey).ToString()
+            : _blobStorage.GenerateReadSasUrl(container, blobKey).Url.ToString();
 
         var response = new UploadCourseMediaResponseDto
         {
             BlobKey = blobKey,
-            Url = signedUrl,
+            Url = resolvedUrl,
             FileName = file.FileName,
             FileSizeBytes = file.Length,
             ContentType = safeContentType

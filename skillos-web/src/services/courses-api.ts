@@ -176,6 +176,99 @@ export interface UniversityCoursesQueryParams {
   pageSize?: number;
 }
 
+export interface CreatedCourseDto {
+  courseId: string;
+  title: string;
+  slug: string;
+}
+
+export interface CourseHighlightInputDto {
+  title: string;
+  description: string;
+  iconBlob?: string | null;
+}
+
+export interface CourseCareerOutcomeInputDto {
+  roleTitle: string;
+  description?: string | null;
+  averageSalary?: string | null;
+}
+
+export interface CourseProjectInputDto {
+  title: string;
+  description: string;
+  thumbnailUrl?: string | null;
+  toolsUsed: string[];
+}
+
+export interface CourseInstructorInputDto {
+  name: string;
+  title: string;
+  bio: string;
+  avatarBlob?: string | null;
+  isVerified: boolean;
+  experienceYears: string;
+  totalCourses: string;
+  totalLearners: string;
+}
+
+export interface AdminCourseDetailDto {
+  courseId: string;
+  title: string;
+  slug: string;
+  subtitle: string;
+  category: number;
+  difficultyLevel: number;
+  language: number;
+  badgeText: string | null;
+  durationWeeks: number;
+  totalHours: number;
+  basePrice: number;
+  discountedPrice: number;
+  discountExpiresAt: string | null;
+  thumbnailBlob: string;
+  thumbnailUrl: string | null;
+  previewVideoBlob: string;
+  previewVideoUrl: string | null;
+  previewVideoDuration: string | null;
+  isPublished: boolean;
+  relatedTopics: string[];
+  instructorId: string;
+  instructor: InstructorDto | null;
+  whatYouWillLearn: CourseHighlightInputDto[];
+  targetAudience: CourseHighlightInputDto[];
+  careerOutcomes: CourseCareerOutcomeInputDto[];
+  projects: CourseProjectInputDto[];
+}
+
+export interface CreateCourseRequest {
+  title: string;
+  subtitle: string;
+  category: number;
+  difficultyLevel: number;
+  language: number;
+  badgeText?: string | null;
+  durationWeeks: number;
+  totalHours: number;
+  basePrice: number;
+  discountedPrice: number;
+  discountExpiresAt?: string | null;
+  thumbnailBlob?: string | null;
+  previewVideoBlob?: string | null;
+  previewVideoDuration?: string | null;
+  isPublished: boolean;
+  initialModuleName?: string | null;
+  relatedTopics: string[];
+  instructorId?: string | null;
+  newInstructor?: CourseInstructorInputDto | null;
+  whatYouWillLearn: CourseHighlightInputDto[];
+  targetAudience: CourseHighlightInputDto[];
+  careerOutcomes: CourseCareerOutcomeInputDto[];
+  projects: CourseProjectInputDto[];
+}
+
+export type UpdateCourseRequest = Omit<CreateCourseRequest, "initialModuleName">;
+
 export function createCoursesApi(http: Http) {
   return {
     getAll: (params: ListQueryParams = {}, signal?: AbortSignal) =>
@@ -202,6 +295,19 @@ export function createCoursesApi(http: Http) {
         API_PATH.COURSES.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),
         undefined,
         signal,
+      ),
+    getAdminBySlug: (slug: string, signal?: AbortSignal) =>
+      http.get<AdminCourseDetailDto>(
+        API_PATH.COURSES.ADMIN_DETAIL.replace("{slug}", encodeURIComponent(slug)),
+        undefined,
+        signal,
+      ),
+    create: (payload: CreateCourseRequest) =>
+      http.post<CreatedCourseDto>(API_PATH.COURSES.LIST, payload),
+    update: (slug: string, payload: UpdateCourseRequest) =>
+      http.put<CreatedCourseDto>(
+        API_PATH.COURSES.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),
+        payload,
       ),
   };
 }

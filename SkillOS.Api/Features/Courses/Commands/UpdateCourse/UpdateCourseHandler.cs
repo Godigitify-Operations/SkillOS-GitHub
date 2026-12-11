@@ -1,0 +1,126 @@
+using ErrorOr;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.Courses.Shared;
+using SkillOS.Domain.Common;
+using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Errors;
+
+namespace SkillOS.Api.Features.Courses.Commands.UpdateCourse;
+
+public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<CreatedCourseDto>>
+{
+    private readonly ICourseDetailRepository _courses;
+    private readonly IInstructorRepository _instructors;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly UserContext _userContext;
+    private readonly IStringLocalizer _localizer;
+
+    public UpdateCourseHandler(
+        ICourseDetailRepository courses,
+        IInstructorRepository instructors,
+        IUserRoleRepository userRoles,
+        UserContext userContext,
+        IStringLocalizer localizer)
+    {
+        _courses = courses;
+        _instructors = instructors;
+        _userRoles = userRoles;
+        _userContext = userContext;
+        _localizer = localizer;
+    }
+
+    public async Task<ErrorOr<CreatedCourseDto>> Handle(
+        UpdateCourseCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (!await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, cancellationToken))
+        {
+            return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+        }
+
+        var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
+        var course = await _courses.Get()
+            .AsSplitQuery()
+            .Include(c => c.Highlights)
+            .Include(c => c.CareerOutcomes)
+            .Include(c => c.Projects)
+            .FirstOrDefaultAsync(
+                c => c.Slug == normalizedSlug
+                     && !c.IsDeleted
+                     && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted),
+                cancellationToken);
+
+        if (course is null)
+        {
+            return Error.NotFound(
+                ErrorCodes.Course.NotFound,
+                _localizer[ErrorCodes.Course.NotFound, request.CourseSlug]);
+        }
+
+        var now = DateTime.UtcNow;
+
+        if (request.NewInstructor is not null)
+        {
+            var created = SkillOsCourseHelper.BuildInstructor(request.NewInstructor, now);
+            await _instructors.AddAsync(created, cancellationToken);
+            course.InstructorId = created.Id;
+        }
+        else if (request.InstructorId.HasValue && request.InstructorId.Value != Guid.Empty)
+        {
+            var exists = await _instructors.ExistsAsync(
+                i => i.Id == request.InstructorId.Value && !i.IsDeleted,
+                cancellationToken);
+            if (!exists)
+            {
+                return Error.NotFound(
+                    ErrorCodes.User.NotFound,
+                    _localizer[ErrorCodes.User.NotFound]);
+            }
+            course.InstructorId = request.InstructorId.Value;
+        }
+
+        course.Title = request.Title.Trim();
+        course.Subtitle = request.Subtitle.Trim();
+        course.Category = request.Category;
+        course.DifficultyLevel = request.DifficultyLevel;
+        course.Language = request.Language;
+        course.BadgeText = string.IsNullOrWhiteSpace(request.BadgeText) ? null : request.BadgeText.Trim();
+        course.DurationWeeks = request.DurationWeeks;
+        course.TotalHours = request.TotalHours;
+        course.BasePrice = request.BasePrice;
+        course.DiscountedPrice = request.DiscountedPrice;
+        course.DiscountExpiresAt = request.DiscountExpiresAt;
+        course.ThumbnailBlob = request.ThumbnailBlob?.Trim() ?? string.Empty;
+        course.PreviewVideoBlob = request.PreviewVideoBlob?.Trim() ?? string.Empty;
+        course.PreviewVideoDuration = string.IsNullOrWhiteSpace(request.PreviewVideoDuration)
+            ? null
+            : request.PreviewVideoDuration.Trim();
+        course.IsPublished = request.IsPublished;
+        course.RelatedTopics = SkillOsCourseHelper.NormalizeTopics(request.RelatedTopics);
+        course.UpdatedAt = now;
+
+        course.Highlights.Clear();
+        course.CareerOutcomes.Clear();
+        course.Projects.Clear();
+
+        SkillOsCourseHelper.PopulateCourseCollections(
+            course,
+            request.WhatYouWillLearn,
+            request.TargetAudience,
+            request.CareerOutcomes,
+            request.Projects,
+            now);
+
+        await _courses.SaveChangesAsync(cancellationToken);
+
+        return new CreatedCourseDto
+        {
+            CourseId = course.Id,
+            Title = course.Title,
+            Slug = course.Slug,
+        };
+    }
+}

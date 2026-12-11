@@ -1,9 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { publicApi } from "@/api/client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, publicApi } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { UniversityCoursesQueryParams } from "@/services/courses-api";
+import type {
+  CreateCourseRequest,
+  UniversityCoursesQueryParams,
+  UpdateCourseRequest,
+} from "@/services/courses-api";
 import type { ListQueryParams } from "@/services/types/common-types";
 
 const DEFAULT_COURSES_PARAMS: ListQueryParams = {
@@ -40,5 +44,43 @@ export function useUniversityCourses(
     select: (response) => response.data,
     placeholderData: (previous) => previous,
     enabled,
+  });
+}
+
+export function useAdminCourseDetail(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.courses.adminDetail(slug),
+    queryFn: ({ signal }) => api.courses.getAdminBySlug(slug, signal),
+    select: (response) => response.data,
+    enabled: enabled && Boolean(slug),
+  });
+}
+
+export function useCreateSkillOsCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateCourseRequest) => api.courses.create(payload),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.courses.lists() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]),
+  });
+}
+
+export function useUpdateSkillOsCourse(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateCourseRequest) => api.courses.update(slug, payload),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.courses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.courses.adminDetail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.courses.lists() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]),
   });
 }

@@ -58,6 +58,8 @@ export interface DepartmentOptionDto {
 export interface CourseMetadataDto {
   categories: { id: number; name: string }[];
   difficulties: { id: number; name: string }[];
+  languages?: { id: number; name: string }[];
+  instructors?: { id: string; name: string; title: string }[];
 }
 
 export interface LabStarterFileDto {
@@ -501,7 +503,16 @@ export function createInstituteCoursesApi(http: Http) {
     createModule: (slug: string, payload: CreateCourseModuleRequest) =>
       http.post<CourseModuleDetailDto>(bySlug(API_PATH.INSTITUTE_COURSES.MODULES, slug), payload),
 
-    uploadMedia: async (file: File) => {
+    uploadMedia: async (file: File, options?: { isPublic?: boolean }) => {
+      if (options?.isPublic) {
+        const formData = new FormData();
+        formData.append("file", file);
+        return http.postForm<UploadMediaResponse>(
+          `${API_PATH.INSTITUTE_COURSES.MEDIA_UPLOAD}?isPublic=true`,
+          formData,
+        );
+      }
+
       const sasRes = await http.post<RequestMediaUploadUrlResponse>(
         API_PATH.INSTITUTE_COURSES.MEDIA_UPLOAD_URL,
         { fileName: file.name, fileSizeBytes: file.size },
