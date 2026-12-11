@@ -33,6 +33,7 @@ function ItemAction({ item, now, compact }: { item: SubmissionItem; now: Date; c
       size="lg"
       variant={!compact && action.primary ? "default" : "outline"}
       className={compact ? undefined : "w-full"}
+      nativeButton={false}
       render={<Link href={studentSubmissionPath(item.id)} />}
     >
       {action.label}
@@ -142,7 +143,7 @@ export function SubmissionsByCourse({ items, courses, now }: ViewProps) {
                 </div>
               </div>
               <CardAction>
-                <Button variant="link" className="h-auto p-0 text-[13px] font-semibold" render={<Link href={COURSES_PATH} />}>
+                <Button variant="link" className="h-auto p-0 text-[13px] font-semibold" nativeButton={false} render={<Link href={COURSES_PATH} />}>
                   Open course
                 </Button>
               </CardAction>

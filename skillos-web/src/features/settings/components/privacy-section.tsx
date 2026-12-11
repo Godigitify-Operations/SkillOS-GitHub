@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { getErrorMessage } from "@/services/errors";
+import { ApiError, getErrorMessage } from "@/services/errors";
 import { STUDENT_SKILL_PASSPORT_PATH } from "@/lib/routes";
 import {
   useMySkillPassport,
@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { DotPill } from "@/components/shared/status-pill";
 import { CONTROL_SIZE, SECTION_CARD, SettingsSectionSkeleton } from "./settings-parts";
 
@@ -45,9 +46,22 @@ export function PrivacySection() {
   const passport = useMySkillPassport();
   const update = useUpdatePassportSettingsMutation();
 
-  if (passport.isPending) return <SettingsSectionSkeleton />;
+  if (passport.isPending) return <SettingsSectionSkeleton variant="privacy" />;
 
-  if (passport.isError || !passport.data) {
+  const isNotFound = passport.isError && passport.error instanceof ApiError && passport.error.status === 404;
+
+  if (passport.isError && !isNotFound) {
+    return (
+      <QueryErrorState
+        what="your Skill Passport privacy settings"
+        description={getErrorMessage(passport.error)}
+        onRetry={() => void passport.refetch()}
+        isRetrying={passport.isFetching}
+      />
+    );
+  }
+
+  if (isNotFound || !passport.data) {
     return (
       <Card className={SECTION_CARD}>
         <CardHeader>
@@ -57,7 +71,7 @@ export function PrivacySection() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" size="lg" render={<Link href={STUDENT_SKILL_PASSPORT_PATH} />}>
+          <Button variant="outline" size="lg" nativeButton={false} render={<Link href={STUDENT_SKILL_PASSPORT_PATH} />}>
             Go to Skill Passport
           </Button>
         </CardContent>

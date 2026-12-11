@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { comingSoon } from "@/lib/coming-soon";
 import { STUDENT_SKILL_PASSPORT_PATH } from "@/lib/routes";
+import { SkillChipIcon } from "@/features/skill-passport/components/skill-chip-icon";
 import {
   isUniversityStudentProfile,
   useCoursesForStage,
@@ -13,8 +14,14 @@ import {
   useSaveOnboardingStepMutation,
 } from "@/features/onboarding/data/queries";
 import { Field, fieldAria } from "@/components/form/field";
-import { NativeSelect } from "@/components/form/native-select";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { CompleteOnboardingPayload } from "@/features/onboarding/schemas/onboarding";
 import type { OnboardingOptionsData } from "@/services/app-onboarding-api";
 import { Button } from "@/components/ui/button";
@@ -24,8 +31,6 @@ import { QueryErrorState } from "@/components/shared/query-error-state";
 import { MultiSelect } from "@/components/form/multi-select";
 import { UnsavedChangesBar } from "@/components/form/unsaved-changes-bar";
 import { CONTROL_SIZE, SECTION_CARD, SettingsSectionSkeleton } from "./settings-parts";
-
-const MAX_ROLES = 10;
 
 interface LearningForm {
   stage: string;
@@ -142,21 +147,26 @@ function LearningForm({
         <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
           <Field label="Education stage" htmlFor={ids.stage} description={managedHelp}>
-            <NativeSelect
-              id={ids.stage}
-              className={CONTROL_SIZE}
-              {...fieldAria(ids.stage, undefined, managedHelp)}
-              value={form.stage}
+            <Select
+              value={form.stage || undefined}
               disabled={managed}
-              onChange={(e) => setForm((f) => ({ ...f, stage: e.target.value, course: "" }))}
+              onValueChange={(value) => value && setForm((f) => ({ ...f, stage: value, course: "" }))}
             >
-              {!form.stage && <option value="">Choose…</option>}
-              {stages.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </NativeSelect>
+              <SelectTrigger
+                id={ids.stage}
+                className={`${CONTROL_SIZE} w-full font-normal`}
+                {...fieldAria(ids.stage, undefined, managedHelp)}
+              >
+                <SelectValue placeholder="Choose…" />
+              </SelectTrigger>
+              <SelectContent>
+                {stages.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
           {form.stage === "Other" && (
             <Field label="Describe your stage" htmlFor={ids.custom}>
@@ -171,36 +181,43 @@ function LearningForm({
             </Field>
           )}
           <Field label="Course" htmlFor={ids.course} description={courseHelp}>
-            <NativeSelect
-              id={ids.course}
-              className={CONTROL_SIZE}
-              {...fieldAria(ids.course, undefined, courseHelp)}
-              value={form.course}
+            <Select
+              value={form.course || undefined}
               disabled={managed || !form.stage}
-              onChange={(e) => setForm((f) => ({ ...f, course: e.target.value }))}
+              onValueChange={(value) => value && setForm((f) => ({ ...f, course: value }))}
             >
-              {!form.course && <option value="">Choose…</option>}
-              {courseOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </NativeSelect>
+              <SelectTrigger
+                id={ids.course}
+                className={`${CONTROL_SIZE} w-full font-normal`}
+                {...fieldAria(ids.course, undefined, courseHelp)}
+              >
+                <SelectValue placeholder="Choose…" />
+              </SelectTrigger>
+              <SelectContent>
+                {courseOptions.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Preferred coding language" htmlFor={ids.language}>
-            <NativeSelect
-              id={ids.language}
-              className={CONTROL_SIZE}
-              value={form.language}
-              onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
+            <Select
+              value={form.language || undefined}
+              onValueChange={(value) => value && setForm((f) => ({ ...f, language: value }))}
             >
-              {!form.language && <option value="">Choose…</option>}
-              {languages.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </NativeSelect>
+              <SelectTrigger id={ids.language} className={`${CONTROL_SIZE} w-full font-normal`}>
+                <SelectValue placeholder="Choose…" />
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((l) => (
+                  <SelectItem key={l} value={l}>
+                    {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
         </div>
 
@@ -213,7 +230,7 @@ function LearningForm({
             options={roleOptions}
             value={form.targetRoles}
             onChange={(targetRoles) => setForm((f) => ({ ...f, targetRoles }))}
-            max={MAX_ROLES}
+            max={options?.maxTargetRoles}
             placeholder="Search roles to add"
           />
           {form.targetRoles.length === 0 && (
@@ -229,9 +246,17 @@ function LearningForm({
             {(profile?.skills ?? []).length === 0 ? (
               <span className="text-[13px] text-slate-500">None added yet.</span>
             ) : (
-              profile!.skills!.map((s) => <DotPill key={s} tone="neutral" label={s} dot={false} />)
+              profile!.skills!.map((s) => (
+                <span
+                  key={s}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700"
+                >
+                  <SkillChipIcon name={s} />
+                  <span>{s}</span>
+                </span>
+              ))
             )}
-            <Button variant="link" className="h-auto p-0 text-[13px] font-semibold" render={<Link href={STUDENT_SKILL_PASSPORT_PATH} />}>
+            <Button variant="link" className="h-auto p-0 text-[13px] font-semibold" nativeButton={false} render={<Link href={STUDENT_SKILL_PASSPORT_PATH} />}>
               Manage on Skill Passport
             </Button>
           </div>
@@ -260,9 +285,12 @@ export function LearningSection() {
   const profile = useOnboardingProfile();
   const options = useOnboardingOptions();
 
-  if (profile.isPending || options.isPending) return <SettingsSectionSkeleton />;
+  if (profile.isPending || options.isPending) return <SettingsSectionSkeleton variant="learning" />;
   if (profile.isError) {
     return <QueryErrorState what="your learning profile" onRetry={() => profile.refetch()} isRetrying={profile.isFetching} />;
+  }
+  if (options.isError) {
+    return <QueryErrorState what="learning options" onRetry={() => options.refetch()} isRetrying={options.isFetching} />;
   }
 
   return (

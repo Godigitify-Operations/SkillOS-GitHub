@@ -46,6 +46,21 @@
   <data name="USER_015" xml:space="preserve">
     <value>No account found with this email address.</value>
   </data>
+  <data name="USER_016" xml:space="preserve">
+    <value>New password cannot be the same as your current password.</value>
+  </data>
+  <data name="USER_017" xml:space="preserve">
+    <value>Please select an image file to upload.</value>
+  </data>
+  <data name="USER_018" xml:space="preserve">
+    <value>The selected file is empty.</value>
+  </data>
+  <data name="USER_019" xml:space="preserve">
+    <value>Profile photo must be 5 MB or smaller.</value>
+  </data>
+  <data name="USER_020" xml:space="preserve">
+    <value>Please upload a valid JPG, PNG, or WebP image.</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">

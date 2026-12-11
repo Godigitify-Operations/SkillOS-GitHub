@@ -22,6 +22,8 @@ public class Learner : AuditableGuidBase
 
     public string? Location { get; set; }
 
+    public string? State { get; set; }
+
     public DateTime? TermsAcceptedAt { get; set; }
 
     /// <summary>Terms of Service version agreed to, e.g. "v1.0".</summary>

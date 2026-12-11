@@ -1,6 +1,6 @@
 "use client";
 
-import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
+import { SkillOSLogo } from "@/components/brand/skillos-logo";
 import Link from "next/link";
 import { Search, Bell, ChevronLeft } from "lucide-react";
 import { useEffect, Suspense } from "react";
@@ -47,14 +47,14 @@ export function StudentProblemSolvingClient() {
 
           <div className="hidden h-5 w-px bg-slate-200 sm:block" />
 
-          {/* Techlearns Brand Logo */}
+          {/* SkillOS Brand Logo */}
           <Link
             href={DASHBOARD_PATH}
             className="flex items-center transition-opacity hover:opacity-90"
-            aria-label="Techlearns™ — home"
+            aria-label="SkillOS — home"
           >
-            <TechlearnsLogo
-              alt="Techlearns™ Corporate Experience Learning"
+            <SkillOSLogo
+              alt="SkillOS"
               className="h-9"
             />
           </Link>

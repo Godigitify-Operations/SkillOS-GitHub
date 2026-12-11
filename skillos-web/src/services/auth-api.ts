@@ -1,10 +1,17 @@
 import type { Http } from "@/api/core/http";
 import { API_PATH } from "./apipath";
 import type {
+  ChangePasswordRequest,
+  LanguageOption,
   LoginRequest,
   LoginResponse,
   MyPermissionsResponse,
+  NotificationPreferencesResponse,
   RefreshTokenRequest,
+  UpdateMyConnectedAccountsRequest,
+  UpdateMyLanguageRequest,
+  UpdateMyProfileRequest,
+  UpdateNotificationPreferencesRequest,
   UserResponse,
 } from "./types/auth-types";
 
@@ -33,11 +40,19 @@ import type {
  */
 
 export type {
+  ChangePasswordRequest,
+  LanguageOption,
   LoginRequest,
   LoginResponse,
   MenuPermissionResponse,
   MyPermissionsResponse,
+  NotificationPreferenceItem,
+  NotificationPreferencesResponse,
   RefreshTokenRequest,
+  UpdateMyConnectedAccountsRequest,
+  UpdateMyLanguageRequest,
+  UpdateMyProfileRequest,
+  UpdateNotificationPreferencesRequest,
   UserResponse,
   UserRoleResponse,
 } from "./types/auth-types";
@@ -58,6 +73,45 @@ export function createAuthApi(http: Http) {
     /** The signed-in user's own record. */
     myProfile: (signal?: AbortSignal) =>
       http.get<UserResponse>(API_PATH.AUTH.PROFILE, undefined, signal),
+
+    /** Updates the signed-in user's basic profile details. */
+    updateProfile: (payload: UpdateMyProfileRequest) =>
+      http.put<UserResponse>(API_PATH.AUTH.PROFILE, payload),
+
+    /** Uploads a new profile photo to blob storage. */
+    uploadProfileImage: (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      return http.postForm<UserResponse>(API_PATH.AUTH.PROFILE_IMAGE, formData);
+    },
+
+    /** Removes the signed-in user's profile photo from blob storage. */
+    deleteProfileImage: () =>
+      http.delPath<UserResponse>(API_PATH.AUTH.PROFILE_IMAGE),
+
+    /** Updates the signed-in user's preferred language code. */
+    updateLanguage: (payload: UpdateMyLanguageRequest) =>
+      http.put<UserResponse>(API_PATH.AUTH.LANGUAGE, payload),
+
+    /** Updates connected developer and career profile URLs. */
+    updateConnectedAccounts: (payload: UpdateMyConnectedAccountsRequest) =>
+      http.put<UserResponse>(API_PATH.AUTH.CONNECTED_ACCOUNTS, payload),
+
+    /** Supported UI languages returned by the API. */
+    languages: (signal?: AbortSignal) =>
+      http.get<LanguageOption[]>(API_PATH.AUTH.LANGUAGES, undefined, signal),
+
+    /** Verifies the current password, updates it, and re-issues the caller's session. */
+    changePassword: (payload: ChangePasswordRequest) =>
+      http.post<LoginResponse>(API_PATH.AUTH.CHANGE_PASSWORD, payload),
+
+    /** Notification delivery preferences for the signed-in user. */
+    myNotifications: (signal?: AbortSignal) =>
+      http.get<NotificationPreferencesResponse>(API_PATH.AUTH.NOTIFICATIONS, undefined, signal),
+
+    /** Updates notification delivery preferences for the signed-in user. */
+    updateNotifications: (payload: UpdateNotificationPreferencesRequest) =>
+      http.put<NotificationPreferencesResponse>(API_PATH.AUTH.NOTIFICATIONS, payload),
 
     /** Revokes the refresh token on the .NET API. */
     logout: () =>

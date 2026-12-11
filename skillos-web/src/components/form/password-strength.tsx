@@ -46,6 +46,7 @@ export const PASSWORD_RULES: readonly PasswordRule[] = [
     id: "symbol",
     label: "Symbol",
     message: "Include a symbol",
+    // Keep this set aligned with RegisterLearnerValidator, ResetPasswordValidator, and ChangePasswordValidator.
     test: (value) => /[^A-Za-z0-9]/.test(value),
   },
 ];

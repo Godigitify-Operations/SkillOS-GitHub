@@ -12311,6 +12311,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("skills");
 
+                    b.Property<string>("State")
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
                     b.Property<Guid?>("TargetRoleId")
                         .HasColumnType("uuid")
                         .HasColumnName("target_role_id");
@@ -13541,6 +13545,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
 
+                    b.Property<string>("GitHubUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("git_hub_url");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -13553,6 +13561,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("language_code");
+
+                    b.Property<string>("LinkedInUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("linked_in_url");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -13569,6 +13581,14 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("phone");
 
+                    b.Property<string>("PortfolioUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("portfolio_url");
+
+                    b.Property<string>("ProfileImageBlobKey")
+                        .HasColumnType("text")
+                        .HasColumnName("profile_image_blob_key");
+
                     b.Property<string>("RefreshToken")
                         .HasColumnType("text")
                         .HasColumnName("refresh_token");
@@ -13576,6 +13596,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<DateTime?>("RefreshTokenExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refresh_token_expires_at");
+
+                    b.Property<string>("SignUpProvider")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("sign_up_provider");
 
                     b.Property<DateTime?>("TokensRevokedBefore")
                         .HasColumnType("timestamp with time zone")
@@ -13818,6 +13843,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider");
 
                     b.Property<int>("Purpose")
                         .HasColumnType("integer")

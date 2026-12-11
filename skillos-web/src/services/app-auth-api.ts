@@ -4,7 +4,7 @@ import { API_PATH } from "./apipath";
 import { ApiError } from "./errors";
 import type { GoogleAuthMode } from "./google-api";
 import type { GitHubAuthMode } from "./github-api";
-import type { AccessTokenResponse, LoginRequest } from "./types/auth-types";
+import type { AccessTokenResponse, ChangePasswordRequest, LoginRequest } from "./types/auth-types";
 
 /**
  * Sign-in, password rotation, and sign-out — calls that go to THIS app's routes, not the .NET API directly.
@@ -49,6 +49,20 @@ export async function appLogout(): Promise<void> {
     // Drop in-memory access token immediately
     clearAccessToken();
   }
+}
+
+/**
+ * Changes the signed-in user's password through the Next.js route handler so the httpOnly
+ * session cookie and in-memory access token are rotated together.
+ */
+export async function appChangePassword(request: ChangePasswordRequest): Promise<LoginResult> {
+  const response = await routesHttp.post<LoginResult, ChangePasswordRequest>(
+    API_PATH.APP.CHANGE_PASSWORD,
+    request,
+  );
+  const result = response.data ?? { userId: "" };
+  seedAccessToken(result.accessToken);
+  return result;
 }
 
 /**

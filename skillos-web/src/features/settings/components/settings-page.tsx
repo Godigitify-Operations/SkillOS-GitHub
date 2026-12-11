@@ -1,6 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Bell,
+  Eye,
+  GraduationCap,
+  Languages,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProfileSection } from "./profile-section";
 import { SecuritySection } from "./security-section";
@@ -11,58 +19,147 @@ import { LanguageSection } from "./language-section";
 
 type SectionKey = "profile" | "security" | "learning" | "notify" | "privacy" | "language";
 
-const SECTIONS: { key: SectionKey; label: string; hint: string; render: () => React.ReactNode }[] = [
-  { key: "profile", label: "Profile", hint: "Photo and basic details", render: () => <ProfileSection /> },
-  { key: "security", label: "Password & security", hint: "Password, sign-in, devices", render: () => <SecuritySection /> },
-  { key: "learning", label: "Learning profile", hint: "Goals and preferences", render: () => <LearningSection /> },
-  { key: "notify", label: "Notifications", hint: "Email and in-app", render: () => <NotificationsSection /> },
-  { key: "privacy", label: "Skill Passport & privacy", hint: "Who sees what", render: () => <PrivacySection /> },
-  { key: "language", label: "Language & account", hint: "English or Hindi", render: () => <LanguageSection /> },
-];
+const SECTIONS: {
+  key: SectionKey;
+  label: string;
+  hint: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  render: () => React.ReactNode;
+}[] = [
+    {
+      key: "profile",
+      label: "Profile",
+      hint: "Photo and basic details",
+      Icon: User,
+      render: () => <ProfileSection />,
+    },
+    {
+      key: "security",
+      label: "Password & security",
+      hint: "Password, sign-in, devices",
+      Icon: ShieldCheck,
+      render: () => <SecuritySection />,
+    },
+    {
+      key: "learning",
+      label: "Learning profile",
+      hint: "Goals and preferences",
+      Icon: GraduationCap,
+      render: () => <LearningSection />,
+    },
+    {
+      key: "notify",
+      label: "Notifications",
+      hint: "Email and in-app",
+      Icon: Bell,
+      render: () => <NotificationsSection />,
+    },
+    {
+      key: "privacy",
+      label: "Skill Passport & privacy",
+      hint: "Who sees what",
+      Icon: Eye,
+      render: () => <PrivacySection />,
+    },
+    {
+      key: "language",
+      label: "Language & account",
+      hint: "English or Hindi",
+      Icon: Languages,
+      render: () => <LanguageSection />,
+    },
+  ];
+
+function isSectionKey(value: string | null): value is SectionKey {
+  return SECTIONS.some((s) => s.key === value);
+}
 
 /**
  * Student Settings. Sections that have an API behind them save for real (headline, learning
  * profile, passport visibility); the rest say "coming soon" rather than pretend to save.
  */
 export function SettingsPage() {
-  const [active, setActive] = useState<SectionKey>("profile");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const active: SectionKey = isSectionKey(tabParam) ? tabParam : "profile";
   const current = SECTIONS.find((s) => s.key === active) ?? SECTIONS[0];
 
+  const handleSelect = (key: SectionKey) => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (key === "profile") {
+      next.delete("tab");
+    } else {
+      next.set("tab", key);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `?${qs}` : "?", { scroll: false });
+  };
+
   return (
-    <div className="flex max-w-[1200px] flex-col gap-5 pb-12">
-      <div>
-        <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.3px] text-slate-900">Settings</h1>
-        <p className="mt-1.5 mb-0 text-sm text-slate-600">Your profile, sign-in and how SkillOS keeps in touch.</p>
+    <div className="flex w-full flex-col gap-6 pb-12">
+      {/* Header */}
+      <div className="min-w-0">
+        <h1 className="m-0 text-2xl font-extrabold tracking-[-0.02em] text-slate-900 sm:text-[28px]">
+          Settings
+        </h1>
+        <p className="mt-1 mb-0 text-xs text-slate-600 sm:text-sm">
+          Manage your profile, sign-in security, learning goals, and privacy.
+        </p>
       </div>
 
-      <div className="flex flex-wrap items-start gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[272px_minmax(0,1fr)]">
+        {/* Left Section Nav */}
         <nav
           aria-label="Settings sections"
-          className="flex max-w-[260px] min-w-0 flex-[1_1_220px] flex-col gap-0.5 rounded-2xl border border-slate-200 bg-white p-2 max-md:max-w-none"
+          className="flex flex-col gap-1 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xs md:sticky md:top-24"
         >
           {SECTIONS.map((section) => {
             const on = section.key === active;
+            const Icon = section.Icon;
             return (
               <button
                 key={section.key}
                 type="button"
                 aria-current={on ? "true" : undefined}
-                onClick={() => setActive(section.key)}
+                onClick={() => handleSelect(section.key)}
                 className={cn(
-                  "cursor-pointer rounded-xl px-3.5 py-2.5 text-left transition-colors",
-                  on ? "bg-[#E8EDFF]" : "hover:bg-slate-50",
+                  "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all",
+                  on
+                    ? "bg-[#E8EDFF] shadow-2xs"
+                    : "hover:bg-slate-50",
                 )}
               >
-                <div className={cn("text-sm font-semibold", on ? "text-[#2838A6]" : "text-slate-900")}>
-                  {section.label}
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                    on
+                      ? "bg-[#3546CA] text-white"
+                      : "bg-slate-100 text-slate-600",
+                  )}
+                >
+                  <Icon className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div
+                    className={cn(
+                      "truncate text-[13px] font-semibold",
+                      on ? "text-[#2838A6]" : "text-slate-900",
+                    )}
+                  >
+                    {section.label}
+                  </div>
+                  <div className="truncate text-[11px] text-slate-500">
+                    {section.hint}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-500">{section.hint}</div>
               </button>
             );
           })}
         </nav>
 
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5" key={current.key}>
+        {/* Active Section Content */}
+        <div className="flex min-w-0 flex-col gap-5" key={current.key}>
           {current.render()}
         </div>
       </div>

@@ -28,6 +28,8 @@ export const queryKeys = {
   me: {
     permissions: () => ["me", "permissions"] as const,
     profile: () => ["me", "profile"] as const,
+    notifications: () => ["me", "notifications"] as const,
+    languages: () => ["me", "languages"] as const,
   },
   onboarding: {
     all: () => ["onboarding"] as const,
@@ -37,6 +39,9 @@ export const queryKeys = {
   institutions: {
     all: () => ["institutions"] as const,
     search: (q?: string) => [...queryKeys.institutions.all(), "search", q ?? ""] as const,
+    states: () => [...queryKeys.institutions.all(), "states"] as const,
+    cities: (state?: string, q?: string) =>
+      [...queryKeys.institutions.all(), "cities", state ?? "", q ?? ""] as const,
   },
   techRoles: {
     all: () => ["tech-roles"] as const,

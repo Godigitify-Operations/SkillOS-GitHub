@@ -52,6 +52,7 @@ const schema = z.object({
   agreeTerms: z.boolean().refine((val) => val === true, "Terms must be accepted"),
   emailVerificationToken: z.uuid(),
   phoneVerificationToken: z.uuid().optional(),
+  signUpProvider: z.enum(["password", "google", "github"]).optional(),
 });
 
 export async function POST(req: NextRequest) {

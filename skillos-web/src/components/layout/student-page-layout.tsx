@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
+import { SkillOSLogo } from "@/components/brand/skillos-logo";
 import { Search, Bell } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -54,13 +54,13 @@ function StudentBrandHeader() {
         href={DASHBOARD_PATH}
         onClick={() => setOpenMobile(false)}
         className="flex items-center transition-opacity hover:opacity-90"
-        aria-label="techlearns™ — home"
+        aria-label="SkillOS — home"
       >
         {collapsed ? (
           <div className="flex size-10 items-center justify-center rounded-xl bg-slate-100 ring-1 ring-slate-200/80 transition-colors hover:bg-slate-200/70">
             <Image
-              src="/logo/techlearns-single.png"
-              alt="techlearns™"
+              src="/brand/skillos-mark.svg"
+              alt="SkillOS"
               width={24}
               height={24}
               priority
@@ -68,7 +68,7 @@ function StudentBrandHeader() {
             />
           </div>
         ) : (
-          <TechlearnsLogo className="h-9" />
+          <SkillOSLogo className="h-9" />
         )}
       </Link>
     </div>
