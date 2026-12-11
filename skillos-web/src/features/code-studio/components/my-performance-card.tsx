@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import type { PerformanceStats } from "../types/code-studio";
+import { ProgressRing } from "@/components/shared/progress-ring";
 
 interface Props {
   stats: PerformanceStats;
@@ -14,11 +15,6 @@ interface Props {
  */
 export function MyPerformanceCard({ stats }: Props) {
   const semester = "This Semester";
-
-  // Donut Ring Geometry
-  const radius = 46;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (stats.overallScore / 100) * circumference;
 
   // Chart Geometry & Mapping (Y: 40% -> 100%)
   const width = 360;
@@ -72,40 +68,22 @@ export function MyPerformanceCard({ stats }: Props) {
         {/* Left: Donut + Legend */}
         <div className="flex items-center justify-center gap-6 md:col-span-5 md:justify-start">
           {/* Circular Donut Progress Ring */}
-          <div className="relative flex size-28 shrink-0 items-center justify-center">
-            <svg className="size-full -rotate-90" viewBox="0 0 110 110">
-              {/* Background Track */}
-              <circle
-                cx="55"
-                cy="55"
-                r={radius}
-                className="stroke-slate-100"
-                strokeWidth="10"
-                fill="transparent"
-              />
-              {/* Animated Progress Fill */}
-              <circle
-                cx="55"
-                cy="55"
-                r={radius}
-                stroke="#10B981"
-                strokeWidth="10"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                fill="transparent"
-                className="transition-all duration-1000 ease-out"
-              />
-            </svg>
-            <div className="absolute flex flex-col items-center justify-center text-center">
+          <ProgressRing
+            value={stats.overallScore}
+            size={110}
+            strokeWidth={10}
+            color="#10B981"
+            trackColor="#F1F5F9"
+            label="Overall score"
+            className="size-28"
+          >
               <span className="text-xl font-extrabold tracking-tight text-[#0F172A]">
                 {stats.overallScore}%
               </span>
               <span className="text-[10px] font-medium text-slate-500">
                 Overall Score
               </span>
-            </div>
-          </div>
+          </ProgressRing>
 
           {/* Counts Legend */}
           <div className="flex flex-col gap-2">

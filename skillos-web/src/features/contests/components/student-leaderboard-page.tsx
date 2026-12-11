@@ -5,8 +5,10 @@ import { Award, CheckCircle2, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useLearnerLeaderboardQuery } from "../hooks/use-learner-contests";
-import { ContestQueryErrorBanner } from "./contest-query-error-banner";
+import { QueryErrorBanner } from "@/components/shared/query-error-banner";
 import type { LearnerLeaderboardRow } from "@/services/learner-contests-api";
+import { getInitials } from "@/lib/initials";
+import { InitialsAvatar } from "@/components/shared/initials-avatar";
 
 interface LeaderboardProfileItem {
   id: string;
@@ -29,13 +31,6 @@ const AVATAR_COLORS = [
   "#E0F2FE",
   "#F3E8FF",
 ];
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "L";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
 
 function formatPenalty(seconds: number): string {
   if (seconds <= 0) return "0m";
@@ -74,34 +69,6 @@ function MedalBadge({ rank }: { rank: 1 | 2 | 3 }) {
   const size = rank === 1 ? "h-[41px] w-[52px]" : "h-[33px] w-[42px]";
 
   return <img src={src} alt="" className={cn(size, "object-contain")} />;
-}
-
-function AvatarCircle({
-  initials,
-  bg,
-  sizeClass,
-  ringClass,
-  textClass,
-}: {
-  initials: string;
-  bg: string;
-  sizeClass: string;
-  ringClass?: string;
-  textClass?: string;
-}) {
-  return (
-    <div
-      style={{ backgroundColor: bg }}
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full font-semibold text-[#1E293B]",
-        sizeClass,
-        ringClass,
-        textClass,
-      )}
-    >
-      {initials}
-    </div>
-  );
 }
 
 export function StudentLeaderboardSkeleton() {
@@ -183,7 +150,7 @@ export function StudentLeaderboardPage() {
 
   if (leaderboardQuery.isError && !leaderboardQuery.data) {
     return (
-      <ContestQueryErrorBanner
+      <QueryErrorBanner
         title="Unable to load contest leaderboard"
         description="Rankings could not be fetched right now. Please try again."
         onRetry={() => void leaderboardQuery.refetch()}
@@ -226,12 +193,11 @@ export function StudentLeaderboardPage() {
                     className="group flex flex-1 flex-col items-center focus:outline-none"
                   >
                     <div className="mb-2.5">
-                      <AvatarCircle
+                      <InitialsAvatar
                         initials={podium.second.initials}
-                        bg={podium.second.avatarBg}
-                        sizeClass="size-16"
-                        ringClass="border-2 border-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] group-hover:scale-105 transition-transform"
-                        textClass="text-lg"
+                        color={podium.second.avatarBg}
+                        className="size-16 border-2 border-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] group-hover:scale-105 transition-transform"
+                        textClassName="text-lg"
                       />
                     </div>
                     <span className="max-w-[136px] truncate text-[13px] font-semibold leading-[18px] text-white">
@@ -255,12 +221,11 @@ export function StudentLeaderboardPage() {
                     className="group flex flex-1 flex-col items-center focus:outline-none"
                   >
                     <div className="mb-2.5">
-                      <AvatarCircle
+                      <InitialsAvatar
                         initials={podium.first.initials}
-                        bg={podium.first.avatarBg}
-                        sizeClass="size-20"
-                        ringClass="border-2 border-white shadow-[0_10px_15px_-3px_rgba(0,0,0,0.12)] group-hover:scale-105 transition-transform"
-                        textClass="text-xl"
+                        color={podium.first.avatarBg}
+                        className="size-20 border-2 border-white shadow-[0_10px_15px_-3px_rgba(0,0,0,0.12)] group-hover:scale-105 transition-transform"
+                        textClassName="text-xl"
                       />
                     </div>
                     <span className="max-w-[150px] truncate text-[13px] font-semibold leading-[18px] text-white">
@@ -284,12 +249,11 @@ export function StudentLeaderboardPage() {
                     className="group flex flex-1 flex-col items-center focus:outline-none"
                   >
                     <div className="mb-2.5">
-                      <AvatarCircle
+                      <InitialsAvatar
                         initials={podium.third.initials}
-                        bg={podium.third.avatarBg}
-                        sizeClass="size-16"
-                        ringClass="border-2 border-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] group-hover:scale-105 transition-transform"
-                        textClass="text-lg"
+                        color={podium.third.avatarBg}
+                        className="size-16 border-2 border-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] group-hover:scale-105 transition-transform"
+                        textClassName="text-lg"
                       />
                     </div>
                     <span className="max-w-[136px] truncate text-[13px] font-semibold leading-[18px] text-white">
@@ -372,11 +336,11 @@ export function StudentLeaderboardPage() {
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-[4px] bg-[#F3F4F9] text-[13px] font-semibold text-[#4A4D68]">
                         {person.rank}
                       </span>
-                      <AvatarCircle
+                      <InitialsAvatar
                         initials={person.initials}
-                        bg={person.avatarBg}
-                        sizeClass="size-11"
-                        textClass="text-sm"
+                        color={person.avatarBg}
+                        className="size-11"
+                        textClassName="text-sm"
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -444,12 +408,11 @@ export function StudentLeaderboardPage() {
             <>
               {/* Profile Header */}
               <div className="flex items-center gap-4 border-b border-black/[0.14] pb-5">
-                <AvatarCircle
+                <InitialsAvatar
                   initials={activeProfile.initials}
-                  bg={activeProfile.avatarBg}
-                  sizeClass="size-24"
-                  ringClass="border border-[#EAECF4]"
-                  textClass="text-2xl"
+                  color={activeProfile.avatarBg}
+                  className="size-24 border border-[#EAECF4]"
+                  textClassName="text-2xl"
                 />
                 <div className="min-w-0">
                   <h2 className="truncate text-[20px] font-semibold leading-[30px] text-[#2D2E49]">

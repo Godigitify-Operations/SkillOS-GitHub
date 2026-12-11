@@ -1,3 +1,4 @@
+import type { StatusTone } from "@/components/shared/status-pill";
 import type { SubmissionItem, SubmissionStatus } from "../data/types";
 
 /**
@@ -164,12 +165,12 @@ export const STATUS_COLUMNS: { status: SubmissionStatus; label: string; dot: str
   { status: "graded", label: "Graded", dot: "#16A34A" },
 ];
 
-/** Pill colours for a status shown as a pill (by-course rows). */
-export const STATUS_PILL: Record<SubmissionStatus, string> = {
-  overdue: "bg-[#FEE2E2] text-[#991B1B]",
-  todo: "bg-[#FFF7E6] text-[#92400E]",
-  awaiting: "bg-[#E8EDFF] text-[#2838A6]",
-  graded: "bg-[#E6F7EF] text-[#166534]",
+/** Tone for a status shown as a `DotPill` (by-course rows). */
+export const STATUS_TONE: Record<SubmissionStatus, StatusTone> = {
+  overdue: "destructive",
+  todo: "warning",
+  awaiting: "info",
+  graded: "positive",
 };
 
 /** Sort key: soonest due first; submitted/graded work most recent first. */

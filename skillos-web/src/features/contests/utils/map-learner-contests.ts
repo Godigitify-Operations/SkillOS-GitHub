@@ -9,6 +9,7 @@ import type {
   ReportsHistoryRow,
   StudentContestCardItem,
 } from "../data/types";
+import { formatDisplayDate } from "@/lib/date-format";
 
 function formatOrdinal(rank: number): string {
   if (rank === 1) return "1st Place";
@@ -18,14 +19,7 @@ function formatOrdinal(rank: number): string {
 }
 
 export function formatShortDate(iso?: string | null): string {
-  if (!iso) return "TBA";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "TBA";
-  return d.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return formatDisplayDate(iso, "TBA");
 }
 
 function inferIllustration(

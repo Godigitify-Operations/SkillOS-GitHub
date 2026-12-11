@@ -4,71 +4,41 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useLearnerSearch } from "@/components/layout/learner-shell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { DotPill, type StatusTone } from "@/components/shared/status-pill";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { COURSES_PATH, studentSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import type { SubmissionCourse, SubmissionItem, SubmissionKind } from "../data/types";
+import type { SubmissionAttention, SubmissionCourse, SubmissionItem, SubmissionKind } from "../data/types";
 import { useLearnerSubmissionsQuery } from "../hooks/use-learner-submissions";
-import {
-  attentionCta,
-  attentionTag,
-  formatRange,
-  startOfDay,
-  startOfWeek,
-} from "../utils/submission-format";
-import { CourseBadge, Panel, PanelTitle, ProgressBar, courseBadgeLabel } from "./submission-parts";
+import { attentionCta, attentionTag, formatRange, startOfDay, startOfWeek } from "../utils/submission-format";
+import { CourseBadge, courseBadgeLabel } from "./submission-parts";
 import { SubmissionsBoard, SubmissionsByCourse, SubmissionsTimeline } from "./submission-views";
 import { SubmissionsSkeleton } from "./submissions-skeleton";
 
 type TypeFilter = "all" | SubmissionKind;
 type ViewMode = "board" | "course" | "time";
 
-const TYPE_OPTIONS: { key: TypeFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "lab", label: "Labs" },
-  { key: "assignment", label: "Assignments" },
+const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "lab", label: "Labs" },
+  { value: "assignment", label: "Assignments" },
 ];
 
-const VIEW_OPTIONS: { key: ViewMode; label: string }[] = [
-  { key: "board", label: "Board" },
-  { key: "course", label: "By course" },
-  { key: "time", label: "Timeline" },
+const VIEW_OPTIONS: { value: ViewMode; label: string }[] = [
+  { value: "board", label: "Board" },
+  { value: "course", label: "By course" },
+  { value: "time", label: "Timeline" },
 ];
 
-function ToggleGroup<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  activeClass,
-}: {
-  label: string;
-  options: { key: T; label: string }[];
-  value: T;
-  onChange: (key: T) => void;
-  activeClass: string;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1">
-      {options.map((opt) => {
-        const active = opt.key === value;
-        return (
-          <button
-            key={opt.key}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(opt.key)}
-            className={cn(
-              "h-9 cursor-pointer rounded-[9px] px-3 text-[13px] transition-colors",
-              active ? cn("font-semibold text-white", activeClass) : "font-medium text-slate-600 hover:bg-slate-100",
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const ATTENTION_TONE: Record<SubmissionAttention["tone"], StatusTone> = {
+  red: "destructive",
+  amber: "warning",
+  purple: "accent",
+};
 
 function countBy(list: SubmissionItem[], status: SubmissionItem["status"]): number {
   return list.filter((i) => i.status === status).length;
@@ -107,32 +77,26 @@ function CourseSwitcher({
             aria-pressed={active}
             onClick={() => onSelect(card.key)}
             className={cn(
-              "flex cursor-pointer flex-col gap-2.5 rounded-2xl bg-white p-4 text-left text-slate-900 transition-shadow",
-              active ? "shadow-[0_6px_18px_rgba(54,77,210,.12)]" : "border border-slate-200 hover:shadow-sm",
+              "flex cursor-pointer flex-col gap-2.5 rounded-2xl bg-card p-4 text-left text-foreground ring-1 ring-foreground/10 transition-shadow",
+              active ? "shadow-[0_6px_18px_rgba(54,77,210,.12)] ring-2" : "hover:shadow-sm",
             )}
-            style={active ? { border: `2px solid ${card.color}` } : undefined}
+            style={active ? ({ "--tw-ring-color": card.color } as React.CSSProperties) : undefined}
           >
             <div className="flex items-center gap-2.5">
               <CourseBadge label={card.badge} color={card.color} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-bold">{card.name}</div>
-                <div className="text-xs text-slate-500">{card.sub}</div>
+                <div className="text-xs text-muted-foreground">{card.sub}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <ProgressBar pct={card.pct} color={card.color} label={`${card.name} progress`} />
-              <span className="text-xs font-semibold text-slate-700">{card.pct}%</span>
+              <ProgressBar value={card.pct} color={card.color} label={`${card.name} progress`} />
+              <span className="text-xs font-semibold text-muted-foreground">{card.pct}%</span>
             </div>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-              {over > 0 && (
-                <span className="rounded-full bg-[#FEE2E2] px-2 py-[3px] text-[#991B1B]">{over} overdue</span>
-              )}
-              <span className="rounded-full bg-[#FFF7E6] px-2 py-[3px] text-[#92400E]">
-                {countBy(list, "todo")} to do
-              </span>
-              <span className="rounded-full bg-[#E8EDFF] px-2 py-[3px] text-[#2838A6]">
-                {countBy(list, "awaiting")} awaiting
-              </span>
+            <div className="flex flex-wrap gap-1.5">
+              {over > 0 && <DotPill tone="destructive" label={`${over} overdue`} dot={false} />}
+              <DotPill tone="warning" label={`${countBy(list, "todo")} to do`} dot={false} />
+              <DotPill tone="info" label={`${countBy(list, "awaiting")} awaiting`} dot={false} />
             </div>
           </button>
         );
@@ -142,82 +106,69 @@ function CourseSwitcher({
 }
 
 function CourseBanner({ course }: { course: SubmissionCourse }) {
+  const stats = [
+    { value: `${course.labsPassed} / ${course.labsTotal}`, label: "Labs passed" },
+    { value: `${course.assignmentsDone} / ${course.assignmentsTotal}`, label: "Assignments done" },
+    {
+      value: course.gradedAveragePct == null ? "—" : `${course.gradedAveragePct}%`,
+      label: "Graded average",
+      positive: true,
+    },
+  ];
   return (
-    <Panel className="flex flex-wrap items-center gap-[18px] px-5 py-[18px]">
-      <div className="min-w-0 flex-[1_1_320px]">
-        <div className="text-xs font-semibold text-slate-500">
-          {course.code} · {course.instructor}
-        </div>
-        <div className="mt-0.5 text-xl font-extrabold text-slate-900">{course.name}</div>
-      </div>
-      <div className="flex flex-wrap gap-[22px] text-[13px] text-slate-600">
-        <div>
-          <div className="text-lg font-extrabold text-slate-900">
-            {course.labsPassed} / {course.labsTotal}
+    <Card className="rounded-2xl">
+      <CardContent className="flex flex-wrap items-center gap-[18px]">
+        <div className="min-w-0 flex-[1_1_320px]">
+          <div className="text-xs font-semibold text-muted-foreground">
+            {course.code} · {course.instructor}
           </div>
-          Labs passed
+          <div className="mt-0.5 text-xl font-extrabold text-foreground">{course.name}</div>
         </div>
-        <div>
-          <div className="text-lg font-extrabold text-slate-900">
-            {course.assignmentsDone} / {course.assignmentsTotal}
-          </div>
-          Assignments done
-        </div>
-        <div>
-          <div className="text-lg font-extrabold text-[#166534]">
-            {course.gradedAveragePct == null ? "—" : `${course.gradedAveragePct}%`}
-          </div>
-          Graded average
-        </div>
-      </div>
-      <Link
-        href={COURSES_PATH}
-        className="flex h-10 items-center gap-1.5 rounded-[10px] border border-[#DCE3F5] px-3.5 text-[13px] font-semibold text-portal-theme-blue hover:bg-[#F3F5FF]"
-      >
-        Open course
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </Link>
-    </Panel>
+        <dl className="m-0 flex flex-wrap gap-[22px] text-[13px] text-muted-foreground">
+          {stats.map((s) => (
+            <div key={s.label} className="flex flex-col-reverse">
+              <dt>{s.label}</dt>
+              <dd className={cn("m-0 text-lg font-extrabold", s.positive ? "text-emerald-800" : "text-foreground")}>
+                {s.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Button variant="outline" size="lg" render={<Link href={COURSES_PATH} />}>
+          Open course
+          <ArrowRight aria-hidden="true" />
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
-
-const ATTENTION_TAG: Record<"red" | "amber" | "purple", string> = {
-  red: "bg-[#FEE2E2] text-[#991B1B]",
-  amber: "bg-[#FFF7E6] text-[#92400E]",
-  purple: "bg-[#F3E8FF] text-[#5B21B6]",
-};
 
 function AttentionCards({ items, now }: { items: SubmissionItem[]; now: Date }) {
   return (
     <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
-      <PanelTitle>Needs your attention</PanelTitle>
+      <h2 className="m-0 text-base font-bold text-foreground">Needs your attention</h2>
       {items.length === 0 ? (
-        <div className="rounded-2xl bg-[#E6F7EF] p-4 text-sm text-[#14532D]">
-          You&apos;re all caught up here.
-        </div>
+        <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">You&apos;re all caught up here.</div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           {items.map((item) => (
-            <Panel key={item.id} as="div" className="flex flex-col gap-2 p-4">
-              <span
-                className={cn(
-                  "self-start rounded-full px-2 py-[3px] text-[11px] font-bold",
-                  ATTENTION_TAG[item.attention!.tone],
-                )}
-              >
-                {attentionTag(item, now)}
-              </span>
-              <div className="text-sm leading-5 font-bold text-slate-900">
-                {item.code} · {item.title}
-              </div>
-              <div className="flex-1 text-xs leading-[18px] text-slate-500">{item.attention!.note}</div>
-              <Link
-                href={studentSubmissionPath(item.id)}
-                className="flex h-9 items-center justify-center rounded-[10px] bg-portal-theme-blue text-[13px] font-semibold text-white hover:bg-portal-theme-blue-hover"
-              >
-                {attentionCta(item, now)}
-              </Link>
-            </Panel>
+            <Card key={item.id} className="rounded-2xl">
+              <CardContent className="flex h-full flex-col gap-2">
+                <DotPill
+                  tone={ATTENTION_TONE[item.attention!.tone]}
+                  label={attentionTag(item, now)}
+                  dot={false}
+                  className="self-start"
+                />
+                <div className="text-sm leading-5 font-bold text-foreground">
+                  {item.code} · {item.title}
+                </div>
+                <div className="flex-1 text-xs leading-[18px] text-muted-foreground">{item.attention!.note}</div>
+                <Button size="lg" render={<Link href={studentSubmissionPath(item.id)} />}>
+                  {attentionCta(item, now)}
+                </Button>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}
@@ -253,51 +204,52 @@ function WeekStrip({ items, now, insights }: { items: SubmissionItem[]; now: Dat
 
   return (
     <section className="flex max-w-[420px] flex-[1_1_300px] flex-col gap-3">
-      <PanelTitle>This week · {formatRange(monday, sunday)}</PanelTitle>
-      <Panel as="div" className="grid grid-cols-7 gap-1.5 p-3.5">
-        {days.map((d) => (
-          <div
-            key={d.dow}
-            className={cn(
-              "flex flex-col items-center gap-1 rounded-[10px] py-2",
-              d.isToday ? "bg-portal-theme-blue text-white" : d.overdue ? "bg-[#FEE2E2]" : d.count ? "bg-[#FFF7E6]" : "bg-slate-50",
-            )}
-            aria-label={`${d.dow} ${d.date.getDate()}${d.count ? `, ${d.count} due` : ""}${d.isToday ? ", today" : ""}`}
-          >
-            <span className={cn("text-[10px] font-semibold", !d.isToday && "text-slate-500")}>{d.dow}</span>
-            <span className={cn("text-[15px] font-extrabold", !d.isToday && "text-slate-900")}>
-              {d.date.getDate()}
-            </span>
-            <span
+      <h2 className="m-0 text-base font-bold text-foreground">This week · {formatRange(monday, sunday)}</h2>
+      <Card className="rounded-2xl">
+        <CardContent className="grid grid-cols-7 gap-1.5">
+          {days.map((d) => (
+            <div
+              key={d.dow}
               className={cn(
-                "min-h-3.5 text-[10px] font-bold",
-                !d.isToday && (d.overdue ? "text-[#991B1B]" : "text-[#92400E]"),
+                "flex flex-col items-center gap-1 rounded-[10px] py-2",
+                d.isToday ? "bg-primary text-primary-foreground" : d.overdue ? "bg-rose-50" : d.count ? "bg-amber-50" : "bg-muted/60",
               )}
+              aria-label={`${d.dow} ${d.date.getDate()}${d.count ? `, ${d.count} due` : ""}${d.isToday ? ", today" : ""}`}
             >
-              {d.count ? `${d.count} due` : ""}
-            </span>
-          </div>
-        ))}
-      </Panel>
-      {insights.length > 0 && (
-        <Panel as="div" className="flex flex-1 flex-col gap-2 border-[#E9D5FF] px-4 py-3.5">
-          <div className="flex items-center gap-2 text-[13px] font-bold text-[#6D28D9]">
-            <Sparkles className="size-4" aria-hidden="true" />
-            AI insights
-          </div>
-          {insights.map((text) => (
-            <p key={text} className="m-0 text-[13px] leading-5 text-slate-700">
-              {text}
-            </p>
+              <span className={cn("text-[10px] font-semibold", !d.isToday && "text-muted-foreground")}>{d.dow}</span>
+              <span className={cn("text-[15px] font-extrabold", !d.isToday && "text-foreground")}>{d.date.getDate()}</span>
+              <span
+                className={cn("min-h-3.5 text-[10px] font-bold", !d.isToday && (d.overdue ? "text-rose-800" : "text-amber-800"))}
+              >
+                {d.count ? `${d.count} due` : ""}
+              </span>
+            </div>
           ))}
-        </Panel>
+        </CardContent>
+      </Card>
+      {insights.length > 0 && (
+        <Card className="flex-1 rounded-2xl ring-violet-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px] font-bold text-violet-700">
+              <Sparkles className="size-4" aria-hidden="true" />
+              AI insights
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {insights.map((text) => (
+              <p key={text} className="m-0 text-[13px] leading-5 text-foreground/80">
+                {text}
+              </p>
+            ))}
+          </CardContent>
+        </Card>
       )}
     </section>
   );
 }
 
 export function SubmissionsPage() {
-  const { data, isPending, isError, refetch } = useLearnerSubmissionsQuery();
+  const { data, isPending, isError, isFetching, refetch } = useLearnerSubmissionsQuery();
   const search = useLearnerSearch("Search by title or code…");
   const [type, setType] = useState<TypeFilter>("all");
   const [view, setView] = useState<ViewMode>("board");
@@ -305,40 +257,24 @@ export function SubmissionsPage() {
   // One "now" for the page's lifetime, so every label on it agrees.
   const [now] = useState(() => new Date());
 
-  const courses = useMemo(
-    () => new Map((data?.courses ?? []).map((c) => [c.id, c])),
-    [data?.courses],
-  );
+  const courses = useMemo(() => new Map((data?.courses ?? []).map((c) => [c.id, c])), [data?.courses]);
 
   const byType = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (data?.items ?? []).filter(
-      (i) =>
-        (type === "all" || i.kind === type) &&
-        (!q || `${i.title} ${i.code}`.toLowerCase().includes(q)),
+      (i) => (type === "all" || i.kind === type) && (!q || `${i.title} ${i.code}`.toLowerCase().includes(q)),
     );
   }, [data?.items, search, type]);
 
   if (isPending) return <SubmissionsSkeleton />;
 
   if (isError || !data) {
-    return (
-      <Panel className="flex flex-col items-start gap-3 p-6">
-        <PanelTitle>We couldn&apos;t load your submissions</PanelTitle>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="h-9 cursor-pointer rounded-[10px] bg-portal-theme-blue px-4 text-[13px] font-semibold text-white"
-        >
-          Try again
-        </button>
-      </Panel>
-    );
+    return <QueryErrorState what="your submissions" onRetry={() => refetch()} isRetrying={isFetching} />;
   }
 
   const itemsFor = (key: string) => byType.filter((i) => key === "all" || i.courseId === key);
   const items = itemsFor(courseKey);
-  const selectedCourse = courseKey === "all" ? null : courses.get(courseKey) ?? null;
+  const selectedCourse = courseKey === "all" ? null : (courses.get(courseKey) ?? null);
   const visibleCourses =
     courseKey === "all" ? courses : new Map(selectedCourse ? [[selectedCourse.id, selectedCourse]] : []);
 
@@ -370,14 +306,28 @@ export function SubmissionsPage() {
     <div className="flex flex-col gap-5 pb-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.3px] text-slate-900">Submissions</h1>
-          <p className="mt-1.5 mb-0 text-sm text-slate-600">
-            What to do next, and where you stand in every course.
-          </p>
+          <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.3px] text-foreground">Submissions</h1>
+          <p className="mt-1.5 mb-0 text-sm text-muted-foreground">What to do next, and where you stand in every course.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <ToggleGroup label="Item type" options={TYPE_OPTIONS} value={type} onChange={setType} activeClass="bg-slate-900" />
-          <ToggleGroup label="View" options={VIEW_OPTIONS} value={view} onChange={setView} activeClass="bg-portal-theme-blue" />
+          <SegmentedControl
+            aria-label="Item type"
+            variant="outline"
+            size="lg"
+            className="bg-card"
+            options={TYPE_OPTIONS}
+            value={type}
+            onChange={(value) => setType(value as TypeFilter)}
+          />
+          <SegmentedControl
+            aria-label="View"
+            variant="outline"
+            size="lg"
+            className="bg-card"
+            options={VIEW_OPTIONS}
+            value={view}
+            onChange={(value) => setView(value as ViewMode)}
+          />
         </div>
       </div>
 
@@ -391,9 +341,11 @@ export function SubmissionsPage() {
       </div>
 
       {items.length === 0 ? (
-        <Panel className="p-8 text-center text-sm text-slate-500">
-          {search.trim() ? `Nothing matches “${search.trim()}”.` : "Nothing here yet."}
-        </Panel>
+        <Card className="rounded-2xl">
+          <CardContent className="py-4 text-center text-sm text-muted-foreground">
+            {search.trim() ? `Nothing matches “${search.trim()}”.` : "Nothing here yet."}
+          </CardContent>
+        </Card>
       ) : view === "board" ? (
         <SubmissionsBoard items={items} courses={courses} now={now} />
       ) : view === "course" ? (

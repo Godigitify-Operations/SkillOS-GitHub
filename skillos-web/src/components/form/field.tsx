@@ -30,6 +30,11 @@ interface FieldProps {
    * short viewport that is space there isn't.
    */
   labelAction?: React.ReactNode;
+  /**
+   * Help text under the control — e.g. "Set by your institute." Pass `description` to `fieldAria`
+   * too, so the control's `aria-describedby` points at it and a screen reader reads it out.
+   */
+  description?: React.ReactNode;
   className?: string;
   /** Overrides the label's colour — e.g. `text-white` for a field sitting on a dark card. */
   labelClassName?: string;
@@ -45,6 +50,7 @@ export function Field({
   optional,
   required,
   labelAction,
+  description,
   className,
   labelClassName,
   errorClassName,
@@ -63,6 +69,11 @@ export function Field({
         {labelAction}
       </div>
       {children}
+      {description && (
+        <p id={descriptionId(htmlFor)} className="text-xs leading-[18px] text-muted-foreground">
+          {description}
+        </p>
+      )}
       {error && (
         // `role="alert"` so a screen reader announces the message when validation adds it, rather
         // than leaving it to be discovered. The id is what `fieldAria` points aria-describedby at.
@@ -78,14 +89,23 @@ function errorId(htmlFor: string): string {
   return `${htmlFor}-error`;
 }
 
+function descriptionId(htmlFor: string): string {
+  return `${htmlFor}-description`;
+}
+
 /**
  * The aria attributes a control inside a `<Field>` needs, so the pairing can't be half-done.
  *
  * Spread onto the control: `<Input id="email" {...fieldAria("email", errors.email?.message)} />`.
  * Without `aria-describedby` the message renders but is never read out, which is the easy mistake
- * this exists to prevent.
+ * this exists to prevent. Pass the field's `description` as the third argument when it has one.
  */
-export function fieldAria(htmlFor: string, error?: string) {
-  if (!error) return {};
-  return { "aria-invalid": true, "aria-describedby": errorId(htmlFor) } as const;
+export function fieldAria(htmlFor: string, error?: string, description?: React.ReactNode) {
+  const describedBy = [description ? descriptionId(htmlFor) : null, error ? errorId(htmlFor) : null]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    ...(error ? { "aria-invalid": true as const } : {}),
+    ...(describedBy ? { "aria-describedby": describedBy } : {}),
+  };
 }

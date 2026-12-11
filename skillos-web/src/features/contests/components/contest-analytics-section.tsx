@@ -7,7 +7,7 @@ import type {
 } from "../data/types";
 import { useLearnerContestAnalyticsQuery } from "../hooks/use-learner-contests";
 import { formatShortDate } from "../utils/map-learner-contests";
-import { ContestQueryErrorBanner } from "./contest-query-error-banner";
+import { QueryErrorBanner } from "@/components/shared/query-error-banner";
 import { cn } from "@/lib/utils";
 
 function ContestActivityChart({ data }: { data: ContestAnalyticsRangeData }) {
@@ -339,7 +339,7 @@ export function ContestAnalyticsSection({
   if (analyticsQuery.isError && !analyticsQuery.data) {
     return (
       <section aria-label="Analytics and Recent Activity">
-        <ContestQueryErrorBanner
+        <QueryErrorBanner
           title="Unable to load contest analytics and recent activity"
           description="Analytics charts and recent contest history could not be fetched."
           onRetry={() => void analyticsQuery.refetch()}

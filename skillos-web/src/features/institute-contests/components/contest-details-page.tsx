@@ -47,16 +47,12 @@ function BoolBadge({ enabled, trueLabel = "Enabled", falseLabel = "Disabled" }: 
   falseLabel?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        enabled
-          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-          : "bg-slate-100 text-slate-600 border border-slate-200",
-      )}
-    >
-      {enabled ? trueLabel : falseLabel}
-    </span>
+    <DotPill
+      tone={enabled ? "positive" : "neutral"}
+      dot={false}
+      label={enabled ? trueLabel : falseLabel}
+      className="font-semibold"
+    />
   );
 }
 

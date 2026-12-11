@@ -9,7 +9,7 @@ import {
   useLearnerContestsQuery,
 } from "@/features/contests/hooks/use-learner-contests";
 import { useMySkillPassport } from "@/features/skill-passport/data/queries";
-import { ContestQueryErrorBanner } from "@/features/contests/components/contest-query-error-banner";
+import { QueryErrorBanner } from "@/components/shared/query-error-banner";
 import {
   CODE_STUDIO_PROBLEM_SOLVING_PATH,
   COURSES_PATH,
@@ -135,7 +135,7 @@ export function UniversityStudentDashboard({ profile, userName }: Props) {
       </div>
 
       {analyticsQuery.isError && !analytics && (
-        <ContestQueryErrorBanner
+        <QueryErrorBanner
           title="Unable to load contest activity"
           description="Your contest metrics and XP summary could not be fetched."
           onRetry={() => void analyticsQuery.refetch()}
@@ -164,7 +164,7 @@ export function UniversityStudentDashboard({ profile, userName }: Props) {
 
           {universityCoursesQuery.isError && courses.length === 0 ? (
             <div className="mt-4">
-              <ContestQueryErrorBanner
+              <QueryErrorBanner
                 title="Unable to load university curriculum"
                 description="Your cohort courses could not be fetched right now."
                 onRetry={() => void universityCoursesQuery.refetch()}
@@ -241,7 +241,7 @@ export function UniversityStudentDashboard({ profile, userName }: Props) {
 
             {contestsQuery.isError && contests.length === 0 ? (
               <div className="mt-4">
-                <ContestQueryErrorBanner
+                <QueryErrorBanner
                   title="Unable to load contests"
                   description="Upcoming and active contests could not be fetched."
                   onRetry={() => void contestsQuery.refetch()}

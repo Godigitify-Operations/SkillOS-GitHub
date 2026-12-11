@@ -18,13 +18,14 @@ import {
   triesLabel,
 } from "../utils/submission-format";
 import { AssignmentSubmitPanel, type PrecheckResult } from "./assignment-submit-panel";
-import { Panel, PanelTitle, ProgressBar } from "./submission-parts";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DotPill } from "@/components/shared/status-pill";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
-
-const TABLE = "w-full border-separate border-spacing-0 text-[13px]";
-const TH = "border-b border-slate-200 bg-[#F3F5FF] p-3 text-left font-semibold text-[#1F1E33]";
-const TD = "border-b border-[#EEF0F5] p-3 align-middle text-slate-700 group-last:border-b-0";
 
 const CHECK_TONE: Record<CheckTone, string> = {
   ok: "text-[#166534]",
@@ -35,34 +36,10 @@ const CHECK_TONE: Record<CheckTone, string> = {
 
 function BackLink() {
   return (
-    <Link
-      href={STUDENT_SUBMISSIONS_PATH}
-      className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-portal-theme-blue hover:text-portal-theme-blue-hover"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
+    <Button variant="link" className="h-auto self-start p-0 text-[13px] font-semibold" render={<Link href={STUDENT_SUBMISSIONS_PATH} />}>
+      <ArrowLeft aria-hidden="true" />
       All submissions
-    </Link>
-  );
-}
-
-function Chip({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span className={cn("rounded-full bg-slate-100 px-2.5 py-[5px] text-slate-700", className)}>{children}</span>
-  );
-}
-
-function SecondaryButton({ children, onClick, className }: { children: React.ReactNode; onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex h-10 cursor-pointer items-center justify-center rounded-[10px] border border-[#DCE3F5] px-3.5 text-[13px] font-semibold text-portal-theme-blue hover:bg-[#F3F5FF]",
-        className,
-      )}
-    >
-      {children}
-    </button>
+    </Button>
   );
 }
 
@@ -76,7 +53,7 @@ function Header({ detail, now }: { detail: SubmissionDetail; now: Date }) {
     item.score != null && (detail.passPoints != null ? item.score >= detail.passPoints : (pct ?? 0) >= 50);
 
   return (
-    <Panel className="flex flex-wrap items-center justify-between gap-4 p-[22px]">
+    <Card className="flex-row flex-wrap items-center justify-between gap-4 rounded-2xl p-[22px]">
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5">
         <div className="text-xs font-semibold text-slate-500">
           {item.code} · {course.code} {course.name} · {item.module.split(" · ")[0]}
@@ -88,24 +65,18 @@ function Header({ detail, now }: { detail: SubmissionDetail; now: Date }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
-            <Chip className={isLab ? "bg-[#F3E8FF] text-[#5B21B6]" : "bg-[#FFF1E6] text-[#9A3412]"}>
-              {detail.categoryLabel}
-            </Chip>
-            {detail.language && <Chip>{detail.language}</Chip>}
-            <Chip>
-              {item.points} points{detail.passPoints != null && ` · pass at ${detail.passPoints}`}
-            </Chip>
+            <DotPill tone={isLab ? "accent" : "warning"} label={detail.categoryLabel} dot={false} />
+            {detail.language && <DotPill tone="neutral" dot={false} label={<>{detail.language}</>} />}
+            <DotPill tone="neutral" dot={false} label={<>{item.points} points{detail.passPoints != null && ` · pass at ${detail.passPoints}`}</>} />
             {isLab ? (
               item.maxAttempts != null && (
-                <Chip>
-                  Attempt {Math.max(1, item.attemptsUsed ?? 0)} of {item.maxAttempts}
-                </Chip>
+                <DotPill tone="neutral" dot={false} label={<>Attempt {Math.max(1, item.attemptsUsed ?? 0)} of {item.maxAttempts}</>} />
               )
             ) : (
-              <Chip>{triesLabel(item)}</Chip>
+              <DotPill tone="neutral" dot={false} label={<>{triesLabel(item)}</>} />
             )}
-            {detail.timeLimitMinutes && <Chip>{detail.timeLimitMinutes}-min limit</Chip>}
-            {detail.latePolicy && <Chip>{detail.latePolicy}</Chip>}
+            {detail.timeLimitMinutes && <DotPill tone="neutral" dot={false} label={<>{detail.timeLimitMinutes}-min limit</>} />}
+            {detail.latePolicy && <DotPill tone="neutral" dot={false} label={<>{detail.latePolicy}</>} />}
           </div>
         )}
       </div>
@@ -130,25 +101,19 @@ function Header({ detail, now }: { detail: SubmissionDetail; now: Date }) {
         </div>
       ) : item.status === "awaiting" ? (
         <div className="flex flex-col items-end gap-2.5">
-          <span className="rounded-full bg-[#E8EDFF] px-3 py-1.5 text-[13px] font-bold text-[#2838A6]">
-            Awaiting instructor grade
-          </span>
+          <DotPill tone="info" label="Awaiting instructor grade" />
           {isLab && left != null && left > 0 && (
-            <SecondaryButton onClick={() => comingSoon("Resubmitting a lab")}>
+            <Button variant="outline" size="lg" onClick={() => comingSoon("Resubmitting a lab")}>
               Resubmit · {left} {left === 1 ? "attempt" : "attempts"} left
-            </SecondaryButton>
+            </Button>
           )}
         </div>
       ) : (
         <div className="flex flex-col items-end gap-1.5">
-          <span
-            className={cn(
-              "rounded-full px-3 py-1.5 text-[13px] font-bold",
-              item.status === "overdue" ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#FFF7E6] text-[#92400E]",
-            )}
-          >
-            {item.dueAt && item.status === "todo" ? `Due ${formatDateTime(item.dueAt)}` : due.text}
-          </span>
+          <DotPill
+            tone={item.status === "overdue" ? "destructive" : "warning"}
+            label={item.dueAt && item.status === "todo" ? `Due ${formatDateTime(item.dueAt)}` : due.text}
+          />
           {item.dueAt && item.status === "todo" && daysUntil(item.dueAt, now) >= 0 && (
             <span className="text-xs text-slate-500">
               {daysUntil(item.dueAt, now) === 0 ? "Due today" : `${daysUntil(item.dueAt, now)} days left`}
@@ -156,7 +121,7 @@ function Header({ detail, now }: { detail: SubmissionDetail; now: Date }) {
           )}
         </div>
       )}
-    </Panel>
+    </Card>
   );
 }
 
@@ -203,40 +168,38 @@ function ProgressSteps({ steps }: { steps: NonNullable<SubmissionDetail["progres
 
 function TestResults({ tests }: { tests: NonNullable<SubmissionDetail["tests"]> }) {
   return (
-    <Panel className="flex flex-col gap-3 p-5">
+    <Card className="rounded-2xl gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PanelTitle>Test results</PanelTitle>
+        <CardTitle>Test results</CardTitle>
         <span className="text-[13px] text-slate-600">{tests.summary}</span>
       </div>
-      <div className="overflow-x-auto">
-        <table className={cn(TABLE, "min-w-[520px]")}>
-          <thead>
-            <tr>
-              <th scope="col" className={cn(TH, "w-[40%]")}>Test</th>
-              <th scope="col" className={cn(TH, "w-[18%]")}>Result</th>
-              <th scope="col" className={cn(TH, "w-[14%]")}>Time</th>
-              <th scope="col" className={cn(TH, "w-[28%]")}>Details</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Table className="min-w-[520px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[40%]">Test</TableHead>
+              <TableHead className="w-[18%]">Result</TableHead>
+              <TableHead className="w-[14%]">Time</TableHead>
+              <TableHead className="w-[28%]">Details</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {tests.rows.map((row) => (
-              <tr key={row.name} className="group">
-                <td className={cn(TD, "font-semibold text-slate-900")}>{row.name}</td>
-                <td className={TD}>
+              <TableRow key={row.name}>
+                <TableCell className="whitespace-normal font-semibold text-slate-900">{row.name}</TableCell>
+                <TableCell className="whitespace-normal">
                   <span className={cn("font-bold", row.passed ? "text-[#166534]" : "text-[#991B1B]")}>
                     {row.resultLabel ?? (row.passed ? "Passed" : "Failed")}
                   </span>
-                </td>
-                <td className={TD}>{row.time ?? "—"}</td>
-                <td className={TD}>
+                </TableCell>
+                <TableCell className="whitespace-normal">{row.time ?? "—"}</TableCell>
+                <TableCell className="whitespace-normal">
                   <span className={row.detailsMono ? "font-mono text-xs" : undefined}>{row.details ?? "—"}</span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+          </TableBody>
+        </Table>
+    </Card>
   );
 }
 
@@ -245,13 +208,13 @@ function CodePanel({ code }: { code: NonNullable<SubmissionDetail["code"]> }) {
     <section className="overflow-hidden rounded-2xl border border-[#211E3F] bg-[#121025]">
       <div className="flex items-center justify-between bg-[#16132D] px-4 py-3 text-[13px] text-slate-200">
         <span className="font-mono">{code.fileName}</span>
-        <button
-          type="button"
+        <Button
+          variant="link"
+          className="h-auto p-0 text-[13px] font-semibold text-[#A5B4FC] hover:text-white"
           onClick={() => comingSoon("Opening a submission in Code Studio")}
-          className="cursor-pointer font-semibold text-[#A5B4FC] hover:text-white"
         >
           Open in Code Studio
-        </button>
+        </Button>
       </div>
       <pre className="m-0 overflow-x-auto p-4 font-mono text-[12.5px] leading-5 whitespace-pre text-slate-300">
         <code>{code.source}</code>
@@ -262,8 +225,8 @@ function CodePanel({ code }: { code: NonNullable<SubmissionDetail["code"]> }) {
 
 function Attempts({ attempts }: { attempts: NonNullable<SubmissionDetail["attempts"]> }) {
   return (
-    <Panel className="flex flex-col gap-2.5 p-5">
-      <PanelTitle>Attempts</PanelTitle>
+    <Card className="rounded-2xl gap-2.5 p-5">
+      <CardTitle>Attempts</CardTitle>
       {attempts.rows.map((a) => (
         <div
           key={a.label}
@@ -279,7 +242,7 @@ function Attempts({ attempts }: { attempts: NonNullable<SubmissionDetail["attemp
         </div>
       ))}
       {attempts.note && <div className="text-xs text-slate-500">{attempts.note}</div>}
-    </Panel>
+    </Card>
   );
 }
 
@@ -302,7 +265,7 @@ function AiHeading({ children }: { children: React.ReactNode }) {
       <div className="flex size-9 items-center justify-center rounded-[10px] bg-[#F3E8FF] text-[#6D28D9]">
         <Sparkles className="size-[18px]" aria-hidden="true" />
       </div>
-      <PanelTitle>{children}</PanelTitle>
+      <CardTitle>{children}</CardTitle>
     </div>
   );
 }
@@ -327,8 +290,8 @@ function InlineCode({ text }: { text: string }) {
 
 function ScoreSoFar({ score, total }: { score: NonNullable<SubmissionDetail["scoreSoFar"]>; total: number }) {
   return (
-    <Panel className="flex flex-col gap-3 p-5">
-      <PanelTitle>Score so far</PanelTitle>
+    <Card className="rounded-2xl gap-3 p-5">
+      <CardTitle>Score so far</CardTitle>
       <div className="flex items-baseline gap-1.5">
         <span className="text-[34px] font-extrabold">{score.score}</span>
         <span className="text-base text-slate-500">/ {total} provisional</span>
@@ -341,17 +304,17 @@ function ScoreSoFar({ score, total }: { score: NonNullable<SubmissionDetail["sco
               {p.score ?? "—"} / {p.total}
             </span>
           </div>
-          <ProgressBar pct={p.score == null ? 0 : (p.score / p.total) * 100} color="#16A34A" label={p.label} />
+          <ProgressBar value={p.score == null ? 0 : (p.score / p.total) * 100} color="#16A34A" label={p.label} />
         </div>
       ))}
-    </Panel>
+    </Card>
   );
 }
 
 function Brief({ brief }: { brief: NonNullable<SubmissionDetail["brief"]> }) {
   return (
-    <Panel className="flex flex-col gap-2.5 p-5">
-      <PanelTitle>Brief</PanelTitle>
+    <Card className="rounded-2xl gap-2.5 p-5">
+      <CardTitle>Brief</CardTitle>
       <p className="m-0 text-sm leading-[22px] text-slate-700">{brief.text}</p>
       {brief.tasks.length > 0 && (
         <ol className="m-0 pl-5 text-sm leading-6 text-slate-700">
@@ -363,19 +326,14 @@ function Brief({ brief }: { brief: NonNullable<SubmissionDetail["brief"]> }) {
       {brief.files.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-2">
           {brief.files.map((f) => (
-            <button
-              key={f.name}
-              type="button"
-              onClick={() => comingSoon("Downloading course files")}
-              className="cursor-pointer rounded-[10px] border border-[#DCE3F5] px-3 py-2 text-[13px] font-semibold text-portal-theme-blue hover:bg-[#F3F5FF]"
-            >
+            <Button key={f.name} variant="outline" size="lg" onClick={() => comingSoon("Downloading course files")}>
               {f.name}
               {f.size && ` · ${f.size}`}
-            </button>
+            </Button>
           ))}
         </div>
       )}
-    </Panel>
+    </Card>
   );
 }
 
@@ -387,23 +345,22 @@ function Rubric({
   precheck: PrecheckResult | null;
 }) {
   return (
-    <Panel className="flex flex-col gap-3 p-5">
-      <PanelTitle>Rubric</PanelTitle>
-      <div className="overflow-x-auto">
-        <table className={cn(TABLE, "min-w-[480px]")}>
-          <thead>
-            <tr>
-              <th scope="col" className={cn(TH, "w-[60%]")}>Criterion</th>
-              <th scope="col" className={cn(TH, "w-[20%]")}>Points</th>
-              <th scope="col" className={cn(TH, "w-[20%]")}>Pre-check</th>
-            </tr>
-          </thead>
-          <tbody>
+    <Card className="rounded-2xl gap-3 p-5">
+      <CardTitle>Rubric</CardTitle>
+      <Table className="min-w-[480px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[60%]">Criterion</TableHead>
+              <TableHead className="w-[20%]">Points</TableHead>
+              <TableHead className="w-[20%]">Pre-check</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rubric.map((r, i) => (
-              <tr key={r.criterion} className="group">
-                <td className={cn(TD, "text-slate-900")}>{r.criterion}</td>
-                <td className={TD}>{r.points}</td>
-                <td className={TD}>
+              <TableRow key={r.criterion}>
+                <TableCell className="whitespace-normal text-slate-900">{r.criterion}</TableCell>
+                <TableCell className="whitespace-normal">{r.points}</TableCell>
+                <TableCell className="whitespace-normal">
                   {!precheck ? (
                     "—"
                   ) : i === precheck.missingIndex ? (
@@ -411,13 +368,12 @@ function Rubric({
                   ) : (
                     <span className="font-semibold text-[#166534]">Covered</span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+          </TableBody>
+        </Table>
+    </Card>
   );
 }
 
@@ -443,40 +399,38 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
           {detail.feedback && (
-            <Panel className="flex flex-col gap-3 p-5">
-              <PanelTitle>Instructor feedback</PanelTitle>
+            <Card className="rounded-2xl gap-3 p-5">
+              <CardTitle>Instructor feedback</CardTitle>
               <div className="flex gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FDE7D8] text-xs font-bold text-[#9A3412]">
                   {detail.feedback.initials}
                 </div>
                 <p className="m-0 text-sm leading-[22px] text-slate-700">{detail.feedback.text}</p>
               </div>
-            </Panel>
+            </Card>
           )}
           {detail.breakdown && (
-            <Panel className="flex flex-col gap-3 p-5">
-              <PanelTitle>Score breakdown</PanelTitle>
-              <div className="overflow-x-auto">
-                <table className={cn(TABLE, "min-w-[480px]")}>
-                  <thead>
-                    <tr>
-                      <th scope="col" className={cn(TH, "w-1/2")}>Part</th>
-                      <th scope="col" className={cn(TH, "w-1/5")}>Score</th>
-                      <th scope="col" className={cn(TH, "w-[30%]")}>Note</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+            <Card className="rounded-2xl gap-3 p-5">
+              <CardTitle>Score breakdown</CardTitle>
+              <Table className="min-w-[480px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-1/2">Part</TableHead>
+                      <TableHead className="w-1/5">Score</TableHead>
+                      <TableHead className="w-[30%]">Note</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {detail.breakdown.map((b) => (
-                      <tr key={b.part} className="group">
-                        <td className={cn(TD, "text-slate-900")}>{b.part}</td>
-                        <td className={cn(TD, "font-bold")}>{b.score}</td>
-                        <td className={TD}>{b.note}</td>
-                      </tr>
+                      <TableRow key={b.part}>
+                        <TableCell className="whitespace-normal text-slate-900">{b.part}</TableCell>
+                        <TableCell className="whitespace-normal font-bold">{b.score}</TableCell>
+                        <TableCell className="whitespace-normal">{b.note}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
+                  </TableBody>
+                </Table>
+            </Card>
           )}
           {detail.tests && <TestResults tests={detail.tests} />}
           {detail.code && <CodePanel code={detail.code} />}
@@ -485,9 +439,9 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           {detail.attempts && <Attempts attempts={detail.attempts} />}
 
           {isOpenLab && (
-            <Panel className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <Card className="flex-row flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
               <div className="min-w-0">
-                <PanelTitle>{action.label === "Preview" ? "Not open yet" : "Ready when you are"}</PanelTitle>
+                <CardTitle>{action.label === "Preview" ? "Not open yet" : "Ready when you are"}</CardTitle>
                 <p className="mt-1 mb-0 text-[13px] text-slate-600">
                   {action.label === "Preview" && item.opensAt
                     ? `This lab opens ${formatDateTime(item.opensAt)}.`
@@ -495,23 +449,19 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
                 </p>
               </div>
               {action.label !== "Preview" && (
-                <button
-                  type="button"
-                  onClick={() => comingSoon("The lab workspace")}
-                  className="h-10 cursor-pointer rounded-[10px] bg-portal-theme-blue px-4 text-[13px] font-semibold text-white hover:bg-portal-theme-blue-hover"
-                >
+                <Button size="lg" onClick={() => comingSoon("The lab workspace")}>
                   {action.label}
-                </button>
+                </Button>
               )}
-            </Panel>
+            </Card>
           )}
 
           {!hasMain && !isOpenLab && (
-            <Panel className="p-5 text-sm text-slate-600">
+            <Card className="rounded-2xl p-5 text-sm text-slate-600">
               {lateClosed
                 ? "This item closed before you submitted, so there's nothing to grade."
                 : "More detail for this item isn't available yet."}
-            </Panel>
+            </Card>
           )}
         </div>
 
@@ -519,7 +469,7 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           {detail.scoreSoFar && <ScoreSoFar score={detail.scoreSoFar} total={item.points} />}
 
           {detail.aiChecks && (
-            <Panel className="flex flex-col gap-3.5 border-[#E9D5FF] p-5">
+            <Card className="rounded-2xl gap-3.5 ring-violet-200 p-5">
               <AiHeading>AI checks</AiHeading>
               <CheckRows rows={detail.aiChecks.rows} />
               {detail.aiChecks.suggestions.length > 0 && (
@@ -535,15 +485,15 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
               <div className="text-xs leading-[18px] text-slate-500">
                 AI checks are advisory and visible to you and your instructor. They never change your score on their own.
               </div>
-            </Panel>
+            </Card>
           )}
 
           {detail.aiSummary && (
-            <Panel className="flex flex-col gap-2.5 border-[#E9D5FF] p-5">
-              <PanelTitle>AI review summary</PanelTitle>
+            <Card className="rounded-2xl gap-2.5 ring-violet-200 p-5">
+              <CardTitle>AI review summary</CardTitle>
               <CheckRows rows={detail.aiSummary.rows} />
               <div className="rounded-xl bg-[#FAF5FF] p-3 text-[13px] leading-5 text-[#3B0764]">{detail.aiSummary.tip}</div>
-            </Panel>
+            </Card>
           )}
 
           {isOpenAssignment && !lateClosed && (
@@ -552,7 +502,7 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
 
           {item.kind === "assignment" && item.status === "awaiting" && item.submittedAt && (
             <section className="flex flex-col gap-2.5 rounded-2xl border border-[#16A34A] bg-[#E6F7EF] p-5">
-              <PanelTitle className="text-[#166534]">Submitted</PanelTitle>
+              <CardTitle className="text-[#166534]">Submitted</CardTitle>
               <p className="m-0 text-sm leading-[22px] text-[#14532D]">
                 Received {formatDateTime(item.submittedAt)}. Your instructor will grade it and you&apos;ll get a notification.
               </p>
@@ -560,32 +510,34 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           )}
 
           {item.status === "graded" && detail.reevaluationUntil && (
-            <Panel className="flex flex-col gap-2.5 p-5">
-              <PanelTitle>Disagree with the grade?</PanelTitle>
+            <Card className="rounded-2xl gap-2.5 p-5">
+              <CardTitle>Disagree with the grade?</CardTitle>
               <div className="text-[13px] leading-5 text-slate-600">
                 {new Date(detail.reevaluationUntil) > now
                   ? `You can ask for a re-evaluation until ${formatShortDate(detail.reevaluationUntil)}.`
                   : `The re-evaluation window closed on ${formatShortDate(detail.reevaluationUntil)}.`}
               </div>
               {new Date(detail.reevaluationUntil) > now && (
-                <SecondaryButton onClick={() => comingSoon("Re-evaluation requests")}>Request re-evaluation</SecondaryButton>
+                <Button variant="outline" size="lg" onClick={() => comingSoon("Re-evaluation requests")}>Request re-evaluation</Button>
               )}
-            </Panel>
+            </Card>
           )}
 
           {item.status !== "graded" && (
-            <Panel className="flex flex-col gap-2.5 p-5">
-              <PanelTitle>Need help?</PanelTitle>
-              <SecondaryButton onClick={() => comingSoon("Messaging your instructor")}>
+            <Card className="rounded-2xl gap-2.5 p-5">
+              <CardTitle>Need help?</CardTitle>
+              <Button variant="outline" size="lg" onClick={() => comingSoon("Messaging your instructor")}>
                 Ask the instructor about this {item.kind === "lab" ? "lab" : "assignment"}
-              </SecondaryButton>
-              <SecondaryButton
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
                 onClick={() => comingSoon("The AI buddy")}
-                className="border-[#E9D5FF] text-[#6D28D9] hover:bg-[#FAF5FF]"
+                className="border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800"
               >
                 Get a hint from the AI buddy
-              </SecondaryButton>
-            </Panel>
+              </Button>
+            </Card>
           )}
         </aside>
       </div>
@@ -613,7 +565,7 @@ export function SubmissionDetailSkeleton() {
 }
 
 export function SubmissionDetailPage({ id }: { id: string }) {
-  const { data, isPending, isError, refetch } = useLearnerSubmissionQuery(id);
+  const { data, isPending, isError, isRefetching, refetch } = useLearnerSubmissionQuery(id);
 
   if (isPending) return <SubmissionDetailSkeleton />;
 
@@ -621,16 +573,7 @@ export function SubmissionDetailPage({ id }: { id: string }) {
     return (
       <div className="flex flex-col gap-[18px]">
         <BackLink />
-        <Panel className="flex flex-col items-start gap-3 p-6">
-          <PanelTitle>We couldn&apos;t load this item</PanelTitle>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="h-9 cursor-pointer rounded-[10px] bg-portal-theme-blue px-4 text-[13px] font-semibold text-white"
-          >
-            Try again
-          </button>
-        </Panel>
+        <QueryErrorState what="this item" onRetry={() => refetch()} isRetrying={isRefetching} />
       </div>
     );
   }
@@ -639,10 +582,10 @@ export function SubmissionDetailPage({ id }: { id: string }) {
     return (
       <div className="flex flex-col gap-[18px]">
         <BackLink />
-        <Panel className="p-6">
-          <PanelTitle>We couldn&apos;t find that lab or assignment</PanelTitle>
+        <Card className="rounded-2xl p-6">
+          <CardTitle>We couldn&apos;t find that lab or assignment</CardTitle>
           <p className="mt-1.5 mb-0 text-sm text-slate-600">It may have been removed from the course.</p>
-        </Panel>
+        </Card>
       </div>
     );
   }

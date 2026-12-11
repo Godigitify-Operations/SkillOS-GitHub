@@ -4,8 +4,8 @@ import { useId } from "react";
 import type { FieldErrors, FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { Field, fieldAria } from "@/components/form/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/form/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 
 /**
  * react-hook-form-bound controls wrapped in the shared `<Field>` layout, so a form is one line per
@@ -62,19 +62,10 @@ export function SelectField<T extends FieldValues>({
   const register = form.register;
   return (
     <Field label={label} htmlFor={id} error={error} optional={optional} className={className}>
-      <select
-        id={id}
-        {...fieldAria(id, error)}
-        {...register(name)}
-        className={cn(
-          "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none transition-colors",
-          "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-          "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm",
-        )}
-      >
+      <NativeSelect id={id} {...fieldAria(id, error)} {...register(name)}>
         <option value="">{placeholder}</option>
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
+      </NativeSelect>
     </Field>
   );
 }

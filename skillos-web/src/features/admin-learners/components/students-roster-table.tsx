@@ -21,6 +21,7 @@ import type {
   AdminLearnerTableRowDto,
   AdminUniversityOptionDto,
 } from "@/services/admin-learners-api";
+import { formatDisplayDate } from "@/lib/date-format";
 
 interface Props {
   students: AdminLearnerTableRowDto[];
@@ -34,20 +35,6 @@ interface Props {
   columnFilters: ColumnFiltersState;
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   onOpenInviteModal?: () => void;
-}
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "-";
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
 }
 
 export function StudentsRosterTable({
@@ -196,8 +183,8 @@ export function StudentsRosterTable({
               <Calendar className="size-3.5 text-slate-400" />
               <span>
                 {isEnrolled
-                  ? formatDate(student.activatedAt || student.createdAt)
-                  : formatDate(student.createdAt)}
+                  ? formatDisplayDate(student.activatedAt || student.createdAt, "-")
+                  : formatDisplayDate(student.createdAt, "-")}
               </span>
             </div>
           );

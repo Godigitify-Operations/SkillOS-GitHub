@@ -65,6 +65,7 @@ import {
   useUpdateContestStatusMutation,
 } from "../hooks/use-institute-contests";
 import type { ContestStatus, InstituteContest } from "../types/contest";
+import { ProgressRing } from "@/components/shared/progress-ring";
 
 type StatusFilter = "all" | ContestStatus;
 
@@ -79,57 +80,6 @@ const CATEGORY_BADGE_STYLE: Record<InstituteContest["category"], string> = {
   sql: "bg-teal-100 text-teal-700",
   placement: "bg-rose-100 text-rose-700",
 };
-
-function CircularProgress({
-  percent,
-  size = 34,
-  strokeWidth = 3.5,
-  color = "#10B981",
-  trackColor = "#D1FAE5",
-}: {
-  percent: number;
-  size?: number;
-  strokeWidth?: number;
-  color?: string;
-  trackColor?: string;
-}) {
-  const clamped = Math.max(0, Math.min(100, percent));
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (clamped / 100) * circumference;
-
-  return (
-    <div
-      className="relative inline-flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
-    >
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={trackColor}
-          strokeWidth={strokeWidth}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth={strokeWidth}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="absolute text-[9px] font-bold tabular-nums text-foreground">
-        {Math.round(clamped)}%
-      </span>
-    </div>
-  );
-}
 
 export function InstituteContestsCatalogPage() {
   const router = useRouter();
@@ -338,8 +288,9 @@ export function InstituteContestsCatalogPage() {
                 )}
               </div>
               {(contest.status === "live" || contest.status === "ended") && (
-                <CircularProgress
-                  percent={pct}
+                <ProgressRing
+                  label="Participation"
+                  value={pct}
                   color={contest.status === "live" ? "#10B981" : "#3346C9"}
                   trackColor={contest.status === "live" ? "#D1FAE5" : "#E0E7FF"}
                 />
@@ -737,8 +688,9 @@ export function InstituteContestsCatalogPage() {
                 High Integrity
               </span>
             </div>
-            <CircularProgress
-              percent={Number(metrics.avgIntegrity)}
+            <ProgressRing
+              label="Average integrity"
+              value={Number(metrics.avgIntegrity)}
               size={38}
               strokeWidth={4}
               color="#F59E0B"

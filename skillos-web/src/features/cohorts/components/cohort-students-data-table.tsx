@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/data-table";
 import { CohortMemberStatus, type CohortMemberDto } from "@/services/cohorts-api";
 import { MemberStatusBadge } from "./cohort-badges";
+import { formatDisplayDate } from "@/lib/date-format";
+import { getInitials } from "@/lib/initials";
 
 interface Props {
   members: CohortMemberDto[];
@@ -23,29 +25,6 @@ interface Props {
   onAddStudent: () => void;
   onTransfer: (member: CohortMemberDto) => void;
   onWithdraw: (member: CohortMemberDto) => void;
-}
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return iso.slice(0, 10);
-  }
-}
-
-function getInitials(name: string): string {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || "S"
-  );
 }
 
 const dateRangeFilterFn: FilterFn<CohortMemberDto> = (row, _columnId, filterValue) => {
@@ -114,7 +93,7 @@ export function CohortStudentsDataTable({
         header: ({ column }) => <DataTableColumnHeader column={column} title="Joined On" />,
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-muted-foreground">
-            {formatDate(row.original.joinedAt)}
+            {formatDisplayDate(row.original.joinedAt)}
           </span>
         ),
       },
@@ -287,7 +266,7 @@ export function CohortStudentsDataTable({
           </div>
 
           <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-            <span>Joined {formatDate(m.joinedAt)}</span>
+            <span>Joined {formatDisplayDate(m.joinedAt)}</span>
             {m.status === CohortMemberStatus.Active && !isCancelled && canEditCohort && (
               <div className="flex items-center gap-2">
                 <button

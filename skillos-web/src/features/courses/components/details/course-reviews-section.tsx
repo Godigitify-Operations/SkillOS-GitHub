@@ -1,20 +1,12 @@
 import Image from "next/image";
 import { Star } from "lucide-react";
 import type { ReviewDto } from "@/services/courses-api";
+import { getInitials } from "@/lib/initials";
 
 interface CourseReviewsSectionProps {
   averageRating: number;
   totalRatings: number;
   reviews: ReviewDto[];
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 export function CourseReviewsSection({
