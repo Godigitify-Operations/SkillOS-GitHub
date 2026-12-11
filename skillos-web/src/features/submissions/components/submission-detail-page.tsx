@@ -36,7 +36,7 @@ const CHECK_TONE: Record<CheckTone, string> = {
 
 function BackLink() {
   return (
-    <Button variant="link" className="h-auto self-start p-0 text-[13px] font-semibold" render={<Link href={STUDENT_SUBMISSIONS_PATH} />}>
+    <Button variant="link" className="h-auto self-start p-0 text-[13px] font-semibold" nativeButton={false} render={<Link href={STUDENT_SUBMISSIONS_PATH} />}>
       <ArrowLeft aria-hidden="true" />
       All submissions
     </Button>
@@ -583,8 +583,8 @@ export function SubmissionDetailPage({ id }: { id: string }) {
       <div className="flex flex-col gap-[18px]">
         <BackLink />
         <Card className="rounded-2xl p-6">
-          <CardTitle>We couldn&apos;t find that lab or assignment</CardTitle>
-          <p className="mt-1.5 mb-0 text-sm text-slate-600">It may have been removed from the course.</p>
+          <CardTitle>Submission details aren&apos;t available yet</CardTitle>
+          <p className="mt-1.5 mb-0 text-sm text-slate-600">Live submission data isn&apos;t connected yet.</p>
         </Card>
       </div>
     );

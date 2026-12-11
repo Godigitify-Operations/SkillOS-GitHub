@@ -2,19 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { getMockSubmissionDetail, getMockSubmissionsOverview } from "../data/mock-submissions";
+import type { SubmissionDetail, SubmissionsOverview } from "../data/types";
 
 /**
  * The learner's labs and assignments.
  *
- * MOCK: the backend has no student submission model yet, so these resolve from
- * `data/mock-submissions.ts`. When the learner endpoints land, swap each `queryFn` for the `api.*`
- * call (see `use-learner-contests.ts` for the pattern) — the keys and return shapes stay.
+ * The API does not expose learner submission endpoints yet. Resolve to `null` so the screens can
+ * show an unavailable state instead of presenting invented grades, deadlines, and course data.
  */
 export function useLearnerSubmissionsQuery() {
   return useQuery({
     queryKey: queryKeys.learnerSubmissions.overview(),
-    queryFn: async () => getMockSubmissionsOverview(),
+    queryFn: async (): Promise<SubmissionsOverview | null> => null,
     staleTime: 30_000,
   });
 }
@@ -22,7 +21,7 @@ export function useLearnerSubmissionsQuery() {
 export function useLearnerSubmissionQuery(id: string) {
   return useQuery({
     queryKey: queryKeys.learnerSubmissions.detail(id),
-    queryFn: async () => getMockSubmissionDetail(id),
+    queryFn: async (): Promise<SubmissionDetail | null> => null,
     staleTime: 30_000,
   });
 }

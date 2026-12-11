@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function StudentSettingsPage() {
-  return <SettingsPage />;
+  return (
+    <Suspense fallback={null}>
+      <SettingsPage />
+    </Suspense>
+  );
 }

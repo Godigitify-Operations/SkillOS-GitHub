@@ -1,10 +1,19 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { Camera, Check, ChevronsUpDown, Eye, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { comingSoon } from "@/lib/coming-soon";
-import { getErrorMessage } from "@/services/errors";
-import { useMyProfile } from "@/features/account/data/queries";
+import { cn } from "@/lib/utils";
+import { ApiError, getErrorMessage } from "@/services/errors";
+import {
+  useCityOptions,
+  useDeleteProfileImageMutation,
+  useMyProfile,
+  useStateOptions,
+  useUpdateMyProfileMutation,
+  useUploadProfileImageMutation,
+} from "@/features/account/data/queries";
 import { useOnboardingProfile } from "@/features/onboarding/data/queries";
 import {
   useMySkillPassport,
@@ -14,16 +23,27 @@ import { Field, fieldAria } from "@/components/form/field";
 import { Input } from "@/components/ui/input";
 import type { UserResponse } from "@/services/types/auth-types";
 import type { CompleteOnboardingPayload } from "@/features/onboarding/schemas/onboarding";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DotPill } from "@/components/shared/status-pill";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { QueryErrorState } from "@/components/shared/query-error-state";
-import { UnsavedChangesBar } from "@/components/form/unsaved-changes-bar";
 import { getInitials } from "@/lib/initials";
 import { CONTROL_SIZE, SECTION_CARD, SettingsSectionSkeleton } from "./settings-parts";
 
-const HEADLINE_MAX = 80;
+const HEADLINE_MAX = 120;
+const NAME_MAX = 100;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const EMAIL_HELP = "Changing your sign-in email is coming soon.";
 const PHONE_HELP = "Phone verification is coming soon.";
 
@@ -31,6 +51,7 @@ interface ProfileForm {
   first: string;
   last: string;
   phone: string;
+  state: string;
   city: string;
   headline: string;
 }
@@ -44,13 +65,13 @@ function CampusCard({ onboarding }: { onboarding: CompleteOnboardingPayload | nu
   const isCampus = Boolean(onboarding?.universityId);
   const rows: [string, string | null | undefined][] = isCampus
     ? [
-        ["University", onboarding?.universityName],
-        ["Programme", onboarding?.course],
-      ]
+      ["University", onboarding?.universityName],
+      ["Programme", onboarding?.course],
+    ]
     : [
-        ["Institution", onboarding?.institution],
-        ["Course", onboarding?.course],
-      ];
+      ["Institution", onboarding?.institution],
+      ["Course", onboarding?.course],
+    ];
 
   return (
     <Card className={SECTION_CARD}>
@@ -61,26 +82,26 @@ function CampusCard({ onboarding }: { onboarding: CompleteOnboardingPayload | nu
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-        {rows.map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-slate-50 px-4 py-3">
-            <dt className="text-xs font-semibold text-slate-500">{label}</dt>
-            <dd className="m-0 mt-0.5 text-sm font-semibold text-slate-900">{value?.trim() || "Not set"}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="text-[13px] text-slate-600">
-        {isCampus ? (
-          <>
-            Something wrong here?{" "}
-            <Button variant="link" className="h-auto p-0 text-[13px] font-semibold" onClick={() => comingSoon("Contacting your institute admin")}>
-              Contact your institute admin
-            </Button>
-          </>
-        ) : (
-          "Change these under Learning profile."
-        )}
-      </div>
+        <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+          {rows.map(([label, value]) => (
+            <div key={label} className="rounded-xl bg-slate-50 px-4 py-3">
+              <dt className="text-xs font-semibold text-slate-500">{label}</dt>
+              <dd className="m-0 mt-0.5 text-sm font-semibold text-slate-900">{value?.trim() || "Not set"}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="text-[13px] text-slate-600">
+          {isCampus ? (
+            <>
+              Something wrong here?{" "}
+              <Button variant="link" className="h-auto p-0 text-[13px] font-semibold" onClick={() => comingSoon("Contacting your institute admin")}>
+                Contact your institute admin
+              </Button>
+            </>
+          ) : (
+            "Change these under Learning profile."
+          )}
+        </div>
       </CardContent>
     </Card>
   );
@@ -100,27 +121,53 @@ function ProfileForm({
     last: useId(),
     email: useId(),
     phone: useId(),
+    state: useId(),
     city: useId(),
     headline: useId(),
   };
   const name = splitName(profile.fullName);
   const [base, setBase] = useState<ProfileForm>({
-    first: name.first,
-    last: name.last,
+    first: profile.firstName ?? name.first,
+    last: profile.lastName ?? name.last,
     phone: profile.phone ?? "",
-    city: "",
+    state: profile.state ?? "",
+    city: profile.location ?? "",
     headline,
   });
   const [form, setForm] = useState<ProfileForm>(base);
+  const updateProfile = useUpdateMyProfileMutation();
   const updatePassport = useUpdatePassportSettingsMutation();
 
+  const isSaving = updateProfile.isPending || updatePassport.isPending;
   const dirty = (Object.keys(base) as (keyof ProfileForm)[]).some((k) => base[k] !== form[k]);
   const set = (key: keyof ProfileForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const save = async () => {
-    const unsupported = form.first !== base.first || form.last !== base.last || form.phone !== base.phone || form.city !== base.city;
+    const profileChanged =
+      form.first.trim() !== base.first ||
+      form.last.trim() !== base.last ||
+      form.phone.trim() !== base.phone ||
+      form.state.trim() !== base.state ||
+      form.city.trim() !== base.city;
     const headlineChanged = form.headline.trim() !== base.headline.trim();
+
+    if (!profileChanged && !headlineChanged) return;
+
+    if (profileChanged) {
+      try {
+        await updateProfile.mutateAsync({
+          firstName: form.first.trim() || null,
+          lastName: form.last.trim() || null,
+          phone: form.phone.trim() || null,
+          location: form.city.trim() || null,
+          state: form.state.trim() || null,
+        });
+      } catch (error) {
+        toast.error(getErrorMessage(error, "We couldn't save your profile details."));
+        return;
+      }
+    }
 
     if (headlineChanged) {
       try {
@@ -131,26 +178,69 @@ function ProfileForm({
       }
     }
 
-    if (unsupported) {
-      // No endpoint updates a learner's own name, phone or city yet: put them back rather than
-      // leave the page showing values that were never saved.
-      setForm((f) => ({ ...f, first: base.first, last: base.last, phone: base.phone, city: base.city }));
-      comingSoon(
-        "Changing your name, phone or city",
-        headlineChanged ? "Your headline was saved; the other changes were discarded." : "Your changes were discarded.",
-      );
-    } else if (headlineChanged) {
-      toast.success("Profile saved");
+    const saved: ProfileForm = {
+      first: form.first.trim(),
+      last: form.last.trim(),
+      phone: form.phone.trim(),
+      state: form.state.trim(),
+      city: form.city.trim(),
+      headline: form.headline.trim(),
+    };
+    setBase(saved);
+    setForm(saved);
+    toast.success("Profile saved");
+  };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [stateOpen, setStateOpen] = useState(false);
+  const [stateSearch, setStateSearch] = useState("");
+  const { data: stateOptions = [], isLoading: isStatesLoading } = useStateOptions(stateOpen);
+  const [cityOpen, setCityOpen] = useState(false);
+  const [citySearch, setCitySearch] = useState("");
+  const { data: cityOptions = [], isLoading: isCitiesLoading } = useCityOptions(form.state || undefined, cityOpen);
+  const trimmedStateSearch = stateSearch.trim();
+  const hasExactStateMatch = stateOptions.some((s) => s.toLowerCase() === trimmedStateSearch.toLowerCase());
+  const trimmedCitySearch = citySearch.trim();
+  const hasExactCityMatch = cityOptions.some((c) => c.toLowerCase() === trimmedCitySearch.toLowerCase());
+  const uploadPhoto = useUploadProfileImageMutation();
+  const deletePhoto = useDeleteProfileImageMutation();
+  const photoBusy = uploadPhoto.isPending || deletePhoto.isPending;
+
+  const fullName = `${base.first} ${base.last}`.trim() || profile.userName;
+  const hasPhoto = Boolean(profile.profileImageUrl);
+
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!ALLOWED_PHOTO_TYPES.has(file.type)) {
+      toast.error("Please select a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast.error("Profile photo must be 5 MB or smaller.");
+      return;
     }
 
-    if (headlineChanged) {
-      const saved = { ...base, headline: form.headline.trim() };
-      setBase(saved);
-      setForm((f) => ({ ...f, headline: saved.headline }));
+    try {
+      await uploadPhoto.mutateAsync(file);
+      toast.success("Profile photo updated");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     }
   };
 
-  const fullName = `${base.first} ${base.last}`.trim() || profile.userName;
+  const handlePhotoRemove = async () => {
+    try {
+      await deletePhoto.mutateAsync();
+      setViewerOpen(false);
+      toast.success("Profile photo removed");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
   const headlineHelp = headlineAvailable
     ? `${form.headline.length} / ${HEADLINE_MAX}`
     : "Your Skill Passport isn't set up yet, so there's nowhere to show a headline.";
@@ -159,93 +249,360 @@ function ProfileForm({
     <>
       <Card className={SECTION_CARD}>
         <CardContent className="flex flex-wrap items-center gap-5">
-          <Avatar className="size-[84px]" aria-hidden="true">
-            <AvatarFallback className="bg-primary text-2xl font-extrabold text-primary-foreground">
-              {getInitials(fullName)}
-            </AvatarFallback>
-          </Avatar>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => (hasPhoto ? setViewerOpen(true) : fileInputRef.current?.click())}
+              disabled={photoBusy}
+              aria-label={hasPhoto ? "View profile photo" : "Upload profile photo"}
+              className="relative block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Avatar className="size-[84px]">
+                <AvatarImage src={profile.profileImageUrl ?? undefined} alt={fullName} />
+                <AvatarFallback className="bg-primary text-2xl font-extrabold text-primary-foreground">
+                  {getInitials(fullName)}
+                </AvatarFallback>
+              </Avatar>
+              {photoBusy ? (
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 text-white">
+                  <Loader2 className="size-6 animate-spin" />
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={photoBusy}
+              title={hasPhoto ? "Change photo" : "Upload photo"}
+              aria-label={hasPhoto ? "Change photo" : "Upload photo"}
+              className="absolute -bottom-0.5 -right-0.5 flex size-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-50"
+            >
+              <Camera className="size-3.5" />
+            </button>
+          </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <CardTitle>Profile picture</CardTitle>
             <CardDescription>
               Shown on your Skill Passport, leaderboards and to your instructors. JPG, PNG or WebP, up to 5 MB.
             </CardDescription>
-            <Button variant="outline" size="lg" className="self-start" onClick={() => comingSoon("Profile photos")}>
-              Upload new photo
-            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handlePhotoSelect}
+            />
+            {hasPhoto ? (
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200/80 hover:text-slate-900"
+                  disabled={photoBusy}
+                  title="View photo"
+                  aria-label="View photo"
+                  onClick={() => setViewerOpen(true)}
+                >
+                  <Eye className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 rounded-full bg-rose-50 text-destructive hover:bg-rose-100 hover:text-destructive"
+                  disabled={photoBusy}
+                  title="Remove photo"
+                  aria-label="Remove photo"
+                  onClick={handlePhotoRemove}
+                >
+                  {deletePhoto.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                </Button>
+              </div>
+            ) : null}
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={viewerOpen} onOpenChange={setViewerOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Profile photo</DialogTitle>
+          </DialogHeader>
+          {profile.profileImageUrl ? (
+            <div className="flex justify-center py-2">
+              <img
+                src={profile.profileImageUrl}
+                alt={fullName}
+                className="max-h-[70vh] w-full rounded-xl object-contain"
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Card className={SECTION_CARD}>
         <CardHeader>
           <CardTitle>Basic details</CardTitle>
         </CardHeader>
         <CardContent>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
-          <Field label="First name" htmlFor={ids.first}>
-            <Input id={ids.first} className={CONTROL_SIZE} value={form.first} onChange={set("first")} autoComplete="given-name" />
-          </Field>
-          <Field label="Last name" htmlFor={ids.last}>
-            <Input id={ids.last} className={CONTROL_SIZE} value={form.last} onChange={set("last")} autoComplete="family-name" />
-          </Field>
-          <Field label="Email" htmlFor={ids.email} description={EMAIL_HELP}>
-            <Input
-              id={ids.email}
-              className={CONTROL_SIZE}
-              value={profile.email ?? ""}
-              readOnly
-              {...fieldAria(ids.email, undefined, EMAIL_HELP)}
-            />
-          </Field>
-          <Field
-            label="Phone"
-            htmlFor={ids.phone}
-            labelAction={profile.phone ? <DotPill tone="warning" label="Not verified" /> : undefined}
-            description={PHONE_HELP}
-          >
-            <Input
-              id={ids.phone}
-              type="tel"
-              className={CONTROL_SIZE}
-              value={form.phone}
-              onChange={set("phone")}
-              autoComplete="tel"
-              {...fieldAria(ids.phone, undefined, PHONE_HELP)}
-            />
-          </Field>
-          <Field label="City" htmlFor={ids.city}>
-            <Input id={ids.city} className={CONTROL_SIZE} value={form.city} onChange={set("city")} autoComplete="address-level2" />
-          </Field>
-          <Field
-            label={
-              <>
-                Headline <span className="font-normal text-muted-foreground">(on your Skill Passport)</span>
-              </>
-            }
-            htmlFor={ids.headline}
-            description={headlineHelp}
-          >
-            <Input
-              id={ids.headline}
-              className={CONTROL_SIZE}
-              value={form.headline}
-              onChange={set("headline")}
-              maxLength={HEADLINE_MAX}
-              disabled={!headlineAvailable}
-              {...fieldAria(ids.headline, undefined, headlineHelp)}
-            />
-          </Field>
-        </div>
+          <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+            <Field label="First name" htmlFor={ids.first}>
+              <Input id={ids.first} className={CONTROL_SIZE} value={form.first} onChange={set("first")} maxLength={NAME_MAX} autoComplete="given-name" />
+            </Field>
+            <Field label="Last name" htmlFor={ids.last}>
+              <Input id={ids.last} className={CONTROL_SIZE} value={form.last} onChange={set("last")} maxLength={NAME_MAX} autoComplete="family-name" />
+            </Field>
+            <Field
+              label="Email"
+              htmlFor={ids.email}
+              description={EMAIL_HELP}
+            >
+              <Input
+                id={ids.email}
+                className={CONTROL_SIZE}
+                value={profile.email ?? ""}
+                disabled
+                {...fieldAria(ids.email, undefined, EMAIL_HELP)}
+              />
+            </Field>
+            <Field
+              label="Phone"
+              htmlFor={ids.phone}
+              description={PHONE_HELP}
+            >
+              <Input
+                id={ids.phone}
+                type="tel"
+                className={CONTROL_SIZE}
+                value={form.phone}
+                onChange={set("phone")}
+                autoComplete="tel"
+                {...fieldAria(ids.phone, undefined, PHONE_HELP)}
+              />
+            </Field>
+            <Field label="State" htmlFor={ids.state}>
+              <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      id={ids.state}
+                      type="button"
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={stateOpen}
+                      className={cn(
+                        CONTROL_SIZE,
+                        "w-full justify-between font-normal",
+                        !form.state && "text-muted-foreground",
+                      )}
+                    />
+                  }
+                >
+                  <span className="truncate">{form.state || "Select state"}</span>
+                  <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-(--anchor-width) p-0">
+                  <Command>
+                    <CommandInput
+                      placeholder="Search state..."
+                      value={stateSearch}
+                      onValueChange={setStateSearch}
+                    />
+                    <CommandList>
+                      {isStatesLoading ? (
+                        <div className="flex items-center justify-center py-6 text-xs text-muted-foreground">
+                          <Loader2 className="mr-2 size-3.5 animate-spin" />
+                          Loading states...
+                        </div>
+                      ) : (
+                        <>
+                          {stateOptions.length === 0 && !trimmedStateSearch ? (
+                            <CommandEmpty>No states found.</CommandEmpty>
+                          ) : null}
+                          <CommandGroup>
+                            {stateOptions.map((state) => (
+                              <CommandItem
+                                key={state}
+                                value={state}
+                                onSelect={() => {
+                                  setForm((f) => ({
+                                    ...f,
+                                    state,
+                                    city: f.state.toLowerCase() === state.toLowerCase() ? f.city : "",
+                                  }));
+                                  setStateOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 size-4",
+                                    form.state.toLowerCase() === state.toLowerCase() ? "opacity-100" : "opacity-0",
+                                  )}
+                                />
+                                {state}
+                              </CommandItem>
+                            ))}
+                            {trimmedStateSearch && !hasExactStateMatch ? (
+                              <CommandItem
+                                value={`custom:${trimmedStateSearch}`}
+                                onSelect={() => {
+                                  setForm((f) => ({
+                                    ...f,
+                                    state: trimmedStateSearch,
+                                    city: f.state.toLowerCase() === trimmedStateSearch.toLowerCase() ? f.city : "",
+                                  }));
+                                  setStateOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 size-4",
+                                    form.state.toLowerCase() === trimmedStateSearch.toLowerCase()
+                                      ? "opacity-100"
+                                      : "opacity-0",
+                                  )}
+                                />
+                                Use &ldquo;{trimmedStateSearch}&rdquo;
+                              </CommandItem>
+                            ) : null}
+                          </CommandGroup>
+                        </>
+                      )}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </Field>
+            <Field label="City" htmlFor={ids.city}>
+              <Popover open={cityOpen} onOpenChange={setCityOpen}>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      id={ids.city}
+                      type="button"
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={cityOpen}
+                      className={cn(
+                        CONTROL_SIZE,
+                        "w-full justify-between font-normal",
+                        !form.city && "text-muted-foreground",
+                      )}
+                    />
+                  }
+                >
+                  <span className="truncate">{form.city || "Select city"}</span>
+                  <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-(--anchor-width) p-0">
+                  <Command>
+                    <CommandInput
+                      placeholder="Search city..."
+                      value={citySearch}
+                      onValueChange={setCitySearch}
+                    />
+                    <CommandList>
+                      {isCitiesLoading ? (
+                        <div className="flex items-center justify-center py-6 text-xs text-muted-foreground">
+                          <Loader2 className="mr-2 size-3.5 animate-spin" />
+                          Loading cities...
+                        </div>
+                      ) : (
+                        <>
+                          {cityOptions.length === 0 && !trimmedCitySearch ? (
+                            <CommandEmpty>No cities found.</CommandEmpty>
+                          ) : null}
+                          <CommandGroup>
+                            {cityOptions.map((city) => (
+                              <CommandItem
+                                key={city}
+                                value={city}
+                                onSelect={() => {
+                                  setForm((f) => ({ ...f, city }));
+                                  setCityOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 size-4",
+                                    form.city.toLowerCase() === city.toLowerCase() ? "opacity-100" : "opacity-0",
+                                  )}
+                                />
+                                {city}
+                              </CommandItem>
+                            ))}
+                            {trimmedCitySearch && !hasExactCityMatch ? (
+                              <CommandItem
+                                value={`custom:${trimmedCitySearch}`}
+                                onSelect={() => {
+                                  setForm((f) => ({ ...f, city: trimmedCitySearch }));
+                                  setCityOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 size-4",
+                                    form.city.toLowerCase() === trimmedCitySearch.toLowerCase()
+                                      ? "opacity-100"
+                                      : "opacity-0",
+                                  )}
+                                />
+                                Use &ldquo;{trimmedCitySearch}&rdquo;
+                              </CommandItem>
+                            ) : null}
+                          </CommandGroup>
+                        </>
+                      )}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </Field>
+            <div className="sm:col-span-2">
+              <Field
+                label={
+                  <>
+                    Headline <span className="font-normal text-muted-foreground">(on your Skill Passport)</span>
+                  </>
+                }
+                htmlFor={ids.headline}
+                description={headlineHelp}
+              >
+                <Input
+                  id={ids.headline}
+                  className={CONTROL_SIZE}
+                  value={form.headline}
+                  onChange={set("headline")}
+                  maxLength={HEADLINE_MAX}
+                  disabled={!headlineAvailable}
+                  {...fieldAria(ids.headline, undefined, headlineHelp)}
+                />
+              </Field>
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-lg px-5 text-sm"
+              onClick={() => setForm(base)}
+              disabled={!dirty || isSaving}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="h-10 rounded-lg px-5 text-sm"
+              onClick={() => void save()}
+              disabled={!dirty || isSaving}
+            >
+              {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
-
-      {dirty && (
-        <UnsavedChangesBar
-          onDiscard={() => setForm(base)}
-          onSave={save}
-          saving={updatePassport.isPending}
-        />
-      )}
     </>
   );
 }
@@ -261,7 +618,18 @@ export function ProfileSection() {
   }
 
   // A learner without a passport gets a 404 here; that just means "no headline yet", not a page error.
-  const headlineAvailable = !passport.isError && Boolean(passport.data);
+  const passportNotFound = passport.isError && passport.error instanceof ApiError && passport.error.status === 404;
+  if (passport.isError && !passportNotFound) {
+    return (
+      <QueryErrorState
+        what="your Skill Passport details"
+        description={getErrorMessage(passport.error)}
+        onRetry={() => void passport.refetch()}
+        isRetrying={passport.isFetching}
+      />
+    );
+  }
+  const headlineAvailable = !passportNotFound && Boolean(passport.data);
 
   return (
     <div className="flex flex-col gap-5">

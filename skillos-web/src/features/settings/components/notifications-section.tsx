@@ -1,28 +1,103 @@
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DotPill } from "@/components/shared/status-pill";
-import { SECTION_CARD } from "./settings-parts";
+"use client";
 
-const ROWS: { title: string; hint: string }[] = [
-  { title: "Deadline reminders", hint: "48 and 4 hours before a lab or assignment is due" },
-  { title: "Grades and feedback", hint: "When an instructor releases a grade" },
-  { title: "Course announcements", hint: "Posts from your instructors" },
-  { title: "Contests", hint: "New contests and start reminders" },
-  { title: "Weekly AI insights", hint: "A Monday summary of your progress and patterns" },
-];
+import { useMemo, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { QueryErrorState } from "@/components/shared/query-error-state";
+import { DotPill } from "@/components/shared/status-pill";
+import {
+  useMyNotificationPreferences,
+  useUpdateNotificationPreferencesMutation,
+} from "@/features/account/data/queries";
+import { getErrorMessage } from "@/services/errors";
+import { SECTION_CARD, SettingsSectionSkeleton } from "./settings-parts";
+
+interface RowChannelState {
+  enableInApp: boolean;
+  enableEmail: boolean;
+}
 
 const CHANNELS = [
-  { key: "in-app", label: "In-app", spoken: "in-app" },
-  { key: "email", label: "Email", spoken: "by email" },
+  { key: "enableInApp", label: "In-app", spoken: "in-app" },
+  { key: "enableEmail", label: "Email", spoken: "by email" },
 ] as const;
 
-/**
- * Read-only for now. `UserNotificationPreference` exists in the database, but no endpoint reads or
- * writes it, so with no row every update goes to every live channel — in-app and email. The table
- * shows exactly that, with the checkboxes locked, rather than switches that would not be saved.
- */
 export function NotificationsSection() {
+  const { data, isPending, isError, error, refetch } = useMyNotificationPreferences();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const [overrides, setOverrides] = useState<Record<string, RowChannelState>>({});
+
+  const rows = useMemo(() => data?.items ?? [], [data]);
+
+  const serverMap = useMemo(() => {
+    const map: Record<string, RowChannelState> = {};
+    for (const item of rows) {
+      map[item.key] = {
+        enableInApp: item.enableInApp,
+        enableEmail: item.enableEmail,
+      };
+    }
+    return map;
+  }, [rows]);
+
+  const getRowState = (key: string): RowChannelState =>
+    overrides[key] ?? serverMap[key] ?? { enableInApp: true, enableEmail: true };
+
+  const isDirty = rows.some((row) => {
+    const current = getRowState(row.key);
+    const saved = serverMap[row.key];
+    return current.enableInApp !== saved.enableInApp || current.enableEmail !== saved.enableEmail;
+  });
+
+  const handleToggle = (key: string, channel: keyof RowChannelState, checked: boolean) => {
+    const current = getRowState(key);
+    const next: RowChannelState = { ...current, [channel]: checked };
+    const saved = serverMap[key];
+
+    setOverrides((prev) => {
+      const updated = { ...prev };
+      if (saved && next.enableInApp === saved.enableInApp && next.enableEmail === saved.enableEmail) {
+        delete updated[key];
+      } else {
+        updated[key] = next;
+      }
+      return updated;
+    });
+  };
+
+  const handleSave = async () => {
+    try {
+      await updateMutation.mutateAsync({
+        items: rows.map((row) => ({
+          key: row.key,
+          ...getRowState(row.key),
+        })),
+      });
+      setOverrides({});
+      toast.success("Notification preferences saved");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  if (isPending) {
+    return <SettingsSectionSkeleton variant="notifications" />;
+  }
+
+  if (isError) {
+    return (
+      <QueryErrorState
+        what="your notification preferences"
+        description={getErrorMessage(error)}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
   return (
     <Card className={SECTION_CARD}>
       <CardHeader>
@@ -31,10 +106,7 @@ export function NotificationsSection() {
           Choose where each kind of update reaches you. Account and security emails always send.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="rounded-xl bg-secondary px-4 py-3 text-[13px] leading-5 text-secondary-foreground">
-          Choosing channels is coming soon. Until then, every update reaches you in-app and by email.
-        </div>
+      <CardContent className="flex flex-col gap-5">
         <Table className="min-w-[520px]">
           <TableHeader>
             <TableRow>
@@ -48,24 +120,57 @@ export function NotificationsSection() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {ROWS.map((row) => (
-              <TableRow key={row.title}>
-                <TableCell className="whitespace-normal">
-                  <div className="font-semibold text-foreground">{row.title}</div>
-                  <div className="text-xs text-muted-foreground">{row.hint}</div>
-                </TableCell>
-                {CHANNELS.map((c) => (
-                  <TableCell key={c.key} className="text-center">
-                    <Checkbox checked disabled aria-label={`${row.title} ${c.spoken} (on)`} className="mx-auto" />
+            {rows.map((row) => {
+              const state = getRowState(row.key);
+              const title = row.title ?? row.key;
+              return (
+                <TableRow key={row.key}>
+                  <TableCell className="whitespace-normal">
+                    <div className="font-semibold text-foreground">{title}</div>
+                    {row.hint ? <div className="text-xs text-muted-foreground">{row.hint}</div> : null}
                   </TableCell>
-                ))}
-                <TableCell className="text-center">
-                  <DotPill tone="neutral" label="Soon" dot={false} />
-                </TableCell>
-              </TableRow>
-            ))}
+                  {CHANNELS.map((c) => {
+                    const checked = state[c.key];
+                    return (
+                      <TableCell key={c.key} className="text-center">
+                        <Checkbox
+                          checked={checked}
+                          disabled={updateMutation.isPending}
+                          onCheckedChange={(value) => handleToggle(row.key, c.key, value === true)}
+                          aria-label={`${title} ${c.spoken}`}
+                          className="mx-auto"
+                        />
+                      </TableCell>
+                    );
+                  })}
+                  <TableCell className="text-center">
+                    <DotPill tone="neutral" label="Soon" dot={false} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 rounded-lg px-5 text-sm"
+            disabled={!isDirty || updateMutation.isPending}
+            onClick={() => setOverrides({})}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            className="h-10 rounded-lg px-5 text-sm"
+            disabled={!isDirty || updateMutation.isPending}
+            onClick={handleSave}
+          >
+            {updateMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

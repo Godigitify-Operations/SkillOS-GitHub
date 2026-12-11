@@ -66,11 +66,7 @@ export interface RegisterLearnerRequest {
   agreeTerms: boolean;
   /** From `verifyCode` on the Email channel. Required. */
   emailVerificationToken: string;
-  /**
-   * The same for the mobile number. Optional while `Verification:RequirePhoneVerification` is false
-   * — which it must stay until an SMS provider exists, since no phone code can be delivered. A
-   * token sent here is still checked; optional means it may be absent, not that a bad one passes.
-   */
   phoneVerificationToken?: string;
+  signUpProvider?: "password" | "google" | "github";
 }
 

@@ -34,8 +34,8 @@ function BrandHeader({
         {collapsed ? (
           <div className="flex size-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 transition-colors hover:bg-white/20">
             <Image
-              src="/logo/techlearns-single.png"
-              alt="techlearns™"
+              src="/SkillOS Logo & Fav icon/Favicons.svg"
+              alt="SkillOS"
               width={24}
               height={24}
               priority
@@ -44,8 +44,8 @@ function BrandHeader({
           </div>
         ) : (
           <Image
-            src="/logo/Techlearns_Logo_white.png"
-            alt="techlearns™ Corporate Experience Learning"
+            src="/SkillOS Logo & Fav icon/Dark Background Brand Logo.svg"
+            alt="SkillOS"
             width={210}
             height={44}
             priority

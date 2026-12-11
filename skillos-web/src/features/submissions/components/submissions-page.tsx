@@ -134,7 +134,7 @@ function CourseBanner({ course }: { course: SubmissionCourse }) {
             </div>
           ))}
         </dl>
-        <Button variant="outline" size="lg" render={<Link href={COURSES_PATH} />}>
+        <Button variant="outline" size="lg" nativeButton={false} render={<Link href={COURSES_PATH} />}>
           Open course
           <ArrowRight aria-hidden="true" />
         </Button>
@@ -164,7 +164,7 @@ function AttentionCards({ items, now }: { items: SubmissionItem[]; now: Date }) 
                   {item.code} · {item.title}
                 </div>
                 <div className="flex-1 text-xs leading-[18px] text-muted-foreground">{item.attention!.note}</div>
-                <Button size="lg" render={<Link href={studentSubmissionPath(item.id)} />}>
+                <Button size="lg" nativeButton={false} render={<Link href={studentSubmissionPath(item.id)} />}>
                   {attentionCta(item, now)}
                 </Button>
               </CardContent>
@@ -269,6 +269,16 @@ export function SubmissionsPage() {
   if (isPending) return <SubmissionsSkeleton />;
 
   if (isError || !data) {
+    if (!isError) {
+      return (
+        <Card className="rounded-2xl">
+          <CardContent className="py-8 text-center">
+            <div className="text-base font-bold text-foreground">Submission data isn&apos;t available yet</div>
+            <p className="mb-0 text-sm text-muted-foreground">Your labs and assignments will appear here when live submissions are connected.</p>
+          </CardContent>
+        </Card>
+      );
+    }
     return <QueryErrorState what="your submissions" onRetry={() => refetch()} isRetrying={isFetching} />;
   }
 

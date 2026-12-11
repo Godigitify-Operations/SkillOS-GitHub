@@ -421,6 +421,8 @@ export function RegisterForm() {
         password: values.password,
         agreeTerms: true,
         emailVerificationToken: proof.token,
+        signUpProvider:
+          proof.source === "google" || proof.source === "github" ? proof.source : "password",
       });
 
       startNavigating(() => {

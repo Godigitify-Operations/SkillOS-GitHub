@@ -6,31 +6,18 @@ interface TechlearnsLogoProps {
 }
 
 /**
- * Full Techlearns logo rendered in brand blue (`bg-brand`) via CSS mask over
- * `/logo/Techlearns_Logo_white.png` so it renders cleanly on light surfaces.
+ * Full SkillOS brand logo for light surfaces.
  */
 export function TechlearnsLogo({
   className,
-  alt = "techlearns™ Corporate Experience Learning",
+  alt = "SkillOS",
 }: TechlearnsLogoProps) {
   return (
-    <span
-      role="img"
-      aria-label={alt}
-      className={cn(
-        "inline-block aspect-[868/218] shrink-0 bg-brand",
-        className,
-      )}
-      style={{
-        WebkitMaskImage: "url('/logo/Techlearns_Logo_white.png')",
-        maskImage: "url('/logo/Techlearns_Logo_white.png')",
-        WebkitMaskSize: "contain",
-        maskSize: "contain",
-        WebkitMaskRepeat: "no-repeat",
-        maskRepeat: "no-repeat",
-        WebkitMaskPosition: "center",
-        maskPosition: "center",
-      }}
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/SkillOS Logo & Fav icon/Brand Logo.svg"
+      alt={alt}
+      className={cn("h-10 w-auto shrink-0 object-contain", className)}
     />
   );
 }
