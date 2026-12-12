@@ -122,7 +122,7 @@ variables:
   # Server-to-server only, never sent to a browser: JudgeBox admits nothing but the API's outbound
   # IPs, so this value needs no CORS entry and must never become a NEXT_PUBLIC_ one.
   - name: judgeBoxBaseUrl
-    value: ''
+    value: https://app-skillos-judge-prod-cin.azurewebsites.net
   # Contest auto-judging is a second, separate switch on top of the one above.
   - name: judgeBoxContestAutoJudgingEnabled
     value: 'false'
