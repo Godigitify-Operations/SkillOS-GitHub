@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -92,39 +92,48 @@ export function CreateContestPage() {
   const createContestMutation = useCreateInstituteContestMutation();
   const { data: batchesData, isLoading: batchesLoading } = useInstituteBatches({ enabled: !isAdminConsole });
   const { data: institutionsLookup, isLoading: institutionsLoading } = useContestInstitutions(isAdminConsole);
-  const institutions = institutionsLookup?.institutions ?? [];
+  const institutions = useMemo(
+    () => institutionsLookup?.institutions ?? [],
+    [institutionsLookup?.institutions],
+  );
   const globalLearnerCount = institutionsLookup?.globalLearnerCount ?? 0;
   const storageKey = `skillos_contest_wizard_draft_${isAdminConsole ? "admin" : "institute"}`;
-  const hasHydratedDraftRef = useRef(false);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [state, setState] = useState<ContestWizardState>(() =>
-    createInitialWizardState(existingContestCount + 1, isAdminConsole ? "public" : "private"),
-  );
-
-  useEffect(() => {
+  const [currentStep, setCurrentStep] = useState(() => {
+    if (typeof window === "undefined") return 1;
     try {
       const raw = window.sessionStorage.getItem(storageKey);
       if (raw) {
-        const parsed = JSON.parse(raw) as {
-          currentStep?: number;
-          state?: Partial<ContestWizardState>;
-        };
-        if (parsed.state) {
-          setState((prev) => ({ ...prev, ...parsed.state }));
-        }
+        const parsed = JSON.parse(raw) as { currentStep?: number };
         if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 5) {
-          setCurrentStep(parsed.currentStep);
+          return parsed.currentStep;
         }
       }
     } catch {
       // Ignore malformed draft storage
-    } finally {
-      hasHydratedDraftRef.current = true;
     }
-  }, [storageKey]);
+    return 1;
+  });
+  const [state, setState] = useState<ContestWizardState>(() => {
+    const initial = createInitialWizardState(
+      existingContestCount + 1,
+      isAdminConsole ? "public" : "private",
+    );
+    if (typeof window === "undefined") return initial;
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
+        if (parsed.state) {
+          return { ...initial, ...parsed.state };
+        }
+      }
+    } catch {
+      // Ignore malformed draft storage
+    }
+    return initial;
+  });
 
   useEffect(() => {
-    if (!hasHydratedDraftRef.current) return;
     try {
       window.sessionStorage.setItem(storageKey, JSON.stringify({ currentStep, state }));
     } catch {
