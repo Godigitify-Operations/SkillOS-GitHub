@@ -4,12 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Award, Calendar, Check, Clock, Code2, Download, FileText, MessageSquare, RotateCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "@/api/client";
 import { comingSoon } from "@/lib/coming-soon";
 import { STUDENT_SUBMISSIONS_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { CheckTone, SubmissionCheckRow, SubmissionDetail } from "../data/types";
-import { useLearnerSubmissionQuery } from "../hooks/use-learner-submissions";
+import { useDownloadAttempt, useLearnerSubmissionQuery } from "../hooks/use-learner-submissions";
 import {
   attemptsLeft,
   daysUntil,
@@ -298,13 +297,14 @@ function CodePanel({ code }: { code: NonNullable<SubmissionDetail["code"]> }) {
 
 function Attempts({ workItemId, attempts }: { workItemId: string; attempts: NonNullable<SubmissionDetail["attempts"]> }) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const downloadAttempt = useDownloadAttempt(workItemId);
 
   async function download(attemptId: string) {
     setDownloadingId(attemptId);
     try {
-      const res = await api.learnerSubmissions.downloadAttempt(workItemId, attemptId);
-      if (res.data?.url) {
-        window.open(res.data.url, "_blank", "noopener,noreferrer");
+      const url = await downloadAttempt.mutateAsync(attemptId);
+      if (url) {
+        window.location.assign(url);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to download submission.");

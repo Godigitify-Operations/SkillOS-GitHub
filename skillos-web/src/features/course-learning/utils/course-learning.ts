@@ -1,6 +1,7 @@
 import type { LessonDto, ModuleDto } from "@/services/courses-api";
+import type { StatusTone } from "@/components/shared/status-pill";
 import type { SubmissionItem } from "@/features/submissions/data/types";
-import { compareByUrgency } from "@/features/submissions/utils/submission-format";
+import { compareByUrgency, dueLine } from "@/features/submissions/utils/submission-format";
 import type { CourseLearning, LessonState } from "../data/types";
 
 export function sortedModules(modules: ModuleDto[]): ModuleDto[] {
@@ -100,4 +101,24 @@ export function upcomingItems(items: SubmissionItem[], now = new Date()): Submis
   return items
     .filter((i) => i.status === "todo" && i.dueAt && new Date(i.dueAt) >= now && !(i.opensAt && new Date(i.opensAt) > now))
     .sort(compareByUrgency);
+}
+
+/** Shared status pill for labs and assignments across the course-learning tabs. */
+export function workStatusPill(item: SubmissionItem): { tone: StatusTone; label: string } {
+  if (item.status === "graded" && item.score != null) {
+    return {
+      tone: "positive",
+      label: `Graded ${item.score}/${item.points}`,
+    };
+  }
+  if (item.status === "awaiting") {
+    return {
+      tone: "info",
+      label: item.kind === "lab" ? "Awaiting grade" : "Under review",
+    };
+  }
+  const due = dueLine(item);
+  if (due.tone === "red") return { tone: "destructive", label: due.text };
+  if (due.tone === "amber") return { tone: "warning", label: due.text };
+  return { tone: "neutral", label: due.text };
 }

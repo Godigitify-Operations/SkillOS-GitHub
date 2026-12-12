@@ -210,13 +210,13 @@ export function LabSubmitPanel({
               onKeyDown={(e) => {
                 if (e.key === "Tab") {
                   e.preventDefault();
-                  const start = e.currentTarget.selectionStart;
-                  const end = e.currentTarget.selectionEnd;
+                  const el = e.currentTarget;
+                  const start = el.selectionStart;
+                  const end = el.selectionEnd;
                   const next = `${sourceCode.slice(0, start)}  ${sourceCode.slice(end)}`;
                   setSourceCode(next);
                   requestAnimationFrame(() => {
-                    e.currentTarget.selectionStart = start + 2;
-                    e.currentTarget.selectionEnd = start + 2;
+                    el.selectionStart = el.selectionEnd = start + 2;
                   });
                 }
               }}
