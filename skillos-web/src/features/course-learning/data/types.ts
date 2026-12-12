@@ -32,6 +32,7 @@ export interface CourseAnnouncement {
 export interface CourseLearning {
   /** Keyed by lesson id. A lesson missing from the map has not been started. */
   lessonStates: Record<string, LessonState>;
+  positions?: Record<string, number>;
   /** Where "Resume" picks up: the lesson, and the playback position to show. */
   resume: { lessonId: string; position: string } | null;
   /** This course's labs and assignments — the same items the Submissions screen lists. */

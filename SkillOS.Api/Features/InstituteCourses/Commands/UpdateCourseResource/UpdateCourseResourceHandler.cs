@@ -80,6 +80,8 @@ public class UpdateCourseResourceHandler : IRequestHandler<UpdateCourseResourceC
         if (targetModule.Lecture is null)
             return Error.NotFound(ErrorCodes.Course.LessonNotFound, _localizer[ErrorCodes.Course.LessonNotFound]);
 
+        resource.CourseId = courseId.Value;
+        resource.ModuleId = targetModule.Id;
         resource.LectureId = targetModule.Lecture.Id;
         resource.Title = request.Title.Trim();
         resource.ResourceType = request.ResourceType;

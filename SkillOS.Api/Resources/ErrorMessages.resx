@@ -653,4 +653,73 @@
   <data name="TENANT_001" xml:space="preserve">
     <value>Your account is not associated with an institute.</value>
   </data>
+  <data name="SUB_001" xml:space="preserve">
+    <value>Submission or work item not found.</value>
+  </data>
+  <data name="SUB_002" xml:space="preserve">
+    <value>The submission window for this item is closed.</value>
+  </data>
+  <data name="SUB_003" xml:space="preserve">
+    <value>Maximum number of attempts reached for this lab.</value>
+  </data>
+  <data name="SUB_004" xml:space="preserve">
+    <value>Unsupported file type for submission.</value>
+  </data>
+  <data name="SUB_005" xml:space="preserve">
+    <value>The uploaded file exceeds the maximum allowed size.</value>
+  </data>
+  <data name="SUB_006" xml:space="preserve">
+    <value>Please confirm the academic integrity declaration before submitting.</value>
+  </data>
+  <data name="SUB_007" xml:space="preserve">
+    <value>Please provide a file or a valid link to submit.</value>
+  </data>
+  <data name="SUB_008" xml:space="preserve">
+    <value>Uploaded submission file could not be verified in storage.</value>
+  </data>
+  <data name="SUB_009" xml:space="preserve">
+    <value>Submission file storage is currently unavailable.</value>
+  </data>
+  <data name="SUB_010" xml:space="preserve">
+    <value>Score must be between 0 and the maximum points for this item.</value>
+  </data>
+  <data name="LCRS_001" xml:space="preserve">
+    <value>Sign in to view your courses.</value>
+  </data>
+  <data name="LCRS_002" xml:space="preserve">
+    <value>An active learner account is required.</value>
+  </data>
+  <data name="LCRS_003" xml:space="preserve">
+    <value>Your institute needs to complete your batch and semester enrollment.</value>
+  </data>
+  <data name="LCRS_004" xml:space="preserve">
+    <value>This course content is not available in your assigned semester.</value>
+  </data>
+  <data name="LCRS_005" xml:space="preserve">
+    <value>Only your assigned batch and semester are available.</value>
+  </data>
+  <data name="LCRS_006" xml:space="preserve">
+    <value>This material has not been uploaded yet.</value>
+  </data>
+  <data name="LCRS_007" xml:space="preserve">
+    <value>This resource has an invalid link.</value>
+  </data>
+  <data name="LCRS_008" xml:space="preserve">
+    <value>Course media storage is unavailable.</value>
+  </data>
+  <data name="LCRS_009" xml:space="preserve">
+    <value>Your instructor needs to upload this material to private course storage.</value>
+  </data>
+  <data name="LCRS_010" xml:space="preserve">
+    <value>Playback position is invalid.</value>
+  </data>
+  <data name="LCRS_011" xml:space="preserve">
+    <value>You cannot manage announcements for this batch.</value>
+  </data>
+  <data name="LCRS_012" xml:space="preserve">
+    <value>You cannot publish this course.</value>
+  </data>
+  <data name="LCRS_013" xml:space="preserve">
+    <value>Assign a valid batch and configured semester before publishing.</value>
+  </data>
 </root>

@@ -67,7 +67,8 @@ public class CreateCourseLectureHandler : IRequestHandler<CreateCourseLectureCom
             ModuleId = module.Id,
             LectureNumber = lectureNumber,
             Title = request.Title.Trim(),
-            DurationFormatted = string.IsNullOrWhiteSpace(request.DurationFormatted) ? "30 mins" : request.DurationFormatted.Trim(),
+            DurationFormatted = string.IsNullOrWhiteSpace(request.DurationFormatted) ? string.Empty : request.DurationFormatted.Trim(),
+            DurationSeconds = request.DurationSeconds,
             VideoBlob = string.IsNullOrWhiteSpace(request.VideoBlob)
                 ? null
                 : CourseBlobUrlHelper.StripBlobSasQuery(_blobStorage, _publicContainer, request.VideoBlob.Trim()),
@@ -87,6 +88,7 @@ public class CreateCourseLectureHandler : IRequestHandler<CreateCourseLectureCom
             LectureNumber = lecture.LectureNumber,
             Title = lecture.Title,
             DurationFormatted = lecture.DurationFormatted,
+            DurationSeconds = request.DurationSeconds,
             VideoBlob = lecture.VideoBlob,
             IsFreePreview = lecture.IsFreePreview,
             OrderIndex = lecture.OrderIndex

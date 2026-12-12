@@ -11,6 +11,7 @@ public class UpdateCourseLectureCommand : IRequest<ErrorOr<CreatedLectureDto>>
     public string? Title { get; set; }
     public string? LectureNumber { get; set; }
     public string? DurationFormatted { get; set; }
+    public int? DurationSeconds { get; set; }
     public string? VideoBlob { get; set; }
     public bool? IsFreePreview { get; set; }
 }

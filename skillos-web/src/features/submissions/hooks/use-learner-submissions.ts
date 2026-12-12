@@ -1,19 +1,34 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { SubmissionDetail, SubmissionsOverview } from "../data/types";
+import type { SubmitAssignmentPayload, SubmitLabPayload } from "@/services/learner-submissions-api";
 
-/**
- * The learner's labs and assignments.
- *
- * The API does not expose learner submission endpoints yet. Resolve to `null` so the screens can
- * show an unavailable state instead of presenting invented grades, deadlines, and course data.
- */
+export interface UploadedSubmissionFile {
+  blobKey: string;
+  fileName: string;
+  fileSizeBytes: number;
+  contentType: string | null;
+}
+
+export async function uploadSubmissionFile(workItemId: string, file: File): Promise<UploadedSubmissionFile> {
+  const res = await api.learnerSubmissions.uploadFile(workItemId, file);
+  return {
+    blobKey: res.data.blobKey,
+    fileName: res.data.fileName,
+    fileSizeBytes: res.data.fileSizeBytes,
+    contentType: res.data.contentType || null,
+  };
+}
+
 export function useLearnerSubmissionsQuery() {
   return useQuery({
     queryKey: queryKeys.learnerSubmissions.overview(),
-    queryFn: async (): Promise<SubmissionsOverview | null> => null,
+    queryFn: async ({ signal }) => {
+      const res = await api.learnerSubmissions.overview(signal);
+      return res.data;
+    },
     staleTime: 30_000,
   });
 }
@@ -21,7 +36,76 @@ export function useLearnerSubmissionsQuery() {
 export function useLearnerSubmissionQuery(id: string) {
   return useQuery({
     queryKey: queryKeys.learnerSubmissions.detail(id),
-    queryFn: async (): Promise<SubmissionDetail | null> => null,
+    queryFn: async ({ signal }) => {
+      const res = await api.learnerSubmissions.detail(id, signal);
+      return res.data;
+    },
     staleTime: 30_000,
+  });
+}
+
+export function useSubmitAssignmentMutation(workItemId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      file: File | null;
+      uploaded?: UploadedSubmissionFile | null;
+      externalUrl: string;
+      academicIntegrityDeclared: boolean;
+    }) => {
+      const uploaded = input.uploaded ?? (input.file ? await uploadSubmissionFile(workItemId, input.file) : null);
+
+      const payload: SubmitAssignmentPayload = {
+        blobKey: uploaded?.blobKey ?? null,
+        fileName: uploaded?.fileName ?? null,
+        fileSizeBytes: uploaded?.fileSizeBytes ?? null,
+        contentType: uploaded?.contentType ?? null,
+        externalUrl: input.externalUrl.trim() || null,
+        academicIntegrityDeclared: input.academicIntegrityDeclared,
+      };
+      const res = await api.learnerSubmissions.submitAssignment(workItemId, payload);
+      return res.data;
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.learnerSubmissions.detail(workItemId), updated);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.learnerSubmissions.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.courseLearning.all() });
+    },
+  });
+}
+
+export function useSubmitLabMutation(workItemId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      language?: string | null;
+      sourceCode?: string | null;
+      file?: File | null;
+      uploaded?: UploadedSubmissionFile | null;
+      externalUrl?: string | null;
+      academicIntegrityDeclared: boolean;
+    }) => {
+      const uploaded = input.uploaded ?? (input.file ? await uploadSubmissionFile(workItemId, input.file) : null);
+
+      const payload: SubmitLabPayload = {
+        language: input.language ?? null,
+        sourceCode: input.sourceCode ?? null,
+        blobKey: uploaded?.blobKey ?? null,
+        fileName: uploaded?.fileName ?? null,
+        fileSizeBytes: uploaded?.fileSizeBytes ?? null,
+        contentType: uploaded?.contentType ?? null,
+        externalUrl: input.externalUrl?.trim() || null,
+        academicIntegrityDeclared: input.academicIntegrityDeclared,
+      };
+      const res = await api.learnerSubmissions.submitLab(workItemId, payload);
+      return res.data;
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.learnerSubmissions.detail(workItemId), updated);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.learnerSubmissions.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.courseLearning.all() });
+    },
   });
 }

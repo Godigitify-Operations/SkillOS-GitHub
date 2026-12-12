@@ -113,6 +113,18 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
             return stateError.Value;
         }
 
+        if (invitation.UniversityId.HasValue)
+        {
+            var cohort = await _cohortRepository.Get().Include(c => c.Programme).Include(c => c.University)
+                .FirstOrDefaultAsync(c => c.Id == invitation.CohortId && c.IsActive, cancellationToken);
+            if (cohort == null || cohort.UniversityId != invitation.UniversityId || cohort.University is not { IsActive: true } ||
+                cohort.Programme is not { IsActive: true } || cohort.Programme.UniversityId != invitation.UniversityId ||
+                cohort.ProgrammeId != invitation.ProgrammeId || invitation.Semester is null or < 1 ||
+                (!cohort.Semesters.Contains(invitation.Semester.Value) && cohort.CurrentSemester != invitation.Semester) ||
+                cohort.Status == CohortStatus.Cancelled || cohort.Status == CohortStatus.Completed)
+                return Error.Validation("Courses.InvalidEnrollment", "Your institute needs to update this invitation's batch and semester.");
+        }
+
         var now = DateTime.UtcNow;
         var (passwordHash, passwordSalt) = PasswordHasher.HashPasswordWithSalt(request.Password);
 
@@ -191,6 +203,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                     FullName = resolvedFullName,
                     UniversityId = invitation.UniversityId,
                     CohortId = invitation.CohortId,
+                    OnboardingCompletedAt = now,
                     CreatedAt = now
                 };
 
@@ -243,9 +256,19 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                     if (!string.IsNullOrWhiteSpace(lastName)) existingLearner.LastName = lastName;
                     if (!string.IsNullOrWhiteSpace(resolvedFullName)) existingLearner.FullName = resolvedFullName;
                     existingLearner.UniversityId = invitation.UniversityId;
+                    existingLearner.OnboardingCompletedAt ??= now;
                     if (invitation.CohortId.HasValue)
                     {
                         existingLearner.CohortId = invitation.CohortId;
+                        await _cohortMemberRepository.Get()
+                            .Where(m => m.LearnerId == existingLearner.Id && m.CohortId != invitation.CohortId.Value && m.Status == CohortMemberStatus.Active)
+                            .ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, CohortMemberStatus.Transferred)
+                                .SetProperty(m => m.IsActive, false).SetProperty(m => m.LeftAt, now)
+                                .SetProperty(m => m.TransferredToCohortId, invitation.CohortId), cancellationToken);
+                        await _cohortMemberRepository.Get()
+                            .Where(m => m.LearnerId == existingLearner.Id && m.CohortId == invitation.CohortId.Value && m.Status == CohortMemberStatus.Active)
+                            .ExecuteUpdateAsync(s => s.SetProperty(m => m.Semester, invitation.Semester)
+                                .SetProperty(m => m.IsActive, true).SetProperty(m => m.LeftAt, (DateTime?)null), cancellationToken);
                         var alreadyMember = await _cohortMemberRepository.Get()
                             .AnyAsync(m => m.CohortId == invitation.CohortId.Value && m.LearnerId == existingLearner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
                         if (!alreadyMember)
@@ -275,6 +298,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                         FullName = resolvedFullName,
                         UniversityId = invitation.UniversityId,
                         CohortId = invitation.CohortId,
+                        OnboardingCompletedAt = now,
                         CreatedAt = now
                     };
                     await _learnerRepository.AddAsync(learner, cancellationToken);

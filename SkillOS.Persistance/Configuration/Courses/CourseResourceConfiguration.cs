@@ -18,6 +18,8 @@ public class CourseResourceConfiguration : IEntityTypeConfiguration<CourseResour
             .HasSentinel((AttachmentType)0);
 
         builder.HasIndex(x => x.LectureId);
+        builder.HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Lecture)
             .WithMany(l => l.Resources)

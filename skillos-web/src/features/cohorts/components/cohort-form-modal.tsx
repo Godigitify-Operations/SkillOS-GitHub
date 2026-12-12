@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Field, fieldAria } from "@/components/form/field";
@@ -46,6 +47,20 @@ const SEMESTER_OPTIONS = Array.from({ length: MAX_SEMESTER }, (_, i) => i + 1);
 function toDateInput(iso?: string | null): string {
   if (!iso) return "";
   return iso.slice(0, 10);
+}
+
+function parseLocalDate(ymd?: string): Date | undefined {
+  if (!ymd) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!match) return undefined;
+  const parsed = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+function buildSemesterRange(upToSemester: number): number[] {
+  if (upToSemester < 1) return [];
+  const clamped = Math.min(upToSemester, MAX_SEMESTER);
+  return Array.from({ length: clamped }, (_, i) => i + 1);
 }
 
 function getInitialSemesters(cohort?: CohortDetailDto | CohortListItemDto | null): number[] {
@@ -363,14 +378,21 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
               labelClassName={LABEL_CLASS}
               errorClassName={ERROR_CLASS}
             >
-              <Input
-                id="cohort-startDate"
-                type="date"
-                min={isEditing ? undefined : today}
-                max="2099-12-31"
-                className="h-11 w-full rounded-xl border-border text-sm"
-                {...fieldAria("cohort-startDate", errors.startDate?.message)}
-                {...form.register("startDate")}
+              <Controller
+                control={form.control}
+                name="startDate"
+                render={({ field }) => (
+                  <DatePicker
+                    date={parseLocalDate(field.value)}
+                    onDateChange={(d) => field.onChange(d ? formatLocalDate(d) : "")}
+                    minDate={isEditing ? undefined : parseLocalDate(today)}
+                    maxDate={new Date(2099, 11, 31)}
+                    maxYear={2099}
+                    placeholder="Select start date"
+                    className="h-11 rounded-xl border-border text-sm"
+                    aria-label="Start Date"
+                  />
+                )}
               />
             </Field>
 
@@ -382,19 +404,26 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
               labelClassName={LABEL_CLASS}
               errorClassName={ERROR_CLASS}
             >
-              <Input
-                id="cohort-endDate"
-                type="date"
-                min={watchedStartDate || (isEditing ? undefined : today)}
-                max="2099-12-31"
-                className="h-11 w-full rounded-xl border-border text-sm"
-                {...fieldAria("cohort-endDate", errors.endDate?.message)}
-                {...form.register("endDate")}
+              <Controller
+                control={form.control}
+                name="endDate"
+                render={({ field }) => (
+                  <DatePicker
+                    date={parseLocalDate(field.value)}
+                    onDateChange={(d) => field.onChange(d ? formatLocalDate(d) : "")}
+                    minDate={parseLocalDate(watchedStartDate) ?? (isEditing ? undefined : parseLocalDate(today))}
+                    maxDate={new Date(2099, 11, 31)}
+                    maxYear={2099}
+                    placeholder="Select end date"
+                    className="h-11 rounded-xl border-border text-sm"
+                    aria-label="End Date"
+                  />
+                )}
               />
             </Field>
           </div>
 
-          {/* Semesters (Multi-select) */}
+          {/* Semesters (Selecting Sem N selects Sem 1 through Sem N) */}
           <Field
             label="Semesters"
             htmlFor="cohort-semesters"
@@ -408,11 +437,9 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
               name="semesters"
               render={({ field }) => {
                 const selected = field.value ?? [];
-                const toggleSemester = (sem: number) => {
-                  const next = selected.includes(sem)
-                    ? selected.filter((s) => s !== sem)
-                    : [...selected, sem].sort((a, b) => a - b);
-                  field.onChange(next);
+                const maxSelected = selected.length > 0 ? Math.max(...selected) : 0;
+                const selectUpToSemester = (sem: number) => {
+                  field.onChange(buildSemesterRange(sem));
                 };
 
                 return (
@@ -427,14 +454,18 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                         <span className={selected.length === 0 ? "text-muted-foreground" : "truncate"}>
                           {selected.length === 0
                             ? "Select Semesters"
-                            : selected.map((s) => `Sem ${s}`).join(", ")}
+                            : selected.length === 1
+                              ? `Sem ${selected[0]}`
+                              : `Sem ${selected[0]} – Sem ${maxSelected} (${selected.length} semesters)`}
                         </span>
                         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-[var(--anchor-width,320px)] p-2">
                         <div className="flex items-center justify-between border-b border-border/60 px-2 pb-2">
                           <span className="text-xs font-semibold text-muted-foreground">
-                            {selected.length} selected
+                            {selected.length === 0
+                              ? "Select highest semester"
+                              : `Sem 1 – ${maxSelected} selected`}
                           </span>
                           <div className="flex items-center gap-2">
                             <button
@@ -465,7 +496,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                               >
                                 <Checkbox
                                   checked={checked}
-                                  onCheckedChange={() => toggleSemester(sem)}
+                                  onCheckedChange={() => selectUpToSemester(sem)}
                                 />
                                 <span>Semester {sem}</span>
                               </label>
@@ -486,9 +517,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                             <button
                               type="button"
                               aria-label={`Remove Semester ${sem}`}
-                              onClick={() =>
-                                field.onChange(selected.filter((s) => s !== sem))
-                              }
+                              onClick={() => selectUpToSemester(sem - 1)}
                               className="rounded-sm p-0.5 hover:bg-brand/15 cursor-pointer"
                             >
                               <X className="size-3" />

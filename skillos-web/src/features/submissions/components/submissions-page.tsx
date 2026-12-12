@@ -2,10 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Calendar as CalendarIcon, CheckCircle2, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { useLearnerSearch } from "@/components/layout/learner-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import { ProgressBar } from "@/components/shared/progress-bar";
@@ -15,7 +18,7 @@ import { cn } from "@/lib/utils";
 import type { SubmissionAttention, SubmissionCourse, SubmissionItem, SubmissionKind } from "../data/types";
 import { useLearnerSubmissionsQuery } from "../hooks/use-learner-submissions";
 import { attentionCta, attentionTag, formatRange, startOfDay, startOfWeek } from "../utils/submission-format";
-import { CourseBadge, courseBadgeLabel } from "./submission-parts";
+import { CourseBadge, KindIcon, courseBadgeLabel } from "./submission-parts";
 import { SubmissionsBoard, SubmissionsByCourse, SubmissionsTimeline } from "./submission-views";
 import { SubmissionsSkeleton } from "./submissions-skeleton";
 
@@ -65,11 +68,18 @@ function CourseSwitcher({
   itemsFor: (key: string) => SubmissionItem[];
 }) {
   return (
-    <div role="group" aria-label="Course" className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3">
+    <div
+      role="group"
+      aria-label="Course"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]"
+    >
       {cards.map((card) => {
         const active = card.key === selected;
         const list = itemsFor(card.key);
         const over = countBy(list, "overdue");
+        const todo = countBy(list, "todo");
+        const awaiting = countBy(list, "awaiting");
+
         return (
           <button
             key={card.key}
@@ -77,26 +87,36 @@ function CourseSwitcher({
             aria-pressed={active}
             onClick={() => onSelect(card.key)}
             className={cn(
-              "flex cursor-pointer flex-col gap-2.5 rounded-2xl bg-card p-4 text-left text-foreground ring-1 ring-foreground/10 transition-shadow",
-              active ? "shadow-[0_6px_18px_rgba(54,77,210,.12)] ring-2" : "hover:shadow-sm",
+              "flex cursor-pointer flex-col gap-2.5 rounded-xl border bg-card p-3.5 text-left text-foreground transition-all",
+              active
+                ? "border-primary/40 shadow-[0_6px_18px_rgba(54,77,210,.08)] ring-2 ring-primary/20"
+                : "border-border hover:border-border/80 hover:shadow-xs",
             )}
-            style={active ? ({ "--tw-ring-color": card.color } as React.CSSProperties) : undefined}
           >
-            <div className="flex items-center gap-2.5">
-              <CourseBadge label={card.badge} color={card.color} />
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold">{card.name}</div>
-                <div className="text-xs text-muted-foreground">{card.sub}</div>
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <CourseBadge label={card.badge} color={card.color} />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold text-foreground">{card.name}</div>
+                  <div className="truncate text-xs text-muted-foreground">{card.sub}</div>
+                </div>
               </div>
+              {active && (
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              )}
             </div>
-            <div className="flex items-center gap-2">
+
+            <div className="flex items-center gap-2.5">
               <ProgressBar value={card.pct} color={card.color} label={`${card.name} progress`} />
-              <span className="text-xs font-semibold text-muted-foreground">{card.pct}%</span>
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+                {card.pct}%
+              </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+
+            <div className="flex flex-wrap items-center gap-1.5">
               {over > 0 && <DotPill tone="destructive" label={`${over} overdue`} dot={false} />}
-              <DotPill tone="warning" label={`${countBy(list, "todo")} to do`} dot={false} />
-              <DotPill tone="info" label={`${countBy(list, "awaiting")} awaiting`} dot={false} />
+              <DotPill tone="warning" label={`${todo} to do`} dot={false} />
+              <DotPill tone="info" label={`${awaiting} awaiting`} dot={false} />
             </div>
           </button>
         );
@@ -116,25 +136,30 @@ function CourseBanner({ course }: { course: SubmissionCourse }) {
     },
   ];
   return (
-    <Card className="rounded-2xl">
-      <CardContent className="flex flex-wrap items-center gap-[18px]">
-        <div className="min-w-0 flex-[1_1_320px]">
+    <Card className="rounded-xl py-3">
+      <CardContent className="flex flex-wrap items-center justify-between gap-4 px-4">
+        <div className="min-w-0 flex-[1_1_240px]">
           <div className="text-xs font-semibold text-muted-foreground">
             {course.code} · {course.instructor}
           </div>
-          <div className="mt-0.5 text-xl font-extrabold text-foreground">{course.name}</div>
+          <div className="mt-0.5 truncate text-base font-bold text-foreground">{course.name}</div>
         </div>
-        <dl className="m-0 flex flex-wrap gap-[22px] text-[13px] text-muted-foreground">
+        <dl className="m-0 flex flex-wrap gap-6 text-[13px] text-muted-foreground">
           {stats.map((s) => (
             <div key={s.label} className="flex flex-col-reverse">
-              <dt>{s.label}</dt>
-              <dd className={cn("m-0 text-lg font-extrabold", s.positive ? "text-emerald-800" : "text-foreground")}>
+              <dt className="text-[11px]">{s.label}</dt>
+              <dd
+                className={cn(
+                  "m-0 text-sm font-extrabold tabular-nums",
+                  s.positive ? "text-emerald-700" : "text-foreground",
+                )}
+              >
                 {s.value}
               </dd>
             </div>
           ))}
         </dl>
-        <Button variant="outline" size="lg" nativeButton={false} render={<Link href={COURSES_PATH} />}>
+        <Button variant="outline" size="sm" nativeButton={false} render={<Link href={COURSES_PATH} />}>
           Open course
           <ArrowRight aria-hidden="true" />
         </Button>
@@ -144,29 +169,59 @@ function CourseBanner({ course }: { course: SubmissionCourse }) {
 }
 
 function AttentionCards({ items, now }: { items: SubmissionItem[]; now: Date }) {
+  const single = items.length === 1;
   return (
-    <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
-      <h2 className="m-0 text-base font-bold text-foreground">Needs your attention</h2>
+    <section className="flex min-w-0 flex-col gap-2.5 lg:col-span-7">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="m-0 text-sm font-bold tracking-tight text-foreground">
+          Needs your attention
+        </h2>
+        <Badge variant="secondary" className="h-5 px-2 text-[11px] font-medium tabular-nums">
+          {items.length}
+        </Badge>
+      </div>
+
       {items.length === 0 ? (
-        <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">You&apos;re all caught up here.</div>
+        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-3 text-sm text-emerald-900">
+          <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          <span>You&apos;re all caught up here.</span>
+        </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+        <div className={cn("grid grid-cols-1 gap-3", !single && "sm:grid-cols-2")}>
           {items.map((item) => (
-            <Card key={item.id} className="rounded-2xl">
-              <CardContent className="flex h-full flex-col gap-2">
-                <DotPill
-                  tone={ATTENTION_TONE[item.attention!.tone]}
-                  label={attentionTag(item, now)}
-                  dot={false}
-                  className="self-start"
-                />
-                <div className="text-sm leading-5 font-bold text-foreground">
-                  {item.code} · {item.title}
+            <Card key={item.id} className="rounded-xl py-3.5">
+              <CardContent
+                className={cn(
+                  "flex h-full flex-col gap-2.5 px-4",
+                  single && "sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+                )}
+              >
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <DotPill
+                      tone={ATTENTION_TONE[item.attention!.tone]}
+                      label={attentionTag(item, now)}
+                      dot={false}
+                    />
+                    <KindIcon kind={item.kind} size="sm" />
+                  </div>
+                  <div className="text-sm leading-snug font-bold text-foreground">
+                    {item.code} · {item.title}
+                  </div>
+                  <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+                    {item.attention!.note}
+                  </p>
                 </div>
-                <div className="flex-1 text-xs leading-[18px] text-muted-foreground">{item.attention!.note}</div>
-                <Button size="lg" nativeButton={false} render={<Link href={studentSubmissionPath(item.id)} />}>
-                  {attentionCta(item, now)}
-                </Button>
+                <div className={single ? "shrink-0" : "mt-auto pt-0.5"}>
+                  <Button
+                    size={single ? "sm" : "default"}
+                    className={single ? "w-full sm:w-auto" : "w-full"}
+                    nativeButton={false}
+                    render={<Link href={studentSubmissionPath(item.id)} />}
+                  >
+                    {attentionCta(item, now)}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -177,16 +232,44 @@ function AttentionCards({ items, now }: { items: SubmissionItem[]; now: Date }) 
 }
 
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-function WeekStrip({ items, now, insights }: { items: SubmissionItem[]; now: Date; insights: string[] }) {
-  const monday = startOfWeek(now);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+function shiftDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function formatWeekHeading(monday: Date, sunday: Date, currentMonday: Date, now: Date): string {
+  const diffWeeks = Math.round((monday.getTime() - currentMonday.getTime()) / WEEK_MS);
+  const range = formatRange(monday, sunday);
+  const yearSuffix = sunday.getFullYear() !== now.getFullYear() ? ` ${sunday.getFullYear()}` : "";
+  if (diffWeeks === 0) return `This week · ${range}`;
+  if (diffWeeks === -1) return `Last week · ${range}${yearSuffix}`;
+  if (diffWeeks === 1) return `Next week · ${range}${yearSuffix}`;
+  return `${range}${yearSuffix}`;
+}
+
+function WeekStrip({
+  items,
+  now,
+  insights,
+}: {
+  items: SubmissionItem[];
+  now: Date;
+  insights: string[];
+}) {
+  const currentMonday = startOfWeek(now);
+  const [selectedMonday, setSelectedMonday] = useState<Date>(() => currentMonday);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  const monday = selectedMonday;
+  const sunday = shiftDays(monday, 6);
   const today = startOfDay(now).getTime();
+  const isCurrentWeek = monday.getTime() === currentMonday.getTime();
 
   const days = DOW.map((dow, i) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + i);
+    const date = shiftDays(monday, i);
     const due = items.filter(
       (it) =>
         (it.status === "todo" || it.status === "overdue") &&
@@ -203,41 +286,127 @@ function WeekStrip({ items, now, insights }: { items: SubmissionItem[]; now: Dat
   });
 
   return (
-    <section className="flex max-w-[420px] flex-[1_1_300px] flex-col gap-3">
-      <h2 className="m-0 text-base font-bold text-foreground">This week · {formatRange(monday, sunday)}</h2>
-      <Card className="rounded-2xl">
-        <CardContent className="grid grid-cols-7 gap-1.5">
+    <section className="flex min-w-0 flex-col gap-2.5 lg:col-span-5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="m-0 truncate text-sm font-bold tracking-tight text-foreground">
+          {formatWeekHeading(monday, sunday, currentMonday, now)}
+        </h2>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {!isCurrentWeek && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => setSelectedMonday(currentMonday)}
+            >
+              This week
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            aria-label="Previous week"
+            onClick={() => setSelectedMonday((prev) => shiftDays(prev, -7))}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-xs"
+                  aria-label="Select week"
+                />
+              }
+            >
+              <CalendarIcon aria-hidden="true" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-auto p-0">
+              <Calendar
+                mode="single"
+                weekStartsOn={1}
+                selected={monday}
+                defaultMonth={monday}
+                onSelect={(date) => {
+                  if (!date) return;
+                  setSelectedMonday(startOfWeek(date));
+                  setCalendarOpen(false);
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            aria-label="Next week"
+            onClick={() => setSelectedMonday((prev) => shiftDays(prev, 7))}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      <Card className="rounded-xl py-3">
+        <CardContent className="grid grid-cols-7 gap-1.5 px-3">
           {days.map((d) => (
             <div
               key={d.dow}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-[10px] py-2",
-                d.isToday ? "bg-primary text-primary-foreground" : d.overdue ? "bg-rose-50" : d.count ? "bg-amber-50" : "bg-muted/60",
+                "flex flex-col items-center justify-between gap-1 rounded-lg px-1 py-2",
+                d.isToday
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : d.overdue
+                    ? "bg-rose-50"
+                    : d.count
+                      ? "bg-amber-50"
+                      : "bg-muted/60",
               )}
               aria-label={`${d.dow} ${d.date.getDate()}${d.count ? `, ${d.count} due` : ""}${d.isToday ? ", today" : ""}`}
             >
-              <span className={cn("text-[10px] font-semibold", !d.isToday && "text-muted-foreground")}>{d.dow}</span>
-              <span className={cn("text-[15px] font-extrabold", !d.isToday && "text-foreground")}>{d.date.getDate()}</span>
               <span
-                className={cn("min-h-3.5 text-[10px] font-bold", !d.isToday && (d.overdue ? "text-rose-800" : "text-amber-800"))}
+                className={cn(
+                  "text-[10px] font-semibold uppercase",
+                  !d.isToday && "text-muted-foreground",
+                )}
               >
-                {d.count ? `${d.count} due` : ""}
+                {d.dow}
+              </span>
+              <span
+                className={cn(
+                  "text-sm font-extrabold tabular-nums",
+                  !d.isToday && "text-foreground",
+                )}
+              >
+                {d.date.getDate()}
+              </span>
+              <span
+                className={cn(
+                  "min-h-3.5 text-[10px] font-bold tabular-nums",
+                  !d.isToday && (d.overdue ? "text-rose-700" : "text-amber-700"),
+                )}
+              >
+                {d.count ? `${d.count} due` : "—"}
               </span>
             </div>
           ))}
         </CardContent>
       </Card>
+
       {insights.length > 0 && (
-        <Card className="flex-1 rounded-2xl ring-violet-200">
-          <CardHeader>
+        <Card className="rounded-xl py-3 ring-violet-200">
+          <CardHeader className="px-4 pb-1">
             <CardTitle className="flex items-center gap-2 text-[13px] font-bold text-violet-700">
               <Sparkles className="size-4" aria-hidden="true" />
               AI insights
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2">
+          <CardContent className="flex flex-col gap-1.5 px-4">
             {insights.map((text) => (
-              <p key={text} className="m-0 text-[13px] leading-5 text-foreground/80">
+              <p key={text} className="m-0 text-xs leading-5 text-foreground/80">
                 {text}
               </p>
             ))}
@@ -291,12 +460,13 @@ export function SubmissionsPage() {
   const overallPct = data.courses.length
     ? Math.round(data.courses.reduce((sum, c) => sum + c.progressPct, 0) / data.courses.length)
     : 0;
+  const courseCountLabel = `${data.courses.length} ${data.courses.length === 1 ? "course" : "courses"}`;
   const cards: CourseCardModel[] = [
     {
       key: "all",
       badge: "ALL",
       name: "All courses",
-      sub: `${data.termLabel} · ${data.courses.length} courses`,
+      sub: `${data.termLabel} · ${courseCountLabel}`,
       color: "#0F172A",
       pct: overallPct,
     },
@@ -313,17 +483,22 @@ export function SubmissionsPage() {
   const attention = items.filter((i) => i.attention);
 
   return (
-    <div className="flex flex-col gap-5 pb-12">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-5 pb-10">
+      <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.3px] text-foreground">Submissions</h1>
-          <p className="mt-1.5 mb-0 text-sm text-muted-foreground">What to do next, and where you stand in every course.</p>
+          <h1 className="m-0 text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
+            Submissions
+          </h1>
+          <p className="mt-1 mb-0 text-sm text-muted-foreground">
+            What to do next, and where you stand in every course.
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+
+        <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl
             aria-label="Item type"
             variant="outline"
-            size="lg"
+            size="default"
             className="bg-card"
             options={TYPE_OPTIONS}
             value={type}
@@ -332,7 +507,7 @@ export function SubmissionsPage() {
           <SegmentedControl
             aria-label="View"
             variant="outline"
-            size="lg"
+            size="default"
             className="bg-card"
             options={VIEW_OPTIONS}
             value={view}
@@ -345,15 +520,17 @@ export function SubmissionsPage() {
 
       {selectedCourse && <CourseBanner course={selectedCourse} />}
 
-      <div className="flex flex-wrap items-stretch gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <AttentionCards items={attention} now={now} />
         <WeekStrip items={items} now={now} insights={data.insights} />
       </div>
 
       {items.length === 0 ? (
-        <Card className="rounded-2xl">
-          <CardContent className="py-4 text-center text-sm text-muted-foreground">
-            {search.trim() ? `Nothing matches “${search.trim()}”.` : "Nothing here yet."}
+        <Card className="rounded-xl">
+          <CardContent className="py-8 text-center text-sm text-muted-foreground">
+            {search.trim()
+              ? `Nothing matches “${search.trim()}”.`
+              : `No ${type === "all" ? "submissions" : `${type}s`} found for this selection.`}
           </CardContent>
         </Card>
       ) : view === "board" ? (

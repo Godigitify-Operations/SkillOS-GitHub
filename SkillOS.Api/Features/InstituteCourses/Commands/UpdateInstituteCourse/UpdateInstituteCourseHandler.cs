@@ -104,7 +104,8 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
                         _localizer[ErrorCodes.Cohort.NotFound]);
                 }
 
-                if (cohort.ProgrammeId.HasValue && cohort.ProgrammeId.Value != request.DepartmentId)
+                if (cohort.ProgrammeId != request.DepartmentId || !cohort.IsActive ||
+                    (!cohort.Semesters.Contains(request.Semester) && cohort.CurrentSemester != request.Semester))
                 {
                     return Error.Validation(
                         ErrorCodes.Cohort.ProgrammeMismatch,
@@ -115,6 +116,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
             var codeExists = await _programmeCourses.ExistsAsync(
                 p => p.ProgrammeId == request.DepartmentId &&
                      p.CourseCode.ToUpper() == normalizedCode &&
+                     p.CohortId == request.CohortId && p.Semester == request.Semester &&
                      (pc == null || p.Id != pc.Id) &&
                      !p.IsDeleted,
                 cancellationToken);

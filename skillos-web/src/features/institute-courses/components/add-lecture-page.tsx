@@ -189,6 +189,7 @@ function LectureForm({
   const debouncedVideoUrl = useDebouncedValue(videoBlob.trim(), 500);
   const lastDetectedUrlRef = useRef<string>(initialLectureData?.lecture.videoBlob?.trim() || "");
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
 
   useEffect(() => {
     if (!debouncedVideoUrl || debouncedVideoUrl === lastDetectedUrlRef.current) return;
@@ -255,7 +256,7 @@ function LectureForm({
 
   const handleFileUpload = async (file: File) => {
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("Video file size exceeds the 1 GB limit.");
+      toast.error("Video file size exceeds the 100 MB limit.");
       return;
     }
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
@@ -266,9 +267,10 @@ function LectureForm({
 
     try {
       setIsUploading(true);
+      setUploadProgress(0);
       const [durationSec, res] = await Promise.all([
         getVideoDurationSeconds(file),
-        uploadMediaMutation.mutateAsync(file),
+        uploadMediaMutation.mutateAsync({ file, onProgress: setUploadProgress }),
       ]);
       const data = res.data;
       if (data?.url) {
@@ -334,7 +336,7 @@ function LectureForm({
         await updateLectureMutation.mutateAsync({
           title: title.trim(),
           lectureNumber: lectureNumber.trim() || undefined,
-          durationFormatted: formattedDuration,
+          durationFormatted: formattedDuration ?? "",
           videoBlob: videoBlob.trim(),
           isFreePreview,
         });
@@ -568,6 +570,8 @@ function LectureForm({
                     size="sm"
                     onClick={() => {
                       setVideoBlob("");
+                      setDurationFormatted("");
+                      lastDetectedUrlRef.current = "";
                     }}
                     className="h-8 px-3 rounded-lg text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 font-medium"
                   >
@@ -664,10 +668,18 @@ function LectureForm({
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <span className="text-sm font-semibold text-foreground">
-                        {isUploading ? "Uploading video recording..." : "Click or drag video file here"}
+                        {isUploading ? `Uploading video recording... ${uploadProgress}%` : "Click or drag video file here"}
                       </span>
+                      {isUploading && (
+                        <div className="w-48 h-1.5 rounded-full bg-muted overflow-hidden mx-auto my-1">
+                          <div
+                            className="h-full bg-brand transition-all duration-150"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      )}
                       <span className="text-xs text-muted-foreground">
-                        MP4, WebM, MOV, or MKV up to 1 GB
+                        MP4, WebM, MOV, or MKV up to 100 MB
                       </span>
                     </div>
                   </div>
@@ -724,11 +736,10 @@ function LectureForm({
             <button
               type="button"
               onClick={() => setReplaceMode("url")}
-              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                replaceMode === "url"
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${replaceMode === "url"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <LinkIcon className="size-3.5" />
               Video URL / Embed
@@ -736,11 +747,10 @@ function LectureForm({
             <button
               type="button"
               onClick={() => setReplaceMode("file")}
-              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                replaceMode === "file"
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${replaceMode === "file"
                   ? "bg-card text-foreground shadow-2xs border border-border"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <Upload className="size-3.5" />
               Upload Video File
@@ -783,7 +793,13 @@ function LectureForm({
                   {isUploading ? (
                     <>
                       <Loader2 className="size-6 text-brand animate-spin" />
-                      <span className="text-sm font-medium text-foreground">Uploading video file...</span>
+                      <span className="text-sm font-medium text-foreground">Uploading video file... {uploadProgress}%</span>
+                      <div className="w-48 h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div
+                          className="h-full bg-brand transition-all duration-150"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
                       <span className="text-xs text-muted-foreground">Please wait while the media is being uploaded</span>
                     </>
                   ) : (

@@ -13,11 +13,11 @@ public class UpdateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public int DepartmentId { get; set; }
     public Guid? CohortId { get; set; }
     public int Semester { get; set; }
-    public decimal Credits { get; set; } = 4.0m;
+    public decimal Credits { get; set; }
     public string? Subtitle { get; set; }
     public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;
-    public int DurationWeeks { get; set; } = 16;
-    public int TotalHours { get; set; } = 60;
+    public int DurationWeeks { get; set; }
+    public int TotalHours { get; set; }
     public bool IsSkillOsCourse { get; set; }
 }

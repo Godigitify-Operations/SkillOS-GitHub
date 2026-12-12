@@ -157,9 +157,7 @@ function EditCourseForm({
 
   // Form states directly initialized from course
   const [title, setTitle] = useState(course.title || "");
-  const [courseCode, setCourseCode] = useState(
-    course.courseCode || (isSkillOsCourse ? "SKILLOS" : ""),
-  );
+  const [courseCode, setCourseCode] = useState(course.courseCode || "");
   const [departmentId, setDepartmentId] = useState<string>(() => {
     if (course.departmentId) return String(course.departmentId);
     if (course.departmentName && departments.length > 0) {
@@ -168,16 +166,16 @@ function EditCourseForm({
       );
       if (found) return String(found.id);
     }
-    return departments[0] ? String(departments[0].id) : "";
+    return "";
   });
   const [batchId, setBatchId] = useState<string>(course.cohortId || "");
-  const [semester, setSemester] = useState<string>(String(course.semester || 1));
-  const [credits, setCredits] = useState<string>(String(course.credits || 4));
+  const [semester, setSemester] = useState<string>(course.semester > 0 ? String(course.semester) : "");
+  const [credits, setCredits] = useState<string>((course.credits ?? 0) > 0 ? String(course.credits) : "");
   const [subtitle, setSubtitle] = useState(course.subtitle || "");
   const [category, setCategory] = useState<string>(String(course.category ?? 1));
   const [difficulty, setDifficulty] = useState<string>(String(course.difficultyLevel ?? 2));
-  const [durationWeeks, setDurationWeeks] = useState<string>(String(course.durationWeeks ?? 16));
-  const [totalHours, setTotalHours] = useState<string>(String(course.totalHours ?? 60));
+  const [durationWeeks, setDurationWeeks] = useState<string>((course.durationWeeks ?? 0) > 0 ? String(course.durationWeeks) : "");
+  const [totalHours, setTotalHours] = useState<string>((course.totalHours ?? 0) > 0 ? String(course.totalHours) : "");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 

@@ -101,6 +101,12 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
         }
 
+        var invitingUser = await _userRepository.Get().Include(u => u.UserRoles)
+            .FirstOrDefaultAsync(u => u.Id == _userContext.UserId && u.IsActive, cancellationToken);
+        if (invitingUser == null || (!invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.Administrator) &&
+            !(invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin) && university != null && invitingUser.UniversityId == university.Id)))
+            return Error.Forbidden("Courses.InviteForbidden", "You cannot invite students to this university.");
+
         var baseUrl = !string.IsNullOrWhiteSpace(_configuration.SiteUrl)
             ? _configuration.SiteUrl.TrimEnd('/')
             : (_configuration.Cors.AllowedOrigins.FirstOrDefault()?.TrimEnd('/') ?? "http://localhost:3000");
@@ -115,7 +121,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         Domain.Universities.Cohort? resolvedCohort = null;
         if (!cohortId.HasValue && !string.IsNullOrWhiteSpace(batchName))
         {
-            resolvedCohort = await _cohortRepository.Get()
+            resolvedCohort = await _cohortRepository.Get().Include(c => c.Programme)
                 .FirstOrDefaultAsync(c =>
                     (university != null ? c.UniversityId == university.Id : c.UniversityId == null) &&
                     c.Name == batchName &&
@@ -127,7 +133,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         }
         else if (cohortId.HasValue)
         {
-            resolvedCohort = await _cohortRepository.Get()
+            resolvedCohort = await _cohortRepository.Get().Include(c => c.Programme)
                 .FirstOrDefaultAsync(c => c.Id == cohortId.Value && !c.IsDeleted, cancellationToken);
             if (resolvedCohort == null || (university != null && resolvedCohort.UniversityId != university.Id))
             {
@@ -156,6 +162,17 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     ErrorCodes.Cohort.SemesterNotConfigured,
                     _localizer[ErrorCodes.Cohort.SemesterNotConfigured]);
             }
+        }
+
+        if (university != null)
+        {
+            if (resolvedCohort == null || !resolvedCohort.IsActive || !university.IsActive ||
+                resolvedCohort.Programme == null || !resolvedCohort.Programme.IsActive ||
+                resolvedCohort.Programme.UniversityId != university.Id || request.Semester is null or < 1 ||
+                (!resolvedCohort.Semesters.Contains(request.Semester.Value) && resolvedCohort.CurrentSemester != request.Semester) ||
+                (request.ProgrammeId.HasValue && request.ProgrammeId != resolvedCohort.ProgrammeId))
+                return Error.Validation("Courses.InvalidEnrollment", "Select a valid batch, programme and configured semester.");
+            request.ProgrammeId = resolvedCohort.ProgrammeId;
         }
 
         var effectiveBatchName = string.IsNullOrWhiteSpace(batchName) ? "General Pool" : batchName;
@@ -218,6 +235,16 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                         await _learnerRepository.SaveChangesAsync(cancellationToken);
                     }
 
+                    await _cohortMemberRepository.Get()
+                        .Where(m => m.LearnerId == existingUser.Learner.Id && m.CohortId != cohortId.Value && m.Status == CohortMemberStatus.Active)
+                        .ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, CohortMemberStatus.Transferred)
+                            .SetProperty(m => m.IsActive, false).SetProperty(m => m.LeftAt, now)
+                            .SetProperty(m => m.TransferredToCohortId, cohortId).SetProperty(m => m.UpdatedAt, now), cancellationToken);
+                    await _cohortMemberRepository.Get()
+                        .Where(m => m.LearnerId == existingUser.Learner.Id && m.CohortId == cohortId.Value && m.Status == CohortMemberStatus.Active)
+                        .ExecuteUpdateAsync(s => s.SetProperty(m => m.Semester, request.Semester)
+                            .SetProperty(m => m.IsActive, true).SetProperty(m => m.LeftAt, (DateTime?)null)
+                            .SetProperty(m => m.UpdatedAt, now), cancellationToken);
                     var alreadyMember = await _cohortMemberRepository.Get()
                         .AnyAsync(m => m.CohortId == cohortId.Value && m.LearnerId == existingUser.Learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
                     if (!alreadyMember)
@@ -361,7 +388,8 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
                     {
                         ["StudentName"] = job.FullName ?? "Student",
                         ["UniversityName"] = universityName,
-                        ["BatchName"] = cohortBatchName,
+                        ["BatchName"] = request.Semester.HasValue ? $"{cohortBatchName} · Semester {request.Semester}" : cohortBatchName,
+                        ["Semester"] = request.Semester?.ToString() ?? "",
                         ["ActivationLink"] = job.ActivationUrl
                     };
 
