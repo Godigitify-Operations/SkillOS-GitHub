@@ -7,17 +7,13 @@ import {
   Eye,
   Info,
   Laptop,
-  Layers,
   Lock,
-  Play,
   ScanSearch,
   Shield,
   Sparkles,
 } from "lucide-react";
 import { FaJava } from "react-icons/fa6";
 import { SiCplusplus, SiGo, SiJavascript, SiPython } from "react-icons/si";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -162,86 +158,40 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                 <div className="mt-3 flex items-start gap-2 rounded-[10px] border border-brand/25 bg-white px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
                   <Info className="mt-0.5 size-3.5 shrink-0 text-brand" />
                   <span>
-                    Students can initiate their test session at any point between{" "}
-                    <strong className="font-semibold text-brand">10:00 AM</strong> and{" "}
-                    <strong className="font-semibold text-brand">04:00 PM IST</strong> without
-                    penalty. The remaining time ticks down automatically.
+                    Students can start anytime between the selected{" "}
+                    <strong className="font-semibold text-foreground">Start</strong> and{" "}
+                    <strong className="font-semibold text-foreground">End</strong> time. Once started,
+                    they get up to{" "}
+                    <strong className="font-semibold text-brand">{state.durationMinutes} min</strong>{" "}
+                    (capped at the End time).
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <Label className="text-xs font-semibold text-foreground">
-                  Contest Duration Limit
-                </Label>
-                <Select
-                  value={String(state.durationMinutes)}
-                  onValueChange={(val) => onChange({ durationMinutes: Number(val) || 120 })}
-                >
-                  <SelectTrigger className="mt-1.5 h-9 w-full rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs font-medium">
-                    <div className="flex items-center gap-2">
-                      <Clock className="size-3.5 text-muted-foreground" />
-                      <SelectValue />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="60">1 Hour (Fixed)</SelectItem>
-                    <SelectItem value="90">90 Mins (Fixed)</SelectItem>
-                    <SelectItem value="120">2 Hours (Fixed)</SelectItem>
-                    <SelectItem value="180">3 Hours (Fixed)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label className="text-xs font-semibold text-foreground">Session Type</Label>
-                <Select
-                  value={state.sessionType}
-                  onValueChange={(val) => val && onChange({ sessionType: val })}
-                >
-                  <SelectTrigger className="mt-1.5 h-9 w-full rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs font-medium">
-                    <div className="flex items-center gap-2">
-                      <Layers className="size-3.5 text-muted-foreground" />
-                      <SelectValue />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Single Sitting (Continuous)">
-                      Single Sitting (Continuous)
-                    </SelectItem>
-                    <SelectItem value="Checkpointed Lab Window">Checkpointed Lab Window</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <Label className="text-xs font-semibold text-foreground">
+                Contest Duration Limit <span className="text-rose-500">*</span>
+              </Label>
+              <Select
+                value={String(state.durationMinutes)}
+                onValueChange={(val) => onChange({ durationMinutes: Number(val) || 120 })}
+              >
+                <SelectTrigger className="mt-1.5 h-9 w-full rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs font-medium">
+                  <div className="flex items-center gap-2">
+                    <Clock className="size-3.5 text-muted-foreground" />
+                    <SelectValue />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="30">30 Minutes</SelectItem>
+                  <SelectItem value="60">1 Hour (60 min)</SelectItem>
+                  <SelectItem value="90">90 Minutes</SelectItem>
+                  <SelectItem value="120">2 Hours (120 min)</SelectItem>
+                  <SelectItem value="180">3 Hours (180 min)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-
-            {/* 5-min grace callout */}
-            <label className="flex cursor-pointer items-center gap-3.5 rounded-[14px] border border-border/70 bg-muted/40 px-4 py-3.5 transition-colors hover:border-brand/25">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/icons/contests/grace-folder.svg"
-                alt=""
-                width={29}
-                height={29}
-                className="size-7 shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-foreground">
-                  Allow 5-min grace period for network latency and compilation recovery.
-                </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                  If candidates encounter connectivity drops during an active code execution,
-                  execution state and buffer are restored securely.
-                </p>
-              </div>
-              <Checkbox
-                checked={state.gracePeriodEnabled}
-                onCheckedChange={(checked) => onChange({ gracePeriodEnabled: checked })}
-                className="size-[18px] shrink-0 rounded-[5px] border-[1.5px] border-muted-foreground/50 bg-white data-checked:border-brand data-checked:bg-brand"
-              />
-            </label>
           </CardContent>
         </Card>
 
@@ -307,7 +257,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
         </Card>
       </div>
 
-      {/* Right 5 cols: TechLearns Shield */}
+      {/* Right 5 cols: Proctoring & Integrity Rules */}
       <div className="lg:col-span-5">
         <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-6 ring-0 shadow-none">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
@@ -316,48 +266,43 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
             </div>
             <div>
               <CardTitle className="text-[17px] font-bold text-foreground">
-                TechLearns Shield™
+                Proctoring &amp; Integrity Rules
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Automated Academic Integrity Guardrails
+                Optional browser restrictions during the contest
               </p>
             </div>
           </CardHeader>
 
           <CardContent className="flex flex-col gap-3.5 p-0">
-            <p className="text-xs leading-relaxed text-foreground">
-              Configure real-time behavioral heuristics and browser locks. High integrity ratings
-              unlock certified university credit export.
-            </p>
-
             <div className="flex flex-col gap-2.5">
               {[
                 {
                   key: "fullScreenEnforcement" as const,
                   icon: ScanSearch,
-                  title: "Full-Screen Enforcement",
-                  desc: "Forces locked kiosk mode. Browser auto-submits code on repeated escape attempts (> 3 strikes).",
+                  title: "Require Full-Screen",
+                  desc: "Locks the contest view to full-screen and warns on exit.",
                   checked: state.fullScreenEnforcement,
                 },
                 {
                   key: "tabSwitchMonitor" as const,
                   icon: Eye,
-                  title: "Tab Switch & Focus Monitor",
-                  desc: "Issues alerts if student blurs viewport; captures synchronized screenshots for post-contest faculty review.",
+                  title: "Tab-Switch Detection",
+                  desc: "Logs an integrity alert when a student switches tabs or windows.",
                   checked: state.tabSwitchMonitor,
                 },
                 {
                   key: "aiPlagiarismScan" as const,
                   icon: Sparkles,
-                  title: "AI Plagiarism & AST Similarity",
-                  desc: "Real-time abstract syntax tree analysis against student peer submissions and known LLM token patterns.",
+                  title: "Plagiarism Check",
+                  desc: "Flags suspiciously similar submissions across participants.",
                   checked: state.aiPlagiarismScan,
                 },
                 {
                   key: "clipboardLock" as const,
                   icon: Lock,
-                  title: "Copy-Paste & Clipboard Lock",
-                  desc: "Disables external OS clipboard pasting into the coding buffer. Allows internal editor cut-copy-paste.",
+                  title: "Block External Paste",
+                  desc: "Prevents pasting code from outside the editor.",
                   checked: state.clipboardLock,
                 },
               ].map((item) => {
@@ -387,35 +332,6 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   </div>
                 );
               })}
-            </div>
-
-            <div className="rounded-[14px] border border-border bg-muted/40 p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/icons/contests/proctor-doc.svg"
-                alt=""
-                width={48}
-                height={48}
-                className="size-12"
-              />
-              <p className="mt-2.5 text-[13px] font-bold text-foreground">Proctor Preview Ready</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Preview how candidate screen lockdown manifests.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-3 h-9 w-full gap-2 rounded-lg border-brand/45 bg-white text-xs font-semibold text-brand hover:bg-brand-tint/60 cursor-pointer"
-                onClick={() =>
-                  toast.info("Proctor Lockdown Simulation (Preview)", {
-                    description: `Fullscreen: ${state.fullScreenEnforcement ? "ON" : "OFF"} • Tab Monitor: ${state.tabSwitchMonitor ? "ON" : "OFF"} • AST Scan: ${state.aiPlagiarismScan ? "ON" : "OFF"}`,
-                  })
-                }
-              >
-                <Play className="size-3.5" />
-                Simulate Test
-              </Button>
             </div>
           </CardContent>
         </Card>

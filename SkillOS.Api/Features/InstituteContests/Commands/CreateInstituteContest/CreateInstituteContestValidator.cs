@@ -71,6 +71,7 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
         {
             problem.RuleFor(p => p.Code).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Title).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(200).WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.Description).MaximumLength(16384).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Difficulty).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Points).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
             problem.RuleFor(p => p.TestCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);

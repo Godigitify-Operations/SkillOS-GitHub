@@ -29,7 +29,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -43,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useContestProblemBank } from "../../data/queries";
@@ -139,9 +139,24 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [customTitle, setCustomTitle] = useState("");
+  const [customDescription, setCustomDescription] = useState("");
   const [customDifficulty, setCustomDifficulty] =
     useState<ContestProblemConfig["difficulty"]>("Medium");
   const [customPoints, setCustomPoints] = useState(100);
+  const [customTagsInput, setCustomTagsInput] = useState("");
+  const [customSetupSql, setCustomSetupSql] = useState("");
+  const [customTestCases, setCustomTestCases] = useState<
+    NonNullable<ContestProblemConfig["testCases"]>
+  >([
+    {
+      id: "tc-initial-1",
+      title: "Sample Case 1",
+      input: "",
+      expectedOutput: "",
+      isHidden: false,
+      pointsWeight: 10,
+    },
+  ]);
   const [expandedProblemId, setExpandedProblemId] = useState<string | null>(null);
 
   const totalPoints = useMemo(
@@ -214,28 +229,79 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     toast.success(`Added "${preset.title}" to contest.`);
   };
 
+  const resetCustomForm = () => {
+    setCustomTitle("");
+    setCustomDescription("");
+    setCustomDifficulty("Medium");
+    setCustomPoints(100);
+    setCustomTagsInput("");
+    setCustomSetupSql("");
+    setCustomTestCases([
+      {
+        id: `tc-${Date.now()}-1`,
+        title: "Sample Case 1",
+        input: "",
+        expectedOutput: "",
+        isHidden: false,
+        pointsWeight: 10,
+      },
+    ]);
+  };
+
   const handleCreateCustom = () => {
     if (!customTitle.trim()) {
       toast.error("Please enter a problem title.");
       return;
     }
+    if (!Number.isFinite(customPoints) || customPoints < 10 || customPoints > 500) {
+      toast.error("Problem points must be between 10 and 500.");
+      return;
+    }
+    if (customTestCases.length === 0) {
+      toast.error("Add at least one test case.");
+      return;
+    }
+    const invalidCase = customTestCases.find((tc) => !tc.title.trim());
+    if (invalidCase) {
+      toast.error("Every test case needs a title.");
+      return;
+    }
+
+    const parsedTags = customTagsInput
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const normalizedCases = customTestCases.map((tc, index) => ({
+      id: tc.id,
+      title: tc.title.trim() || `Case ${index + 1}`,
+      input: tc.input,
+      expectedOutput: tc.expectedOutput,
+      isHidden: tc.isHidden,
+      pointsWeight: Math.max(0, Math.round(tc.pointsWeight)),
+    }));
+
+    const cleanedDescription = customDescription.replace(/^(?:<p>(?:<br\s*\/?>|\s)*<\/p>)+$/gi, "").trim();
+
     const created: ContestProblemConfig = {
       id: `custom-${Date.now()}`,
       code: String(state.problems.length + 1).padStart(2, "0"),
       title: customTitle.trim(),
+      description: cleanedDescription || null,
       difficulty: customDifficulty,
-      points: customPoints,
-      testCasesCount: 0,
-      hiddenCasesCount: 0,
-      testCases: [],
-      tags: ["Custom", customDifficulty],
+      points: Math.round(customPoints),
+      testCasesCount: normalizedCases.length,
+      hiddenCasesCount: normalizedCases.filter((tc) => tc.isHidden).length,
+      testCases: normalizedCases,
+      setupSql: customSetupSql.trim() || null,
+      tags: parsedTags.length > 0 ? parsedTags : [customDifficulty],
       solvedCount: 0,
       attemptsCount: 0,
     };
     updateProblems([...state.problems, created]);
-    setCustomTitle("");
+    resetCustomForm();
     setCustomModalOpen(false);
-    toast.info(`Preview only — created "${created.title}" in local draft.`);
+    toast.success(`Added "${created.title}" (${normalizedCases.length} test case${normalizedCases.length === 1 ? "" : "s"}).`);
   };
 
   return (
@@ -716,84 +782,293 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       </div>
 
       {/* Create Custom Problem Dialog */}
-      <Dialog open={customModalOpen} onOpenChange={setCustomModalOpen}>
-        <DialogContent className="sm:max-w-[440px] rounded-[24px] border border-border bg-white p-6 shadow-[0px_0px_0px_1px_rgba(226,232,240,0.8),0px_20px_40px_-15px_rgba(67,56,202,0.12)]">
-          <DialogHeader className="gap-1.5 border-b border-border pb-3.5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
-                <Plus className="size-4" />
+      <Dialog
+        open={customModalOpen}
+        onOpenChange={(open) => {
+          setCustomModalOpen(open);
+          if (!open) resetCustomForm();
+        }}
+      >
+        <DialogContent className="inset-0 top-0 left-0 translate-x-0 translate-y-0 flex h-dvh w-screen max-w-none sm:max-w-none flex-col gap-0 rounded-none border-0 bg-[#F7F9FE] p-0 shadow-none">
+          <DialogHeader className="shrink-0 gap-1.5 border-b border-border bg-white px-6 py-4">
+            <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pr-10">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
+                  <Plus className="size-4" />
+                </div>
+                <div>
+                  <DialogTitle className="text-[17px] font-bold text-foreground">
+                    Create Coding Problem
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-muted-foreground">
+                    Configure the problem statement, metadata, and test cases for automated JudgeBox grading.
+                  </DialogDescription>
+                </div>
               </div>
-              <DialogTitle className="text-[17px] font-bold text-foreground">
-                Create Custom Contest Problem
-              </DialogTitle>
+              <div className="hidden items-center gap-2 sm:flex">
+                <span className="rounded-full border border-border bg-muted/30 px-3 py-1 text-xs font-semibold text-foreground">
+                  {customPoints} pts
+                </span>
+                <span className="rounded-full border border-brand/25 bg-brand-tint/60 px-3 py-1 text-xs font-semibold text-brand">
+                  {customTestCases.length} {customTestCases.length === 1 ? "test case" : "test cases"}
+                </span>
+              </div>
             </div>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Add a new problem to this contest&apos;s challenge queue.
-            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3.5 py-1">
-            <div>
-              <Label htmlFor="custom-prob-title" className="text-xs font-semibold text-foreground">
-                Problem Title
-              </Label>
-              <Input
-                id="custom-prob-title"
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder="e.g., Fenwick Tree Dynamic Queries"
-                className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 text-xs"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-semibold text-foreground">Difficulty</Label>
-                <Select
-                  value={customDifficulty}
-                  onValueChange={(val) =>
-                    setCustomDifficulty((val as ContestProblemConfig["difficulty"]) || "Medium")
-                  }
-                >
-                  <SelectTrigger className="mt-1.5 h-10 w-full rounded-[12px] border-border bg-muted/30 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Easy">Easy</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="Hard">Hard</SelectItem>
-                  </SelectContent>
-                </Select>
+          <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              {/* Left 5 cols: Problem Metadata & Statement */}
+              <div className="flex flex-col gap-5 lg:col-span-5">
+                <div className="space-y-4 rounded-[18px] border border-[#EDEBF8] bg-white p-5">
+                  <div>
+                    <Label htmlFor="custom-prob-title" className="text-xs font-semibold text-foreground">
+                      Problem Title <span className="text-rose-500">*</span>
+                    </Label>
+                    <Input
+                      id="custom-prob-title"
+                      value={customTitle}
+                      onChange={(e) => setCustomTitle(e.target.value)}
+                      placeholder="e.g., Two Sum – Hash Map Lookup"
+                      className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <Label className="text-xs font-semibold text-foreground">Difficulty</Label>
+                      <Select
+                        value={customDifficulty}
+                        onValueChange={(val) =>
+                          setCustomDifficulty((val as ContestProblemConfig["difficulty"]) || "Medium")
+                        }
+                      >
+                        <SelectTrigger className="mt-1.5 h-10 w-full rounded-[12px] border-border bg-muted/30 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Easy">Easy</SelectItem>
+                          <SelectItem value="Medium">Medium</SelectItem>
+                          <SelectItem value="Hard">Hard</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="custom-prob-pts" className="text-xs font-semibold text-foreground">
+                        Points (10–500)
+                      </Label>
+                      <Input
+                        id="custom-prob-pts"
+                        type="number"
+                        min={10}
+                        max={500}
+                        value={customPoints}
+                        onChange={(e) => setCustomPoints(Number(e.target.value) || 100)}
+                        className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="custom-prob-tags" className="text-xs font-semibold text-foreground">
+                        Tags
+                      </Label>
+                      <Input
+                        id="custom-prob-tags"
+                        value={customTagsInput}
+                        onChange={(e) => setCustomTagsInput(e.target.value)}
+                        placeholder="Arrays, Hashing"
+                        className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs font-semibold text-foreground">
+                      Problem Description
+                    </Label>
+                    <RichTextEditor
+                      value={customDescription}
+                      onChange={setCustomDescription}
+                      ariaLabel="Problem description"
+                      title={customTitle || "Problem Description"}
+                      className="mt-1.5"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-5">
+                  <Label htmlFor="custom-prob-sql" className="text-xs font-semibold text-foreground">
+                    SQL Setup Script <span className="font-normal text-muted-foreground">(Optional, SQL problems only)</span>
+                  </Label>
+                  <Textarea
+                    id="custom-prob-sql"
+                    rows={3}
+                    value={customSetupSql}
+                    maxLength={65536}
+                    onChange={(e) => setCustomSetupSql(e.target.value)}
+                    placeholder="CREATE TABLE ...; INSERT INTO ...;"
+                    className="mt-1.5 rounded-[12px] bg-muted/30 font-mono text-xs"
+                  />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="custom-prob-pts" className="text-xs font-semibold text-foreground">
-                  Points Weight
-                </Label>
-                <Input
-                  id="custom-prob-pts"
-                  type="number"
-                  min={10}
-                  max={500}
-                  value={customPoints}
-                  onChange={(e) => setCustomPoints(Number(e.target.value) || 100)}
-                  className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 font-mono text-xs"
-                />
+
+              {/* Right 7 cols: Test Cases */}
+              <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-5 lg:col-span-7">
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-3.5">
+                  <div>
+                    <p className="text-sm font-bold text-foreground">
+                      Test Cases <span className="text-rose-500">*</span>
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Add at least one test case. Hidden cases are only evaluated during final grading.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setCustomTestCases((prev) => [
+                        ...prev,
+                        {
+                          id: `tc-${Date.now()}-${prev.length + 1}`,
+                          title: `Case ${prev.length + 1}`,
+                          input: "",
+                          expectedOutput: "",
+                          isHidden: true,
+                          pointsWeight: 10,
+                        },
+                      ])
+                    }
+                    className="h-8 gap-1 rounded-full border-brand/30 px-3.5 text-xs font-semibold text-brand cursor-pointer"
+                  >
+                    <Plus className="size-3.5" />
+                    Add Case
+                  </Button>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {customTestCases.map((tc, index) => (
+                    <div
+                      key={tc.id}
+                      className="space-y-2.5 rounded-[14px] border border-border bg-muted/20 p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Input
+                          value={tc.title}
+                          maxLength={200}
+                          onChange={(e) =>
+                            setCustomTestCases((prev) =>
+                              prev.map((item, i) => (i === index ? { ...item, title: e.target.value } : item)),
+                            )
+                          }
+                          placeholder={`Case ${index + 1}`}
+                          className="h-8 max-w-[220px] bg-white text-xs font-medium"
+                          aria-label={`Test case ${index + 1} title`}
+                        />
+                        <div className="flex items-center gap-3">
+                          <label className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                            <span>Weight</span>
+                            <Input
+                              type="number"
+                              min={0}
+                              max={10000}
+                              value={tc.pointsWeight}
+                              onChange={(e) =>
+                                setCustomTestCases((prev) =>
+                                  prev.map((item, i) =>
+                                    i === index
+                                      ? { ...item, pointsWeight: Math.max(0, Number(e.target.value) || 0) }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="h-8 w-16 bg-white font-mono text-xs"
+                            />
+                          </label>
+                          <label className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                            <Switch
+                              checked={tc.isHidden}
+                              onCheckedChange={(checked) =>
+                                setCustomTestCases((prev) =>
+                                  prev.map((item, i) => (i === index ? { ...item, isHidden: checked } : item)),
+                                )
+                              }
+                              className="data-checked:bg-brand"
+                            />
+                            <span>Hidden</span>
+                          </label>
+                          {customTestCases.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCustomTestCases((prev) => prev.filter((_, i) => i !== index))
+                              }
+                              className="rounded-md p-1 text-muted-foreground hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                              aria-label={`Remove test case ${index + 1}`}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <Label className="text-[11px] text-muted-foreground">Standard Input</Label>
+                          <Textarea
+                            rows={3}
+                            value={tc.input}
+                            maxLength={4096}
+                            onChange={(e) =>
+                              setCustomTestCases((prev) =>
+                                prev.map((item, i) => (i === index ? { ...item, input: e.target.value } : item)),
+                              )
+                            }
+                            placeholder="e.g., 4\n2 7 11 15\n9"
+                            className="mt-1 bg-white font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-[11px] text-muted-foreground">Expected Output</Label>
+                          <Textarea
+                            rows={3}
+                            value={tc.expectedOutput}
+                            maxLength={4096}
+                            onChange={(e) =>
+                              setCustomTestCases((prev) =>
+                                prev.map((item, i) =>
+                                  i === index ? { ...item, expectedOutput: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="e.g., 0 1"
+                            className="mt-1 bg-white font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCustomModalOpen(false)}
+                    className="h-9 rounded-md border-border bg-muted/30 px-5 text-xs font-semibold text-foreground hover:bg-slate-100 cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleCreateCustom}
+                    className="h-9 rounded-md bg-brand px-5 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-brand-hover cursor-pointer"
+                  >
+                    Add Problem
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-          <DialogFooter className="gap-2 pt-1">
-            <Button
-              variant="outline"
-              onClick={() => setCustomModalOpen(false)}
-              className="h-9 rounded-lg border-border bg-muted/30 px-4 text-xs font-semibold text-foreground hover:bg-slate-100 cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleCreateCustom}
-              className="h-9 rounded-lg bg-brand px-4 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-brand-hover cursor-pointer"
-            >
-              Add Problem
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

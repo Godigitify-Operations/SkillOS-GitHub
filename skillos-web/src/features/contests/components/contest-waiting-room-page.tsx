@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { ContestNavButton } from "./contest-nav-button";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
@@ -124,6 +125,7 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
   const joinMutation = useJoinContestMutation();
   const contest = detailQuery.data;
 
+  const [isNavigating, setIsNavigating] = useState(false);
   const [countdown, setCountdown] = useState(() =>
     computeRemaining(contest?.startIso),
   );
@@ -147,6 +149,7 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
 
   const handleContinue = () => {
     if (!contest) return;
+    setIsNavigating(true);
     const workspaceUrl = `/contests/${encodeURIComponent(contest.slug)}/workspace`;
     if (contest.status === "ongoing" && !contest.isJoined) {
       joinMutation.mutate(
@@ -154,6 +157,9 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
         {
           onSuccess: () => {
             router.push(workspaceUrl);
+          },
+          onError: () => {
+            setIsNavigating(false);
           },
         },
       );
@@ -448,23 +454,32 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
 
               {/* Bottom Action Bar */}
               <div className="mx-auto mt-4 flex w-full max-w-[500px] items-center gap-6">
-                <Link
+                <ContestNavButton
                   href={`/contests/${encodeURIComponent(slug)}/system-check`}
                   className="inline-flex h-[42px] w-[148px] shrink-0 items-center justify-center rounded-[10px] border border-[#3546CA] bg-white px-6 text-[14px] font-semibold leading-[20px] text-[#3546CA] transition-colors hover:bg-[#E8EDFF]"
                 >
                   Back
-                </Link>
+                </ContestNavButton>
 
                 <button
                   type="button"
-                  disabled={joinMutation.isPending}
+                  disabled={joinMutation.isPending || isNavigating}
                   onClick={handleContinue}
                   className="group inline-flex h-[42px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60"
                 >
+                  {(joinMutation.isPending || isNavigating) && (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  )}
                   <span>
-                    {joinMutation.isPending ? "Starting..." : "Continue"}
+                    {joinMutation.isPending
+                      ? "Starting..."
+                      : isNavigating
+                        ? "Entering..."
+                        : "Continue"}
                   </span>
-                  <FluidArrowRight className="size-4" />
+                  {!(joinMutation.isPending || isNavigating) && (
+                    <FluidArrowRight className="size-4" />
+                  )}
                 </button>
               </div>
             </>

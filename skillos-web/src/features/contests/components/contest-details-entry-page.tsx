@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
 import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
+import { ContestNavButton } from "./contest-nav-button";
 
 const SYLLABUS_ICONS = [
   "/contests/details/icon-syllabus-arrays.svg",
@@ -451,12 +452,22 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     </div>
                   </div>
 
-                  <Link
-                    href={`/contests/${encodeURIComponent(contest.slug)}/system-check`}
-                    className="inline-flex h-[44px] w-full items-center justify-center rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0]"
-                  >
-                    Proceed to System Check
-                  </Link>
+                  {contest.hasSubmitted ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex h-[44px] w-full cursor-not-allowed items-center justify-center rounded-[10px] bg-[#E2E8F0] px-6 text-[14px] font-semibold leading-[20px] text-[#64748B]"
+                    >
+                      Done
+                    </button>
+                  ) : (
+                    <ContestNavButton
+                      href={`/contests/${encodeURIComponent(contest.slug)}/system-check`}
+                      className="inline-flex h-[44px] w-full items-center justify-center rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0]"
+                    >
+                      Proceed to System Check
+                    </ContestNavButton>
+                  )}
                 </div>
               </article>
             </div>

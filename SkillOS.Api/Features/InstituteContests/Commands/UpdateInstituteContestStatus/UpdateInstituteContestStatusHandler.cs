@@ -76,12 +76,13 @@ public sealed class UpdateInstituteContestStatusHandler
         }
 
         var contest = contestResult.Value;
+        var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, DateTime.UtcNow);
 
-        if (!ContestStatusRules.CanTransition(contest.Status, targetStatus))
+        if (!ContestStatusRules.CanTransition(effectiveStatus, targetStatus))
         {
             return Error.Validation(
                 ErrorCodes.Contest.InvalidStatusTransition,
-                _localizer[ErrorCodes.Contest.InvalidStatusTransition, contest.Status, targetStatus]);
+                _localizer[ErrorCodes.Contest.InvalidStatusTransition, effectiveStatus, targetStatus]);
         }
 
         if (targetStatus == "live" && contest.Problems.All(p => p.IsDeleted))

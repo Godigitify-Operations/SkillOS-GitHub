@@ -3,6 +3,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.InstituteContests.DTOs;
+using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 
@@ -50,14 +51,24 @@ public sealed class GetLearnerContestsHandler
                              && (!c.Cohorts.Any(cc => !cc.IsDeleted)
                                  || (cohortId.HasValue && c.Cohorts.Any(cc => !cc.IsDeleted && cc.CohortId == cohortId.Value))))));
 
+        var nowUtc = DateTime.UtcNow;
+
         var counts = await baseVisibleQuery
             .GroupBy(_ => 1)
             .Select(g => new
             {
                 AllCount = g.Count(),
-                OngoingCount = g.Count(c => c.Status == "live"),
-                UpcomingCount = g.Count(c => c.Status == "upcoming"),
-                CompletedCount = g.Count(c => c.Status != "live" && c.Status != "upcoming"),
+                OngoingCount = g.Count(c =>
+                    (c.Status == "live" || (c.Status == "upcoming" && c.StartAtUtc <= nowUtc))
+                    && (c.EndAtUtc != null
+                        ? c.EndAtUtc > nowUtc
+                        : c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? ContestStatusRules.DefaultGracePeriodMinutes : 0)) > nowUtc)),
+                UpcomingCount = g.Count(c => c.Status == "upcoming" && c.StartAtUtc > nowUtc),
+                CompletedCount = g.Count(c =>
+                    (c.Status != "live" && c.Status != "upcoming")
+                    || (c.EndAtUtc != null
+                        ? c.EndAtUtc <= nowUtc
+                        : c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? ContestStatusRules.DefaultGracePeriodMinutes : 0)) <= nowUtc)),
                 MyContestsCount = userId == Guid.Empty
                     ? 0
                     : g.Count(c => c.Participants.Any(p => p.UserId == userId && !p.IsDeleted)),
@@ -105,15 +116,23 @@ public sealed class GetLearnerContestsHandler
             var targetStatus = request.Status.Trim().ToLowerInvariant();
             if (targetStatus == "live" || targetStatus == "ongoing")
             {
-                filteredQuery = filteredQuery.Where(c => c.Status == "live");
+                filteredQuery = filteredQuery.Where(c =>
+                    (c.Status == "live" || (c.Status == "upcoming" && c.StartAtUtc <= nowUtc))
+                    && (c.EndAtUtc != null
+                        ? c.EndAtUtc > nowUtc
+                        : c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? ContestStatusRules.DefaultGracePeriodMinutes : 0)) > nowUtc));
             }
             else if (targetStatus == "upcoming")
             {
-                filteredQuery = filteredQuery.Where(c => c.Status == "upcoming");
+                filteredQuery = filteredQuery.Where(c => c.Status == "upcoming" && c.StartAtUtc > nowUtc);
             }
             else
             {
-                filteredQuery = filteredQuery.Where(c => c.Status != "live" && c.Status != "upcoming");
+                filteredQuery = filteredQuery.Where(c =>
+                    (c.Status != "live" && c.Status != "upcoming")
+                    || (c.EndAtUtc != null
+                        ? c.EndAtUtc <= nowUtc
+                        : c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? ContestStatusRules.DefaultGracePeriodMinutes : 0)) <= nowUtc));
             }
         }
 
@@ -175,12 +194,14 @@ public sealed class GetLearnerContestsHandler
                 c.Category,
                 c.CompetencyTier,
                 c.DurationMinutes,
+                c.GracePeriodEnabled,
                 ProblemsCount = c.Problems.Count(p => !p.IsDeleted),
                 ParticipantsCount = c.Participants.Count(p => !p.IsDeleted),
                 c.StartAtUtc,
                 c.EndAtUtc,
                 c.Domains,
                 IsJoined = userId != Guid.Empty && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted),
+                HasSubmitted = userId != Guid.Empty && c.Submissions.Any(s => s.UserId == userId && !s.IsDeleted),
             })
             .ToListAsync(cancellationToken);
 
@@ -197,7 +218,14 @@ public sealed class GetLearnerContestsHandler
             c.Code,
             c.Title,
             c.Subtitle,
-            NormalizeLearnerStatus(c.Status),
+            NormalizeLearnerStatus(
+                SkillOS.Api.Features.InstituteContests.Shared.ContestStatusRules.ResolveEffectiveStatus(
+                    c.Status,
+                    c.StartAtUtc,
+                    c.EndAtUtc,
+                    c.DurationMinutes,
+                    c.GracePeriodEnabled,
+                    nowUtc)),
             c.Scope,
             c.Category,
             string.IsNullOrWhiteSpace(c.CompetencyTier) ? "Intermediate" : c.CompetencyTier,
@@ -207,7 +235,8 @@ public sealed class GetLearnerContestsHandler
             c.StartAtUtc.ToString("O", CultureInfo.InvariantCulture),
             c.EndAtUtc?.ToString("O", CultureInfo.InvariantCulture),
             c.Domains,
-            c.IsJoined)).ToList();
+            c.IsJoined,
+            c.HasSubmitted)).ToList();
 
         return new LearnerContestsPageDto(
             Items: items,

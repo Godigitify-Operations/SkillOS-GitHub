@@ -64,10 +64,15 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
         }
 
         var learner = await _learners.Get()
+            .AsTracking()
             .Include(l => l.Course)
             .Include(l => l.Institution)
             .Include(l => l.TargetRole)
             .FirstOrDefaultAsync(l => l.UserId == userId, cancellationToken);
+
+        string? matchedCourseName = null;
+        string? matchedInstitutionName = null;
+        string? matchedRoleTitle = null;
 
         var isNewLearner = learner == null;
         if (learner == null)
@@ -124,8 +129,8 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                 if (matchedCourse != null)
                 {
                     learner.CourseId = matchedCourse.Id;
-                    learner.Course = matchedCourse;
                     learner.CustomCourse = null;
+                    matchedCourseName = matchedCourse.Name;
                 }
                 else
                 {
@@ -157,8 +162,8 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                 if (matchedInst != null)
                 {
                     learner.InstitutionId = matchedInst.Id;
-                    learner.Institution = matchedInst;
                     learner.CustomInstitution = null;
+                    matchedInstitutionName = matchedInst.GetEntityName() ?? matchedInst.Name;
                 }
                 else
                 {
@@ -183,7 +188,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             var primaryRole = cleanRoles.FirstOrDefault();
             if (primaryRole != null)
             {
-                await ApplyTargetRoleAsync(learner, primaryRole, cancellationToken);
+                matchedRoleTitle = await ApplyTargetRoleAsync(learner, primaryRole, cancellationToken);
             }
             else
             {
@@ -204,7 +209,7 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             }
             else
             {
-                await ApplyTargetRoleAsync(learner, roleTitle, cancellationToken);
+                matchedRoleTitle = await ApplyTargetRoleAsync(learner, roleTitle, cancellationToken);
                 learner.TargetRoles = new List<string> { roleTitle };
             }
         }
@@ -241,6 +246,8 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
         }
         else
         {
+            learner.UpdatedAt = DateTime.UtcNow;
+            learner.UpdatedBy = userId;
             await _learners.SaveChangesAsync(cancellationToken);
         }
 
@@ -250,9 +257,9 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
         {
             Stage = learner.EducationStage,
             CustomStage = learner.CustomEducationStage,
-            Course = learner.Course?.Name ?? learner.CustomCourse,
-            Institution = learner.Institution?.GetEntityName() ?? learner.Institution?.Name ?? learner.CustomInstitution,
-            TargetRole = learner.TargetRole?.Title ?? learner.CustomRole ?? learner.TargetRoles?.FirstOrDefault(),
+            Course = matchedCourseName ?? (learner.CourseId == learner.Course?.Id ? learner.Course?.Name : null) ?? learner.CustomCourse,
+            Institution = matchedInstitutionName ?? (learner.InstitutionId == learner.Institution?.Id ? (learner.Institution?.GetEntityName() ?? learner.Institution?.Name) : null) ?? learner.CustomInstitution,
+            TargetRole = matchedRoleTitle ?? (learner.TargetRoleId == learner.TargetRole?.Id ? learner.TargetRole?.Title : null) ?? learner.CustomRole ?? learner.TargetRoles?.FirstOrDefault(),
             TargetRoles = learner.TargetRoles?.ToList() ?? new List<string>(),
             Language = learner.LearningLanguage,
             Skills = learner.Skills?.ToList() ?? new List<string>(),
@@ -262,21 +269,22 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
         };
     }
 
-    private async Task ApplyTargetRoleAsync(Learner learner, string roleTitle, CancellationToken cancellationToken)
+    private async Task<string?> ApplyTargetRoleAsync(Learner learner, string roleTitle, CancellationToken cancellationToken)
     {
         var matchedRole = await _techRoles.Get()
             .FirstOrDefaultAsync(r => r.Title.ToLower() == roleTitle.ToLower(), cancellationToken);
         if (matchedRole != null)
         {
             learner.TargetRoleId = matchedRole.Id;
-            learner.TargetRole = matchedRole;
             learner.CustomRole = null;
+            return matchedRole.Title;
         }
         else
         {
             learner.TargetRoleId = null;
             learner.TargetRole = null;
             learner.CustomRole = roleTitle;
+            return null;
         }
     }
 }

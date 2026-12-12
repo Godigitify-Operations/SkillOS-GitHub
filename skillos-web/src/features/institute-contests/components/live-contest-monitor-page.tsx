@@ -227,7 +227,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   ? "bg-orange-100 text-orange-800 border-orange-300"
                   : "bg-slate-50 text-muted-foreground border-border";
           return (
-            <div className="flex items-center justify-center">
+            <div className="flex items-center justify-start">
               <span
                 className={cn(
                   "inline-flex size-7 items-center justify-center rounded-full border font-mono text-xs font-bold tabular-nums",
@@ -287,7 +287,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       return {
         id: `problem-${code}`,
         header: () => (
-          <div className="text-center">
+          <div className="text-left">
             <div>{code}</div>
             <div className="text-[10px] font-normal text-muted-foreground">
               {problem.points} PTS
@@ -306,7 +306,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               verdict: "none" as const,
             };
           return (
-            <div className="flex justify-center">
+            <div className="flex justify-start">
               <ProblemMatrixBadge cell={cell} />
             </div>
           );
@@ -633,7 +633,11 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 variant="outline"
                 size="sm"
                 className="h-9 gap-1.5 rounded-md! text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
-                onClick={() => setAnnouncementOpen(true)}
+                onClick={() =>
+                  toast.info("Announcement isn't available yet.", {
+                    description: "It's on the way.",
+                  })
+                }
               >
                 <Megaphone className="size-3.5" />
                 Announcement

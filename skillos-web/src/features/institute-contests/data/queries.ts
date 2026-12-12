@@ -71,7 +71,7 @@ export function useContestInstitutions(enabled = true) {
   return useQuery({
     queryKey: queryKeys.instituteContests.institutions(),
     queryFn: ({ signal }) => api.instituteContests.listInstitutions(signal),
-    select: (res) => res.data ?? [],
+    select: (res) => res.data ?? { institutions: [], globalLearnerCount: 0 },
     enabled,
     staleTime: 60_000,
   });

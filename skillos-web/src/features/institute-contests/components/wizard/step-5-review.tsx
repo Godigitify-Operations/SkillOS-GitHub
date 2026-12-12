@@ -7,9 +7,7 @@ import {
   Code2,
   Copy,
   Info,
-  Monitor,
   Pencil,
-  ShieldCheck,
   Star,
   Trophy,
   Users,
@@ -23,14 +21,24 @@ import { type ContestWizardState, type WizardCohortOption } from "./contest-wiza
 interface Step5Props {
   state: ContestWizardState;
   cohorts: WizardCohortOption[];
+  globalLearnerCount?: number;
+  isGlobalContest?: boolean;
   onJumpToStep: (step: number) => void;
 }
 
-export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
+export function Step5Review({
+  state,
+  cohorts,
+  globalLearnerCount = 0,
+  isGlobalContest = false,
+  onJumpToStep,
+}: Step5Props) {
   const selectedCohorts = cohorts.filter((c) =>
     state.selectedCohortIds.includes(c.id),
   );
-  const totalTargeted = selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0);
+  const totalTargeted = isGlobalContest
+    ? globalLearnerCount
+    : selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0);
   const totalPoints = state.problems.reduce((sum, p) => sum + p.points, 0);
 
   const easyCount = state.problems.filter((p) => p.difficulty === "Easy").length;
@@ -55,14 +63,14 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
   const overviewRows = [
     {
       icon: Trophy,
-      label: "Contest Type",
-      value: state.scope === "private" ? "Private Institutional" : "Public Invitational",
+      label: "Contest Scope",
+      value: isGlobalContest ? "Global (All Learners)" : "Institute-Specific",
       valueClass: "font-semibold text-foreground",
     },
     {
-      icon: Monitor,
-      label: "Execution Mode",
-      value: "Online (Auto-Submission)",
+      icon: Code2,
+      label: "Languages",
+      value: `${state.languages.length} Enabled`,
       valueClass: "font-semibold text-foreground",
     },
     {
@@ -80,17 +88,10 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
     {
       icon: Users,
       label: "Participants",
-      value: `${totalTargeted} (${selectedCohorts.map((c) => c.shortLabel).join(" & ") || "All Cohorts"})`,
+      value: isGlobalContest
+        ? `${totalTargeted} (Global)`
+        : `${totalTargeted} (${selectedCohorts.map((c) => c.shortLabel).join(" & ") || "No Cohorts"})`,
       valueClass: "font-semibold tabular-nums text-foreground",
-    },
-    {
-      icon: ShieldCheck,
-      label: "Integrity Grade",
-      value:
-        state.fullScreenEnforcement && state.aiPlagiarismScan
-          ? "Strict (Tier A+)"
-          : "Standard",
-      valueClass: "font-semibold text-emerald-600",
     },
   ];
 
@@ -144,15 +145,17 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
                 <p className="mt-0.5 font-bold text-foreground">{state.title}</p>
               </div>
               <div>
-                <p className="text-[10px] font-medium text-muted-foreground">Target Cohort</p>
+                <p className="text-[10px] font-medium text-muted-foreground">Target Audience</p>
                 <p className="mt-0.5 font-semibold text-foreground">
-                  {selectedCohorts.map((c) => c.shortLabel).join(", ") || "All Cohorts"}
+                  {isGlobalContest
+                    ? "Global (All Learners)"
+                    : selectedCohorts.map((c) => c.shortLabel).join(", ") || "None selected"}
                 </p>
               </div>
               <div>
                 <p className="text-[10px] font-medium text-muted-foreground">Student Pool</p>
                 <p className="mt-0.5 font-bold tabular-nums text-foreground">
-                  {totalTargeted} Enrolled
+                  {totalTargeted} {isGlobalContest ? "Active" : "Enrolled"}
                 </p>
               </div>
               <div>
@@ -202,8 +205,10 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-medium text-muted-foreground">Session Type</p>
-                <p className="mt-0.5 font-semibold text-foreground">{state.sessionType}</p>
+                <p className="text-[10px] font-medium text-muted-foreground">Languages</p>
+                <p className="mt-0.5 font-semibold text-foreground">
+                  {state.languages.join(", ")}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] font-medium text-muted-foreground">Security &amp; Proctoring</p>
@@ -337,15 +342,15 @@ export function Step5Review({ state, cohorts, onJumpToStep }: Step5Props) {
                 </span>
               </div>
               <div>
-                <p className="text-[10px] font-medium text-muted-foreground">Rewards &amp; Badges</p>
+                <p className="text-[10px] font-medium text-muted-foreground">Display Handles</p>
                 <p className="mt-0.5 font-semibold text-foreground">
-                  Gold (1–3) • Silver (4–10) • Bronze (11–25)
+                  {state.anonymousHandles ? "Anonymous (Roll No.)" : "Real Names"}
                 </p>
               </div>
               <div>
                 <p className="text-[10px] font-medium text-muted-foreground">Certificate</p>
-                <span className="mt-0.5 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">
-                  {state.autoIssueCertificate ? "✓ Auto-Issue Enabled" : "Manual"}
+                <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                  Coming Soon
                 </span>
               </div>
             </div>

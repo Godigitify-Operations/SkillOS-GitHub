@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ContestNavButton } from "./contest-nav-button";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import {
   STUDENT_CONTESTS_PATH,
@@ -28,19 +28,19 @@ export function ContestSubmittedPage({ slug }: { slug: string }) {
           </p>
 
           <div className="flex w-full max-w-[344px] flex-col gap-4">
-            <Link
+            <ContestNavButton
               href={`/contests/${encodeURIComponent(slug)}/score`}
               className="inline-flex h-[46px] w-full items-center justify-center rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0]"
             >
               View Assessment Score
-            </Link>
+            </ContestNavButton>
 
-            <Link
+            <ContestNavButton
               href={STUDENT_SKILL_PASSPORT_PATH}
               className="inline-flex h-[46px] w-full items-center justify-center rounded-[10px] border border-[#3546CA]/40 bg-white px-6 text-[14px] font-semibold leading-[20px] text-[#3546CA] transition-colors hover:bg-[#E8EDFF]/50"
             >
               View Skills Graph
-            </Link>
+            </ContestNavButton>
           </div>
         </div>
       </div>

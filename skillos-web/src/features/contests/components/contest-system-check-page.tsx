@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { ContestNavButton } from "./contest-nav-button";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { FaChrome } from "react-icons/fa";
@@ -197,6 +197,7 @@ async function runEnvironmentChecks(): Promise<SystemCheckRow[]> {
 export function ContestSystemCheckPage({ slug }: { slug: string }) {
   const router = useRouter();
   const [rows, setRows] = useState<SystemCheckRow[]>(INITIAL_ROWS);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const executeChecks = useCallback(async () => {
     return runEnvironmentChecks();
@@ -369,21 +370,27 @@ export function ContestSystemCheckPage({ slug }: { slug: string }) {
 
           {/* Bottom Actions */}
           <div className="mt-5 flex w-full max-w-[500px] items-center gap-6">
-            <Link
+            <ContestNavButton
               href={`/contests/${encodeURIComponent(slug)}`}
               className="inline-flex h-[44px] w-[148px] shrink-0 items-center justify-center rounded-[10px] border border-[#3546CA] bg-white px-6 text-[14px] font-semibold leading-[20px] text-[#3546CA] transition-colors hover:bg-[#E8EDFF]"
             >
               Back
-            </Link>
+            </ContestNavButton>
 
             <button
               type="button"
-              disabled={isChecking}
-              onClick={handleContinue}
+              disabled={isChecking || isNavigating}
+              onClick={() => {
+                setIsNavigating(true);
+                handleContinue();
+              }}
               className="group inline-flex h-[44px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60"
             >
-              <span>Continue</span>
-              <FluidArrowRight className="size-4" />
+              {isNavigating && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              <span>{isNavigating ? "Loading..." : "Continue"}</span>
+              {!isNavigating && <FluidArrowRight className="size-4" />}
             </button>
           </div>
         </div>

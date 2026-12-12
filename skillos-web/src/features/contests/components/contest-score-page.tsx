@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
+import { ContestNavButton } from "./contest-nav-button";
 import { useSession } from "@/lib/auth/use-session";
 import { useMyProfile } from "@/features/account/data/queries";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
@@ -250,12 +251,12 @@ export function ContestScorePage({ slug }: { slug: string }) {
 
           {/* Action Button */}
           <div className="mt-5 flex w-full justify-center">
-            <Link
+            <ContestNavButton
               href={STUDENT_CONTESTS_PATH}
               className="inline-flex h-[44px] w-full max-w-[369px] items-center justify-center rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0]"
             >
               Close Test Window
-            </Link>
+            </ContestNavButton>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, RotateCcw, Trophy } from "lucide-react";
 import type { StudentContestCardItem } from "../data/types";
 import type { LearnerContestStatus } from "@/services/learner-contests-api";
@@ -592,30 +592,42 @@ export function StudentContestsPage() {
                           View Details
                         </Link>
 
-                        {isLive &&
-                          (contest.isJoined ? (
-                            <Link
-                              href={`/contests/${encodeURIComponent(contest.slug)}`}
-                              className="inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#E8EDFF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#3546CA]"
+                        {(isLive || contest.status === "upcoming") &&
+                          (contest.hasSubmitted ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="inline-flex h-[32px] w-[149px] cursor-not-allowed items-center justify-center gap-1.5 rounded-full bg-[#E6F7EF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#11803A] opacity-80"
                             >
                               <CheckCircle2
-                                className="size-3.5"
+                                className="size-4"
                                 aria-hidden="true"
                               />
-                              Enrolled
+                              Done
+                            </button>
+                          ) : contest.isJoined ? (
+                            <Link
+                              href={`/contests/${encodeURIComponent(contest.slug)}`}
+                              className="inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#E8EDFF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#3546CA] transition-colors hover:bg-[#D6DFFF]"
+                            >
+                              <CheckCircle2
+                                className="size-4"
+                                aria-hidden="true"
+                              />
+                              {isLive ? "Join" : "Enrolled"}
                             </Link>
                           ) : (
                             <button
                               type="button"
                               disabled={joinMutation.isPending}
                               onClick={() => handleEnroll(contest)}
-                              className="inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#3546CA] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60"
+                              className="group inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#3546CA] px-4 text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60 cursor-pointer"
                             >
-                              <span>Enroll</span>
-                              <img
-                                src="/contests/icon-enroll-arrow.svg"
-                                alt=""
-                                className="size-4 object-contain"
+                              <span>{joinMutation.isPending ? "Joining..." : "Join"}</span>
+                              <FluidArrowRight
+                                size={15}
+                                strokeWidth={2}
+                                className="transition-transform group-hover:translate-x-0.5"
                               />
                             </button>
                           ))}

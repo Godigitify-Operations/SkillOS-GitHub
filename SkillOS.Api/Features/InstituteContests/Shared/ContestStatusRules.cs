@@ -17,6 +17,63 @@ public static class ContestStatusRules
             ? DateTime.SpecifyKind(dt, DateTimeKind.Utc)
             : dt.ToUniversalTime();
 
+    /// <summary>
+    /// Resolves the live effective status of a contest from its persisted status and UTC schedule
+    /// so scheduled contests automatically transition from upcoming -> live -> ended at their
+    /// configured timestamps even without a manual admin click.
+    /// </summary>
+    public static string ResolveEffectiveStatus(
+        string storedStatus,
+        DateTime startAtUtc,
+        DateTime? endAtUtc,
+        int durationMinutes,
+        bool gracePeriodEnabled,
+        DateTime nowUtc)
+    {
+        if (string.Equals(storedStatus, "draft", StringComparison.OrdinalIgnoreCase))
+        {
+            return "draft";
+        }
+
+        if (string.Equals(storedStatus, "ended", StringComparison.OrdinalIgnoreCase))
+        {
+            return "ended";
+        }
+
+        var normalizedStart = NormalizeUtc(startAtUtc);
+        var effectiveEnd = endAtUtc.HasValue
+            ? NormalizeUtc(endAtUtc.Value)
+            : normalizedStart.AddMinutes(durationMinutes + GetGraceMinutes(gracePeriodEnabled));
+
+        if (nowUtc >= effectiveEnd)
+        {
+            return "ended";
+        }
+
+        if (string.Equals(storedStatus, "upcoming", StringComparison.OrdinalIgnoreCase))
+        {
+            return nowUtc >= normalizedStart ? "live" : "upcoming";
+        }
+
+        if (string.Equals(storedStatus, "live", StringComparison.OrdinalIgnoreCase))
+        {
+            return "live";
+        }
+
+        return storedStatus;
+    }
+
+    public static string ResolveEffectiveStatus(
+        SkillOS.Domain.InstituteContests.InstituteContest contest,
+        DateTime nowUtc) =>
+        ResolveEffectiveStatus(
+            contest.Status,
+            contest.StartAtUtc,
+            contest.EndAtUtc,
+            contest.DurationMinutes,
+            contest.GracePeriodEnabled,
+            nowUtc);
+
     public static readonly HashSet<string> ValidStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
         "draft",

@@ -20,6 +20,7 @@ export interface LearnerContestCard {
   endIso?: string | null;
   tags: string[];
   isJoined: boolean;
+  hasSubmitted?: boolean;
 }
 
 export interface LearnerContestsSummary {
@@ -154,11 +155,13 @@ export interface LearnerContestProblem {
   id: string;
   code: string;
   title: string;
+  description?: string | null;
   difficulty: string;
   points: number;
   testCasesCount: number;
   hiddenCasesCount: number;
   tags: string[];
+  sampleTestCases?: LearnerContestSampleTestCase[];
 }
 
 export interface SubmitContestSolutionPayload {
@@ -166,6 +169,26 @@ export interface SubmitContestSolutionPayload {
   language: string;
   sourceCode: string;
   contestId?: string;
+}
+
+export interface RunContestSampleCaseResult {
+  testCaseId: string;
+  title: string;
+  passed: boolean;
+  verdict: string;
+  runtimeMs: number;
+  input?: string | null;
+  expectedOutput: string;
+  actualOutput?: string | null;
+  errorOutput?: string | null;
+}
+
+export interface RunContestSampleResult {
+  verdict: string;
+  passedCount: number;
+  totalCount: number;
+  maxRuntimeMs: number;
+  cases: RunContestSampleCaseResult[];
 }
 
 export interface LearnerContestDetail {
@@ -200,11 +223,33 @@ export interface LearnerContestDetail {
   flexibleStartWindow: boolean;
   gracePeriodEnabled: boolean;
   problems?: LearnerContestProblem[];
+  hasSubmitted?: boolean;
 }
 
 export interface GetLearnerContestAnalyticsParams {
   range?: string;
   skillTrack?: string;
+}
+
+export interface LearnerContestSampleTestCase {
+  id: string;
+  title: string;
+  input?: string | null;
+  expectedOutput: string;
+  pointsWeight: number;
+}
+
+export interface LearnerContestProblemDetail {
+  id: string;
+  code: string;
+  title: string;
+  description?: string | null;
+  difficulty: string;
+  points: number;
+  tags: string[];
+  testCasesCount: number;
+  hiddenCasesCount: number;
+  sampleTestCases: LearnerContestSampleTestCase[];
 }
 
 export function createLearnerContestsApi(http: Http) {
@@ -235,6 +280,11 @@ export function createLearnerContestsApi(http: Http) {
       const basePath = API_PATH.CONTESTS.JOIN.replace("{slug}", encodeURIComponent(slug));
       const path = contestId ? `${basePath}?contestId=${encodeURIComponent(contestId)}` : basePath;
       return http.post<JoinContestResponse>(path, {});
+    },
+
+    runSample: (slug: string, payload: SubmitContestSolutionPayload) => {
+      const basePath = API_PATH.CONTESTS.RUN.replace("{slug}", encodeURIComponent(slug));
+      return http.post<RunContestSampleResult>(basePath, payload);
     },
 
     submitSolution: (slug: string, payload: SubmitContestSolutionPayload) => {

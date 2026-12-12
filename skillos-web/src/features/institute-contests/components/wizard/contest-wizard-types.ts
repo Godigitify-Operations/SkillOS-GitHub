@@ -213,7 +213,7 @@ export function createInitialWizardState(
     aiPlagiarismScan: true,
     clipboardLock: false,
 
-    problems: INITIAL_WIZARD_PROBLEMS,
+    problems: [],
     partialCreditEvaluation: true,
 
     scoringStyle: "icpc",
@@ -221,7 +221,7 @@ export function createInitialWizardState(
     realTimeLeaderboard: true,
     freezeLeaderboard: true,
     anonymousHandles: false,
-    autoIssueCertificate: true,
+    autoIssueCertificate: false,
     completionBenchmark: 60,
 
     contestCode: `CONTEST-${24 + nextIndex}`,
