@@ -32,6 +32,7 @@ export const MenuType = {
   ActivityLogs: 105,
   AdminDashboard: 106,
   ManageLearners: 107,
+  ManageInstitutes: 108,
 
   // Learner (2)
   LearnerDashboard: 201,

@@ -47,6 +47,28 @@ import { NavIcon } from "./nav-icons";
  *   - which icon component a seeded icon name means (`nav-icons.ts`).
  */
 
+/**
+ * The super admin's sidebar order. Its menus span two modules (Administration and Institute Admin),
+ * and console groups are ordered by module, so the interleaving cannot come from `displayOrder`
+ * alone without reordering the institute admin's own sidebar. This only ORDERS rows — which rows
+ * appear is still decided by the API's grants; a held menu not listed here goes last.
+ */
+const SUPER_ADMIN_MENU_ORDER: readonly number[] = [
+  MenuType.AdminDashboard,
+  MenuType.ManageInstitutes,
+  MenuType.ManageLearners,
+  MenuType.InstituteProgrammes,
+  MenuType.InstituteCourses,
+  MenuType.InstituteContests,
+  MenuType.ManageRoles,
+  MenuType.ActivityLogs,
+];
+
+function superAdminRank(row: NavRow) {
+  const index = SUPER_ADMIN_MENU_ORDER.indexOf(row.menuId);
+  return index === -1 ? SUPER_ADMIN_MENU_ORDER.length : index;
+}
+
 interface Props {
   /** Closes the mobile sheet after a row is chosen. Absent on the desktop sidebar. */
   onNavigate?: () => void;
@@ -268,6 +290,10 @@ export function SidebarNav({ onNavigate }: Props) {
     ...resolvedNavigation.portal,
     ...resolvedNavigation.console.flatMap((group) => group.rows),
   ];
+  if (isSuperAdmin) {
+    // Array.prototype.sort is stable, so unlisted rows keep their API order at the end.
+    mainRows.sort((a, b) => superAdminRank(a) - superAdminRank(b));
+  }
 
   return (
     <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
