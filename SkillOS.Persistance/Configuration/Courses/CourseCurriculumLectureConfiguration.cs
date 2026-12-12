@@ -15,6 +15,8 @@ public class CourseCurriculumLectureConfiguration : IEntityTypeConfiguration<Cou
         builder.Property(x => x.DurationFormatted).IsRequired().HasMaxLength(50);
         builder.Property(x => x.VideoBlob).HasMaxLength(500);
 
+        builder.ToTable(t => t.HasCheckConstraint("ck_lecture_duration", "duration_seconds IS NULL OR duration_seconds > 0"));
+
         builder.HasIndex(x => new { x.ModuleId, x.OrderIndex });
 
         builder.HasOne(x => x.Module)

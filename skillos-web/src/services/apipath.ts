@@ -11,6 +11,27 @@
  * Never build a path by string concatenation in a component.
  */
 export const API_PATH = {
+  COURSE_MANAGEMENT: {
+    PUBLICATION: "institute/courses/{id}/publication",
+    ANNOUNCEMENTS: "institute/course-announcements",
+    ANNOUNCEMENT_LIST: "institute/course-announcements/{id}",
+  },
+  LEARNER_COURSES: {
+    LIST: "learner/courses",
+    DETAIL: "learner/courses/{slug}",
+    PLAYBACK: "learner/lectures/{id}/playback",
+    DOWNLOAD: "learner/resources/{id}/download",
+    PROGRESS: "learner/lectures/{id}/progress",
+  },
+  LEARNER_SUBMISSIONS: {
+    OVERVIEW: "learner/submissions",
+    DETAIL: "learner/submissions/{id}",
+    UPLOAD_URL: "learner/submissions/{id}/upload-url",
+    UPLOAD_FILE: "learner/submissions/{id}/upload",
+    SUBMIT_ASSIGNMENT: "learner/submissions/{id}/assignment",
+    SUBMIT_LAB: "learner/submissions/{id}/lab",
+    DOWNLOAD_ATTEMPT: "learner/submissions/{id}/attempts/{attemptId}/download",
+  },
   /**
    * Session endpoints — the API's `Auth` group. Admin user management (`users/*`) has no caller
    * here yet; add those paths beside their feature when the Users screen comes back.
@@ -20,6 +41,12 @@ export const API_PATH = {
     LOGIN: "auth/login",
     REFRESH_TOKEN: "auth/refresh",
     PROFILE: "auth/me",
+    PROFILE_IMAGE: "auth/me/profile-image",
+    CONNECTED_ACCOUNTS: "auth/me/connected-accounts",
+    LANGUAGE: "auth/me/language",
+    LANGUAGES: "auth/languages",
+    NOTIFICATIONS: "auth/me/notifications",
+    CHANGE_PASSWORD: "auth/change-password",
     MY_PERMISSIONS: "auth/me/permissions",
     LOGOUT: "auth/logout",
   },
@@ -58,6 +85,7 @@ export const API_PATH = {
   APP: {
     SIGNIN: "auth/signin",
     LOGOUT: "auth/logout",
+    CHANGE_PASSWORD: "auth/change-password",
 
     /**
      * Trades the httpOnly session cookie for a short-lived access token, so everything else the
@@ -105,6 +133,8 @@ export const API_PATH = {
 
   INSTITUTIONS: {
     LIST: "institutions",
+    STATES: "institutions/states",
+    CITIES: "institutions/cities",
   },
 
   TECH_ROLES: {
@@ -206,5 +236,9 @@ export const API_PATH = {
   },
   INSTITUTE_DASHBOARD: {
     OVERVIEW: "institute-admin/dashboard",
+  },
+  CODE_STUDIO: {
+    EXECUTE: "code-studio/execute",
+    RUN: "code-studio/run",
   },
 } as const;

@@ -306,11 +306,10 @@ export function AddCoursePage() {
                   <button
                     type="button"
                     onClick={() => setCourseType("university")}
-                    className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                      courseType === "university"
+                    className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${courseType === "university"
                         ? "border-brand bg-brand/5 ring-2 ring-brand/20"
                         : "border-border bg-background hover:bg-muted/30"
-                    }`}
+                      }`}
                   >
                     <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "university" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>
                       <GraduationCap className="size-4" />
@@ -323,11 +322,10 @@ export function AddCoursePage() {
                   <button
                     type="button"
                     onClick={() => setCourseType("skillos")}
-                    className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                      courseType === "skillos"
+                    className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${courseType === "skillos"
                         ? "border-brand bg-brand/5 ring-2 ring-brand/20"
                         : "border-border bg-background hover:bg-muted/30"
-                    }`}
+                      }`}
                   >
                     <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "skillos" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>
                       <BookOpen className="size-4" />
@@ -603,7 +601,7 @@ export function AddCoursePage() {
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="initial-module" className="text-xs font-semibold text-foreground">
-                Initial Module Title
+                Initial Module Title <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input
                 id="initial-module"

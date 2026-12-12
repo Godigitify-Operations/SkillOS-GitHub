@@ -25,6 +25,9 @@ param publicAssetsContainerName string = 'public-assets'
 @description('Default container for private files such as a future document vault. Reads require authorization or a SAS URL.')
 param privateDocumentsContainerName string = 'private-documents'
 
+@description('Allowed origins for direct browser-to-Blob SAS requests (e.g. lecture media and assignment uploads). Pass per environment via main.<env>.bicepparam — keep in sync with corsAllowedOrigins in pipelines/vars/<env>.yml.')
+param allowedCorsOrigins array = []
+
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: storageAccountName
   location: location
@@ -46,6 +49,30 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
 resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
   parent: storage
   name: 'default'
+  properties: empty(allowedCorsOrigins)
+    ? {}
+    : {
+        cors: {
+          corsRules: [
+            {
+              allowedOrigins: allowedCorsOrigins
+              allowedMethods: [
+                'GET'
+                'HEAD'
+                'OPTIONS'
+                'PUT'
+              ]
+              allowedHeaders: [
+                '*'
+              ]
+              exposedHeaders: [
+                '*'
+              ]
+              maxAgeInSeconds: 3600
+            }
+          ]
+        }
+      }
 }
 
 resource brandContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {

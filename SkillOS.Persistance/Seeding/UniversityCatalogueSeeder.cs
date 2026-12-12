@@ -177,7 +177,7 @@ public static class UniversityCatalogueSeeder
                     {
                         var assignCode = $"{cleanCourseCode}-A{mIdx + 1}";
                         module.Assignments.Add(CreateAssignmentForModule(module.Id, assignCode, unit.Title, mIdx + 1, now));
-                        lecture.Resources.Add(CreateResourceForLecture(lectureId, unit.Title, mIdx + 1, now));
+                        lecture.Resources.Add(CreateResourceForLecture(course.Id, module.Id, lectureId, unit.Title, mIdx + 1, now));
                     }
 
                     module.Lectures.Add(lecture);
@@ -300,7 +300,7 @@ public static class UniversityCatalogueSeeder
 
                         if (!hasResources)
                         {
-                            resourcesToInsert.Add(CreateResourceForLecture(lecture.Id, module.Title ?? "Module 1", mOrder, now));
+                            resourcesToInsert.Add(CreateResourceForLecture(course.Id, module.Id, lecture.Id, module.Title ?? "Module 1", mOrder, now));
                         }
                     }
                 }
@@ -512,6 +512,8 @@ The objective of this laboratory exercise is to computationally verify and simul
     }
 
     private static CourseResource CreateResourceForLecture(
+        Guid courseId,
+        Guid moduleId,
         Guid lectureId,
         string moduleTitle,
         int moduleIndex,
@@ -527,6 +529,8 @@ The objective of this laboratory exercise is to computationally verify and simul
         return new CourseResource
         {
             Id = Guid.NewGuid(),
+            CourseId = courseId,
+            ModuleId = moduleId,
             LectureId = lectureId,
             Title = $"{moduleTitle} - Study Notes & Reference Material",
             ResourceType = AttachmentType.File,

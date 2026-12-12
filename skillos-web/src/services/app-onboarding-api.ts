@@ -22,6 +22,7 @@ export interface OnboardingOptionsData {
   learningLanguages: string[];
   skills?: string[];
   topInstitutions: string[];
+  maxTargetRoles?: number;
 }
 
 /**

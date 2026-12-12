@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth/use-session";
 import { useMyProfile } from "@/features/account/data/queries";
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
 import { INSTITUTE_ADMIN_PATH } from "@/lib/routes";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -124,9 +125,12 @@ function AccountMenu() {
         className="group flex items-center gap-2 sm:gap-3.5 rounded-xl py-1 px-1 sm:px-1.5 text-left transition-colors hover:bg-slate-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F49E2]/40 cursor-pointer"
       >
         {/* 48x48 Avatar matching Figma node #338:5875 */}
-        <div className="flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-full bg-[#D2DAFE] text-xs sm:text-sm font-bold text-[#2F49E2] ring-2 ring-white/80 shadow-2xs">
-          {getInitials(name)}
-        </div>
+        <Avatar className="size-10 sm:size-12 shrink-0 ring-2 ring-white/80 shadow-2xs">
+          <AvatarImage src={profile?.profileImageUrl ?? undefined} alt={name} />
+          <AvatarFallback className="bg-[#D2DAFE] text-xs sm:text-sm font-bold text-[#2F49E2]">
+            {getInitials(name)}
+          </AvatarFallback>
+        </Avatar>
 
         {/* Identity column matching Figma node #338:5881 */}
         <div className="hidden sm:flex flex-col text-left">

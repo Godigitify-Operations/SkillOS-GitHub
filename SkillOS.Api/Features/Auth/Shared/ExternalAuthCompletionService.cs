@@ -173,11 +173,13 @@ public class ExternalAuthCompletionService : IExternalAuthCompletionService
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
+        var normalizedProvider = providerName.Trim().ToLowerInvariant();
 
         var proof = await _codes.Get()
             .Where(c => c.Channel == VerificationChannel.Email
                      && c.Purpose == VerificationPurpose.Registration
                      && c.Destination == email
+                     && c.Provider == normalizedProvider
                      && c.VerifiedAt != null
                      && c.ConsumedAt == null
                      && c.ExpiresAt > now)
@@ -203,6 +205,7 @@ public class ExternalAuthCompletionService : IExternalAuthCompletionService
                 Channel = VerificationChannel.Email,
                 Purpose = VerificationPurpose.Registration,
                 Destination = email,
+                Provider = normalizedProvider,
                 CodeHash = hash,
                 CodeSalt = salt,
 

@@ -8,6 +8,7 @@ public class CreateCourseLectureValidator : LocalizedValidatorBase<CreateCourseL
 {
     public CreateCourseLectureValidator()
     {
+        RuleFor(x => x.DurationSeconds).GreaterThan(0).LessThanOrEqualTo(604800).When(x => x.DurationSeconds.HasValue);
         NotEmpty(x => x.CourseSlug);
         MaximumLength(x => x.CourseSlug, 200);
 

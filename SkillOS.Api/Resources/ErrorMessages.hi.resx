@@ -46,6 +46,21 @@
   <data name="USER_015" xml:space="preserve">
     <value>इस ईमेल पते से कोई खाता नहीं मिला।</value>
   </data>
+  <data name="USER_016" xml:space="preserve">
+    <value>नया पासवर्ड आपके वर्तमान पासवर्ड के समान नहीं हो सकता।</value>
+  </data>
+  <data name="USER_017" xml:space="preserve">
+    <value>कृपया अपलोड करने के लिए एक छवि फ़ाइल चुनें।</value>
+  </data>
+  <data name="USER_018" xml:space="preserve">
+    <value>चयनित फ़ाइल खाली है।</value>
+  </data>
+  <data name="USER_019" xml:space="preserve">
+    <value>प्रोफ़ाइल फ़ोटो 5 MB या उससे कम होनी चाहिए।</value>
+  </data>
+  <data name="USER_020" xml:space="preserve">
+    <value>कृपया एक मान्य JPG, PNG या WebP छवि अपलोड करें।</value>
+  </data>
 
   <!-- Role Errors -->
   <data name="ROLE_001" xml:space="preserve">
@@ -378,7 +393,7 @@
     <value>स्थिति ड्राफ्ट, आगामी, लाइव या समाप्त होनी चाहिए।</value>
   </data>
   <data name="CONTEST_010" xml:space="preserve">
-    <value>निर्णय Accepted, Partial, Wrong Answer, या Time Limit Exceeded होना चाहिए।</value>
+    <value>निर्णय Accepted, Partial, Wrong Answer, Time Limit Exceeded, Memory Limit Exceeded, Compilation Error, या Runtime Error होना चाहिए।</value>
   </data>
   <data name="CONTEST_011" xml:space="preserve">
     <value>प्रस्तुत सोर्स कोड अधिकतम अनुमत लंबाई से अधिक है।</value>
@@ -466,6 +481,30 @@
   </data>
   <data name="CONTEST_039" xml:space="preserve">
     <value>इस प्रतियोगिता के लिए अखंडता इवेंट सीमा पूरी हो गई है।</value>
+  </data>
+  <data name="CONTEST_040" xml:space="preserve">
+    <value>प्रकाशन से पहले प्रत्येक प्रतियोगिता समस्या में कम से कम एक टेस्ट केस होना आवश्यक है।</value>
+  </data>
+  <data name="CODESTUDIO_001" xml:space="preserve">
+    <value>चयनित प्रोग्रामिंग भाषा समर्थित नहीं है।</value>
+  </data>
+  <data name="CODESTUDIO_002" xml:space="preserve">
+    <value>एक निष्पादन के लिए बहुत अधिक टेस्ट केस प्रदान किए गए हैं।</value>
+  </data>
+  <data name="CODESTUDIO_003" xml:space="preserve">
+    <value>कोड निष्पादन सेवा वर्तमान में उपलब्ध नहीं है।</value>
+  </data>
+  <data name="CODESTUDIO_004" xml:space="preserve">
+    <value>बहुत अधिक कोड निष्पादन अनुरोध। कृपया कुछ क्षण प्रतीक्षा करें और पुनः प्रयास करें।</value>
+  </data>
+  <data name="CODESTUDIO_005" xml:space="preserve">
+    <value>कोड निष्पादन समय समाप्त हो गया। कृपया पुनः प्रयास करें।</value>
+  </data>
+  <data name="CODESTUDIO_006" xml:space="preserve">
+    <value>अमान्य कोड निष्पादन अनुरोध।</value>
+  </data>
+  <data name="CODESTUDIO_007" xml:space="preserve">
+    <value>अपस्ट्रीम त्रुटि के कारण कोड निष्पादन विफल रहा।</value>
   </data>
   <data name="COHORT_001" xml:space="preserve">
     <value>कोहोर्ट नहीं मिला।</value>
@@ -625,5 +664,74 @@
   </data>
   <data name="TENANT_001" xml:space="preserve">
     <value>आपका खाता किसी संस्थान से जुड़ा नहीं है।</value>
+  </data>
+  <data name="SUB_001" xml:space="preserve">
+    <value>सबमिशन या कार्य आइटम नहीं मिला।</value>
+  </data>
+  <data name="SUB_002" xml:space="preserve">
+    <value>इस आइटम के लिए सबमिशन विंडो बंद हो गई है।</value>
+  </data>
+  <data name="SUB_003" xml:space="preserve">
+    <value>इस लैब के लिए अधिकतम प्रयासों की सीमा पूरी हो गई है।</value>
+  </data>
+  <data name="SUB_004" xml:space="preserve">
+    <value>सबमिशन के लिए फ़ाइल प्रकार समर्थित नहीं है।</value>
+  </data>
+  <data name="SUB_005" xml:space="preserve">
+    <value>अपलोड की गई फ़ाइल अधिकतम अनुमत आकार से अधिक है।</value>
+  </data>
+  <data name="SUB_006" xml:space="preserve">
+    <value>सबमिट करने से पहले कृपया शैक्षणिक ईमानदारी घोषणा की पुष्टि करें।</value>
+  </data>
+  <data name="SUB_007" xml:space="preserve">
+    <value>सबमिट करने के लिए कृपया एक फ़ाइल या मान्य लिंक प्रदान करें।</value>
+  </data>
+  <data name="SUB_008" xml:space="preserve">
+    <value>अपलोड की गई सबमिशन फ़ाइल को स्टोरेज में सत्यापित नहीं किया जा सका।</value>
+  </data>
+  <data name="SUB_009" xml:space="preserve">
+    <value>सबमिशन फ़ाइल स्टोरेज वर्तमान में अनुपलब्ध है।</value>
+  </data>
+  <data name="SUB_010" xml:space="preserve">
+    <value>स्कोर 0 और इस आइटम के अधिकतम अंकों के बीच होना चाहिए।</value>
+  </data>
+  <data name="LCRS_001" xml:space="preserve">
+    <value>अपने पाठ्यक्रम देखने के लिए साइन इन करें।</value>
+  </data>
+  <data name="LCRS_002" xml:space="preserve">
+    <value>एक सक्रिय शिक्षार्थी खाता आवश्यक है।</value>
+  </data>
+  <data name="LCRS_003" xml:space="preserve">
+    <value>आपके संस्थान को आपका बैच और सेमेस्टर नामांकन पूरा करना होगा।</value>
+  </data>
+  <data name="LCRS_004" xml:space="preserve">
+    <value>यह पाठ्यक्रम सामग्री आपके आवंटित सेमेस्टर में उपलब्ध नहीं है।</value>
+  </data>
+  <data name="LCRS_005" xml:space="preserve">
+    <value>केवल आपका आवंटित बैच और सेमेस्टर उपलब्ध है।</value>
+  </data>
+  <data name="LCRS_006" xml:space="preserve">
+    <value>यह सामग्री अभी तक अपलोड नहीं की गई है।</value>
+  </data>
+  <data name="LCRS_007" xml:space="preserve">
+    <value>इस संसाधन का लिंक अमान्य है।</value>
+  </data>
+  <data name="LCRS_008" xml:space="preserve">
+    <value>पाठ्यक्रम मीडिया स्टोरेज अनुपलब्ध है।</value>
+  </data>
+  <data name="LCRS_009" xml:space="preserve">
+    <value>आपके प्रशिक्षक को यह सामग्री निजी पाठ्यक्रम स्टोरेज में अपलोड करनी होगी।</value>
+  </data>
+  <data name="LCRS_010" xml:space="preserve">
+    <value>प्लेबैक स्थिति अमान्य है।</value>
+  </data>
+  <data name="LCRS_011" xml:space="preserve">
+    <value>आप इस बैच के लिए घोषणाएँ प्रबंधित नहीं कर सकते।</value>
+  </data>
+  <data name="LCRS_012" xml:space="preserve">
+    <value>आप इस पाठ्यक्रम को प्रकाशित नहीं कर सकते।</value>
+  </data>
+  <data name="LCRS_013" xml:space="preserve">
+    <value>प्रकाशित करने से पहले एक मान्य बैच और कॉन्फ़िगर किया गया सेमेस्टर आवंटित करें।</value>
   </data>
 </root>

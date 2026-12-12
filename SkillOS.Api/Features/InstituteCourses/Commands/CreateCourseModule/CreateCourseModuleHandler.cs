@@ -86,7 +86,7 @@ public class CreateCourseModuleHandler : IRequestHandler<CreateCourseModuleComma
                 Module = module,
                 LectureNumber = lectureNumber,
                 Title = l.Title.Trim(),
-                DurationFormatted = string.IsNullOrWhiteSpace(l.DurationFormatted) ? "15 mins" : l.DurationFormatted.Trim(),
+                DurationFormatted = string.IsNullOrWhiteSpace(l.DurationFormatted) ? string.Empty : l.DurationFormatted.Trim(),
                 VideoBlob = string.IsNullOrWhiteSpace(l.VideoBlob) ? null : l.VideoBlob.Trim(),
                 IsFreePreview = l.IsFreePreview,
                 OrderIndex = resolvedOrder,

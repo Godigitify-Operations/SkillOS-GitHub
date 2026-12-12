@@ -11,6 +11,8 @@ public class CourseCurriculumLecture : AuditableGuidBase
 
     public string LectureNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
+    public int? DurationSeconds { get; set; }
+
     public string DurationFormatted { get; set; } = string.Empty;
     public string? VideoBlob { get; set; }
     public bool IsFreePreview { get; set; }

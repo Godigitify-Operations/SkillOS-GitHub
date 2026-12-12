@@ -87,12 +87,12 @@ public class SkillPassport : AuditableGuidBase
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(titleBadge))
+        if (titleBadge != null)
         {
-            var trimmedTitle = titleBadge.Trim();
-            if (!string.Equals(TitleBadge, trimmedTitle, StringComparison.Ordinal))
+            var nextTitle = titleBadge.Trim();
+            if (!string.Equals(TitleBadge, nextTitle, StringComparison.Ordinal))
             {
-                TitleBadge = trimmedTitle;
+                TitleBadge = nextTitle;
                 changed = true;
             }
         }

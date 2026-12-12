@@ -5,6 +5,8 @@ namespace SkillOS.Api.Features.InstituteCourses.DTOs;
 public class InstituteCourseDetailDto
 {
     public Guid CourseId { get; set; }
+    public Guid? ProgrammeCourseId { get; set; }
+    public bool IsPublished { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;
@@ -13,12 +15,12 @@ public class InstituteCourseDetailDto
     public Guid? CohortId { get; set; }
     public string? CohortName { get; set; }
     public int Semester { get; set; }
-    public decimal Credits { get; set; } = 4.0m;
+    public decimal Credits { get; set; }
     public string? Subtitle { get; set; }
     public int Category { get; set; }
     public int DifficultyLevel { get; set; }
-    public int DurationWeeks { get; set; } = 16;
-    public int TotalHours { get; set; } = 60;
+    public int DurationWeeks { get; set; }
+    public int TotalHours { get; set; }
     public bool IsActive { get; set; }
 
     public int TotalModules { get; set; }

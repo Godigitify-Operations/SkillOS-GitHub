@@ -73,6 +73,12 @@ public class GetCourseDetailsHandler : IRequestHandler<GetCourseDetailsQuery, Er
             dto.UniversityName = firstMapping.Programme?.University?.Name;
         }
 
+        // University curricula are delivered only through the membership-scoped learner API.
+        if (dto.IsUniversityCourse)
+        {
+            dto.Modules = [];
+            dto.Projects = [];
+        }
         CourseMediaHelper.ResolveCourseDetailsUrls(_blobStorage, _publicContainer, dto);
         return dto;
     }

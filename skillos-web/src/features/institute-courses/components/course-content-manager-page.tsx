@@ -1,5 +1,6 @@
 "use client";
 
+import { CoursePublishingPanel } from "./course-publishing-panel";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -406,7 +407,7 @@ export function CourseContentManagerPage({ slug }: Props) {
   }
 
   const courseTitle = course?.title || "";
-  const semester = course?.semester ?? 1;
+  const semester = course?.semester ?? 0;
   const totalModules = course?.totalModules ?? modulesList.length;
   const totalLabs = course?.totalLabs ?? 0;
   const totalResources = course?.totalResources ?? 0;
@@ -424,6 +425,7 @@ export function CourseContentManagerPage({ slug }: Props) {
 
   return (
     <div className="flex flex-col gap-6 pb-12">
+      <CoursePublishingPanel course={course} />
       {/* Top Header */}
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
@@ -458,7 +460,7 @@ export function CourseContentManagerPage({ slug }: Props) {
               </h2>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
-                Active
+                {course.isPublished ? "Published" : "Draft"}
               </span>
             </div>
 
@@ -972,12 +974,14 @@ export function CourseContentManagerPage({ slug }: Props) {
                 </div>
                 <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-border/60">
                   <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Department</span>
-                  <span className="font-medium text-foreground text-right">{course?.departmentName || "General Department"}</span>
+                  <span className="font-medium text-foreground text-right">{course?.departmentName || "—"}</span>
                 </div>
-                <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-border/60">
-                  <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Semester</span>
-                  <span className="font-medium text-foreground text-right">Semester {semester}</span>
-                </div>
+                {semester > 0 && (
+                  <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-border/60">
+                    <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Semester</span>
+                    <span className="font-medium text-foreground text-right">Semester {semester}</span>
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Total Curriculum</span>
                   <span className="font-semibold text-foreground text-right">{totalModules} Modules • {totalLecturesCount} Lectures</span>

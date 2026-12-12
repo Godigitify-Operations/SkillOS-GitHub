@@ -1,6 +1,9 @@
 import { createAdminLearnersApi } from "@/services/admin-learners-api";
 import { createAuthApi } from "@/services/auth-api";
+import { createCodeStudioApi } from "@/services/code-studio-api";
 import { createCohortsApi } from "@/services/cohorts-api";
+import { createLearnerCoursesApi } from "@/services/learner-courses-api";
+import { createLearnerSubmissionsApi } from "@/services/learner-submissions-api";
 import { createCoursesApi } from "@/services/courses-api";
 import { createInstituteContestsApi } from "@/services/institute-contests-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
@@ -35,6 +38,8 @@ import { directHttp, publicDirectHttp } from "./transports/direct";
  * Adding a feature is one line here and one in api/server.ts.
  */
 export const api = {
+  learnerCourses: createLearnerCoursesApi(directHttp),
+  learnerSubmissions: createLearnerSubmissionsApi(directHttp),
   auth: createAuthApi(directHttp),
   onboarding: createOnboardingApi(directHttp),
   courses: createCoursesApi(directHttp),
@@ -47,6 +52,7 @@ export const api = {
   cohorts: createCohortsApi(directHttp),
   skillPassports: createSkillPassportApi(directHttp),
   learnerContests: createLearnerContestsApi(directHttp),
+  codeStudio: createCodeStudioApi(directHttp),
 };
 
 /**

@@ -6,6 +6,15 @@ export type ScoringModel = "ioi" | "icpc";
 
 export type RuntimeLanguageOption = "python" | "cpp" | "java" | "typescript" | "rust" | "go";
 
+export interface ContestProblemTestCaseConfig {
+  id: string;
+  title: string;
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+  pointsWeight: number;
+}
+
 export interface ContestProblemConfig {
   id: string;
   code: string;
@@ -14,6 +23,8 @@ export interface ContestProblemConfig {
   points: number;
   testCasesCount: number;
   hiddenCasesCount: number;
+  setupSql?: string | null;
+  testCases?: ContestProblemTestCaseConfig[];
   tags: string[];
   solvedCount: number;
   attemptsCount: number;
@@ -101,6 +112,17 @@ export interface ContestLeaderboardRow {
   integrityNote: string;
 }
 
+export type ContestEvaluatedVerdict =
+  | "Accepted"
+  | "Partial"
+  | "Wrong Answer"
+  | "Time Limit Exceeded"
+  | "Memory Limit Exceeded"
+  | "Compilation Error"
+  | "Runtime Error";
+
+export type ContestSubmissionVerdict = ContestEvaluatedVerdict | "Pending";
+
 export interface ContestSubmissionRow {
   id: string;
   submittedAt: string;
@@ -109,7 +131,7 @@ export interface ContestSubmissionRow {
   problemCode: string;
   problemTitle: string;
   language: string;
-  verdict: "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded" | "Pending";
+  verdict: ContestSubmissionVerdict;
   score: number;
   runtimeMs: number;
   sourceCode?: string | null;

@@ -101,6 +101,7 @@ public static class ScrutorServiceCollectionExtensions
 
     public static IServiceCollection AddUtilityServices(this IServiceCollection services)
     {
+        services.AddScoped<SkillOS.Api.Features.LearnerCourses.LearnerCourseAccessService>();
         services.AddHttpContextAccessor();
         services.AddScoped<UserContext>();
         services.AddScoped<SkillOS.Api.Utilities.UserContextService>();

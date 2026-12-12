@@ -134,6 +134,9 @@ public class RegisterLearnerHandler : IRequestHandler<RegisterLearnerCommand, Er
             PasswordHash = hash,
             PasswordSalt = salt,
             LanguageCode = LanguageCodes.English,
+            SignUpProvider = string.IsNullOrWhiteSpace(emailProof.Provider)
+                ? "password"
+                : emailProof.Provider.Trim().ToLowerInvariant(),
             IsActive = true,
             RefreshToken = JwtTokenGenerator.HashRefreshToken(refreshToken),
             RefreshTokenExpiresAt = refreshTokenExpiresAt,

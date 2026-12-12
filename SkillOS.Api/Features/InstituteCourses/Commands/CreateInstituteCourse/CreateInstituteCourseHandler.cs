@@ -95,7 +95,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
                         _localizer[ErrorCodes.Cohort.NotFound]);
                 }
 
-                if (cohort.ProgrammeId.HasValue && cohort.ProgrammeId.Value != request.DepartmentId)
+                if (cohort.ProgrammeId != request.DepartmentId || !cohort.IsActive ||
+                    (!cohort.Semesters.Contains(request.Semester) && cohort.CurrentSemester != request.Semester))
                 {
                     return Error.Validation(
                         ErrorCodes.Cohort.ProgrammeMismatch,
@@ -106,6 +107,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             var codeExists = await _programmeCourses.ExistsAsync(
                 pc => pc.ProgrammeId == request.DepartmentId &&
                       pc.CourseCode.ToUpper() == normalizedCode &&
+                     pc.CohortId == request.CohortId && pc.Semester == request.Semester &&
                       !pc.IsDeleted,
                 cancellationToken);
 
@@ -159,8 +161,8 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             Language = request.Language,
             Category = request.Category,
             DifficultyLevel = request.DifficultyLevel,
-            DurationWeeks = request.DurationWeeks > 0 ? request.DurationWeeks : 16,
-            TotalHours = request.TotalHours > 0 ? request.TotalHours : 60,
+            DurationWeeks = request.DurationWeeks,
+            TotalHours = request.TotalHours,
             InstructorId = instructor.Id,
             BasePrice = 0,
             DiscountedPrice = 0,
@@ -195,20 +197,19 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             await _programmeCourses.AddAsync(programmeCourse, cancellationToken);
         }
 
-        var moduleTitle = !string.IsNullOrWhiteSpace(request.InitialModuleName)
-            ? request.InitialModuleName.Trim()
-            : "Unit 1: Course Overview & Introduction";
-
-        var initialModule = new CourseCurriculumModule
+        if (!string.IsNullOrWhiteSpace(request.InitialModuleName))
         {
-            CourseId = course.Id,
-            Title = moduleTitle,
-            OrderIndex = 1,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow,
-        };
+            var initialModule = new CourseCurriculumModule
+            {
+                CourseId = course.Id,
+                Title = request.InitialModuleName.Trim(),
+                OrderIndex = 1,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+            };
 
-        await _modules.AddAsync(initialModule, cancellationToken);
+            await _modules.AddAsync(initialModule, cancellationToken);
+        }
 
         await tx.CommitAsync(cancellationToken);
 

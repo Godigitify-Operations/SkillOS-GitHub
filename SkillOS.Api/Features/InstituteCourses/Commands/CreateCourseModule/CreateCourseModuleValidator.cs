@@ -20,8 +20,9 @@ public class CreateCourseModuleValidator : LocalizedValidatorBase<CreateCourseMo
         {
             lecture.RuleFor(l => l.Title).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
                 .MaximumLength(300).WithErrorCode(ErrorCodes.Validation.MaxLength);
-            lecture.RuleFor(l => l.DurationFormatted).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
-                .MaximumLength(50).WithErrorCode(ErrorCodes.Validation.MaxLength);
+            lecture.RuleFor(l => l.DurationFormatted)
+                .MaximumLength(50).WithErrorCode(ErrorCodes.Validation.MaxLength)
+                .When(l => !string.IsNullOrEmpty(l.DurationFormatted));
             lecture.RuleFor(l => l.VideoBlob).MaximumLength(500).When(l => l.VideoBlob != null)
                 .WithErrorCode(ErrorCodes.Validation.MaxLength);
         });

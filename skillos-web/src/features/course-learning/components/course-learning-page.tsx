@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, CalendarDays, Clock, Code2, Download, FileText, GraduationCap, PlayCircle } from "lucide-react";
-import type { CourseDetailsDto } from "@/services/courses-api";
+import type { LearnerCourseResponse } from "@/services/learner-courses-api";
+import { LessonPlayer } from "./lesson-player";
+import type { CourseDetailsDto, LessonDto } from "@/services/courses-api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Breadcrumb,
@@ -22,7 +24,6 @@ import { ProgressRing } from "@/components/shared/progress-ring";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { StatTile } from "@/components/shared/stat-tile";
-import { comingSoon } from "@/lib/coming-soon";
 import { getInitials } from "@/lib/initials";
 import { COURSES_PATH } from "@/lib/routes";
 import type { CourseLearning } from "../data/types";
@@ -43,7 +44,7 @@ function Meta({ icon: Icon, children }: { icon: typeof Clock; children: React.Re
   );
 }
 
-function Hero({ course, learning }: { course: CourseDetailsDto; learning: CourseLearning | undefined }) {
+function Hero({ course, learning, onPlay }: { course: CourseDetailsDto; learning: CourseLearning | undefined; onPlay: (lesson: LessonDto) => void }) {
   const modules = sortedModules(course.modules);
   const totals = learning ? courseLessonTotals(modules, learning) : null;
   const resumeLesson = learning?.resume
@@ -95,7 +96,7 @@ function Hero({ course, learning }: { course: CourseDetailsDto; learning: Course
       </div>
 
       {totals && (
-        <div className="flex flex-[1_1_260px] items-center gap-5 rounded-2xl border border-blue-100 bg-slate-50 p-5">
+        <div className="flex flex-[1_1_260px] items-center gap-5 rounded-2xl border border-[#E8EDFF] bg-[#F6F9FE] p-5">
           <ProgressRing
             value={totals.pct}
             size={96}
@@ -115,14 +116,14 @@ function Hero({ course, learning }: { course: CourseDetailsDto; learning: Course
                 <div className="text-sm leading-5 font-bold text-slate-900">
                   Lesson {resumeLesson.lessonNumber} · {resumeLesson.title}
                 </div>
-                <Button size="lg" className="h-11 text-sm" onClick={() => comingSoon("The lesson player")}>
+                <Button size="lg" className="h-11 text-sm" onClick={() => onPlay(resumeLesson)}>
                   <PlayCircle aria-hidden="true" />
                   Resume at {learning?.resume?.position}
                 </Button>
               </>
             ) : (
               <div className="text-sm font-bold text-slate-900">
-                {totals.pct === 100 ? "You've watched every lesson." : "Lessons will appear here once published."}
+                {totals.pct === 100 ? "You've watched every lesson." : totals.total > 0 ? "Choose a lesson below to start learning." : "Lessons will appear here once published."}
               </div>
             )}
           </div>
@@ -135,12 +136,12 @@ function Hero({ course, learning }: { course: CourseDetailsDto; learning: Course
 function Stats({ course, learning }: { course: CourseDetailsDto; learning: CourseLearning }) {
   const totals = courseLessonTotals(course.modules, learning);
   const labs = learning.items.filter((i) => i.kind === "lab");
-  const asgs = learning.items.filter((i) => i.kind === "assignment");
-  const labsPassed = labs.filter((i) => i.status === "graded").length;
-  const labsAwaiting = labs.filter((i) => i.status === "awaiting").length;
-  const asgsSubmitted = asgs.filter((i) => i.status === "graded" || i.status === "awaiting").length;
-  const asgsOpen = asgs.filter((i) => i.status === "todo" || i.status === "overdue").length;
-  const overall = gradeSummary(learning.items).overallPct;
+  const passedLabs = labs.filter((i) => i.status === "graded").length;
+  const awaitingLabs = labs.filter((i) => i.status === "awaiting").length;
+  const assignments = learning.items.filter((i) => i.kind === "assignment");
+  const submittedAsg = assignments.filter((i) => i.status === "graded" || i.status === "awaiting").length;
+  const dueSoonAsg = assignments.filter((i) => i.status === "todo" && i.dueAt).length;
+  const overallPct = gradeSummary(learning.items).overallPct;
 
   return (
     <section aria-label="Your progress" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
@@ -148,19 +149,19 @@ function Stats({ course, learning }: { course: CourseDetailsDto; learning: Cours
       <StatTile
         icon={Code2}
         tone="accent"
-        value={`${labsPassed} / ${labs.length}`}
-        label={`Labs graded${labsAwaiting ? ` · ${labsAwaiting} awaiting` : ""}`}
+        value={`${passedLabs} / ${labs.length}`}
+        label={`Labs passed${awaitingLabs > 0 ? ` · ${awaitingLabs} awaiting grade` : ""}`}
       />
       <StatTile
         icon={FileText}
         tone="warning"
-        value={`${asgsSubmitted} / ${asgs.length}`}
-        label={`Assignments submitted${asgsOpen ? ` · ${asgsOpen} open` : ""}`}
+        value={`${submittedAsg} / ${assignments.length}`}
+        label={`Assignments submitted${dueSoonAsg > 0 ? ` · ${dueSoonAsg} due soon` : ""}`}
       />
       <StatTile
         icon={GraduationCap}
         tone="positive"
-        value={overall == null ? "—" : `${overall}%`}
+        value={overallPct != null ? `${overallPct}%` : "—"}
         label="Current score · graded work"
       />
     </section>
@@ -181,28 +182,29 @@ function BodySkeleton() {
   );
 }
 
-export function CourseLearningPage({ course }: { course: CourseDetailsDto }) {
-  const { data: learning, isPending, isError, isRefetching, refetch } = useCourseLearningQuery(course);
+export function CourseLearningPage({ course, initial }: { course: CourseDetailsDto; initial?: LearnerCourseResponse }) {
+  const [playing, setPlaying] = useState<LessonDto | null>(null);
+  const { data: learning, isPending, isError, isRefetching, refetch } = useCourseLearningQuery(course, initial);
   const [tab, setTab] = useState<TabKey>("curriculum");
   const modules = useMemo(() => sortedModules(course.modules), [course.modules]);
   const upcoming = useMemo(() => (learning ? upcomingItems(learning.items) : []), [learning]);
 
   const tabs: { key: TabKey; label: string; count: string }[] = learning
     ? [
-        { key: "curriculum", label: "Curriculum", count: String(modules.length) },
-        { key: "labs", label: "Labs", count: String(learning.items.filter((i) => i.kind === "lab").length) },
-        { key: "assignments", label: "Assignments", count: String(learning.items.filter((i) => i.kind === "assignment").length) },
-        { key: "resources", label: "Resources", count: String(learning.resources.length) },
-        {
-          key: "grades",
-          label: "Grades",
-          count: (() => {
-            const pct = gradeSummary(learning.items).overallPct;
-            return pct == null ? "—" : `${pct}%`;
-          })(),
-        },
-        { key: "announcements", label: "Announcements", count: String(learning.announcements.length) },
-      ]
+      { key: "curriculum", label: "Curriculum", count: String(modules.length) },
+      { key: "labs", label: "Labs", count: String(learning.items.filter((i) => i.kind === "lab").length) },
+      { key: "assignments", label: "Assignments", count: String(learning.items.filter((i) => i.kind === "assignment").length) },
+      { key: "resources", label: "Resources", count: String(learning.resources.length) },
+      {
+        key: "grades",
+        label: "Grades",
+        count: (() => {
+          const pct = gradeSummary(learning.items).overallPct;
+          return pct == null ? "—" : `${pct}%`;
+        })(),
+      },
+      { key: "announcements", label: "Announcements", count: String(learning.announcements.length) },
+    ]
     : [];
 
   return (
@@ -227,7 +229,8 @@ export function CourseLearningPage({ course }: { course: CourseDetailsDto }) {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <Hero course={course} learning={learning} />
+      <Hero course={course} learning={learning} onPlay={setPlaying} />
+      {playing && learning && <LessonPlayer key={playing.id} lesson={playing} slug={course.slug} position={learning.positions?.[playing.id] ?? 0} onClose={() => setPlaying(null)} />}
 
       {isPending ? (
         <BodySkeleton />
@@ -245,23 +248,23 @@ export function CourseLearningPage({ course }: { course: CourseDetailsDto }) {
             >
               <TabsList
                 aria-label="Course sections"
-                className="h-auto w-full flex-wrap justify-start gap-1 rounded-[14px] border border-slate-200 bg-white p-1.5"
+                className="flex h-auto w-full flex-wrap items-center justify-start gap-1 rounded-[14px] border border-slate-200 bg-white p-1.5 group-data-horizontal/tabs:h-auto"
               >
                 {tabs.map((t) => (
                   <TabsTrigger
                     key={t.key}
                     value={t.key}
-                    className="group/tab h-10 flex-none gap-2 rounded-[10px] px-3.5 text-[13px] text-slate-600 data-active:bg-primary data-active:font-semibold data-active:text-primary-foreground data-active:shadow-none"
+                    className="group/tab h-10 shrink-0 flex-none gap-2 rounded-[10px] border-0 bg-transparent px-3.5 py-0 text-[13px] font-medium whitespace-nowrap text-slate-600 shadow-none transition-colors after:hidden hover:bg-slate-50 hover:text-slate-900 data-active:bg-[#364DD2] data-active:font-semibold data-active:text-white data-active:shadow-none"
                   >
-                    {t.label}
-                    <span className="rounded-full bg-slate-100 px-2 py-px text-[11px] text-slate-600 group-data-active/tab:bg-white/20 group-data-active/tab:text-white">
+                    <span>{t.label}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 group-data-active/tab:bg-white/20 group-data-active/tab:text-white">
                       {t.count}
                     </span>
                   </TabsTrigger>
                 ))}
               </TabsList>
               <TabsContent value="curriculum">
-                <CurriculumTab modules={modules} learning={learning} />
+                <CurriculumTab modules={modules} learning={learning} onPlay={setPlaying} />
               </TabsContent>
               <TabsContent value="labs">
                 <LabsTab items={learning.items} />
@@ -270,7 +273,7 @@ export function CourseLearningPage({ course }: { course: CourseDetailsDto }) {
                 <AssignmentsTab items={learning.items} />
               </TabsContent>
               <TabsContent value="resources">
-                <ResourcesTab resources={learning.resources} />
+                <ResourcesTab resources={learning.resources} modules={modules} />
               </TabsContent>
               <TabsContent value="grades">
                 <GradesTab items={learning.items} />

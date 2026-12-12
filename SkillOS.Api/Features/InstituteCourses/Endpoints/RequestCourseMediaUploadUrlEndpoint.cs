@@ -39,7 +39,7 @@ public class RequestCourseMediaUploadUrlEndpoint : Endpoint<
         Summary(s =>
         {
             s.Summary = "Generate a short-lived write SAS URL for direct course media upload";
-            s.Description = "Issues a write SAS URL for direct-to-blob upload up to 1 GB.";
+            s.Description = "Issues a write SAS URL for direct-to-blob upload up to 100 MB.";
         });
     }
 

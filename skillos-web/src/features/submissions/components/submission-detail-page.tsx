@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, Award, Calendar, Check, Clock, Code2, Download, FileText, MessageSquare, RotateCw, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { comingSoon } from "@/lib/coming-soon";
 import { STUDENT_SUBMISSIONS_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { CheckTone, SubmissionCheckRow, SubmissionDetail } from "../data/types";
-import { useLearnerSubmissionQuery } from "../hooks/use-learner-submissions";
+import { useDownloadAttempt, useLearnerSubmissionQuery } from "../hooks/use-learner-submissions";
 import {
   attemptsLeft,
   daysUntil,
@@ -18,10 +19,12 @@ import {
   triesLabel,
 } from "../utils/submission-format";
 import { AssignmentSubmitPanel, type PrecheckResult } from "./assignment-submit-panel";
+import { LabSubmitPanel } from "./lab-submit-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DotPill } from "@/components/shared/status-pill";
+import { KindIcon } from "./submission-parts";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,14 +39,14 @@ const CHECK_TONE: Record<CheckTone, string> = {
 
 function BackLink() {
   return (
-    <Button variant="link" className="h-auto self-start p-0 text-[13px] font-semibold" render={<Link href={STUDENT_SUBMISSIONS_PATH} />}>
+    <Button variant="link" nativeButton={false} className="h-auto self-start p-0 text-[13px] font-semibold" render={<Link href={STUDENT_SUBMISSIONS_PATH} />}>
       <ArrowLeft aria-hidden="true" />
       All submissions
     </Button>
   );
 }
 
-function Header({ detail, now }: { detail: SubmissionDetail; now: Date }) {
+function Header({ detail, now, onResubmitLab }: { detail: SubmissionDetail; now: Date; onResubmitLab?: () => void }) {
   const { item, course } = detail;
   const isLab = item.kind === "lab";
   const left = attemptsLeft(item);
@@ -53,74 +56,119 @@ function Header({ detail, now }: { detail: SubmissionDetail; now: Date }) {
     item.score != null && (detail.passPoints != null ? item.score >= detail.passPoints : (pct ?? 0) >= 50);
 
   return (
-    <Card className="flex-row flex-wrap items-center justify-between gap-4 rounded-2xl p-[22px]">
-      <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5">
-        <div className="text-xs font-semibold text-slate-500">
-          {item.code} · {course.code} {course.name} · {item.module.split(" · ")[0]}
-        </div>
-        <h1 className="m-0 text-[26px] font-extrabold text-slate-900">{item.title}</h1>
-        {item.status === "graded" && detail.feedback ? (
-          <div className="text-[13px] text-slate-600">
-            Graded by {detail.feedback.by} on {formatShortDate(detail.feedback.gradedAt)} · {detail.feedback.attemptLabel}
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2 text-xs font-semibold">
-            <DotPill tone={isLab ? "accent" : "warning"} label={detail.categoryLabel} dot={false} />
-            {detail.language && <DotPill tone="neutral" dot={false} label={<>{detail.language}</>} />}
-            <DotPill tone="neutral" dot={false} label={<>{item.points} points{detail.passPoints != null && ` · pass at ${detail.passPoints}`}</>} />
-            {isLab ? (
-              item.maxAttempts != null && (
-                <DotPill tone="neutral" dot={false} label={<>Attempt {Math.max(1, item.attemptsUsed ?? 0)} of {item.maxAttempts}</>} />
-              )
-            ) : (
-              <DotPill tone="neutral" dot={false} label={<>{triesLabel(item)}</>} />
-            )}
-            {detail.timeLimitMinutes && <DotPill tone="neutral" dot={false} label={<>{detail.timeLimitMinutes}-min limit</>} />}
-            {detail.latePolicy && <DotPill tone="neutral" dot={false} label={<>{detail.latePolicy}</>} />}
-          </div>
-        )}
-      </div>
-
-      {item.status === "graded" ? (
-        <div className="flex items-center gap-4 rounded-2xl bg-[#E6F7EF] px-5 py-4">
-          <div>
-            <div className="text-xs font-semibold text-[#166534]">FINAL SCORE</div>
-            <div className="text-[34px] font-extrabold text-[#14532D]">
-              {item.score} <span className="text-lg text-[#166534]">/ {item.points}</span>
-            </div>
-          </div>
-          <div className="text-[13px] leading-5 text-[#14532D]">
-            {pct}% · {passed ? "passed" : "not passed"}
-            {detail.classAverage != null && (
-              <>
-                <br />
-                Class average {detail.classAverage}
-              </>
-            )}
-          </div>
-        </div>
-      ) : item.status === "awaiting" ? (
-        <div className="flex flex-col items-end gap-2.5">
-          <DotPill tone="info" label="Awaiting instructor grade" />
-          {isLab && left != null && left > 0 && (
-            <Button variant="outline" size="lg" onClick={() => comingSoon("Resubmitting a lab")}>
-              Resubmit · {left} {left === 1 ? "attempt" : "attempts"} left
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col items-end gap-1.5">
-          <DotPill
-            tone={item.status === "overdue" ? "destructive" : "warning"}
-            label={item.dueAt && item.status === "todo" ? `Due ${formatDateTime(item.dueAt)}` : due.text}
-          />
-          {item.dueAt && item.status === "todo" && daysUntil(item.dueAt, now) >= 0 && (
-            <span className="text-xs text-slate-500">
-              {daysUntil(item.dueAt, now) === 0 ? "Due today" : `${daysUntil(item.dueAt, now)} days left`}
+    <Card className="rounded-2xl border-slate-200 p-6">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+            <KindIcon kind={item.kind} size="sm" />
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+              {item.code}
             </span>
+            <span aria-hidden="true">·</span>
+            <span className="truncate font-semibold text-slate-600">
+              {course.code} {course.name}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{item.module.split(" · ")[0]}</span>
+          </div>
+
+          <h1 className="m-0 text-2xl font-bold tracking-tight text-slate-900 sm:text-[26px]">{item.title}</h1>
+
+          {item.status === "graded" && detail.feedback ? (
+            <div className="text-[13px] text-slate-600">
+              Graded by <span className="font-semibold text-slate-800">{detail.feedback.by}</span> on{" "}
+              {formatShortDate(detail.feedback.gradedAt)} · {detail.feedback.attemptLabel}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 text-xs font-medium text-slate-600">
+              <DotPill tone={isLab ? "accent" : "warning"} label={detail.categoryLabel} dot={false} />
+              {detail.language && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Code2 className="size-3.5 text-slate-400" aria-hidden="true" />
+                  {detail.language}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5">
+                <Award className="size-3.5 text-slate-400" aria-hidden="true" />
+                <span>
+                  <strong className="font-semibold text-slate-800">{item.points}</strong> points
+                  {detail.passPoints != null && ` · pass at ${detail.passPoints}`}
+                </span>
+              </span>
+              {isLab ? (
+                item.maxAttempts != null && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <RotateCw className="size-3.5 text-slate-400" aria-hidden="true" />
+                    Attempt {Math.max(1, item.attemptsUsed ?? 0)} of {item.maxAttempts}
+                  </span>
+                )
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <RotateCw className="size-3.5 text-slate-400" aria-hidden="true" />
+                  {triesLabel(item)}
+                </span>
+              )}
+              {detail.timeLimitMinutes && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="size-3.5 text-slate-400" aria-hidden="true" />
+                  {detail.timeLimitMinutes}-min limit
+                </span>
+              )}
+              {detail.latePolicy && (
+                <span className="inline-flex items-center gap-1.5 text-slate-500">
+                  {detail.latePolicy}
+                </span>
+              )}
+            </div>
           )}
         </div>
-      )}
+
+        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+          {item.status === "graded" ? (
+            <div className="flex items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+              <div>
+                <div className="text-[11px] font-semibold tracking-wider text-emerald-700 uppercase">Final score</div>
+                <div className="text-3xl font-extrabold text-emerald-950">
+                  {item.score} <span className="text-base font-semibold text-emerald-700">/ {item.points}</span>
+                </div>
+              </div>
+              <div className="border-l border-emerald-200 pl-4 text-xs leading-5 text-emerald-900">
+                <div className="font-semibold">
+                  {pct}% · {passed ? "Passed" : "Not passed"}
+                </div>
+                {detail.classAverage != null && <div className="text-emerald-700">Class avg {detail.classAverage}</div>}
+              </div>
+            </div>
+          ) : item.status === "awaiting" ? (
+            <div className="flex flex-col items-start gap-2.5 sm:items-end">
+              <DotPill tone="info" label="Awaiting instructor grade" />
+              {isLab && (left == null || left > 0) && onResubmitLab && (
+                <Button variant="outline" size="sm" onClick={onResubmitLab}>
+                  {left != null ? `Resubmit · ${left} ${left === 1 ? "attempt" : "attempts"} left` : "Resubmit"}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col items-start gap-1.5 sm:items-end">
+              {item.dueAt ? (
+                <>
+                  <DotPill
+                    tone={item.status === "overdue" ? "destructive" : "warning"}
+                    label={item.status === "todo" ? `Due ${formatDateTime(item.dueAt)}` : due.text}
+                  />
+                  {item.status === "todo" && daysUntil(item.dueAt, now) >= 0 && (
+                    <span className="text-xs font-medium text-slate-500">
+                      {daysUntil(item.dueAt, now) === 0 ? "Due today" : `${daysUntil(item.dueAt, now)} days left`}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <DotPill tone="neutral" icon={Calendar} label="No due date" />
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </Card>
   );
 }
@@ -129,39 +177,63 @@ function ProgressSteps({ steps }: { steps: NonNullable<SubmissionDetail["progres
   return (
     <ol
       aria-label="Submission progress"
-      className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3.5 rounded-2xl border border-slate-200 bg-white px-[22px] py-[18px]"
+      className="m-0 grid list-none grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-4 sm:grid-cols-3 sm:gap-0"
     >
-      {steps.map((step) => (
-        <li key={step.label} className="flex items-start gap-2.5">
-          {step.state === "done" ? (
-            <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-white">
-              <Check className="size-3.5" aria-hidden="true" />
-            </span>
-          ) : (
-            <span
-              className={cn(
-                "size-[26px] shrink-0 rounded-full border-2",
-                step.state === "current" ? "border-portal-theme-blue bg-[#E8EDFF]" : "border-slate-300",
-              )}
-              aria-hidden="true"
-            />
-          )}
-          <div>
-            <div
-              className={cn(
-                "text-[13px] font-bold",
-                step.state === "current" ? "text-[#2838A6]" : step.state === "pending" ? "text-slate-500" : "text-slate-900",
-              )}
-            >
-              {step.label}
-              <span className="sr-only">
-                {step.state === "done" ? " (done)" : step.state === "current" ? " (in progress)" : " (not yet)"}
+      {steps.map((step, index) => {
+        const isLast = index === steps.length - 1;
+        return (
+          <li key={step.label} className="relative flex items-center gap-3 sm:pr-4">
+            {step.state === "done" ? (
+              <span className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                <Check className="size-3.5" aria-hidden="true" />
               </span>
+            ) : step.state === "current" ? (
+              <span
+                className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-portal-theme-blue bg-indigo-50"
+                aria-hidden="true"
+              >
+                <span className="size-2 rounded-full bg-portal-theme-blue" />
+              </span>
+            ) : (
+              <span
+                className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-white"
+                aria-hidden="true"
+              >
+                <span className="size-1.5 rounded-full bg-slate-300" />
+              </span>
+            )}
+
+            <div className="min-w-0">
+              <div
+                className={cn(
+                  "text-[13px] font-semibold leading-tight",
+                  step.state === "current"
+                    ? "text-portal-theme-blue"
+                    : step.state === "pending"
+                      ? "text-slate-400"
+                      : "text-slate-900",
+                )}
+              >
+                {step.label}
+                <span className="sr-only">
+                  {step.state === "done" ? " (done)" : step.state === "current" ? " (in progress)" : " (not yet)"}
+                </span>
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500">{step.detail}</div>
             </div>
-            <div className="text-xs text-slate-500">{step.detail}</div>
-          </div>
-        </li>
-      ))}
+
+            {!isLast && (
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "hidden h-px flex-1 sm:block",
+                  step.state === "done" ? "bg-emerald-300" : "bg-slate-200",
+                )}
+              />
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -174,31 +246,31 @@ function TestResults({ tests }: { tests: NonNullable<SubmissionDetail["tests"]> 
         <span className="text-[13px] text-slate-600">{tests.summary}</span>
       </div>
       <Table className="min-w-[520px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[40%]">Test</TableHead>
-              <TableHead className="w-[18%]">Result</TableHead>
-              <TableHead className="w-[14%]">Time</TableHead>
-              <TableHead className="w-[28%]">Details</TableHead>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[40%]">Test</TableHead>
+            <TableHead className="w-[18%]">Result</TableHead>
+            <TableHead className="w-[14%]">Time</TableHead>
+            <TableHead className="w-[28%]">Details</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {tests.rows.map((row) => (
+            <TableRow key={row.name}>
+              <TableCell className="whitespace-normal font-semibold text-slate-900">{row.name}</TableCell>
+              <TableCell className="whitespace-normal">
+                <span className={cn("font-bold", row.passed ? "text-[#166534]" : "text-[#991B1B]")}>
+                  {row.resultLabel ?? (row.passed ? "Passed" : "Failed")}
+                </span>
+              </TableCell>
+              <TableCell className="whitespace-normal">{row.time ?? "—"}</TableCell>
+              <TableCell className="whitespace-normal">
+                <span className={row.detailsMono ? "font-mono text-xs" : undefined}>{row.details ?? "—"}</span>
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {tests.rows.map((row) => (
-              <TableRow key={row.name}>
-                <TableCell className="whitespace-normal font-semibold text-slate-900">{row.name}</TableCell>
-                <TableCell className="whitespace-normal">
-                  <span className={cn("font-bold", row.passed ? "text-[#166534]" : "text-[#991B1B]")}>
-                    {row.resultLabel ?? (row.passed ? "Passed" : "Failed")}
-                  </span>
-                </TableCell>
-                <TableCell className="whitespace-normal">{row.time ?? "—"}</TableCell>
-                <TableCell className="whitespace-normal">
-                  <span className={row.detailsMono ? "font-mono text-xs" : undefined}>{row.details ?? "—"}</span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+          ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 }
@@ -223,13 +295,30 @@ function CodePanel({ code }: { code: NonNullable<SubmissionDetail["code"]> }) {
   );
 }
 
-function Attempts({ attempts }: { attempts: NonNullable<SubmissionDetail["attempts"]> }) {
+function Attempts({ workItemId, attempts }: { workItemId: string; attempts: NonNullable<SubmissionDetail["attempts"]> }) {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const downloadAttempt = useDownloadAttempt(workItemId);
+
+  async function download(attemptId: string) {
+    setDownloadingId(attemptId);
+    try {
+      const url = await downloadAttempt.mutateAsync(attemptId);
+      if (url) {
+        window.location.assign(url);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to download submission.");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
+
   return (
     <Card className="rounded-2xl gap-2.5 p-5">
       <CardTitle>Attempts</CardTitle>
       {attempts.rows.map((a) => (
         <div
-          key={a.label}
+          key={a.id ?? a.label}
           className={cn(
             "flex flex-wrap items-center gap-3 rounded-xl border p-3 text-[13px]",
             a.counted ? "border-[#E8EDFF] bg-[#F8FAFF]" : "border-[#EEF0F5]",
@@ -239,6 +328,18 @@ function Attempts({ attempts }: { attempts: NonNullable<SubmissionDetail["attemp
           <span className="text-slate-600">{a.summary}</span>
           <span className="flex-1" />
           {a.counted && <span className="text-xs font-semibold text-[#2838A6]">Counts for your grade</span>}
+          {a.id && a.hasDownload && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={downloadingId === a.id}
+              onClick={() => void download(a.id!)}
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              {downloadingId === a.id ? "Opening..." : "Download"}
+            </Button>
+          )}
         </div>
       ))}
       {attempts.note && <div className="text-xs text-slate-500">{attempts.note}</div>}
@@ -313,22 +414,34 @@ function ScoreSoFar({ score, total }: { score: NonNullable<SubmissionDetail["sco
 
 function Brief({ brief }: { brief: NonNullable<SubmissionDetail["brief"]> }) {
   return (
-    <Card className="rounded-2xl gap-2.5 p-5">
-      <CardTitle>Brief</CardTitle>
-      <p className="m-0 text-sm leading-[22px] text-slate-700">{brief.text}</p>
+    <Card className="gap-3 rounded-2xl border-slate-200 p-6">
+      <div className="flex items-center gap-2">
+        <FileText className="size-4 text-slate-500" aria-hidden="true" />
+        <CardTitle className="text-base">Brief</CardTitle>
+      </div>
+      {brief.text ? (
+        /* The authenticated API sanitizes briefs before returning HTML. */
+        <div
+          className="prose prose-sm max-w-none text-sm leading-relaxed text-slate-700 [&_p]:mb-2.5 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:mb-2 [&_h1]:text-base [&_h1]:font-bold [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-slate-100 [&_pre]:p-3"
+          dangerouslySetInnerHTML={{ __html: brief.text }}
+        />
+      ) : (
+        <p className="m-0 text-sm text-slate-500">No instructions have been added yet.</p>
+      )}
       {brief.tasks.length > 0 && (
-        <ol className="m-0 pl-5 text-sm leading-6 text-slate-700">
+        <ol className="m-0 space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
           {brief.tasks.map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ol>
       )}
       {brief.files.length > 0 && (
-        <div className="mt-1 flex flex-wrap gap-2">
+        <div className="mt-1 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
           {brief.files.map((f) => (
-            <Button key={f.name} variant="outline" size="lg" onClick={() => comingSoon("Downloading course files")}>
+            <Button key={f.name} variant="outline" size="sm" onClick={() => comingSoon("Downloading course files")}>
+              <Download className="size-3.5" aria-hidden="true" />
               {f.name}
-              {f.size && ` · ${f.size}`}
+              {f.size && <span className="text-slate-400">· {f.size}</span>}
             </Button>
           ))}
         </div>
@@ -348,31 +461,31 @@ function Rubric({
     <Card className="rounded-2xl gap-3 p-5">
       <CardTitle>Rubric</CardTitle>
       <Table className="min-w-[480px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[60%]">Criterion</TableHead>
-              <TableHead className="w-[20%]">Points</TableHead>
-              <TableHead className="w-[20%]">Pre-check</TableHead>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[60%]">Criterion</TableHead>
+            <TableHead className="w-[20%]">Points</TableHead>
+            <TableHead className="w-[20%]">Pre-check</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rubric.map((r, i) => (
+            <TableRow key={r.criterion}>
+              <TableCell className="whitespace-normal text-slate-900">{r.criterion}</TableCell>
+              <TableCell className="whitespace-normal">{r.points}</TableCell>
+              <TableCell className="whitespace-normal">
+                {!precheck ? (
+                  "—"
+                ) : i === precheck.missingIndex ? (
+                  <span className="font-semibold text-[#92400E]">Missing</span>
+                ) : (
+                  <span className="font-semibold text-[#166534]">Covered</span>
+                )}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rubric.map((r, i) => (
-              <TableRow key={r.criterion}>
-                <TableCell className="whitespace-normal text-slate-900">{r.criterion}</TableCell>
-                <TableCell className="whitespace-normal">{r.points}</TableCell>
-                <TableCell className="whitespace-normal">
-                  {!precheck ? (
-                    "—"
-                  ) : i === precheck.missingIndex ? (
-                    <span className="font-semibold text-[#92400E]">Missing</span>
-                  ) : (
-                    <span className="font-semibold text-[#166534]">Covered</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+          ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 }
@@ -380,11 +493,15 @@ function Rubric({
 function DetailBody({ detail }: { detail: SubmissionDetail }) {
   const [now] = useState(() => new Date());
   const [precheck, setPrecheck] = useState<PrecheckResult | null>(null);
+  const [resubmittingLab, setResubmittingLab] = useState(false);
+  const [replacingAssignment, setReplacingAssignment] = useState(false);
   const { item } = detail;
-  const isOpenAssignment = item.kind === "assignment" && (item.status === "todo" || item.status === "overdue");
   const lateClosed =
-    item.status === "overdue" && (!item.lateWindowClosesAt || new Date(item.lateWindowClosesAt) <= now);
+    item.status === "overdue" && !!item.lateWindowClosesAt && new Date(item.lateWindowClosesAt) <= now;
+  const isOpenAssignment = item.kind === "assignment" && (item.status === "todo" || item.status === "overdue") && !lateClosed;
   const isOpenLab = item.kind === "lab" && (item.status === "todo" || item.status === "overdue") && !lateClosed;
+  const left = attemptsLeft(item);
+  const canAttemptLab = isOpenLab || (item.kind === "lab" && item.status === "awaiting" && resubmittingLab && (left == null || left > 0));
   const action = primaryAction(item, now);
 
   const hasMain =
@@ -393,11 +510,19 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
   return (
     <div className="flex flex-col gap-[18px] pb-12">
       <BackLink />
-      <Header detail={detail} now={now} />
+      <Header
+        detail={detail}
+        now={now}
+        onResubmitLab={
+          item.kind === "lab" && item.status === "awaiting" && (left == null || left > 0)
+            ? () => setResubmittingLab(true)
+            : undefined
+        }
+      />
       {detail.progress && <ProgressSteps steps={detail.progress} />}
 
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
           {detail.feedback && (
             <Card className="rounded-2xl gap-3 p-5">
               <CardTitle>Instructor feedback</CardTitle>
@@ -413,50 +538,51 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
             <Card className="rounded-2xl gap-3 p-5">
               <CardTitle>Score breakdown</CardTitle>
               <Table className="min-w-[480px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-1/2">Part</TableHead>
-                      <TableHead className="w-1/5">Score</TableHead>
-                      <TableHead className="w-[30%]">Note</TableHead>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-1/2">Part</TableHead>
+                    <TableHead className="w-1/5">Score</TableHead>
+                    <TableHead className="w-[30%]">Note</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {detail.breakdown.map((b) => (
+                    <TableRow key={b.part}>
+                      <TableCell className="whitespace-normal text-slate-900">{b.part}</TableCell>
+                      <TableCell className="whitespace-normal font-bold">{b.score}</TableCell>
+                      <TableCell className="whitespace-normal">{b.note}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {detail.breakdown.map((b) => (
-                      <TableRow key={b.part}>
-                        <TableCell className="whitespace-normal text-slate-900">{b.part}</TableCell>
-                        <TableCell className="whitespace-normal font-bold">{b.score}</TableCell>
-                        <TableCell className="whitespace-normal">{b.note}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                  ))}
+                </TableBody>
+              </Table>
             </Card>
           )}
           {detail.tests && <TestResults tests={detail.tests} />}
           {detail.code && <CodePanel code={detail.code} />}
           {detail.brief && <Brief brief={detail.brief} />}
           {detail.rubric && <Rubric rubric={detail.rubric} precheck={precheck} />}
-          {detail.attempts && <Attempts attempts={detail.attempts} />}
+          {detail.attempts && <Attempts workItemId={item.id} attempts={detail.attempts} />}
 
-          {isOpenLab && (
+          {isOpenLab && action.label === "Preview" && (
             <Card className="flex-row flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
               <div className="min-w-0">
-                <CardTitle>{action.label === "Preview" ? "Not open yet" : "Ready when you are"}</CardTitle>
+                <CardTitle>Not open yet</CardTitle>
                 <p className="mt-1 mb-0 text-[13px] text-slate-600">
-                  {action.label === "Preview" && item.opensAt
-                    ? `This lab opens ${formatDateTime(item.opensAt)}.`
-                    : `${triesLabel(item)} used. Your latest attempt is the one graded.`}
+                  {item.opensAt ? `This lab opens ${formatDateTime(item.opensAt)}.` : "This lab is not open yet."}
                 </p>
               </div>
-              {action.label !== "Preview" && (
-                <Button size="lg" onClick={() => comingSoon("The lab workspace")}>
-                  {action.label}
-                </Button>
-              )}
             </Card>
           )}
 
-          {!hasMain && !isOpenLab && (
+          {canAttemptLab && action.label !== "Preview" && (
+            <LabSubmitPanel
+              detail={detail}
+              onSubmitted={() => setResubmittingLab(false)}
+              onCancel={resubmittingLab ? () => setResubmittingLab(false) : undefined}
+            />
+          )}
+
+          {!hasMain && !canAttemptLab && (
             <Card className="rounded-2xl p-5 text-sm text-slate-600">
               {lateClosed
                 ? "This item closed before you submitted, so there's nothing to grade."
@@ -465,7 +591,7 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           )}
         </div>
 
-        <aside className="flex max-w-[420px] flex-[1_1_300px] flex-col gap-4">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-span-4">
           {detail.scoreSoFar && <ScoreSoFar score={detail.scoreSoFar} total={item.points} />}
 
           {detail.aiChecks && (
@@ -496,16 +622,31 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
             </Card>
           )}
 
-          {isOpenAssignment && !lateClosed && (
-            <AssignmentSubmitPanel detail={detail} precheck={precheck} onPrecheck={setPrecheck} />
+          {(isOpenAssignment || (item.kind === "assignment" && item.status === "awaiting" && replacingAssignment)) && (
+            <AssignmentSubmitPanel
+              detail={detail}
+              precheck={precheck}
+              onPrecheck={setPrecheck}
+              onSubmitted={() => setReplacingAssignment(false)}
+            />
           )}
 
-          {item.kind === "assignment" && item.status === "awaiting" && item.submittedAt && (
+          {item.kind === "assignment" && item.status === "awaiting" && item.submittedAt && !replacingAssignment && (
             <section className="flex flex-col gap-2.5 rounded-2xl border border-[#16A34A] bg-[#E6F7EF] p-5">
               <CardTitle className="text-[#166534]">Submitted</CardTitle>
               <p className="m-0 text-sm leading-[22px] text-[#14532D]">
                 Received {formatDateTime(item.submittedAt)}. Your instructor will grade it and you&apos;ll get a notification.
               </p>
+              {!lateClosed && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setReplacingAssignment(true)}
+                  className="self-start border-[#16A34A] text-[#166534] hover:text-[#14532D]"
+                >
+                  Replace submission
+                </Button>
+              )}
             </section>
           )}
 
@@ -524,17 +665,24 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           )}
 
           {item.status !== "graded" && (
-            <Card className="rounded-2xl gap-2.5 p-5">
-              <CardTitle>Need help?</CardTitle>
-              <Button variant="outline" size="lg" onClick={() => comingSoon("Messaging your instructor")}>
+            <Card className="gap-2.5 rounded-2xl border-slate-200 p-5">
+              <CardTitle className="text-base">Need help?</CardTitle>
+              <Button
+                variant="outline"
+                size="default"
+                className="justify-start gap-2"
+                onClick={() => comingSoon("Messaging your instructor")}
+              >
+                <MessageSquare className="size-4 text-slate-500" aria-hidden="true" />
                 Ask the instructor about this {item.kind === "lab" ? "lab" : "assignment"}
               </Button>
               <Button
                 variant="outline"
-                size="lg"
+                size="default"
                 onClick={() => comingSoon("The AI buddy")}
-                className="border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800"
+                className="justify-start gap-2 border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800"
               >
+                <Sparkles className="size-4" aria-hidden="true" />
                 Get a hint from the AI buddy
               </Button>
             </Card>
@@ -583,8 +731,8 @@ export function SubmissionDetailPage({ id }: { id: string }) {
       <div className="flex flex-col gap-[18px]">
         <BackLink />
         <Card className="rounded-2xl p-6">
-          <CardTitle>We couldn&apos;t find that lab or assignment</CardTitle>
-          <p className="mt-1.5 mb-0 text-sm text-slate-600">It may have been removed from the course.</p>
+          <CardTitle>Submission details aren&apos;t available yet</CardTitle>
+          <p className="mt-1.5 mb-0 text-sm text-slate-600">Live submission data isn&apos;t connected yet.</p>
         </Card>
       </div>
     );

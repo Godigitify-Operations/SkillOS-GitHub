@@ -30,12 +30,12 @@ function BrandHeader({
         collapsed ? "justify-center px-2" : "px-6",
       )}
     >
-      <Link href={HOME_PATH} onClick={onNavigate} aria-label="techlearns™ — home">
+      <Link href={HOME_PATH} onClick={onNavigate} aria-label="SkillOS — home">
         {collapsed ? (
           <div className="flex size-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 transition-colors hover:bg-white/20">
             <Image
-              src="/logo/techlearns-single.png"
-              alt="techlearns™"
+              src="/brand/skillos-mark.svg"
+              alt="SkillOS"
               width={24}
               height={24}
               priority
@@ -44,8 +44,8 @@ function BrandHeader({
           </div>
         ) : (
           <Image
-            src="/logo/Techlearns_Logo_white.png"
-            alt="techlearns™ Corporate Experience Learning"
+            src="/brand/skillos-logo-dark.svg"
+            alt="SkillOS"
             width={210}
             height={44}
             priority

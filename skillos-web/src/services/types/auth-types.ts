@@ -61,14 +61,70 @@ export interface UserResponse {
   id: string;
   userName: string;
   fullName: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  location?: string | null;
+  state?: string | null;
   email: string | null;
   phone: string | null;
   isActive: boolean;
   languageCode: string | null;
+  profileImageUrl?: string | null;
+  signUpProvider?: string | null;
+  gitHubUrl?: string | null;
+  linkedInUrl?: string | null;
+  portfolioUrl?: string | null;
   /** ISO-8601 UTC. */
   createdAt: string;
   updatedAt: string | null;
   roles: UserRoleResponse[];
+}
+
+export interface UpdateMyProfileRequest {
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  state?: string | null;
+}
+
+export interface UpdateMyLanguageRequest {
+  languageCode: string;
+}
+
+export interface UpdateMyConnectedAccountsRequest {
+  gitHubUrl?: string | null;
+  linkedInUrl?: string | null;
+  portfolioUrl?: string | null;
+}
+
+export interface LanguageOption {
+  code: string;
+  label: string;
+  available: boolean;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  signOutOtherDevices: boolean;
+}
+
+export interface NotificationPreferenceItem {
+  key: string;
+  enableInApp: boolean;
+  enableEmail: boolean;
+  title?: string | null;
+  hint?: string | null;
+  isAvailable?: boolean;
+}
+
+export interface NotificationPreferencesResponse {
+  items: NotificationPreferenceItem[];
+}
+
+export interface UpdateNotificationPreferencesRequest {
+  items: NotificationPreferenceItem[];
 }
 
 export interface MenuPermissionResponse {

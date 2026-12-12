@@ -59,6 +59,7 @@ public sealed class UpdateInstituteContestStatusHandler
                 .AsTracking()
                 .AsSplitQuery()
                 .Include(c => c.Problems)
+                    .ThenInclude(p => p.TestCases)
                 .Include(c => c.Cohorts)
                 .Include(c => c.Participants)
                 .Include(c => c.Submissions)
@@ -88,6 +89,14 @@ public sealed class UpdateInstituteContestStatusHandler
             return Error.Validation(
                 ErrorCodes.Contest.ProblemsRequiredForLive,
                 _localizer[ErrorCodes.Contest.ProblemsRequiredForLive]);
+        }
+
+        if (targetStatus is "upcoming" or "live"
+            && contest.Problems.Any(p => !p.IsDeleted && p.TestCases.All(tc => tc.IsDeleted)))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.TestCasesRequiredForLive,
+                _localizer[ErrorCodes.Contest.TestCasesRequiredForLive]);
         }
 
         contest.Status = targetStatus;

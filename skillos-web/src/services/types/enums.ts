@@ -39,6 +39,7 @@ export const MenuType = {
   SkillPassport: 203,
   StudentContests: 204,
   StudentLeaderboard: 205,
+  CodeStudio: 206,
 
   // Settings (3)
   Settings: 301,

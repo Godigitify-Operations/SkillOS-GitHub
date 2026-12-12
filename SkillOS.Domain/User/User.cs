@@ -16,6 +16,11 @@ public class User : AuditableGuidBase
     public DateTime? RefreshTokenExpiresAt { get; set; }
     public DateTime? TokensRevokedBefore { get; set; }
     public string? LanguageCode { get; set; } = Common.LanguageCodes.English;
+    public string? ProfileImageBlobKey { get; set; }
+    public string? SignUpProvider { get; set; }
+    public string? GitHubUrl { get; set; }
+    public string? LinkedInUrl { get; set; }
+    public string? PortfolioUrl { get; set; }
 
     /// <summary>University association for institute staff accounts; null for unaffiliated/platform accounts.</summary>
     public Guid? UniversityId { get; set; }

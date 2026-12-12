@@ -28,6 +28,8 @@ export const queryKeys = {
   me: {
     permissions: () => ["me", "permissions"] as const,
     profile: () => ["me", "profile"] as const,
+    notifications: () => ["me", "notifications"] as const,
+    languages: () => ["me", "languages"] as const,
   },
   onboarding: {
     all: () => ["onboarding"] as const,
@@ -37,6 +39,9 @@ export const queryKeys = {
   institutions: {
     all: () => ["institutions"] as const,
     search: (q?: string) => [...queryKeys.institutions.all(), "search", q ?? ""] as const,
+    states: () => [...queryKeys.institutions.all(), "states"] as const,
+    cities: (state?: string, q?: string) =>
+      [...queryKeys.institutions.all(), "cities", state ?? "", q ?? ""] as const,
   },
   techRoles: {
     all: () => ["tech-roles"] as const,
@@ -62,6 +67,8 @@ export const queryKeys = {
     meta: () => [...queryKeys.instituteCourses.all(), "meta"] as const,
     details: () => [...queryKeys.instituteCourses.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.instituteCourses.details(), slug] as const,
+    announcements: (mappingId: string) =>
+      [...queryKeys.instituteCourses.all(), "announcements", mappingId] as const,
   },
   instituteStudents: {
     all: () => ["institute-students"] as const,
@@ -136,9 +143,16 @@ export const queryKeys = {
     overview: () => [...queryKeys.learnerSubmissions.all(), "overview"] as const,
     detail: (id: string) => [...queryKeys.learnerSubmissions.all(), "detail", id] as const,
   },
+  learnerCourses: {
+    all: () => ["learner-courses"] as const,
+    lists: () => [...queryKeys.learnerCourses.all(), "list"] as const,
+    list: (params: UniversityCoursesQueryParams = {}) =>
+      [...queryKeys.learnerCourses.lists(), params] as const,
+  },
   courseLearning: {
     all: () => ["course-learning"] as const,
     detail: (courseId: string) => [...queryKeys.courseLearning.all(), "detail", courseId] as const,
+    playback: (lessonId: string) => [...queryKeys.courseLearning.all(), "playback", lessonId] as const,
   },
   instituteDashboard: {
     all: () => ["institute-dashboard"] as const,

@@ -201,6 +201,7 @@ function ResourceForm({
     existingResource?.resource.fileSizeBytes ?? null
   );
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [orderIndex, setOrderIndex] = useState<string>(
     existingResource?.resource.orderIndex != null ? String(existingResource.resource.orderIndex) : ""
   );
@@ -236,7 +237,7 @@ function ResourceForm({
 
   const handleFileUpload = async (file: File) => {
     if (file.size > MAX_COURSE_MEDIA_SIZE_BYTES) {
-      toast.error("File size exceeds the 1 GB limit.");
+      toast.error("File size exceeds the 100 MB limit.");
       return;
     }
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
@@ -249,7 +250,8 @@ function ResourceForm({
 
     try {
       setIsUploading(true);
-      const res = await uploadMediaMutation.mutateAsync(file);
+      setUploadProgress(0);
+      const res = await uploadMediaMutation.mutateAsync({ file, onProgress: setUploadProgress });
       const data = res.data;
       if (data?.url) {
         setUploadedFileUrl(data.url);
@@ -310,8 +312,8 @@ function ResourceForm({
         resourceType === "Video"
           ? AttachmentType.Video
           : resourceType === "ExternalUrl"
-          ? AttachmentType.ExternalUrl
-          : AttachmentType.File;
+            ? AttachmentType.ExternalUrl
+            : AttachmentType.File;
 
       const parsedOrder = parseInt(orderIndex, 10);
       const payload = {
@@ -491,11 +493,10 @@ function ResourceForm({
                   <button
                     type="button"
                     onClick={() => setResourceType("File")}
-                    className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${
-                      resourceType === "File"
+                    className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${resourceType === "File"
                         ? "border-brand bg-brand/10 text-brand shadow-2xs font-bold"
                         : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
-                    }`}
+                      }`}
                   >
                     <FileText className="size-5 mb-1.5" />
                     <span>Document / File</span>
@@ -504,11 +505,10 @@ function ResourceForm({
                   <button
                     type="button"
                     onClick={() => setResourceType("Video")}
-                    className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${
-                      resourceType === "Video"
+                    className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${resourceType === "Video"
                         ? "border-brand bg-brand/10 text-brand shadow-2xs font-bold"
                         : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
-                    }`}
+                      }`}
                   >
                     <Video className="size-5 mb-1.5" />
                     <span>Video / Media</span>
@@ -517,11 +517,10 @@ function ResourceForm({
                   <button
                     type="button"
                     onClick={() => setResourceType("ExternalUrl")}
-                    className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${
-                      resourceType === "ExternalUrl"
+                    className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${resourceType === "ExternalUrl"
                         ? "border-brand bg-brand/10 text-brand shadow-2xs font-bold"
                         : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
-                    }`}
+                      }`}
                   >
                     <Globe className="size-5 mb-1.5" />
                     <span>External Link</span>
@@ -593,7 +592,15 @@ function ResourceForm({
                       {isUploading ? (
                         <div className="flex flex-col items-center gap-2">
                           <Loader2 className="size-8 text-brand animate-spin" />
-                          <span className="text-sm font-medium text-muted-foreground">Uploading file...</span>
+                          <span className="text-sm font-medium text-muted-foreground">
+                            Uploading file... {uploadProgress}%
+                          </span>
+                          <div className="w-48 h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className="h-full bg-brand transition-all duration-150"
+                              style={{ width: `${uploadProgress}%` }}
+                            />
+                          </div>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
@@ -604,7 +611,7 @@ function ResourceForm({
                             Click to upload or drag &amp; drop {resourceType === "Video" ? "video file" : "document"}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {resourceType === "Video" ? "MP4, WebM, MOV" : "PDF, DOCX, PPTX, ZIP (Max 1GB)"}
+                            {resourceType === "Video" ? "MP4, WebM, MOV (Max 100 MB)" : "PDF, DOCX, PPTX, ZIP (Max 100 MB)"}
                           </span>
                         </div>
                       )}

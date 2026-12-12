@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -18,6 +18,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkillOS.Background.Executor", "SkillOS.Background.Executor\SkillOS.Background.Executor.csproj", "{90E37E9B-064A-4336-AD44-89E82662EC0D}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkillOS.Api", "SkillOS.Api\SkillOS.Api.csproj", "{CEC0C57E-8029-452F-8660-3E0213527643}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkillOS.JudgeBox", "SkillOS.JudgeBox\SkillOS.JudgeBox.csproj", "{4899227C-535C-4900-8C66-41056B288F5C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -113,6 +115,18 @@ Global
 		{CEC0C57E-8029-452F-8660-3E0213527643}.Release|x64.Build.0 = Release|Any CPU
 		{CEC0C57E-8029-452F-8660-3E0213527643}.Release|x86.ActiveCfg = Release|Any CPU
 		{CEC0C57E-8029-452F-8660-3E0213527643}.Release|x86.Build.0 = Release|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Debug|x64.Build.0 = Debug|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Debug|x86.Build.0 = Debug|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Release|x64.ActiveCfg = Release|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Release|x64.Build.0 = Release|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Release|x86.ActiveCfg = Release|Any CPU
+		{4899227C-535C-4900-8C66-41056B288F5C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

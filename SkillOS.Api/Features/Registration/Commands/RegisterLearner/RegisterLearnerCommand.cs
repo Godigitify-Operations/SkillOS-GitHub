@@ -32,6 +32,8 @@ public class RegisterLearnerCommand : IRequest<ErrorOr<LoginResponse>>
     /// <summary>Optional while there is no SMS provider. A token that is supplied is still checked.</summary>
     public Guid? PhoneVerificationToken { get; set; }
 
+    public string? SignUpProvider { get; set; }
+
     public string GetResolvedFullName()
     {
         var combined = $"{FirstName?.Trim()} {LastName?.Trim()}".Trim();

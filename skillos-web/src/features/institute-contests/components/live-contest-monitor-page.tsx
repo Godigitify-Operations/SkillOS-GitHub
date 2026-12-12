@@ -76,6 +76,7 @@ import {
   useUpdateContestStatusMutation,
 } from "../hooks/use-institute-contests";
 import type {
+  ContestEvaluatedVerdict,
   ContestLeaderboardRow,
   ContestSubmissionRow,
   ProblemCellScore,
@@ -164,9 +165,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementText, setAnnouncementText] = useState("");
   const [evalTarget, setEvalTarget] = useState<ContestSubmissionRow | null>(null);
-  const [evalVerdict, setEvalVerdict] = useState<
-    "" | "Accepted" | "Partial" | "Wrong Answer" | "Time Limit Exceeded"
-  >("");
+  const [evalVerdict, setEvalVerdict] = useState<"" | ContestEvaluatedVerdict>("");
   const [evalScore, setEvalScore] = useState("100");
   const [evalRuntimeMs, setEvalRuntimeMs] = useState("42");
   const {
@@ -1142,14 +1141,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               <select
                 value={evalVerdict}
                 onChange={(e) =>
-                  setEvalVerdict(
-                    e.target.value as
-                      | ""
-                      | "Accepted"
-                      | "Partial"
-                      | "Wrong Answer"
-                      | "Time Limit Exceeded",
-                  )
+                  setEvalVerdict(e.target.value as "" | ContestEvaluatedVerdict)
                 }
                 className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs"
               >
@@ -1160,6 +1152,9 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 <option value="Partial">Partial</option>
                 <option value="Wrong Answer">Wrong Answer</option>
                 <option value="Time Limit Exceeded">Time Limit Exceeded</option>
+                <option value="Memory Limit Exceeded">Memory Limit Exceeded</option>
+                <option value="Compilation Error">Compilation Error</option>
+                <option value="Runtime Error">Runtime Error</option>
               </select>
             </div>
 

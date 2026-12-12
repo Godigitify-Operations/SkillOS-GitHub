@@ -112,8 +112,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
     },
     [pathname, router, searchParams],
   );
-  const [selectedProgrammeId, setSelectedProgrammeId] = useState<number | undefined>(undefined);
-  const [selectedSemester, setSelectedSemester] = useState<number>(1);
+
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("recommended");
 
@@ -131,14 +130,12 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
 
   const universityQueryParams = useMemo<UniversityCoursesQueryParams>(() => {
     return {
-      programmeId: selectedProgrammeId,
-      semester: selectedSemester,
       page: 1,
       pageSize: 50,
       ...(debouncedSearch ? { search: debouncedSearch } : {}),
       ...sortConfig,
     };
-  }, [selectedProgrammeId, selectedSemester, debouncedSearch, sortConfig]);
+  }, [debouncedSearch, sortConfig]);
 
   const {
     data: universityData,
@@ -245,15 +242,12 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
           {/* 3. University Degree Banner (Shown in University Mode) (#338:5915) */}
           <section aria-label="Enrolled University and Degree Details">
             <UniversityHeaderBanner
-              universityName={universityData?.universityName || "University Catalogue"}
-              degreeName={universityData?.programmeName || "B.Tech Computer Science and Engineering"}
+              universityName={universityData?.universityName || "Your university"}
+              degreeName={universityData?.programmeName || "Your programme"}
               logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.webp"}
               programmes={universityData?.programmes ?? []}
-              selectedProgrammeId={selectedProgrammeId ?? universityData?.programmeId ?? undefined}
-              onSelectProgramme={(programmeId) => {
-                setSelectedProgrammeId(programmeId);
-                setSelectedSemester(1);
-              }}
+              selectedProgrammeId={universityData?.programmeId ?? undefined}
+              onSelectProgramme={() => {}}
               isLoading={isUniversityLoading}
             />
           </section>
@@ -261,8 +255,10 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
           {/* 4. Semester Filter Pills (Shown in University Mode) (#338:5923 - #338:5937) */}
           <section aria-label="Semester Selection">
             <SemesterFilterPills
-              selectedSemester={selectedSemester}
-              onSelectSemester={setSelectedSemester}
+              selectedSemester={universityData?.allowedSemester ?? 0}
+              onSelectSemester={() => {}}
+              allowedSemester={universityData?.allowedSemester ?? 0}
+              configuredSemesters={universityData?.configuredSemesters}
               availableSemesters={universityData?.availableSemesters}
             />
           </section>
@@ -281,7 +277,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>
               Showing <strong className="text-slate-800">{liveUniversityCourses.length}</strong> courses
-              {` for Semester ${selectedSemester}`}
+              {universityData ? ` for ${universityData.batchName} · Semester ${universityData.allowedSemester}` : ""}
             </span>
             <span className="font-medium text-blue-600">
               {universityData?.programmeName || "University"} Syllabus Aligned

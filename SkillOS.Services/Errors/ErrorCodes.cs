@@ -21,6 +21,11 @@ public static class ErrorCodes
         public const string PhoneAlreadyExists = "USER_013";
         public const string PasswordRotationRequired = "USER_014";
         public const string AccountNotFound = "USER_015";
+        public const string PasswordSameAsCurrent = "USER_016";
+        public const string ProfileImageRequired = "USER_017";
+        public const string ProfileImageEmpty = "USER_018";
+        public const string ProfileImageTooLarge = "USER_019";
+        public const string ProfileImageInvalidType = "USER_020";
     }
 
     // Registration / one-time code errors (VERIF_xxx)
@@ -248,6 +253,19 @@ public static class ErrorCodes
         public const string ProblemsRequiredForLive = "CONTEST_037";
         public const string AccountNotAssociatedWithInstitute = "CONTEST_038";
         public const string IntegrityEventLimitReached = "CONTEST_039";
+        public const string TestCasesRequiredForLive = "CONTEST_040";
+    }
+
+    // Code Studio errors (CODESTUDIO_xxx)
+    public static class CodeStudio
+    {
+        public const string UnsupportedLanguage = "CODESTUDIO_001";
+        public const string TooManyTestCases = "CODESTUDIO_002";
+        public const string JudgeUnavailable = "CODESTUDIO_003";
+        public const string JudgeRateLimited = "CODESTUDIO_004";
+        public const string JudgeTimedOut = "CODESTUDIO_005";
+        public const string JudgeBadRequest = "CODESTUDIO_006";
+        public const string JudgeExecutionFailed = "CODESTUDIO_007";
     }
 
     public static class Cohort
@@ -305,5 +323,36 @@ public static class ErrorCodes
     public static class Tenant
     {
         public const string AccountNotAssociatedWithInstitute = "TENANT_001";
+    }
+
+    public static class Submission
+    {
+        public const string NotFound = "SUB_001";
+        public const string WindowClosed = "SUB_002";
+        public const string MaxAttemptsReached = "SUB_003";
+        public const string InvalidFileType = "SUB_004";
+        public const string FileTooLarge = "SUB_005";
+        public const string IntegrityDeclarationRequired = "SUB_006";
+        public const string PayloadRequired = "SUB_007";
+        public const string BlobNotFound = "SUB_008";
+        public const string StorageUnavailable = "SUB_009";
+        public const string InvalidScore = "SUB_010";
+    }
+
+    public static class LearnerCourse
+    {
+        public const string Unauthorized = "LCRS_001";
+        public const string LearnerRequired = "LCRS_002";
+        public const string EnrollmentIncomplete = "LCRS_003";
+        public const string NotFound = "LCRS_004";
+        public const string SemesterLocked = "LCRS_005";
+        public const string MediaMissing = "LCRS_006";
+        public const string InvalidLink = "LCRS_007";
+        public const string StorageUnavailable = "LCRS_008";
+        public const string PrivateMediaRequired = "LCRS_009";
+        public const string InvalidPosition = "LCRS_010";
+        public const string AnnouncementForbidden = "LCRS_011";
+        public const string PublishForbidden = "LCRS_012";
+        public const string BatchRequired = "LCRS_013";
     }
 }

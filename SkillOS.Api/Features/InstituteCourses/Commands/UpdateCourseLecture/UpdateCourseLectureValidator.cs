@@ -10,6 +10,7 @@ public class UpdateCourseLectureValidator : LocalizedValidatorBase<UpdateCourseL
     {
         NotEmpty(x => x.LectureId);
 
+        RuleFor(x => x.DurationSeconds).GreaterThan(0).LessThanOrEqualTo(604800).When(x => x.DurationSeconds.HasValue);
         NotEmpty(x => x.CourseSlug);
         MaximumLength(x => x.CourseSlug, 200);
 

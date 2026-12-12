@@ -7,15 +7,16 @@ import type { LessonDto, ModuleDto } from "@/services/courses-api";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import { IconTile } from "@/components/shared/icon-tile";
+import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import { ProgressBar } from "@/components/shared/progress-bar";
-import { comingSoon } from "@/lib/coming-soon";
-import { studentSubmissionPath } from "@/lib/routes";
 import type { SubmissionItem } from "@/features/submissions/data/types";
-import { dueLine, primaryAction, STATUS_TONE } from "@/features/submissions/utils/submission-format";
+import { primaryAction, triesLabel } from "@/features/submissions/utils/submission-format";
+import { studentSubmissionPath } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import type { CourseLearning, CourseResource, LessonState } from "../data/types";
-import { itemsByModule, lessonState, moduleProgress, sortedLessons, type ModuleState } from "../utils/course-learning";
+import { itemsByModule, lessonState, moduleProgress, sortedLessons, workStatusPill, type ModuleState } from "../utils/course-learning";
+import { ResourceButton } from "./course-work-tabs";
 
 const LESSON_BADGE: Record<LessonState, { tone: StatusTone; label: string; action: string }> = {
   watched: { tone: "positive", label: "Watched", action: "Rewatch" },
@@ -49,7 +50,12 @@ function Row({
   indent?: boolean;
 }) {
   return (
-    <li className={`flex flex-wrap items-center gap-3.5 border-b border-dashed border-slate-100 py-3 last:border-b-0 ${indent ? "pl-11" : ""}`}>
+    <li
+      className={cn(
+        "flex flex-wrap items-center gap-3.5 border-b border-dashed border-[#EEF0F5] py-3 last:border-b-0",
+        indent && "sm:pl-11",
+      )}
+    >
       {icon}
       <div className="min-w-0 flex-1">
         <div className="text-sm leading-5 font-semibold text-slate-900">{title}</div>
@@ -61,17 +67,26 @@ function Row({
   );
 }
 
-function LessonRow({ lesson, state }: { lesson: LessonDto; state: LessonState }) {
+function LessonRow({ lesson, state, onPlay }: { lesson: LessonDto; state: LessonState; onPlay: (lesson: LessonDto) => void }) {
   const badge = LESSON_BADGE[state];
   const resume = state === "in-progress";
+  const Icon = isVideo(lesson) ? PlayCircle : BookOpen;
   return (
     <Row
-      icon={<IconTile icon={isVideo(lesson) ? PlayCircle : BookOpen} tone="info" label="Lesson" />}
+      icon={<IconTile icon={Icon} tone="info" size="sm" />}
       title={`${lesson.lessonNumber} · ${lesson.title}`}
       meta={[lesson.lessonType, lesson.durationFormatted].filter(Boolean).join(" · ")}
       badge={<DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />}
       action={
-        <Button variant={resume ? "default" : "outline"} onClick={() => comingSoon("The lesson player")}>
+        <Button
+          size="sm"
+          variant={resume ? "default" : "outline"}
+          className={cn(
+            "h-9 rounded-[10px] px-3.5 text-[13px] font-semibold",
+            !resume && "border-border text-primary hover:bg-muted",
+          )}
+          onClick={() => onPlay(lesson)}
+        >
           {badge.action}
         </Button>
       }
@@ -79,18 +94,34 @@ function LessonRow({ lesson, state }: { lesson: LessonDto; state: LessonState })
   );
 }
 
-function ItemRow({ item, now }: { item: SubmissionItem; now: Date }) {
-  const due = dueLine(item, now);
-  const action = primaryAction(item, now);
+function ItemRow({ item }: { item: SubmissionItem }) {
+  const isLab = item.kind === "lab";
+  const badge = workStatusPill(item);
+  const action = primaryAction(item);
+  const metaParts = [
+    `${item.points} pts`,
+    isLab ? triesLabel(item) : item.submissionFormat ?? "File or link",
+    item.testsPassed != null && item.testsTotal != null ? `auto-tests ${item.testsPassed}/${item.testsTotal}` : null,
+  ].filter(Boolean);
+
   return (
     <Row
-      indent={item.kind === "lab"}
-      icon={<IconTile icon={item.kind === "lab" ? Code2 : FileText} tone={item.kind === "lab" ? "accent" : "warning"} label={item.kind === "lab" ? "Lab" : "Assignment"} />}
+      indent={isLab}
+      icon={<IconTile icon={isLab ? Code2 : FileText} tone={isLab ? "accent" : "warning"} size="sm" />}
       title={`${item.code} · ${item.title}`}
-      meta={`${item.points} pts`}
-      badge={<DotPill tone={STATUS_TONE[item.status]} label={due.text} dot={false} className="font-semibold whitespace-nowrap" />}
+      meta={metaParts.join(" · ")}
+      badge={<DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />}
       action={
-        <Button variant={action.primary ? "default" : "outline"} render={<Link href={studentSubmissionPath(item.id)} />}>
+        <Button
+          size="sm"
+          nativeButton={false}
+          variant={action.primary ? "default" : "outline"}
+          className={cn(
+            "h-9 rounded-[10px] px-3.5 text-[13px] font-semibold",
+            !action.primary && "border-border text-primary hover:bg-muted",
+          )}
+          render={<Link href={studentSubmissionPath(item.id)} />}
+        >
           {action.label}
         </Button>
       }
@@ -101,20 +132,15 @@ function ItemRow({ item, now }: { item: SubmissionItem; now: Date }) {
 function ResourceRow({ resource }: { resource: CourseResource }) {
   return (
     <Row
-      icon={<IconTile icon={Download} tone="positive" label="Resource" />}
+      icon={<IconTile icon={Download} tone="positive" size="sm" />}
       title={resource.title}
       meta={resource.meta}
-      action={
-        <Button variant="outline" onClick={() => comingSoon("Course downloads")}>
-          {resource.kind === "LINK" ? "Open" : "Download"}
-        </Button>
-      }
+      action={<ResourceButton resource={resource} />}
     />
   );
 }
 
-export function CurriculumTab({ modules, learning }: { modules: ModuleDto[]; learning: CourseLearning }) {
-  const [now] = useState(() => new Date());
+export function CurriculumTab({ modules, learning, onPlay }: { modules: ModuleDto[]; learning: CourseLearning; onPlay: (lesson: LessonDto) => void }) {
   const byModule = useMemo(() => itemsByModule(learning.items), [learning.items]);
   const activeId = useMemo(
     () => modules.find((m) => moduleProgress(m, learning).state === "active")?.id ?? modules[0]?.id,
@@ -138,7 +164,11 @@ export function CurriculumTab({ modules, learning }: { modules: ModuleDto[]; lea
           <h2 className="m-0 text-lg font-bold text-slate-900">Course curriculum</h2>
           <p className="mt-0.5 mb-0 text-[13px] text-slate-500">Modules open as your instructor schedules them.</p>
         </div>
-        <Button variant="outline" size="lg" onClick={() => setOpen(allOpen ? [] : modules.map((m) => m.id))}>
+        <Button
+          variant="outline"
+          className="h-[38px] rounded-[10px] border-slate-200 bg-white px-3.5 text-[13px] font-semibold text-slate-700"
+          onClick={() => setOpen(allOpen ? [] : modules.map((m) => m.id))}
+        >
           {allOpen ? "Collapse all" : "Expand all"}
         </Button>
       </div>
@@ -149,19 +179,26 @@ export function CurriculumTab({ modules, learning }: { modules: ModuleDto[]; lea
           const progress = moduleProgress(module, learning);
           const badge = MODULE_BADGE[progress.state];
           const items = byModule.get(number) ?? [];
+          const labsCount = items.filter((i) => i.kind === "lab").length;
+          const asgCount = items.filter((i) => i.kind === "assignment").length;
           const resources = learning.resources.filter((r) => r.moduleNumber === number);
+
+          const metaParts = [
+            module.lessonCountSummary ?? `${module.lessons.length} ${module.lessons.length === 1 ? "lesson" : "lessons"}`,
+            labsCount > 0 ? `${labsCount} ${labsCount === 1 ? "lab" : "labs"}` : null,
+            asgCount > 0 ? `${asgCount} ${asgCount === 1 ? "assignment" : "assignments"}` : null,
+            resources.length > 0 ? `${resources.length} ${resources.length === 1 ? "resource" : "resources"}` : null,
+          ].filter(Boolean);
+
           return (
             <AccordionItem key={module.id} value={module.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white not-last:border-b">
               <AccordionTrigger className="items-center gap-3.5 rounded-none px-[18px] py-4 hover:no-underline">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[15px] font-extrabold text-blue-700">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E8EDFF] text-[15px] font-extrabold text-[#2838A6]">
                   {String(number).padStart(2, "0")}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="text-[15px] font-bold text-slate-900">{module.title}</span>
-                  <span className="text-xs font-normal text-slate-500">
-                    {module.lessonCountSummary ?? `${module.lessons.length} lessons`}
-                    {items.length > 0 && ` · ${items.length} graded ${items.length === 1 ? "item" : "items"}`}
-                  </span>
+                  <span className="text-xs font-normal text-slate-500">{metaParts.join(" · ")}</span>
                   <span className="flex max-w-[360px] items-center gap-2.5">
                     <ProgressBar value={progress.pct} label={`${module.title} progress`} className="flex-1" />
                     <span className="text-xs font-semibold text-slate-700">{progress.pct}%</span>
@@ -169,13 +206,13 @@ export function CurriculumTab({ modules, learning }: { modules: ModuleDto[]; lea
                 </span>
                 {badge && <DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold" />}
               </AccordionTrigger>
-              <AccordionContent className="border-t border-slate-100 px-[18px] pt-2 pb-3.5">
+              <AccordionContent className="border-t border-[#EEF0F5] px-[18px] pt-2 pb-3.5">
                 <ul className="m-0 list-none p-0">
                   {sortedLessons(module).map((lesson) => (
-                    <LessonRow key={lesson.id} lesson={lesson} state={lessonState(learning, lesson.id)} />
+                    <LessonRow key={lesson.id} lesson={lesson} state={lessonState(learning, lesson.id)} onPlay={onPlay} />
                   ))}
                   {items.map((item) => (
-                    <ItemRow key={item.id} item={item} now={now} />
+                    <ItemRow key={item.id} item={item} />
                   ))}
                   {resources.map((resource) => (
                     <ResourceRow key={resource.id} resource={resource} />

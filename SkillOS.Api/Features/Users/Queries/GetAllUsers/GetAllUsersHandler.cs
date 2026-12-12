@@ -4,20 +4,29 @@ using SkillOS.Persistance.Extensions;
 using SkillOS.Persistance.Interfaces;
 using ErrorOr;
 using MediatR;
+using SkillOS.Api.Features.Auth.Shared;
 using SkillOS.Api.Features.Users.DTOs;
+using SkillOS.Services.Configuration;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.Users.Queries.GetAllUsers;
 
 public class GetAllUsersHandler : IRequestHandler<GetAllUsersQuery, ErrorOr<PagedResult<UserResponse>>>
 {
     private readonly IUserRepository _userRepository;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _privateContainer;
     private readonly ILogger<GetAllUsersHandler> _logger;
 
     public GetAllUsersHandler(
         IUserRepository userRepository,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration,
         ILogger<GetAllUsersHandler> logger)
     {
         _userRepository = userRepository;
+        _blobStorage = blobStorage;
+        _privateContainer = configuration.Storage.PrivateContainer;
         _logger = logger;
     }
 
@@ -42,8 +51,15 @@ public class GetAllUsersHandler : IRequestHandler<GetAllUsersQuery, ErrorOr<Page
             .ApplyDynamicFilters(request)
             .ApplyDynamicSort(request, defaultSortBy: "CreatedAt", defaultDirection: "desc");
 
-        return await query
+        var result = await query
             .ProjectToType<UserResponse>()
             .ApplyPaginationAsync(request, cancellationToken);
+
+        foreach (var user in result.Items)
+        {
+            ProfileImageHelper.ResolveUrl(user, _blobStorage, _privateContainer);
+        }
+
+        return result;
     }
 }

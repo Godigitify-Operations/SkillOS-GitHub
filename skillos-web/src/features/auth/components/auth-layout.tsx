@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TechlearnsLogo } from "@/components/brand/techlearns-logo";
+import { SkillOSLogo } from "@/components/brand/skillos-logo";
 import { cn } from "@/lib/utils";
 import { AuthHero } from "./auth-hero";
 
@@ -138,10 +138,10 @@ export function AuthLayout({ children, heroIllustration, mode }: AuthLayoutProps
         <div className="w-full flex items-center justify-center max-w-[430px] mx-auto pt-3 pb-2 lg:hidden">
           <Link
             href="/"
-            aria-label="Techlearns — Home"
+            aria-label="SkillOS — Home"
             className="inline-flex items-center transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3148D0] rounded-md"
           >
-            <TechlearnsLogo alt="Techlearns" className="h-10" />
+            <SkillOSLogo alt="SkillOS" className="h-10" />
           </Link>
         </div>
 

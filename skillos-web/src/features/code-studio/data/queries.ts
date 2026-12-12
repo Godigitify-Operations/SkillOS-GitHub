@@ -1,6 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api } from "@/api/client";
+import type {
+  CodeStudioExecuteRequest,
+  CodeStudioRunRequest,
+} from "@/services/code-studio-api";
 import {
   MOCK_ASSIGNMENTS,
   MOCK_COURSES,
@@ -33,5 +38,23 @@ export function useCodeStudioDashboard() {
       };
     },
     staleTime: 5 * 60_000,
+  });
+}
+
+export function useRunCode() {
+  return useMutation({
+    mutationFn: async (payload: CodeStudioRunRequest) => {
+      const res = await api.codeStudio.run(payload);
+      return res.data;
+    },
+  });
+}
+
+export function useExecuteCode() {
+  return useMutation({
+    mutationFn: async (payload: CodeStudioExecuteRequest) => {
+      const res = await api.codeStudio.execute(payload);
+      return res.data;
+    },
   });
 }

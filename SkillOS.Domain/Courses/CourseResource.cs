@@ -7,6 +7,11 @@ namespace SkillOS.Domain.Courses;
 [Table("tbl_course_resources")]
 public class CourseResource : AuditableGuidBase
 {
+    public Guid CourseId { get; set; }
+    public CourseDetail? Course { get; set; }
+    public Guid? ModuleId { get; set; }
+    public CourseCurriculumModule? Module { get; set; }
+
     public Guid? LectureId { get; set; }
     public CourseCurriculumLecture? Lecture { get; set; }
 

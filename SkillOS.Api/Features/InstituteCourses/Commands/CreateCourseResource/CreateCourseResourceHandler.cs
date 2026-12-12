@@ -72,6 +72,8 @@ public class CreateCourseResourceHandler : IRequestHandler<CreateCourseResourceC
 
         var resource = new CourseResource
         {
+            CourseId = course.Id,
+            ModuleId = module.Id,
             LectureId = targetLectureId,
             Title = request.Title.Trim(),
             ResourceType = request.ResourceType,

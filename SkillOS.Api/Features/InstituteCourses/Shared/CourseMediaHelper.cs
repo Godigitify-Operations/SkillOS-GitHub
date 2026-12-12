@@ -4,7 +4,7 @@ public static class CourseMediaHelper
 {
     public const string MediaBlobPrefix = "courses/media/";
     public const long MaxApiUploadBytes = 100L * 1024 * 1024; // 100 MB
-    public const long MaxDirectUploadBytes = 1024L * 1024 * 1024; // 1 GB
+    public const long MaxDirectUploadBytes = 100L * 1024 * 1024; // 100 MB
 
     private static readonly Dictionary<string, string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
