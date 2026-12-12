@@ -553,6 +553,42 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     );
   }
 
+  if (contest.status === "completed" || contest.hasSubmitted) {
+    return (
+      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+        <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
+          <div className="max-w-md rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
+            <h1 className="text-[20px] font-semibold text-[#0F172A]">
+              {contest.hasSubmitted ? "Contest Already Submitted" : "Contest Has Ended"}
+            </h1>
+            <p className="mt-2 text-[14px] text-[#475569]">
+              {contest.hasSubmitted
+                ? "You have already submitted your responses for this contest."
+                : "This contest has ended and is no longer accepting submissions."}
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-3">
+              <Link
+                href={STUDENT_CONTESTS_PATH}
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#E2E8F0] bg-white px-5 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
+              >
+                <ArrowLeft className="size-4" />
+                Back to Contests
+              </Link>
+              {contest.hasSubmitted && (
+                <Link
+                  href={`/contests/${encodeURIComponent(contest.slug)}/score`}
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#3546CA] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#2c3bb0]"
+                >
+                  View Score
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </StudentPortalShell>
+    );
+  }
+
   return (
     <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
       <div className="flex min-h-[calc(100vh-84px)] flex-col bg-[#F8FAFC] text-[#0F172A]">

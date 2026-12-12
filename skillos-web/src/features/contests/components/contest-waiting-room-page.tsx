@@ -463,23 +463,35 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
 
                 <button
                   type="button"
-                  disabled={joinMutation.isPending || isNavigating}
+                  disabled={
+                    joinMutation.isPending ||
+                    isNavigating ||
+                    contest.status === "completed" ||
+                    contest.hasSubmitted
+                  }
                   onClick={handleContinue}
-                  className="group inline-flex h-[42px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60"
+                  className="group inline-flex h-[42px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {(joinMutation.isPending || isNavigating) && (
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   )}
                   <span>
-                    {joinMutation.isPending
-                      ? "Starting..."
-                      : isNavigating
-                        ? "Entering..."
-                        : "Continue"}
+                    {contest.hasSubmitted
+                      ? "Already Submitted"
+                      : contest.status === "completed"
+                        ? "Contest Ended"
+                        : joinMutation.isPending
+                          ? "Starting..."
+                          : isNavigating
+                            ? "Entering..."
+                            : "Continue"}
                   </span>
-                  {!(joinMutation.isPending || isNavigating) && (
-                    <FluidArrowRight className="size-4" />
-                  )}
+                  {!(
+                    joinMutation.isPending ||
+                    isNavigating ||
+                    contest.status === "completed" ||
+                    contest.hasSubmitted
+                  ) && <FluidArrowRight className="size-4" />}
                 </button>
               </div>
             </>
