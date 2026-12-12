@@ -383,6 +383,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                 name="startDate"
                 render={({ field }) => (
                   <DatePicker
+                    id="cohort-startDate"
                     date={parseLocalDate(field.value)}
                     onDateChange={(d) => field.onChange(d ? formatLocalDate(d) : "")}
                     minDate={isEditing ? undefined : parseLocalDate(today)}
@@ -391,6 +392,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                     placeholder="Select start date"
                     className="h-11 rounded-xl border-border text-sm"
                     aria-label="Start Date"
+                    {...fieldAria("cohort-startDate", errors.startDate?.message)}
                   />
                 )}
               />
@@ -409,6 +411,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                 name="endDate"
                 render={({ field }) => (
                   <DatePicker
+                    id="cohort-endDate"
                     date={parseLocalDate(field.value)}
                     onDateChange={(d) => field.onChange(d ? formatLocalDate(d) : "")}
                     minDate={parseLocalDate(watchedStartDate) ?? (isEditing ? undefined : parseLocalDate(today))}
@@ -417,6 +420,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                     placeholder="Select end date"
                     className="h-11 rounded-xl border-border text-sm"
                     aria-label="End Date"
+                    {...fieldAria("cohort-endDate", errors.endDate?.message)}
                   />
                 )}
               />

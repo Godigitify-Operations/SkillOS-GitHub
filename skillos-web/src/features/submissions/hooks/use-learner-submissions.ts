@@ -109,3 +109,12 @@ export function useSubmitLabMutation(workItemId: string) {
     },
   });
 }
+
+export function useDownloadAttempt(workItemId: string) {
+  return useMutation({
+    mutationFn: async (attemptId: string) => {
+      const res = await api.learnerSubmissions.downloadAttempt(workItemId, attemptId);
+      return res.data?.url ?? null;
+    },
+  });
+}

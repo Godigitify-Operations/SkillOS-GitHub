@@ -51,3 +51,13 @@ param hangfireDashboardToken = readEnvironmentVariable('SKILLOS_HANGFIRE_DASHBOA
 //     rerunning with a new value; removing means deleting the secret by hand.
 param googleClientSecret = readEnvironmentVariable('SKILLOS_GOOGLE_CLIENT_SECRET', '')
 param githubClientSecret = readEnvironmentVariable('SKILLOS_GITHUB_CLIENT_SECRET', '')
+
+// Allowed browser origins for direct Blob SAS uploads/playback.
+// Keep in sync with `corsAllowedOrigins` in pipelines/vars/prod.yml (no localhost in prod).
+// Because infra is applied manually (see infra/README.md), rerun `az deployment sub create`
+// whenever a web origin is added or removed.
+param storageCorsAllowedOrigins = [
+  'https://skillos.techlearns.in'
+  'https://skillos.techlearns.com'
+  'https://app-skillos-web-prod-cin.azurewebsites.net'
+]

@@ -39,10 +39,16 @@ export interface DatePickerProps {
   disabledDaysOfWeek?: number[]
   /** Ghost variant for minimal look */
   variant?: "default" | "ghost"
+  /** ID for the date trigger element (pairs with label htmlFor). */
+  id?: string
   /** Accessible name for the date trigger. */
   "aria-label"?: string
   /** ID of an external label for the date trigger. */
   "aria-labelledby"?: string
+  /** Marks the date trigger as invalid for assistive technologies. */
+  "aria-invalid"?: boolean
+  /** ID(s) of elements describing the date trigger (e.g. error or helper text). */
+  "aria-describedby"?: string
 }
 
 function triggerContainerSizing(className?: string) {
@@ -77,8 +83,11 @@ export function DatePicker({
   disabledDates,
   disabledDaysOfWeek,
   variant = "default",
+  id,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
 
@@ -110,8 +119,11 @@ export function DatePicker({
         onOpenChange={disabled || readOnly ? undefined : setOpen}
       >
         <PopoverTrigger
+          id={id}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           disabled={disabled}
           render={
             <Button

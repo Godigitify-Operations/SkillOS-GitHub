@@ -1,6 +1,6 @@
 import type { Http } from "@/api/core/http";
 import type { CourseDetailsDto, UniversityCoursesQueryParams, UniversityCoursesResponseDto } from "./courses-api";
-import type { CourseLearning } from "@/features/course-learning/data/types";
+import type { CourseLearning } from "./types/learner-courses";
 import { API_PATH } from "./apipath";
 
 export interface LearnerCoursesResponse extends UniversityCoursesResponseDto {

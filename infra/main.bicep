@@ -79,6 +79,9 @@ param hangfireDashboardToken string
 @description('Authentication:Google:ClientSecret, the GOCSPX-… half of the OAuth client. Optional and empty by default — no secret is created, and "Continue with Google" stays unconfigured (EXT_001) rather than half-configured. Set it together with googleClientId in pipelines/vars/prod.yml; neither alone does anything.')
 param googleClientSecret string = ''
 
+@description('Allowed origins for direct browser-to-Blob SAS requests (e.g. lecture media and assignment uploads). Pass per environment in main.<env>.bicepparam; keep in sync with corsAllowedOrigins in pipelines/vars/<env>.yml.')
+param storageCorsAllowedOrigins array = []
+
 @secure()
 @description('Authentication:GitHub:ClientSecret. Optional and empty by default — no secret is created, and "Continue with GitHub" stays unconfigured (EXT_005) rather than half-configured. Set it together with githubClientId in pipelines/vars/prod.yml; neither alone does anything.')
 param githubClientSecret string = ''
@@ -145,6 +148,7 @@ module resources 'resources.bicep' = {
     postgresAvailabilityZone: postgresAvailabilityZone
     postgresLocation: dbLocation
     postgresServerName: postgresServerName
+    storageCorsAllowedOrigins: storageCorsAllowedOrigins
   }
 }
 

@@ -1,5 +1,5 @@
 import type { Http } from "@/api/core/http";
-import type { SubmissionDetail, SubmissionsOverview } from "@/features/submissions/data/types";
+import type { SubmissionDetail, SubmissionsOverview } from "./types/learner-submissions";
 import { API_PATH } from "./apipath";
 
 export interface SubmissionUploadUrlResponse {

@@ -7,14 +7,15 @@ import type { LessonDto, ModuleDto } from "@/services/courses-api";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconTile } from "@/components/shared/icon-tile";
 import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import type { SubmissionItem } from "@/features/submissions/data/types";
-import { dueLine, primaryAction, triesLabel } from "@/features/submissions/utils/submission-format";
+import { primaryAction, triesLabel } from "@/features/submissions/utils/submission-format";
 import { studentSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { CourseLearning, CourseResource, LessonState } from "../data/types";
-import { itemsByModule, lessonState, moduleProgress, sortedLessons, type ModuleState } from "../utils/course-learning";
+import { itemsByModule, lessonState, moduleProgress, sortedLessons, workStatusPill, type ModuleState } from "../utils/course-learning";
 import { ResourceButton } from "./course-work-tabs";
 
 const LESSON_BADGE: Record<LessonState, { tone: StatusTone; label: string; action: string }> = {
@@ -72,11 +73,7 @@ function LessonRow({ lesson, state, onPlay }: { lesson: LessonDto; state: Lesson
   const Icon = isVideo(lesson) ? PlayCircle : BookOpen;
   return (
     <Row
-      icon={
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[#1D4ED8]">
-          <Icon className="size-[18px]" aria-hidden="true" />
-        </span>
-      }
+      icon={<IconTile icon={Icon} tone="info" size="sm" />}
       title={`${lesson.lessonNumber} · ${lesson.title}`}
       meta={[lesson.lessonType, lesson.durationFormatted].filter(Boolean).join(" · ")}
       badge={<DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />}
@@ -86,7 +83,7 @@ function LessonRow({ lesson, state, onPlay }: { lesson: LessonDto; state: Lesson
           variant={resume ? "default" : "outline"}
           className={cn(
             "h-9 rounded-[10px] px-3.5 text-[13px] font-semibold",
-            !resume && "border-[#DCE3F5] text-[#364DD2] hover:bg-blue-50 hover:text-[#2838A6]",
+            !resume && "border-border text-primary hover:bg-muted",
           )}
           onClick={() => onPlay(lesson)}
         >
@@ -97,25 +94,9 @@ function LessonRow({ lesson, state, onPlay }: { lesson: LessonDto; state: Lesson
   );
 }
 
-function itemBadge(item: SubmissionItem): { tone: StatusTone; label: string } {
-  if (item.status === "graded" && item.score != null) {
-    return {
-      tone: "positive",
-      label: item.kind === "lab" ? `Passed ${item.score}/${item.points}` : `Graded ${item.score}/${item.points}`,
-    };
-  }
-  if (item.status === "awaiting") {
-    return { tone: "info", label: "Awaiting grade" };
-  }
-  const due = dueLine(item);
-  if (due.tone === "red") return { tone: "destructive", label: due.text };
-  if (due.tone === "amber") return { tone: "warning", label: due.text };
-  return { tone: "neutral", label: due.text };
-}
-
 function ItemRow({ item }: { item: SubmissionItem }) {
   const isLab = item.kind === "lab";
-  const badge = itemBadge(item);
+  const badge = workStatusPill(item);
   const action = primaryAction(item);
   const metaParts = [
     `${item.points} pts`,
@@ -126,16 +107,7 @@ function ItemRow({ item }: { item: SubmissionItem }) {
   return (
     <Row
       indent={isLab}
-      icon={
-        <span
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-[10px]",
-            isLab ? "bg-[#F3E8FF] text-[#6D28D9]" : "bg-[#FFF1E6] text-[#C2410C]",
-          )}
-        >
-          {isLab ? <Code2 className="size-[18px]" aria-hidden="true" /> : <FileText className="size-[18px]" aria-hidden="true" />}
-        </span>
-      }
+      icon={<IconTile icon={isLab ? Code2 : FileText} tone={isLab ? "accent" : "warning"} size="sm" />}
       title={`${item.code} · ${item.title}`}
       meta={metaParts.join(" · ")}
       badge={<DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />}
@@ -146,7 +118,7 @@ function ItemRow({ item }: { item: SubmissionItem }) {
           variant={action.primary ? "default" : "outline"}
           className={cn(
             "h-9 rounded-[10px] px-3.5 text-[13px] font-semibold",
-            !action.primary && "border-[#DCE3F5] text-[#364DD2] hover:bg-blue-50 hover:text-[#2838A6]",
+            !action.primary && "border-border text-primary hover:bg-muted",
           )}
           render={<Link href={studentSubmissionPath(item.id)} />}
         >
@@ -160,11 +132,7 @@ function ItemRow({ item }: { item: SubmissionItem }) {
 function ResourceRow({ resource }: { resource: CourseResource }) {
   return (
     <Row
-      icon={
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#ECFDF5] text-[#047857]">
-          <Download className="size-[18px]" aria-hidden="true" />
-        </span>
-      }
+      icon={<IconTile icon={Download} tone="positive" size="sm" />}
       title={resource.title}
       meta={resource.meta}
       action={<ResourceButton resource={resource} />}

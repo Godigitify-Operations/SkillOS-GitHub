@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   Globe,
@@ -14,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "@/api/client";
 import { StatusPill, DotPill } from "@/components/shared/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,24 +26,18 @@ import type {
   InstituteCourseDetailDto,
   ManagedCourseAnnouncement,
 } from "@/services/institute-courses-api";
+import {
+  useCourseAnnouncements,
+  useSaveCourseAnnouncement,
+  useSetCoursePublication,
+} from "../hooks/use-course-publishing";
 
 export function CoursePublishingPanel({
   course,
 }: {
   course: InstituteCourseDetailDto;
 }) {
-  const client = useQueryClient();
-  const publication = useMutation({
-    mutationFn: () =>
-      api.instituteCourses.setPublication(course.courseId, !course.isPublished),
-    onSuccess: async () => {
-      toast.success(
-        course.isPublished ? "Course unpublished" : "Course published",
-      );
-      await client.invalidateQueries();
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
+  const publication = useSetCoursePublication(course.courseId, course.slug);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xs">
@@ -80,7 +72,15 @@ export function CoursePublishingPanel({
           disabled={publication.isPending}
           variant={course.isPublished ? "outline" : "default"}
           className="shrink-0 self-start sm:self-center"
-          onClick={() => publication.mutate()}
+          onClick={() =>
+            publication.mutate(!course.isPublished, {
+              onSuccess: () =>
+                toast.success(
+                  course.isPublished ? "Course unpublished" : "Course published",
+                ),
+              onError: (error: Error) => toast.error(error.message),
+            })
+          }
         >
           {publication.isPending
             ? "Saving…"
@@ -98,19 +98,14 @@ export function CoursePublishingPanel({
 }
 
 function AnnouncementEditor({ mappingId }: { mappingId: string }) {
-  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [id, setId] = useState<string>();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [pinned, setPinned] = useState(false);
 
-  const queryKey = ["managed-course-announcements", mappingId];
-  const posts = useQuery({
-    queryKey,
-    queryFn: async () =>
-      (await api.instituteCourses.announcements(mappingId)).data ?? [],
-  });
+  const posts = useCourseAnnouncements(mappingId);
+  const saveMutation = useSaveCourseAnnouncement(mappingId);
 
   const resetForm = () => {
     setId(undefined);
@@ -119,24 +114,26 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
     setPinned(false);
   };
 
-  const save = useMutation({
-    mutationFn: (isPublished: boolean) =>
-      api.instituteCourses.saveAnnouncement({
-        programmeCourseId: mappingId,
-        id,
-        title,
-        body,
-        isPinned: pinned,
-        isPublished,
-      }),
-    onSuccess: async () => {
-      resetForm();
-      await client.invalidateQueries({ queryKey });
-      await client.invalidateQueries({ queryKey: ["learner-course"] });
-      toast.success("Announcement saved");
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
+  const save = {
+    isPending: saveMutation.isPending,
+    mutate: (isPublished: boolean) =>
+      saveMutation.mutate(
+        {
+          id,
+          title,
+          body,
+          isPinned: pinned,
+          isPublished,
+        },
+        {
+          onSuccess: () => {
+            resetForm();
+            toast.success("Announcement saved");
+          },
+          onError: (error: Error) => toast.error(error.message),
+        },
+      ),
+  };
 
   function edit(post: ManagedCourseAnnouncement) {
     setId(post.id);

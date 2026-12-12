@@ -53,6 +53,9 @@ param googleClientSecret string = ''
 @secure()
 param githubClientSecret string = ''
 
+@description('Allowed origins for direct browser-to-Blob SAS requests. Keep in sync with corsAllowedOrigins in pipelines/vars/<env>.yml.')
+param storageCorsAllowedOrigins array = []
+
 module monitoring 'modules/monitoring.bicep' = {
   name: 'monitoring'
   params: {
@@ -121,6 +124,7 @@ module storage 'modules/storage.bicep' = {
     location: location
     tags: tags
     keyVaultName: keyVault.outputs.name
+    allowedCorsOrigins: storageCorsAllowedOrigins
   }
 }
 
