@@ -734,4 +734,7 @@
   <data name="LCRS_013" xml:space="preserve">
     <value>प्रकाशित करने से पहले एक मान्य बैच और कॉन्फ़िगर किया गया सेमेस्टर आवंटित करें।</value>
   </data>
+  <data name="COURSE_017" xml:space="preserve">
+    <value>विश्वविद्यालय पाठ्यक्रमों के लिए आपके संस्थान के माध्यम से बैच नामांकन आवश्यक है।</value>
+  </data>
 </root>

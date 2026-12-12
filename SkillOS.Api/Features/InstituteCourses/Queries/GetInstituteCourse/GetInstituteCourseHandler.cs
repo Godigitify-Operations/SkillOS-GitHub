@@ -104,7 +104,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         var submissions = await _submissions.Get()
             .AsNoTracking()
             .Where(s => !s.IsDeleted && s.IsActive &&
-                (programmeCourseIds.Contains(s.ProgrammeCourseId) ||
+                ((s.ProgrammeCourseId.HasValue && programmeCourseIds.Contains(s.ProgrammeCourseId.Value)) ||
                  (s.CourseLabId.HasValue && labIds.Contains(s.CourseLabId.Value)) ||
                  (s.CourseAssignmentId.HasValue && assignmentIds.Contains(s.CourseAssignmentId.Value))))
             .Select(s => new { s.Status, s.CourseLabId, s.CourseAssignmentId })

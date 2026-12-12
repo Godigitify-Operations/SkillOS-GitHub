@@ -83,3 +83,13 @@ export function useUpdateSkillOsCourse(slug: string) {
       ]),
   });
 }
+
+export function useEnrolledCourses(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.learnerCourses.enrolled(),
+    queryFn: ({ signal }) => api.learnerCourses.enrolled(signal),
+    select: (response) => response.data ?? [],
+    enabled,
+    staleTime: 60_000,
+  });
+}

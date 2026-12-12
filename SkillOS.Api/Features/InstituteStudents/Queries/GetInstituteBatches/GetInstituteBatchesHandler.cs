@@ -98,6 +98,9 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
                 Code = c.Code,
                 StartYear = c.StartYear,
                 EndYear = c.EndYear,
+                ProgrammeId = c.ProgrammeId,
+                CurrentSemester = c.CurrentSemester,
+                Semesters = c.Semesters?.OrderBy(s => s).ToList() ?? new List<int>(),
                 StudentCount = studentCount
             });
         }

@@ -1126,13 +1126,14 @@ export function SkillOsCourseForm({
               <div className="flex flex-col">
                 <h3 className="text-sm font-bold text-foreground">Curriculum Initialization</h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Creates the first module so you can immediately add lectures, labs, and assignments.
+                  Optionally create the first module now so you can immediately add lectures, labs, and assignments.
                 </p>
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="sk-init-module" className="text-xs font-semibold">
-                Initial Module Title
+                Initial Module Title{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input
                 id="sk-init-module"

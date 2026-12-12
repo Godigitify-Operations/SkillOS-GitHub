@@ -289,6 +289,7 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<LearnerLectureProgress> LearnerLectureProgress { get; set; } = null!;
+    public DbSet<LearnerCourseEnrollment> LearnerCourseEnrollments { get; set; } = null!;
     public DbSet<CourseAnnouncement> CourseAnnouncements { get; set; } = null!;
     public DbSet<LearnerSubmission> LearnerSubmissions { get; set; } = null!;
     public DbSet<LearnerSubmissionAttempt> LearnerSubmissionAttempts { get; set; } = null!;

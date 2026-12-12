@@ -11,6 +11,8 @@ import {
   type ColumnFilterConfig,
 } from "@/components/ui/data-table";
 import { CohortMemberStatus, type CohortMemberDto } from "@/services/cohorts-api";
+import { InviteStatusPill } from "@/components/shared/invite-status-pill";
+import { cn } from "@/lib/utils";
 import { MemberStatusBadge } from "./cohort-badges";
 import { formatDisplayDate } from "@/lib/date-format";
 import { getInitials } from "@/lib/initials";
@@ -51,6 +53,9 @@ const dateRangeFilterFn: FilterFn<CohortMemberDto> = (row, _columnId, filterValu
 
 const statusExactFilterFn: FilterFn<CohortMemberDto> = (row, _columnId, filterValue) => {
   if (!filterValue) return true;
+  if (row.original.isPendingInvite) {
+    return (row.original.inviteStatus || "Invited") === String(filterValue);
+  }
   return String(row.original.status) === String(filterValue);
 };
 
@@ -75,7 +80,14 @@ export function CohortStudentsDataTable({
           const m = row.original;
           return (
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand">
+              <div
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  m.isPendingInvite
+                    ? "bg-slate-100 text-slate-600 dark:bg-muted dark:text-muted-foreground"
+                    : "bg-brand/10 text-brand",
+                )}
+              >
                 {getInitials(m.fullName)}
               </div>
               <div>
@@ -90,20 +102,31 @@ export function CohortStudentsDataTable({
         id: "joinedAt",
         accessorFn: (row) => row.joinedAt,
         filterFn: dateRangeFilterFn,
-        header: ({ column }) => <DataTableColumnHeader column={column} title="Joined On" />,
-        cell: ({ row }) => (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {formatDisplayDate(row.original.joinedAt)}
-          </span>
-        ),
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Joined / Invited" />,
+        cell: ({ row }) => {
+          const m = row.original;
+          return (
+            <div className="flex flex-col">
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {formatDisplayDate(m.joinedAt)}
+              </span>
+              {m.isPendingInvite && (
+                <span className="text-[11px] text-muted-foreground">Invite sent</span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "status",
-        accessorFn: (row) => String(row.status),
+        accessorFn: (row) => (row.isPendingInvite ? (row.inviteStatus || "Invited") : String(row.status)),
         filterFn: statusExactFilterFn,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
         cell: ({ row }) => {
           const m = row.original;
+          if (m.isPendingInvite) {
+            return <InviteStatusPill status={m.inviteStatus || "Invited"} />;
+          }
           return (
             <div>
               <MemberStatusBadge status={m.status} />
@@ -125,7 +148,7 @@ export function CohortStudentsDataTable({
         header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const m = row.original;
-          if (m.status !== CohortMemberStatus.Active || isCancelled || !canEditCohort) {
+          if (m.isPendingInvite || m.status !== CohortMemberStatus.Active || isCancelled || !canEditCohort) {
             return null;
           }
           return (
@@ -174,6 +197,9 @@ export function CohortStudentsDataTable({
         placeholder: "All Status",
         options: [
           { label: "Active", value: String(CohortMemberStatus.Active) },
+          { label: "Invited", value: "Invited" },
+          { label: "Expired", value: "Expired" },
+          { label: "Revoked", value: "Revoked" },
           { label: "Completed", value: String(CohortMemberStatus.Completed) },
           { label: "Withdrawn", value: String(CohortMemberStatus.Withdrawn) },
           { label: "Transferred", value: String(CohortMemberStatus.Transferred) },
@@ -254,7 +280,14 @@ export function CohortStudentsDataTable({
         <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand">
+              <div
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  m.isPendingInvite
+                    ? "bg-slate-100 text-slate-600 dark:bg-muted dark:text-muted-foreground"
+                    : "bg-brand/10 text-brand",
+                )}
+              >
                 {getInitials(m.fullName)}
               </div>
               <div>
@@ -262,12 +295,18 @@ export function CohortStudentsDataTable({
                 <div className="text-xs text-muted-foreground">{m.email}</div>
               </div>
             </div>
-            <MemberStatusBadge status={m.status} />
+            {m.isPendingInvite ? (
+              <InviteStatusPill status={m.inviteStatus || "Invited"} />
+            ) : (
+              <MemberStatusBadge status={m.status} />
+            )}
           </div>
 
           <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-            <span>Joined {formatDisplayDate(m.joinedAt)}</span>
-            {m.status === CohortMemberStatus.Active && !isCancelled && canEditCohort && (
+            <span>
+              {m.isPendingInvite ? "Invited" : "Joined"} {formatDisplayDate(m.joinedAt)}
+            </span>
+            {!m.isPendingInvite && m.status === CohortMemberStatus.Active && !isCancelled && canEditCohort && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"

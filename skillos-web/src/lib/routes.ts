@@ -104,8 +104,25 @@ export const ADMIN_CONTESTS_PATH = "/admin/contests";
 export const INSTITUTE_ADMIN_PATH = "/institute-admin";
 export const INSTITUTE_PROGRAMMES_PATH = "/institute-admin/programmes";
 export const INSTITUTE_COURSES_PATH = "/institute-admin/courses";
+export const INSTITUTE_NEW_COURSE_PATH = "/institute-admin/courses/new";
 export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
 export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
+
+export function instituteNewCoursePath(params?: {
+  programmeId?: number | null;
+  batchId?: string | null;
+}): string {
+  if (!params) return INSTITUTE_NEW_COURSE_PATH;
+  const search = new URLSearchParams();
+  if (params.programmeId) {
+    search.set("programmeId", String(params.programmeId));
+  }
+  if (params.batchId) {
+    search.set("batchId", params.batchId);
+  }
+  const query = search.toString();
+  return query ? `${INSTITUTE_NEW_COURSE_PATH}?${query}` : INSTITUTE_NEW_COURSE_PATH;
+}
 
 export function instituteBatchDetailPath(id: string): string {
   return `${INSTITUTE_STUDENTS_PATH}/${encodeURIComponent(id)}`;

@@ -7,6 +7,9 @@ public class BatchOptionDto
     public string? Code { get; set; }
     public int? StartYear { get; set; }
     public int? EndYear { get; set; }
+    public int? ProgrammeId { get; set; }
+    public int? CurrentSemester { get; set; }
+    public List<int> Semesters { get; set; } = new();
     public int StudentCount { get; set; }
 }
 
@@ -30,6 +33,7 @@ public class InviteStudentsRequestDto
     public Guid? CohortId { get; set; }
     public string? BatchName { get; set; }
     public int? ProgrammeId { get; set; }
+    public int? Semester { get; set; }
     public List<StudentInviteItemDto> Students { get; set; } = new();
 }
 

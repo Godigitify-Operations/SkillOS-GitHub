@@ -7,6 +7,9 @@ public class LearnerLectureProgressConfiguration : IEntityTypeConfiguration<Lear
     public void Configure(EntityTypeBuilder<LearnerLectureProgress> b)
     {
         b.HasIndex(x => new { x.LearnerId, x.ProgrammeCourseId, x.LectureId }).IsUnique();
+        b.HasIndex(x => new { x.LearnerId, x.LectureId })
+            .IsUnique()
+            .HasFilter("programme_course_id IS NULL");
         b.HasOne(x => x.Learner).WithMany().HasForeignKey(x => x.LearnerId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.ProgrammeCourse).WithMany().HasForeignKey(x => x.ProgrammeCourseId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Lecture).WithMany().HasForeignKey(x => x.LectureId).OnDelete(DeleteBehavior.Restrict);
@@ -22,5 +25,15 @@ public class CourseAnnouncementConfiguration : IEntityTypeConfiguration<CourseAn
         b.HasIndex(x => new { x.ProgrammeCourseId, x.IsPublished, x.PublishedAt });
         b.HasOne(x => x.ProgrammeCourse).WithMany().HasForeignKey(x => x.ProgrammeCourseId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.AuthorUser).WithMany().HasForeignKey(x => x.AuthorUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class LearnerCourseEnrollmentConfiguration : IEntityTypeConfiguration<LearnerCourseEnrollment>
+{
+    public void Configure(EntityTypeBuilder<LearnerCourseEnrollment> b)
+    {
+        b.HasIndex(x => new { x.LearnerId, x.CourseId }).IsUnique();
+        b.HasOne(x => x.Learner).WithMany().HasForeignKey(x => x.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
     }
 }

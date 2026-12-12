@@ -9,6 +9,7 @@ interface Props {
   mode: CourseMode;
   onModeChange: (mode: CourseMode) => void;
   isUniversityStudent: boolean;
+  universityLogoUrl?: string;
 }
 
 interface TabOption {
@@ -40,7 +41,12 @@ const ALL_TABS: TabOption[] = [
  * - University students see 3 tabs: University Courses, All Courses, My Courses.
  * - Global students see 2 tabs: All Courses, My Courses.
  */
-export function CourseModeSwitcher({ mode, onModeChange, isUniversityStudent }: Props) {
+export function CourseModeSwitcher({
+  mode,
+  onModeChange,
+  isUniversityStudent,
+  universityLogoUrl,
+}: Props) {
   const tabs = isUniversityStudent
     ? ALL_TABS
     : ALL_TABS.filter((tab) => tab.id !== "university");
@@ -71,7 +77,7 @@ export function CourseModeSwitcher({ mode, onModeChange, isUniversityStudent }: 
             {tab.id === "university" ? (
               <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1 shadow-2xs">
                 <Image
-                  src="/courses/university-logo.webp"
+                  src={universityLogoUrl || "/courses/university-logo.png"}
                   alt="University Logo"
                   width={34}
                   height={34}

@@ -6,7 +6,7 @@ public interface ILearnerLectureProgressRepository : IBaseRepository<LearnerLect
 {
     Task<LearnerLectureProgress> UpsertProgressAsync(
         Guid learnerId,
-        Guid programmeCourseId,
+        Guid? programmeCourseId,
         Guid lectureId,
         Guid userId,
         int clampedPositionSeconds,

@@ -11,13 +11,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { AdminUniversityOptionDto } from "@/services/admin-learners-api";
+import type { BatchOptionDto } from "@/services/institute-students-api";
 
 interface Props {
   batchData?: {
     universityId?: string | null;
     universityName?: string | null;
     universityLogoUrl?: string | null;
-    batches: { id?: string | null; name: string; studentCount: number }[];
+    batches: BatchOptionDto[];
     universities?: AdminUniversityOptionDto[];
   };
   isLoading: boolean;
@@ -26,6 +27,9 @@ interface Props {
   selectedBatch: string;
   selectedCohortId?: string;
   onSelectBatch: (batchName: string, cohortId?: string) => void;
+  selectedSemester?: number;
+  availableSemesters: number[];
+  onSelectSemester: (semester?: number) => void;
   onNext: () => void;
   onCancel: () => void;
 }
@@ -38,6 +42,9 @@ export function StepSelectInstitutionBatch({
   selectedBatch,
   selectedCohortId,
   onSelectBatch,
+  selectedSemester,
+  availableSemesters,
+  onSelectSemester,
   onNext,
   onCancel,
 }: Props) {
@@ -164,6 +171,45 @@ export function StepSelectInstitutionBatch({
             </Select>
           )}
         </div>
+
+        {/* Field 3: Target Semester */}
+        <div className="flex flex-col gap-2">
+          <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Semester <span className="text-rose-500">*</span>
+          </label>
+          {isLoading ? (
+            <Skeleton className="h-11 w-full rounded-xl" />
+          ) : availableSemesters.length > 0 ? (
+            <Select
+              value={selectedSemester ? String(selectedSemester) : ""}
+              onValueChange={(val) => {
+                const parsed = Number(val);
+                onSelectSemester(Number.isInteger(parsed) && parsed > 0 ? parsed : undefined);
+              }}
+            >
+              <SelectTrigger className="h-11 w-full rounded-xl border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+                <SelectValue placeholder="Select semester">
+                  <span className={selectedSemester ? "text-foreground" : "text-muted-foreground font-normal"}>
+                    {selectedSemester ? `Semester ${selectedSemester}` : "Select semester"}
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-border">
+                {availableSemesters.map((sem) => (
+                  <SelectItem key={sem} value={String(sem)} className="py-2.5 text-xs sm:text-sm">
+                    Semester {sem}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+              {selectedCohortId
+                ? "This batch has no configured semesters. Configure a semester for the batch before inviting students."
+                : "Select a valid batch with a configured semester before inviting students."}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Footer Actions */}
@@ -179,7 +225,12 @@ export function StepSelectInstitutionBatch({
         <Button
           type="button"
           onClick={onNext}
-          disabled={!selectedBatch || (hasUniversitySelector && !selectedUniversityId)}
+          disabled={
+            !selectedBatch ||
+            !selectedCohortId ||
+            !selectedSemester ||
+            (hasUniversitySelector && !selectedUniversityId)
+          }
           className="h-10 rounded-full bg-brand px-6 text-white shadow-xs hover:bg-brand/90 cursor-pointer disabled:opacity-50"
         >
           Continue to Invite

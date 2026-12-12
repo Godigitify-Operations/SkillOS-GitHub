@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Award, Check, Clock, Heart } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Award, Check, Clock, Heart, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "@/api/client";
 import { comingSoon } from "@/lib/coming-soon";
+import { queryKeys } from "@/lib/query/keys";
+import { SIGN_IN_PATH } from "@/lib/routes";
+import { getErrorMessage, isApiError } from "@/services/errors";
 import type { CourseDetailsDto } from "@/services/courses-api";
 
 interface CourseStickyPricingCardProps {
@@ -44,6 +51,8 @@ function formatCountdown(expiresAtIso: string | null): string | null {
 export function CourseStickyPricingCard({
   course,
 }: CourseStickyPricingCardProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   // Compute countdown only on the client after mount to avoid SSR hydration mismatches.
   const [countdown, setCountdown] = useState<string | null>(null);
 
@@ -55,8 +64,33 @@ export function CourseStickyPricingCard({
     return () => window.clearInterval(timer);
   }, [course.discountExpiresAt]);
 
+  const enrollMutation = useMutation({
+    mutationFn: () => api.learnerCourses.enroll(course.slug),
+    onSuccess: async () => {
+      toast.success(`Enrolled in ${course.title}!`);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.courseLearning.detail(course.slug),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.learnerCourses.enrolled(),
+        }),
+      ]);
+      router.refresh();
+    },
+    onError: (err) => {
+      if (isApiError(err) && err.isUnauthorized) {
+        const nextUrl = `/courses/${encodeURIComponent(course.slug)}`;
+        const sep = SIGN_IN_PATH.includes("?") ? "&" : "?";
+        router.push(`${SIGN_IN_PATH}${sep}next=${encodeURIComponent(nextUrl)}`);
+        return;
+      }
+      toast.error(getErrorMessage(err, "Could not enroll in this course."));
+    },
+  });
+
   const handleEnroll = () => {
-    comingSoon(`Enrollment for ${course.title}`);
+    enrollMutation.mutate();
   };
 
   const handleWishlist = () => {
@@ -99,10 +133,20 @@ export function CourseStickyPricingCard({
         <button
           type="button"
           onClick={handleEnroll}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-light active:scale-[0.98] cursor-pointer"
+          disabled={enrollMutation.isPending}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-light active:scale-[0.98] disabled:opacity-60 cursor-pointer"
         >
-          <span>Enroll Now</span>
-          <ArrowRight className="size-4" />
+          {enrollMutation.isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>Enrolling...</span>
+            </>
+          ) : (
+            <>
+              <span>Enroll Now</span>
+              <ArrowRight className="size-4" />
+            </>
+          )}
         </button>
 
         <button

@@ -13,7 +13,7 @@ public class LearnerSubmission : AuditableGuidBase
     public Guid LearnerId { get; set; }
     public Learner? Learner { get; set; }
 
-    public Guid ProgrammeCourseId { get; set; }
+    public Guid? ProgrammeCourseId { get; set; }
     public ProgrammeCourse? ProgrammeCourse { get; set; }
 
     public SubmissionWorkItemType WorkItemType { get; set; }

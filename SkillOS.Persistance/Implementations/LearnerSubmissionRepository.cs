@@ -11,15 +11,15 @@ public class LearnerSubmissionRepository : BaseRepository<LearnerSubmission>, IL
     {
     }
 
-    public async Task AcquireSubmissionLockAsync(Guid learnerId, Guid programmeCourseId, Guid workItemId, CancellationToken ct = default)
+    public async Task AcquireSubmissionLockAsync(Guid learnerId, Guid? programmeCourseId, Guid workItemId, CancellationToken ct = default)
     {
-        var lockKey = $"learner-submission:{learnerId}:{programmeCourseId}:{workItemId}";
+        var lockKey = $"learner-submission:{learnerId}:{programmeCourseId?.ToString() ?? "self"}:{workItemId}";
         await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
     }
 
     public Task<LearnerSubmission?> GetTrackedWithAttemptsAsync(
         Guid learnerId,
-        Guid programmeCourseId,
+        Guid? programmeCourseId,
         Guid? courseLabId,
         Guid? courseAssignmentId,
         CancellationToken ct = default)

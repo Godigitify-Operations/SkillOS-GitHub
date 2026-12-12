@@ -9,7 +9,7 @@ public class LearnerLectureProgress : AuditableGuidBase
 {
     public Guid LearnerId { get; set; }
     public Learner? Learner { get; set; }
-    public Guid ProgrammeCourseId { get; set; }
+    public Guid? ProgrammeCourseId { get; set; }
     public ProgrammeCourse? ProgrammeCourse { get; set; }
     public Guid LectureId { get; set; }
     public CourseCurriculumLecture? Lecture { get; set; }

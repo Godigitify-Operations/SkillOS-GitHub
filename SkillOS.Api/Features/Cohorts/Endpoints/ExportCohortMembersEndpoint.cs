@@ -65,7 +65,8 @@ public class ExportCohortMembersEndpoint : Endpoint<ExportCohortMembersRequest, 
 
         foreach (var m in result.Value)
         {
-            sb.AppendLine($"{Esc(m.FullName)},{Esc(m.Email)},{m.JoinedAt:yyyy-MM-dd},{m.Status}");
+            var statusLabel = m.IsPendingInvite ? (m.InviteStatus ?? "Invited") : m.Status.ToString();
+            sb.AppendLine($"{Esc(m.FullName)},{Esc(m.Email)},{m.JoinedAt:yyyy-MM-dd},{Esc(statusLabel)}");
         }
 
         return TypedResults.File(

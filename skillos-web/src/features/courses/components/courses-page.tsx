@@ -10,7 +10,7 @@ import type {
 } from "@/services/courses-api";
 import type { ListQueryParams } from "@/services/types/common-types";
 import { getErrorMessage } from "@/services/errors";
-import { useCourses, useUniversityCourses } from "../hooks/use-courses";
+import { useCourses, useEnrolledCourses, useUniversityCourses } from "../hooks/use-courses";
 import { CoursesHeroBanner } from "./courses-hero-banner";
 import { CourseModeSwitcher } from "./course-mode-switcher";
 import { UniversityHeaderBanner } from "./university-header-banner";
@@ -149,6 +149,16 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
     isLoading: isRecommendedLoading,
   } = useCourses(RECOMMENDED_COURSES_PARAMS, mode !== "all");
 
+  const {
+    data: enrolledDtos = [],
+    isLoading: isEnrolledLoading,
+  } = useEnrolledCourses(mode === "my");
+
+  const enrolledCourses = useMemo(
+    () => enrolledDtos.map(mapSummaryToCourse),
+    [enrolledDtos],
+  );
+
   const liveUniversityCourses = useMemo(
     () =>
       (universityData?.items?.items ?? []).map((item) =>
@@ -190,6 +200,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
           mode={mode}
           onModeChange={setMode}
           isUniversityStudent={isUniversityStudent}
+          universityLogoUrl={universityData?.universityLogoUrl ?? undefined}
         />
       </section>
 
@@ -200,24 +211,51 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
       ) : mode === "my" ? (
         <>
           <section aria-label="My Enrolled Courses" id="course-listings-section">
-            <div className="flex min-h-[280px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center">
-              <div className="flex size-12 items-center justify-center rounded-full bg-blue-50 text-brand">
-                <BookOpen className="size-6" />
+            {isEnrolledLoading ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-[464px] w-full max-w-[355px] animate-pulse rounded-[16px] border border-slate-200 bg-white/80"
+                  />
+                ))}
               </div>
-              <h3 className="mt-3 text-base font-bold text-slate-900">
-                No enrolled courses yet
-              </h3>
-              <p className="mt-1 max-w-md text-xs text-slate-600">
-                Courses you enroll in will appear here so you can track your progress and pick up right where you left off.
-              </p>
-              <button
-                type="button"
-                onClick={() => setMode("all")}
-                className="mt-4 rounded-full bg-brand px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 cursor-pointer"
-              >
-                Browse All Courses
-              </button>
-            </div>
+            ) : enrolledCourses.length > 0 ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span>
+                    Showing <strong className="text-slate-800">{enrolledCourses.length}</strong>{" "}
+                    enrolled {enrolledCourses.length === 1 ? "course" : "courses"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {enrolledCourses.map((course) => (
+                    <div key={course.id} className="flex justify-center">
+                      <CourseCard course={course} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex min-h-[280px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center">
+                <div className="flex size-12 items-center justify-center rounded-full bg-blue-50 text-brand">
+                  <BookOpen className="size-6" />
+                </div>
+                <h3 className="mt-3 text-base font-bold text-slate-900">
+                  No enrolled courses yet
+                </h3>
+                <p className="mt-1 max-w-md text-xs text-slate-600">
+                  Courses you enroll in will appear here so you can track your progress and pick up right where you left off.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setMode("all")}
+                  className="mt-4 rounded-full bg-brand px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 cursor-pointer"
+                >
+                  Browse All Courses
+                </button>
+              </div>
+            )}
           </section>
 
           {!isRecommendedLoading && recommendedCourses.length > 0 && (
@@ -244,10 +282,10 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
             <UniversityHeaderBanner
               universityName={universityData?.universityName || "Your university"}
               degreeName={universityData?.programmeName || "Your programme"}
-              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.webp"}
+              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.png"}
               programmes={universityData?.programmes ?? []}
               selectedProgrammeId={universityData?.programmeId ?? undefined}
-              onSelectProgramme={() => {}}
+              onSelectProgramme={() => { }}
               isLoading={isUniversityLoading}
             />
           </section>
@@ -256,7 +294,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
           <section aria-label="Semester Selection">
             <SemesterFilterPills
               selectedSemester={universityData?.allowedSemester ?? 0}
-              onSelectSemester={() => {}}
+              onSelectSemester={() => { }}
               allowedSemester={universityData?.allowedSemester ?? 0}
               configuredSemesters={universityData?.configuredSemesters}
               availableSemesters={universityData?.availableSemesters}
