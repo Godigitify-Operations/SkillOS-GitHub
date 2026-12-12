@@ -51,11 +51,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { contestMonitorPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
 import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import { CONTEST_STATUS_META } from "../data/queries";
-import { ContestPreviewBanner } from "./contest-preview-banner";
 import { getErrorMessage } from "@/services/errors";
 import { useSession } from "@/lib/auth/use-session";
 import { MenuType, PermissionType } from "@/services/types/enums";
@@ -84,6 +83,7 @@ const CATEGORY_BADGE_STYLE: Record<InstituteContest["category"], string> = {
 export function InstituteContestsCatalogPage() {
   const router = useRouter();
   const contestsBasePath = useContestsBasePath();
+  const isAdminConsole = contestsBasePath === ADMIN_CONTESTS_PATH;
   const searchParams = useSearchParams();
   const { can } = useSession();
   const canAddContest = can(MenuType.InstituteContests, PermissionType.Add);
@@ -567,17 +567,15 @@ export function InstituteContestsCatalogPage() {
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      <ContestPreviewBanner />
-
       {/* Header Row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
-              Institute Contests
+            <h1 className="text-2xl font-bold leading-none tracking-tight text-foreground sm:text-[28px]">
+              {isAdminConsole ? "Contests" : "Institute Contests"}
             </h1>
-            <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
-              College Portal
+            <span className="inline-flex translate-y-[1px] items-center rounded-full border border-brand/20 bg-brand/10 px-2.5 py-1 text-xs font-semibold leading-none text-brand">
+              {isAdminConsole ? "Admin Portal" : "College Portal"}
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
