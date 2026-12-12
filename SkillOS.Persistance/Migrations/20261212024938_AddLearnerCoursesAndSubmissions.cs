@@ -415,6 +415,18 @@ namespace SkillOS.Persistance.Migrations
                 table: "tbl_learner_submissions",
                 column: "updated_by");
 
+            // Backfill module_id and course_id for existing lecture-scoped resources before
+            // adding the non-nullable course_id foreign key; otherwise existing rows keep
+            // Guid.Empty and fail fk_tbl_course_resources_tbl_courses_detail_course_id.
+            migrationBuilder.Sql("""
+                UPDATE tbl_course_resources r
+                SET module_id = l.module_id,
+                    course_id = m.course_id
+                FROM tbl_course_curriculum_lectures l
+                JOIN tbl_course_curriculum_modules m ON m.id = l.module_id
+                WHERE r.lecture_id = l.id;
+                """);
+
             migrationBuilder.AddForeignKey(
                 name: "fk_tbl_course_resources_tbl_course_curriculum_modules_module_id",
                 table: "tbl_course_resources",
