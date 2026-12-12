@@ -83,19 +83,27 @@ public sealed class GetLearnerCourseHandler(
 {
     public async Task<ErrorOr<LearnerCourseDto>> Handle(GetLearnerCourse request, CancellationToken ct)
     {
-        var resolved = await access.ResolveAsync(ct);
+        var resolved = await access.ResolveCourseAccessBySlugAsync(request.Slug, ct);
         if (resolved.IsError) return resolved.Errors;
-        var context = resolved.Value;
-        var slug = request.Slug.Trim().ToLowerInvariant();
-        var mapping = await access.Courses(context).FirstOrDefaultAsync(x => x.Course!.Slug == slug, ct);
-        if (mapping == null) return LearnerCourseAccessService.NotFound();
+        var courseAccess = resolved.Value;
         var course = await courses.Get().AsSplitQuery()
             .Include(x => x.Instructor).Include(x => x.Highlights.Where(y => y.IsActive))
             .Include(x => x.Modules.Where(y => y.IsActive)).ThenInclude(x => x.Lectures.Where(y => y.IsActive))
-            .FirstAsync(x => x.Id == mapping.CourseId, ct);
+            .FirstAsync(x => x.Id == courseAccess.CourseId, ct);
         var dto = course.Adapt<CourseDetailsDto>();
-        dto.IsUniversityCourse = true; dto.UniversityName = context.UniversityName; dto.ProgrammeName = context.ProgrammeName;
-        dto.Semester = context.Semester; dto.CourseCode = mapping.CourseCode; dto.Credits = mapping.Credits;
+        if (courseAccess.ProgrammeCourseId.HasValue)
+        {
+            dto.IsUniversityCourse = true;
+            dto.UniversityName = courseAccess.UniversityName;
+            dto.ProgrammeName = courseAccess.ProgrammeName;
+            dto.Semester = courseAccess.Semester;
+            dto.CourseCode = courseAccess.CourseCode;
+            dto.Credits = courseAccess.Credits;
+        }
+        else
+        {
+            dto.IsUniversityCourse = false;
+        }
         CourseMediaHelper.ResolveCourseDetailsUrls(storage, config.Storage.PublicContainer, dto);
         // All playback, including previews in the learning view, goes through the authorized endpoint.
         foreach (var lesson in dto.Modules.SelectMany(x => x.Lessons)) lesson.VideoUrl = null;
@@ -103,7 +111,7 @@ public sealed class GetLearnerCourseHandler(
         var moduleIds = modules.Select(x => x.Id).ToArray();
         var lectureIds = modules.SelectMany(x => x.Lectures).Select(x => x.Id).ToArray();
         var progress = await lectureProgress.Get()
-            .Where(x => x.LearnerId == context.LearnerId && x.ProgrammeCourseId == mapping.Id && x.IsActive && lectureIds.Contains(x.LectureId)).ToListAsync(ct);
+            .Where(x => x.LearnerId == courseAccess.LearnerId && x.ProgrammeCourseId == courseAccess.ProgrammeCourseId && x.IsActive && lectureIds.Contains(x.LectureId)).ToListAsync(ct);
         var learning = new CourseLearningDto
         {
             LessonStates = progress.ToDictionary(x => x.LectureId, x => x.Status == LectureProgressStatus.Completed ? "watched" : "in-progress"),
@@ -123,7 +131,7 @@ public sealed class GetLearnerCourseHandler(
             .OrderBy(x => x.OrderIndex).ToListAsync(ct);
         var submissions = await submissionsRepo.Get()
             .Include(x => x.Attempts.Where(a => a.IsActive))
-            .Where(x => x.LearnerId == context.LearnerId && x.ProgrammeCourseId == mapping.Id && x.IsActive)
+            .Where(x => x.LearnerId == courseAccess.LearnerId && x.ProgrammeCourseId == courseAccess.ProgrammeCourseId && x.IsActive)
             .ToListAsync(ct);
         var labSubmissions = submissions.Where(x => x.CourseLabId.HasValue).ToDictionary(x => x.CourseLabId!.Value);
         var asgSubmissions = submissions.Where(x => x.CourseAssignmentId.HasValue).ToDictionary(x => x.CourseAssignmentId!.Value);
@@ -147,8 +155,10 @@ public sealed class GetLearnerCourseHandler(
             x.ResourceType == AttachmentType.ExternalUrl ? "LINK" : x.ResourceType == AttachmentType.Video ? "VID" :
                 x.ResourceUrl.Split('?')[0].EndsWith(".pptx", StringComparison.OrdinalIgnoreCase) ? "PPT" : "PDF",
             x.Title, x.FileSizeBytes.HasValue ? $"{Math.Ceiling(x.FileSizeBytes.Value / 1024d)} KB" : x.ResourceType.ToString())).ToList();
-        learning.Announcements = await AnnouncementQueries.Read(announcementsRepo, mapping.Id).ToListAsync(ct);
-        return new LearnerCourseDto(dto, learning, mapping.Id);
+        learning.Announcements = courseAccess.ProgrammeCourseId.HasValue
+            ? await AnnouncementQueries.Read(announcementsRepo, courseAccess.ProgrammeCourseId.Value).ToListAsync(ct)
+            : [];
+        return new LearnerCourseDto(dto, learning, courseAccess.ProgrammeCourseId ?? Guid.Empty);
     }
 }
 
@@ -169,5 +179,35 @@ public sealed class GetCourseAnnouncementsHandler(ICourseAnnouncementRepository 
         var mapping = await access.Courses(context.Value).FirstOrDefaultAsync(x => x.Course!.Slug == request.Slug.Trim().ToLower(), ct);
         if (mapping == null) return LearnerCourseAccessService.NotFound();
         return await AnnouncementQueries.Read(announcements, mapping.Id).ToListAsync(ct);
+    }
+}
+
+public sealed class GetEnrolledCoursesHandler(
+    LearnerCourseAccessService access,
+    ILearnerCourseEnrollmentRepository enrollments,
+    IBlobStorageService storage,
+    AppConfiguration config)
+    : IRequestHandler<GetEnrolledCourses, ErrorOr<List<CourseSummaryDto>>>
+{
+    public async Task<ErrorOr<List<CourseSummaryDto>>> Handle(GetEnrolledCourses request, CancellationToken ct)
+    {
+        var learnerResult = await access.ResolveLearnerAsync(ct);
+        if (learnerResult.IsError) return learnerResult.Errors;
+
+        var items = await enrollments.Get()
+            .AsNoTracking()
+            .Where(x => x.LearnerId == learnerResult.Value.Id && x.IsActive &&
+                x.Course != null && x.Course.IsActive && x.Course.IsPublished)
+            .OrderByDescending(x => x.EnrolledAt)
+            .Select(x => x.Course!)
+            .ProjectToType<CourseSummaryDto>()
+            .ToListAsync(ct);
+
+        foreach (var item in items)
+        {
+            item.ThumbnailUrl = CourseMediaHelper.ResolveBlobUrl(storage, config.Storage.PublicContainer, item.ThumbnailUrl);
+        }
+
+        return items;
     }
 }

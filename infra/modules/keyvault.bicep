@@ -21,6 +21,14 @@ param googleClientSecret string = ''
 @description('Authentication:GitHub:ClientSecret — the client secret from the GitHub OAuth App. OPTIONAL: empty creates no secret at all. Set it together with githubClientId in pipelines/vars/prod.yml.')
 param githubClientSecret string = ''
 
+@secure()
+@description('RapidApi:Judge0:ApiKey on the JudgeBox site — the RapidAPI subscription key for Judge0. OPTIONAL: empty creates no secret. Set it together with judgeBoxInternalApiKey; the JudgeBox pipeline refuses to deploy until both exist.')
+param judgeBoxRapidApiKey string = ''
+
+@secure()
+@description('The shared X-JudgeBox-Key secret. Read by BOTH sites: JudgeBox as RapidApi:Judge0:InternalApiKey, the API as JudgeBox:InternalApiKey. OPTIONAL: empty creates no secret.')
+param judgeBoxInternalApiKey string = ''
+
 // The Google Maps browser key is NOT here. It is inlined into the JS bundle by `next build`, so it
 // has to be a real string on the build agent — a vault reference has no App Service to resolve it
 // there — and it is public the moment the bundle ships. It lives in the pipeline's variable group.
@@ -73,6 +81,25 @@ resource githubSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empt
   name: 'github-client-secret'
   properties: {
     value: githubClientSecret
+  }
+}
+
+// Conditional for the same reason as the OAuth secrets: a secret holding an empty string resolves,
+// and JudgeBox would then start with an internal key that matches nothing (or, worse, an empty
+// RapidAPI key that fails every run upstream).
+resource judgeBoxRapidApiSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(judgeBoxRapidApiKey)) {
+  parent: vault
+  name: 'judgebox-rapidapi-key'
+  properties: {
+    value: judgeBoxRapidApiKey
+  }
+}
+
+resource judgeBoxInternalSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(judgeBoxInternalApiKey)) {
+  parent: vault
+  name: 'judgebox-internal-api-key'
+  properties: {
+    value: judgeBoxInternalApiKey
   }
 }
 

@@ -30,7 +30,7 @@ param workload string = 'skillos'
 @description('An EXISTING resource group to deploy into, e.g. rg-techlearns-prod-cin. Empty creates rg-<workload>-<env>-<region> instead. When set, the group is only referenced — its tags and location are left alone, because it may hold other workloads.')
 param resourceGroupName string = ''
 
-@description('App Service plan SKU. One plan runs BOTH the API and the Next.js frontend, so this scales the pair. F1 is free (no Always On — cold starts, Hangfire only runs while the site is warm; 60 CPU-min/day and 15 worker restarts/day shared between the two sites). Move to B1 when real traffic arrives, or when deploys start tripping the quota.')
+@description('App Service plan SKU. One plan runs the API, the Next.js frontend and JudgeBox, so this scales all three. F1 is free (no Always On — cold starts, Hangfire only runs while the site is warm; 60 CPU-min/day and 15 worker restarts/day shared between the two sites). Move to B1 when real traffic arrives, or when deploys start tripping the quota.')
 param appServicePlanSku string = 'F1'
 
 @description('PostgreSQL admin login. The API connects (and runs EF migrations at startup) as this user.')
@@ -79,6 +79,14 @@ param hangfireDashboardToken string
 @description('Authentication:Google:ClientSecret, the GOCSPX-… half of the OAuth client. Optional and empty by default — no secret is created, and "Continue with Google" stays unconfigured (EXT_001) rather than half-configured. Set it together with googleClientId in pipelines/vars/prod.yml; neither alone does anything.')
 param googleClientSecret string = ''
 
+@secure()
+@description('RapidApi:Judge0:ApiKey for SkillOS.JudgeBox. Optional and empty by default — no secret is created. Set together with judgeBoxInternalApiKey; the JudgeBox pipeline refuses to deploy until both secrets exist.')
+param judgeBoxRapidApiKey string = ''
+
+@secure()
+@description('Shared X-JudgeBox-Key between the API and JudgeBox (32+ random chars). Optional and empty by default — no secret is created. Rotating it means rerunning this deployment AND restarting both sites.')
+param judgeBoxInternalApiKey string = ''
+
 @description('Allowed origins for direct browser-to-Blob SAS requests (e.g. lecture media and assignment uploads). Pass per environment in main.<env>.bicepparam; keep in sync with corsAllowedOrigins in pipelines/vars/<env>.yml.')
 param storageCorsAllowedOrigins array = []
 
@@ -115,6 +123,14 @@ var webTags = union(tags, {
   workload: webWorkload
 })
 
+// JudgeBox is its own workload too — `skillos-judge` — so it reads app-skillos-judge-prod-cin.
+var judgeWorkload = '${workload}-judge'
+var judgeSuffix = '${judgeWorkload}-${env}-${regionCodes[location]}'
+
+var judgeTags = union(tags, {
+  workload: judgeWorkload
+})
+
 var createResourceGroup = empty(resourceGroupName)
 var rgName = createResourceGroup ? 'rg-${suffix}' : resourceGroupName
 
@@ -134,6 +150,8 @@ module resources 'resources.bicep' = {
     webSuffix: webSuffix
     tags: tags
     webTags: webTags
+    judgeSuffix: judgeSuffix
+    judgeTags: judgeTags
     appServicePlanSku: appServicePlanSku
     postgresAdminLogin: postgresAdminLogin
     postgresAdminPassword: postgresAdminPassword
@@ -141,6 +159,8 @@ module resources 'resources.bicep' = {
     hangfireDashboardToken: hangfireDashboardToken
     googleClientSecret: googleClientSecret
     githubClientSecret: githubClientSecret
+    judgeBoxRapidApiKey: judgeBoxRapidApiKey
+    judgeBoxInternalApiKey: judgeBoxInternalApiKey
     emailCustomDomain: emailCustomDomain
     existingCommunicationServiceName: existingCommunicationServiceName
     existingEmailServiceName: existingEmailServiceName
@@ -154,6 +174,7 @@ module resources 'resources.bicep' = {
 
 output apiUrl string = resources.outputs.apiUrl
 output webUrl string = resources.outputs.webUrl
+output judgeBoxUrl string = resources.outputs.judgeBoxUrl
 output resourceGroupName string = rgName
 
 // Consumed by the deployment pipeline, which owns every app setting.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { UseFormReturn } from "react-hook-form";
@@ -76,8 +76,7 @@ export function AuthCard({
   const [initialEmail, setInitialEmail] = useState("");
   const [socialDraft, setSocialDraft] = useState<GoogleRegistrationDraft | GitHubRegistrationDraft | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isNavigating, startNavigating] = useTransition();
-  const isBusy = isSubmitting || isNavigating;
+  const isBusy = isSubmitting;
 
   // Single mode switcher: delegates URL navigation to parent onModeChange if provided,
   // preventing competing/duplicate router.replace navigations that race in production.
@@ -195,10 +194,7 @@ export function AuthCard({
         redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : HOME_PATH);
 
       onSuccess?.();
-      startNavigating(() => {
-        router.replace(entry);
-        router.refresh();
-      });
+      window.location.replace(entry);
     } catch (error) {
       toast.error(getErrorMessage(error, AUTH_ERROR_COPY.SignInFailed));
     } finally {
@@ -237,10 +233,7 @@ export function AuthCard({
         redirectTo ?? (next ? `${HOME_PATH}?${new URLSearchParams({ next })}` : ONBOARDING_PATH);
 
       onSuccess?.();
-      startNavigating(() => {
-        router.replace(entry);
-        router.refresh();
-      });
+      window.location.replace(entry);
     } catch (error) {
       const message = getErrorMessage(error, AUTH_ERROR_COPY.SignUpFailed);
       if (isApiError(error)) {

@@ -37,6 +37,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { cn } from "@/lib/utils";
+import { INSTITUTE_COURSES_PATH } from "@/lib/routes";
 import { toSafeResourceUrl } from "../lib/media-url";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import {
@@ -491,15 +492,17 @@ export function CourseContentManagerPage({ slug }: Props) {
 
         {/* Right Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
-          <Link href={`/courses/${slug}`} target="_blank">
-            <Button
-              variant="outline"
-              className="h-9 gap-1.5 rounded-xl border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted/60"
-            >
-              <Eye className="size-4 text-muted-foreground" />
-              Preview
-            </Button>
-          </Link>
+          {coursesBasePath !== INSTITUTE_COURSES_PATH && !course.programmeCourseId && (
+            <Link href={`/courses/${slug}`} target="_blank">
+              <Button
+                variant="outline"
+                className="h-9 gap-1.5 rounded-xl border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted/60"
+              >
+                <Eye className="size-4 text-muted-foreground" />
+                Preview
+              </Button>
+            </Link>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger

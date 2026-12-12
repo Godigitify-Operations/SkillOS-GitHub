@@ -17,6 +17,14 @@ export {
   CohortVisibility,
 };
 
+export interface CohortCourseItemDto {
+  id: string;
+  title: string;
+  slug?: string | null;
+  courseCode?: string | null;
+  semester?: number | null;
+}
+
 export interface CohortListItemDto {
   id: string;
   cohortType: CohortType;
@@ -42,6 +50,7 @@ export interface CohortListItemDto {
   endYear?: number | null;
   courseId?: string | null;
   courseName?: string | null;
+  courses?: CohortCourseItemDto[];
   price?: number | null;
   currency?: string | null;
   leadInstructorId?: string | null;
@@ -100,6 +109,8 @@ export interface CohortMemberDto {
   transferredToCohortId?: string | null;
   transferredToCohortName?: string | null;
   paymentId?: string | null;
+  isPendingInvite?: boolean;
+  inviteStatus?: string | null;
 }
 
 export interface CohortMentorItemDto {

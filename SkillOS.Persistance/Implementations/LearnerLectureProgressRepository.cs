@@ -13,7 +13,7 @@ public class LearnerLectureProgressRepository : BaseRepository<LearnerLecturePro
 
     public async Task<LearnerLectureProgress> UpsertProgressAsync(
         Guid learnerId,
-        Guid programmeCourseId,
+        Guid? programmeCourseId,
         Guid lectureId,
         Guid userId,
         int clampedPositionSeconds,
@@ -23,7 +23,7 @@ public class LearnerLectureProgressRepository : BaseRepository<LearnerLecturePro
     {
         await using var tx = await context.Database.BeginTransactionAsync(ct);
         // Serialize upserts across API instances; concurrent first heartbeats must not create duplicates.
-        var key = $"lecture-progress:{learnerId}:{programmeCourseId}:{lectureId}";
+        var key = $"lecture-progress:{learnerId}:{programmeCourseId?.ToString() ?? "self"}:{lectureId}";
         await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
 
         var progress = await context.LearnerLectureProgress.IgnoreQueryFilters().FirstOrDefaultAsync(

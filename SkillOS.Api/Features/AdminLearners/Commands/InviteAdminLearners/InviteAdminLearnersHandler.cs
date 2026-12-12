@@ -35,6 +35,7 @@ public class InviteAdminLearnersHandler : IRequestHandler<InviteAdminLearnersCom
             CohortId = request.CohortId,
             BatchName = request.BatchName,
             ProgrammeId = request.ProgrammeId,
+            Semester = request.Semester,
             Students = request.Students
         }, cancellationToken);
     }

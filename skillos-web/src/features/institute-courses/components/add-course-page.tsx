@@ -58,7 +58,15 @@ const universityCourseSchema = z.object({
   credits: z.number().positive("Credits must be greater than 0"),
 });
 
-export function AddCoursePage() {
+interface AddCoursePageProps {
+  initialProgrammeId?: string;
+  initialBatchId?: string;
+}
+
+export function AddCoursePage({
+  initialProgrammeId = "",
+  initialBatchId = "",
+}: AddCoursePageProps = {}) {
   const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
   const { canSeeMenu } = useSession();
@@ -99,8 +107,8 @@ export function AddCoursePage() {
   const isSkillOsCourse = isSuperAdmin && courseType === "skillos";
   const [title, setTitle] = useState("");
   const [courseCode, setCourseCode] = useState("");
-  const [departmentId, setDepartmentId] = useState<string>("");
-  const [batchId, setBatchId] = useState<string>("");
+  const [departmentId, setDepartmentId] = useState<string>(initialProgrammeId);
+  const [batchId, setBatchId] = useState<string>(initialBatchId);
   const [semester, setSemester] = useState<string>("");
   const [credits, setCredits] = useState<string>("");
   const [subtitle, setSubtitle] = useState("");

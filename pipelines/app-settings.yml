@@ -1,4 +1,4 @@
-# Apply app settings to the API, the web app, or both — WITHOUT building or deploying code.
+# Apply app settings to the API, the web app, both, or JudgeBox — WITHOUT building or deploying code.
 #
 # For when only configuration changed: edit pipelines/vars/<env>.yml (or rotate a Key Vault secret
 # whose reference needs rewriting), merge, then queue this. It runs the very same steps the deploy
@@ -26,6 +26,7 @@ parameters:
       - both
       - api
       - web
+      - judgebox
 
   - name: environment
     displayName: Environment
@@ -42,7 +43,7 @@ variables:
   - template: vars/${{ parameters.environment }}.yml
 
 stages:
-  - ${{ if ne(parameters.target, 'web') }}:
+  - ${{ if in(parameters.target, 'both', 'api') }}:
       - stage: api
         displayName: API settings
         jobs:
@@ -61,7 +62,7 @@ stages:
                     "https://$(apiAppName).azurewebsites.net/api/health"
                 displayName: Health check
 
-  - ${{ if ne(parameters.target, 'api') }}:
+  - ${{ if in(parameters.target, 'both', 'web') }}:
       - stage: web
         displayName: Web settings
         # No dependency on the api stage: the two sites' settings are independent, and an API
@@ -86,3 +87,20 @@ stages:
                   curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
                     -o /dev/null "https://$(webAppName).azurewebsites.net/"
                 displayName: Health check
+
+  # Not part of `both`: JudgeBox is deployed by its own pipeline (pipelines/judgebox.yml), and
+  # `both` predates it — widening it would make every settings run restart a third site.
+  - ${{ if eq(parameters.target, 'judgebox') }}:
+      - stage: judgebox
+        displayName: JudgeBox settings
+        dependsOn: []
+        jobs:
+          - job: apply
+            displayName: Apply JudgeBox settings
+            pool:
+              vmImage: ubuntu-latest
+            steps:
+              - checkout: none
+              # Fails without writing anything if either JudgeBox Key Vault secret is missing.
+              # No health check after it: this agent is outside JudgeBox's access restriction.
+              - template: steps/judgebox-app-settings.yml

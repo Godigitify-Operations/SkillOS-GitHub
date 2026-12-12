@@ -10,5 +10,6 @@ public class InviteAdminLearnersCommand : IRequest<ErrorOr<List<StudentInvitatio
     public Guid? CohortId { get; set; }
     public string? BatchName { get; set; }
     public int? ProgrammeId { get; set; }
+    public int? Semester { get; set; }
     public List<StudentInviteItemDto> Students { get; set; } = new();
 }

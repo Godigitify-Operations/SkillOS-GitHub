@@ -22,21 +22,15 @@ public sealed class GetLearnerSubmissionDetailHandler(
 {
     public async Task<ErrorOr<SubmissionDetailDto>> Handle(GetLearnerSubmissionDetail request, CancellationToken ct)
     {
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
+        var allowedResult = await access.ResolveAllowedCoursesAsync(ct);
+        if (allowedResult.IsError) return allowedResult.Errors;
+        var courseIds = allowedResult.Value.CourseIds;
 
-        var mappings = await access.Courses(context.Value)
-            .Include(x => x.Course!).ThenInclude(x => x.Instructor)
-            .OrderBy(x => x.DisplayOrder).ThenBy(x => x.CourseCode)
-            .ToListAsync(ct);
-
-        if (mappings.Count == 0)
+        if (courseIds.Count == 0)
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Work item not found.");
 
-        var courseIds = mappings.Select(x => x.CourseId!.Value).Distinct().ToArray();
-
         var lab = await labsRepo.Get()
-            .Include(x => x.Module)
+            .Include(x => x.Module!).ThenInclude(m => m.Course!).ThenInclude(c => c.Instructor)
             .Include(x => x.StarterFiles.Where(f => f.IsActive).OrderBy(f => f.OrderIndex))
             .Include(x => x.Attachments.Where(a => a.IsActive).OrderBy(a => a.OrderIndex))
             .Include(x => x.TestCases.Where(t => t.IsActive).OrderBy(t => t.OrderIndex))
@@ -51,7 +45,7 @@ public sealed class GetLearnerSubmissionDetailHandler(
         if (lab == null)
         {
             assignment = await assignmentsRepo.Get()
-                .Include(x => x.Module)
+                .Include(x => x.Module!).ThenInclude(m => m.Course!).ThenInclude(c => c.Instructor)
                 .FirstOrDefaultAsync(x =>
                     x.Id == request.WorkItemId &&
                     x.IsActive &&
@@ -64,9 +58,10 @@ public sealed class GetLearnerSubmissionDetailHandler(
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Work item not found.");
 
         var targetCourseId = lab != null ? lab.Module!.CourseId : assignment!.Module!.CourseId;
-        var mappingIndex = mappings.FindIndex(x => x.CourseId == targetCourseId);
-        var mapping = mappings[mappingIndex];
-        var course = mapping.Course!;
+        var course = lab != null ? lab.Module!.Course! : assignment!.Module!.Course!;
+        var courseAccessResult = await access.ResolveCourseAccessByCourseIdAsync(targetCourseId, ct);
+        if (courseAccessResult.IsError) return courseAccessResult.Errors;
+        var courseAccess = courseAccessResult.Value;
 
         var courseModules = await modulesRepo.Get()
             .Where(x => x.CourseId == course.Id && x.IsActive)
@@ -77,8 +72,8 @@ public sealed class GetLearnerSubmissionDetailHandler(
             .Include(x => x.GradedByUser)
             .Include(x => x.Attempts.Where(a => a.IsActive).OrderBy(a => a.AttemptNumber))
             .FirstOrDefaultAsync(x =>
-                x.LearnerId == context.Value.LearnerId &&
-                x.ProgrammeCourseId == mapping.Id &&
+                x.LearnerId == courseAccess.LearnerId &&
+                x.ProgrammeCourseId == courseAccess.ProgrammeCourseId &&
                 x.IsActive &&
                 (lab != null ? x.CourseLabId == lab.Id : x.CourseAssignmentId == assignment!.Id), ct);
 
@@ -89,9 +84,9 @@ public sealed class GetLearnerSubmissionDetailHandler(
         var courseDto = new SubmissionCourseDto
         {
             Id = course.Id.ToString(),
-            Code = mapping.CourseCode,
+            Code = courseAccess.CourseCode ?? string.Empty,
             Name = course.Title,
-            Color = SubmissionMapper.PickCourseColor(mappingIndex),
+            Color = SubmissionMapper.PickCourseColor(0),
             Instructor = course.Instructor?.Name ?? "Instructor",
         };
 

@@ -12,6 +12,10 @@ param suffix string
 param webSuffix string
 param tags object
 param webTags object
+
+@description('Name suffix for JudgeBox, its own workload (skillos-judge): app-skillos-judge-prod-cin.')
+param judgeSuffix string
+param judgeTags object
 param appServicePlanSku string
 param postgresAdminLogin string
 param emailCustomDomain string = ''
@@ -53,6 +57,14 @@ param googleClientSecret string = ''
 @secure()
 param githubClientSecret string = ''
 
+@description('RapidAPI Judge0 key for JudgeBox. Optional — empty creates no Key Vault secret.')
+@secure()
+param judgeBoxRapidApiKey string = ''
+
+@description('Shared X-JudgeBox-Key between the API and JudgeBox. Optional — empty creates no Key Vault secret.')
+@secure()
+param judgeBoxInternalApiKey string = ''
+
 @description('Allowed origins for direct browser-to-Blob SAS requests. Keep in sync with corsAllowedOrigins in pipelines/vars/<env>.yml.')
 param storageCorsAllowedOrigins array = []
 
@@ -76,6 +88,8 @@ module keyVault 'modules/keyvault.bicep' = {
     hangfireDashboardToken: hangfireDashboardToken
     googleClientSecret: googleClientSecret
     githubClientSecret: githubClientSecret
+    judgeBoxRapidApiKey: judgeBoxRapidApiKey
+    judgeBoxInternalApiKey: judgeBoxInternalApiKey
   }
 }
 
@@ -136,6 +150,10 @@ module webApp 'modules/webapp.bicep' = {
     location: location
     tags: tags
     sku: appServicePlanSku
+    // Built from the name rather than monitoring's resource id, to match the tag the portal wrote
+    // character for character — it spells the provider `microsoft.insights`, and a tag value that
+    // differs only in case still shows up as a change in every what-if.
+    appInsightsResourceId: '${resourceGroup().id}/providers/microsoft.insights/components/appi-${suffix}'
   }
 }
 
@@ -154,10 +172,26 @@ module frontend 'modules/frontend.bicep' = {
   }
 }
 
+// SkillOS.JudgeBox, the code-execution proxy. Third site on the same plan; reachable only from
+// the API's outbound IPs (see modules/judgebox.bicep). Created even before its secrets exist —
+// an empty site on a plan already paid for costs nothing, and the JudgeBox pipeline refuses to
+// deploy code until both Key Vault secrets are there.
+module judgeBox 'modules/judgebox.bicep' = {
+  name: 'judgebox'
+  params: {
+    planId: webApp.outputs.planId
+    appName: 'app-${judgeSuffix}'
+    location: location
+    tags: judgeTags
+    sku: appServicePlanSku
+    allowedCallerIps: webApp.outputs.possibleOutboundIpAddresses
+  }
+}
+
 // Key Vault Secrets User — lets the API's managed identity resolve the
 // @Microsoft.KeyVault(...) app settings the pipeline writes. The vault uses
 // RBAC, so this role assignment is the only thing standing between the app and
-// a 502. The frontend has no secrets and therefore no grant.
+// a 502. The frontend has no secrets and therefore no grant; JudgeBox has two and gets one below.
 resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: 'kv-${suffix}'
 }
@@ -177,7 +211,21 @@ resource webAppSecretsAccess 'Microsoft.Authorization/roleAssignments@2022-04-01
   }
 }
 
+// Same role for JudgeBox, which resolves judgebox-rapidapi-key and judgebox-internal-api-key.
+// Scoped to the whole vault like the API's — RBAC on individual secrets is possible but would be
+// the only such grant here, and a reader of this file would assume the vault-wide pattern.
+resource judgeBoxSecretsAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(vault.id, 'app-${judgeSuffix}', keyVaultSecretsUserRoleId)
+  scope: vault
+  properties: {
+    principalId: judgeBox.outputs.principalId
+    roleDefinitionId: keyVaultSecretsUserRoleId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 output apiUrl string = 'https://${webApp.outputs.defaultHostName}'
+output judgeBoxUrl string = 'https://${judgeBox.outputs.defaultHostName}'
 output webUrl string = 'https://${frontend.outputs.defaultHostName}'
 
 // The pipeline reads these to build app settings it cannot hard-code: the

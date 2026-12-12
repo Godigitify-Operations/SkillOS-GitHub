@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/query/keys";
 import { SIGN_IN_PATH } from "@/lib/routes";
@@ -67,7 +66,6 @@ export function useSession(options?: { enabled?: boolean }) {
  * to the dashboard, and the button would look like it had done nothing at all.
  */
 export function useLogout() {
-  const router = useRouter();
   const queryClient = useQueryClient();
 
   return useCallback(async () => {
@@ -80,9 +78,9 @@ export function useLogout() {
       queryClient.clear();
       clearAccessToken();
 
-      // Replace the current route with sign-in and refresh the router
-      router.replace(SIGN_IN_PATH);
-      router.refresh();
+      // Full document navigation wipes Next.js's Client-side Router Cache so a subsequent login
+      // as a different role cannot reuse a cached /dashboard redirect from the previous session.
+      window.location.replace(SIGN_IN_PATH);
     }
-  }, [queryClient, router]);
+  }, [queryClient]);
 }

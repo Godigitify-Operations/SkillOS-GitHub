@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Star } from "lucide-react";
+import { Play, Star } from "lucide-react";
 import { COURSES_PATH } from "@/lib/routes";
 import type { CourseDetailsDto } from "@/services/courses-api";
 
@@ -19,6 +20,8 @@ function formatLearners(count: number): string {
 }
 
 export function CourseHeroSection({ course }: CourseHeroSectionProps) {
+  const [isPlayingPreview, setIsPlayingPreview] = useState(false);
+
   return (
     <section className="relative overflow-hidden border-b border-[#F1F5F9] bg-[#EEF2FF] dark:bg-card">
       <div className="mx-auto w-full max-w-[1360px] px-4 py-7 sm:px-8 lg:px-12 lg:py-9">
@@ -139,44 +142,71 @@ export function CourseHeroSection({ course }: CourseHeroSectionProps) {
             </div>
           </div>
 
-          {/* Right Hero Course Thumbnail Card (5 cols) */}
+          {/* Right Hero Course Preview / Thumbnail Card (5 cols) */}
           <div className="lg:col-span-5">
             <div className="relative flex aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/80 bg-slate-900 shadow-[0_14px_34px_rgba(15,23,42,0.16)]">
-              {course.thumbnailUrl ? (
-                <Image
-                  src={course.thumbnailUrl}
-                  alt={course.title}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 460px"
-                  className="object-cover object-center"
+              {course.previewVideoUrl && isPlayingPreview ? (
+                <video
+                  src={course.previewVideoUrl}
+                  poster={course.thumbnailUrl ?? undefined}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-cover"
                 />
               ) : (
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-br from-brand-deep to-brand"
-                />
+                <>
+                  {course.thumbnailUrl ? (
+                    <Image
+                      src={course.thumbnailUrl}
+                      alt={course.title}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 460px"
+                      className="object-cover object-center"
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-br from-brand-deep to-brand"
+                    />
+                  )}
+
+                  {/* Subtle Bottom Vignette & Caption */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/10"
+                  />
+
+                  {course.previewVideoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setIsPlayingPreview(true)}
+                      aria-label="Play course preview video"
+                      className="group absolute inset-0 z-20 flex items-center justify-center cursor-pointer"
+                    >
+                      <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-brand shadow-lg transition-transform group-hover:scale-105 group-active:scale-95">
+                        <Play className="size-6 fill-brand ml-0.5" />
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="relative z-10 mt-auto flex w-full items-end justify-between p-4 text-left pointer-events-none">
+                    <div>
+                      <p className="text-xs font-bold text-white">
+                        {course.category}
+                      </p>
+                      <p className="text-[11px] font-medium text-white/85">
+                        {course.durationWeeks} Weeks • {course.totalHours}+ Hours
+                        {course.previewVideoDuration
+                          ? ` • ${course.previewVideoDuration}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                </>
               )}
-
-              {/* Subtle Bottom Vignette & Caption */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/10"
-              />
-
-              <div className="relative z-10 mt-auto flex w-full items-end justify-between p-4 text-left">
-                <div>
-                  <p className="text-xs font-bold text-white">
-                    {course.category}
-                  </p>
-                  <p className="text-[11px] font-medium text-white/85">
-                    {course.durationWeeks} Weeks • {course.totalHours}+ Hours
-                    {course.previewVideoDuration
-                      ? ` • ${course.previewVideoDuration}`
-                      : ""}
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         </div>
