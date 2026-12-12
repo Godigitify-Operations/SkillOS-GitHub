@@ -325,21 +325,20 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
                 Target Lecture
               </label>
               <Select
-                value={selectedLectureId || "none"}
+                value={selectedLectureId}
                 disabled={!selectedModuleId}
-                onValueChange={(val) => setSelectedLectureId(val === "none" ? "" : (val ?? ""))}
+                onValueChange={(val) => setSelectedLectureId(val ?? "")}
               >
                 <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium justify-between">
-                  <SelectValue placeholder="Select Lecture (optional)">
+                  <SelectValue placeholder="Select Lecture">
                     <span className={!selectedLectureId ? "text-muted-foreground font-normal" : "text-foreground font-medium truncate"}>
                       {selectedLectureId
                         ? moduleLectures.find((l) => (l.lectureId || l.lessonId) === selectedLectureId)?.title || "Select Lecture"
-                        : "Module-level (No specific lecture)"}
+                        : "Select Lecture"}
                     </span>
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
-                  <SelectItem value="none">Module-level (No specific lecture)</SelectItem>
                   {moduleLectures.map((lec) => {
                     const lecId = lec.lectureId || lec.lessonId || "";
                     return (

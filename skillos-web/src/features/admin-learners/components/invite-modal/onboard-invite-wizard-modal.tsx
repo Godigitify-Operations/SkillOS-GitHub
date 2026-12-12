@@ -41,6 +41,7 @@ export function OnboardInviteWizardModal({
   const [step, setStep] = useState<WizardStep>(1);
   const [selectedBatchOverride, setSelectedBatchOverride] = useState<string | null>(null);
   const [selectedCohortIdOverride, setSelectedCohortIdOverride] = useState<string | null | undefined>(undefined);
+  const [selectedSemesterOverride, setSelectedSemesterOverride] = useState<number | null | undefined>(undefined);
   const [method, setMethod] = useState<InviteMethod>("csv");
   const [students, setStudents] = useState<StudentInviteItemDto[]>([]);
   const [dispatchedLinks, setDispatchedLinks] = useState<StudentInvitationDto[]>([]);
@@ -49,16 +50,37 @@ export function OnboardInviteWizardModal({
   const defaultOption = batchData?.batches?.[0];
   const selectedBatch = selectedBatchOverride ?? defaultOption?.name ?? "";
   const selectedCohortId = selectedCohortIdOverride !== undefined ? (selectedCohortIdOverride ?? undefined) : (defaultOption?.id ?? undefined);
+  const selectedBatchOption = batchData?.batches?.find(
+    (b) => (selectedCohortId && b.id === selectedCohortId) || b.name === selectedBatch,
+  );
+  const availableSemesters = Array.from(
+    new Set([
+      ...(selectedBatchOption?.semesters ?? []),
+      ...(selectedBatchOption?.currentSemester ? [selectedBatchOption.currentSemester] : []),
+    ]),
+  ).sort((a, b) => a - b);
+  const defaultSemester =
+    selectedBatchOption?.currentSemester && availableSemesters.includes(selectedBatchOption.currentSemester)
+      ? selectedBatchOption.currentSemester
+      : availableSemesters[0];
+  const selectedSemester =
+    selectedSemesterOverride !== undefined ? (selectedSemesterOverride ?? undefined) : defaultSemester;
 
   const handleSelectUniversity = (universityId: string) => {
     setSelectedUniversityId(universityId);
     setSelectedBatchOverride(null);
     setSelectedCohortIdOverride(undefined);
+    setSelectedSemesterOverride(undefined);
   };
 
   const handleSelectBatch = (name: string, cohortId?: string) => {
     setSelectedBatchOverride(name);
     setSelectedCohortIdOverride(cohortId ?? null);
+    setSelectedSemesterOverride(undefined);
+  };
+
+  const handleSelectSemester = (semester?: number) => {
+    setSelectedSemesterOverride(semester ?? null);
   };
 
   const handleReset = () => {
@@ -66,8 +88,10 @@ export function OnboardInviteWizardModal({
     setSelectedUniversityId(undefined);
     setSelectedBatchOverride(null);
     setSelectedCohortIdOverride(undefined);
+    setSelectedSemesterOverride(undefined);
     setStudents([]);
     setDispatchedLinks([]);
+    setSubmitError(null);
   };
 
   const handleClose = (isOpen: boolean) => {
@@ -87,6 +111,8 @@ export function OnboardInviteWizardModal({
         universityId: selectedUniversityId,
         cohortId: selectedCohortId,
         batchName: selectedBatch,
+        programmeId: selectedBatchOption?.programmeId ?? undefined,
+        semester: selectedSemester ?? null,
         students: payloadStudents,
       };
       const response = await inviteMutation.mutateAsync(payload);
@@ -119,6 +145,9 @@ export function OnboardInviteWizardModal({
             selectedBatch={selectedBatch}
             selectedCohortId={selectedCohortId}
             onSelectBatch={handleSelectBatch}
+            selectedSemester={selectedSemester}
+            availableSemesters={availableSemesters}
+            onSelectSemester={handleSelectSemester}
             onNext={() => setStep(2)}
             onCancel={() => handleClose(false)}
           />

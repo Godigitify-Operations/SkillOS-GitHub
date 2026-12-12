@@ -54,9 +54,9 @@ public sealed class GetLecturePlaybackHandler(
 {
     public async Task<ErrorOr<MediaLinkDto>> Handle(GetLecturePlayback request, CancellationToken ct)
     {
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
-        var allowed = access.Courses(context.Value).Select(x => x.CourseId);
+        var allowedResult = await access.ResolveAllowedCoursesAsync(ct);
+        if (allowedResult.IsError) return allowedResult.Errors;
+        var allowed = allowedResult.Value.CourseIds;
         var lecture = await lectures.Get().FirstOrDefaultAsync(x =>
             x.Id == request.LectureId && x.IsActive && x.Module != null && x.Module.IsActive && allowed.Contains(x.Module.CourseId), ct);
         if (lecture == null) return LearnerCourseAccessService.NotFound(localizer);
@@ -73,9 +73,9 @@ public sealed class GetResourceDownloadHandler(
 {
     public async Task<ErrorOr<MediaLinkDto>> Handle(GetResourceDownload request, CancellationToken ct)
     {
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
-        var allowed = access.Courses(context.Value).Select(x => x.CourseId);
+        var allowedResult = await access.ResolveAllowedCoursesAsync(ct);
+        if (allowedResult.IsError) return allowedResult.Errors;
+        var allowed = allowedResult.Value.CourseIds;
         var resource = await resources.Get().FirstOrDefaultAsync(x => x.Id == request.ResourceId && x.IsActive &&
             allowed.Contains(x.CourseId) && (!x.ModuleId.HasValue || (x.Module != null && x.Module.IsActive && x.Module.CourseId == x.CourseId)) &&
             (!x.LectureId.HasValue || (x.Lecture != null && x.Lecture.IsActive && x.Lecture.Module != null && x.Lecture.Module.IsActive &&
@@ -98,13 +98,12 @@ public sealed class SaveLectureProgressHandler(
     {
         if (request.PositionSeconds < 0 || request.PositionSeconds > 604800)
             return Error.Validation(ErrorCodes.LearnerCourse.InvalidPosition, localizer[ErrorCodes.LearnerCourse.InvalidPosition]);
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
         var lecture = await lectures.Get().Include(x => x.Module)
             .FirstOrDefaultAsync(x => x.Id == request.LectureId && x.IsActive && x.Module != null && x.Module.IsActive, ct);
         if (lecture == null) return LearnerCourseAccessService.NotFound(localizer);
-        var mapping = await access.Courses(context.Value).FirstOrDefaultAsync(x => x.CourseId == lecture.Module!.CourseId, ct);
-        if (mapping == null) return LearnerCourseAccessService.NotFound(localizer);
+        var courseAccessResult = await access.ResolveCourseAccessByCourseIdAsync(lecture.Module!.CourseId, ct);
+        if (courseAccessResult.IsError) return courseAccessResult.Errors;
+        var courseAccess = courseAccessResult.Value;
         // Embedded/external videos (e.g. YouTube iframes) don't emit playback position events,
         // so allow explicit completion without requiring PositionSeconds to match DurationSeconds.
         var isExternal = !string.IsNullOrWhiteSpace(lecture.VideoBlob) && LearnerMedia.IsExternalUrl(storage, config, lecture.VideoBlob);
@@ -115,7 +114,7 @@ public sealed class SaveLectureProgressHandler(
             ? lecture.DurationSeconds.Value
             : (lecture.DurationSeconds.HasValue ? Math.Min(request.PositionSeconds, lecture.DurationSeconds.Value) : request.PositionSeconds);
         var progress = await lectureProgress.UpsertProgressAsync(
-            context.Value.LearnerId, mapping.Id, lecture.Id, user.UserId,
+            courseAccess.LearnerId, courseAccess.ProgrammeCourseId, lecture.Id, user.UserId,
             clampedPosition, request.Completed, DateTime.UtcNow, ct);
         return new ProgressDto(progress.Status == LectureProgressStatus.Completed ? "watched" : "in-progress", progress.LastPositionSeconds);
     }
@@ -224,5 +223,90 @@ public sealed class GetManagedCourseAnnouncementsHandler(
             return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
         return await announcements.Get().Where(x => x.ProgrammeCourseId == mapping.Id && x.IsActive)
             .OrderByDescending(x => x.CreatedAt).Select(x => new ManagedAnnouncementDto(x.Id, x.Title, x.Body, x.IsPinned, x.IsPublished)).ToListAsync(ct);
+    }
+}
+
+public sealed class EnrollLearnerCourseHandler(
+    IUserRepository users,
+    ILearnerRepository learners,
+    ICourseDetailRepository courses,
+    ILearnerCourseEnrollmentRepository enrollments,
+    UserContext user,
+    IStringLocalizer localizer)
+    : IRequestHandler<EnrollLearnerCourse, ErrorOr<EnrollCourseResultDto>>
+{
+    public async Task<ErrorOr<EnrollCourseResultDto>> Handle(EnrollLearnerCourse request, CancellationToken ct)
+    {
+        if (user.UserId == Guid.Empty)
+            return Error.Unauthorized(ErrorCodes.LearnerCourse.Unauthorized, localizer[ErrorCodes.LearnerCourse.Unauthorized]);
+
+        var dbUser = await users.Get()
+            .Include(x => x.UserRoles)
+            .FirstOrDefaultAsync(x => x.Id == user.UserId && x.IsActive &&
+                x.UserRoles.Any(r => r.RoleId == SystemRoles.Learner && r.IsActive), ct);
+        if (dbUser is null)
+            return Error.Forbidden(ErrorCodes.LearnerCourse.LearnerRequired, localizer[ErrorCodes.LearnerCourse.LearnerRequired]);
+
+        var normalizedSlug = request.Slug.Trim().ToLowerInvariant();
+        var course = await courses.Get()
+            .Include(x => x.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
+            .FirstOrDefaultAsync(x => x.Slug == normalizedSlug && x.IsActive && x.IsPublished, ct);
+        if (course is null)
+            return Error.NotFound(ErrorCodes.Course.NotFound, localizer[ErrorCodes.Course.NotFound, request.Slug]);
+
+        if (course.ProgrammeCourses.Count > 0)
+            return Error.Forbidden("Course.UniversityOnly", "University courses require batch enrollment through your institute.");
+
+        var now = DateTime.UtcNow;
+        var learner = await learners.Get().FirstOrDefaultAsync(x => x.UserId == dbUser.Id && x.IsActive, ct);
+        if (learner is null)
+        {
+            learner = new SkillOS.Domain.User.Learner
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = dbUser.Id,
+                FullName = dbUser.UserName ?? dbUser.Email ?? "Learner",
+                CreatedAt = now,
+                CreatedBy = dbUser.Id,
+            };
+            await learners.AddAsync(learner, ct);
+        }
+
+        var existing = await enrollments.Get()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(x => x.LearnerId == learner.Id && x.CourseId == course.Id, ct);
+
+        if (existing is not null && existing.IsActive && !existing.IsDeleted)
+        {
+            return new EnrollCourseResultDto(true, existing.EnrolledAt);
+        }
+
+        if (existing is null)
+        {
+            existing = new LearnerCourseEnrollment
+            {
+                Id = Guid.CreateVersion7(),
+                LearnerId = learner.Id,
+                CourseId = course.Id,
+                EnrolledAt = now,
+                IsActive = true,
+                CreatedAt = now,
+                CreatedBy = dbUser.Id,
+            };
+            await enrollments.AddAsync(existing, ct);
+        }
+        else
+        {
+            existing.IsDeleted = false;
+            existing.IsActive = true;
+            existing.EnrolledAt = now;
+            existing.UpdatedAt = now;
+            existing.UpdatedBy = dbUser.Id;
+        }
+
+        course.TotalLearners += 1;
+        await courses.SaveChangesAsync(ct);
+
+        return new EnrollCourseResultDto(true, existing.EnrolledAt);
     }
 }

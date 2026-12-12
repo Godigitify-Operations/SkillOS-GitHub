@@ -72,8 +72,8 @@ internal static class SubmissionBlobHelper
         long fileSizeBytes,
         CancellationToken ct)
     {
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
+        var allowed = await access.ResolveAllowedCoursesAsync(ct);
+        if (allowed.IsError) return allowed.Errors;
 
         if (!storage.IsConfigured)
             return Error.Failure(ErrorCodes.Submission.StorageUnavailable, "Submission file storage is currently unavailable.");
@@ -85,7 +85,7 @@ internal static class SubmissionBlobHelper
         if (fileSizeBytes <= 0 || fileSizeBytes > SubmissionMapper.MaxUploadBytes)
             return Error.Validation(ErrorCodes.Submission.FileTooLarge, $"File size must be between 1 byte and {SubmissionMapper.DefaultMaxFileSizeMb} MB.");
 
-        var allowedCourseIds = access.Courses(context.Value).Select(x => x.CourseId);
+        var allowedCourseIds = allowed.Value.CourseIds;
         var workItemExists = await assignments.Get()
             .AnyAsync(x =>
                 x.Id == workItemId &&
@@ -110,7 +110,7 @@ internal static class SubmissionBlobHelper
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Work item not found.");
 
         var blobKey = SubmissionMapper.BuildSubmissionBlobKey(
-            context.Value.UniversityId, context.Value.LearnerId, workItemId, fileName);
+            allowed.Value.UniversityId ?? Guid.Empty, allowed.Value.LearnerId, workItemId, fileName);
         return (blobKey, contentType);
     }
     public static async Task<ErrorOr<(string BlobKey, long FileSizeBytes, string? ContentType)>> VerifyUploadedBlobAsync(
@@ -178,9 +178,6 @@ public sealed class SubmitAssignmentCommandHandler(
         if (hasUrl && !SubmissionBlobHelper.TryNormalizeHttpUrl(request.ExternalUrl, out normalizedUrl))
             return Error.Validation(ErrorCodes.Submission.PayloadRequired, "Please provide a valid http(s) link.");
 
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
-
         var assignment = await assignments.Get()
             .Include(x => x.Module)
             .FirstOrDefaultAsync(x =>
@@ -192,10 +189,9 @@ public sealed class SubmitAssignmentCommandHandler(
         if (assignment == null)
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Assignment not found.");
 
-        var mapping = await access.Courses(context.Value)
-            .FirstOrDefaultAsync(x => x.CourseId == assignment.Module!.CourseId, ct);
-        if (mapping == null)
-            return Error.NotFound(ErrorCodes.Submission.NotFound, "Assignment not found in your active semester.");
+        var courseAccessResult = await access.ResolveCourseAccessByCourseIdAsync(assignment.Module!.CourseId, ct);
+        if (courseAccessResult.IsError) return courseAccessResult.Errors;
+        var courseAccess = courseAccessResult.Value;
 
         string? verifiedBlobKey = null;
         string? contentType = request.ContentType;
@@ -203,7 +199,7 @@ public sealed class SubmitAssignmentCommandHandler(
         if (hasBlob)
         {
             var verified = await SubmissionBlobHelper.VerifyUploadedBlobAsync(
-                storage, config, context.Value.UniversityId, context.Value.LearnerId,
+                storage, config, courseAccess.UniversityId ?? Guid.Empty, courseAccess.LearnerId,
                 assignment.Id, request.BlobKey!, contentType, ct);
             if (verified.IsError) return verified.Errors;
 
@@ -218,18 +214,18 @@ public sealed class SubmitAssignmentCommandHandler(
             : SubmissionAttemptKind.Link;
 
         await using var tx = await submissions.BeginTransactionAsync(ct);
-        await submissions.AcquireSubmissionLockAsync(context.Value.LearnerId, mapping.Id, assignment.Id, ct);
+        await submissions.AcquireSubmissionLockAsync(courseAccess.LearnerId, courseAccess.ProgrammeCourseId, assignment.Id, ct);
 
         var submission = await submissions.GetTrackedWithAttemptsAsync(
-            context.Value.LearnerId, mapping.Id, courseLabId: null, courseAssignmentId: assignment.Id, ct);
+            courseAccess.LearnerId, courseAccess.ProgrammeCourseId, courseLabId: null, courseAssignmentId: assignment.Id, ct);
 
         if (submission == null)
         {
             submission = new LearnerSubmission
             {
                 Id = Guid.CreateVersion7(),
-                LearnerId = context.Value.LearnerId,
-                ProgrammeCourseId = mapping.Id,
+                LearnerId = courseAccess.LearnerId,
+                ProgrammeCourseId = courseAccess.ProgrammeCourseId,
                 WorkItemType = SubmissionWorkItemType.Assignment,
                 CourseAssignmentId = assignment.Id,
                 Status = LearnerSubmissionStatus.Submitted,
@@ -291,9 +287,6 @@ public sealed class SubmitLabCommandHandler(
         if (!request.AcademicIntegrityDeclared)
             return Error.Validation(ErrorCodes.Submission.IntegrityDeclarationRequired, "Please confirm the academic integrity declaration before submitting.");
 
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
-
         var lab = await labs.Get()
             .Include(x => x.Module)
             .Include(x => x.TestCases.Where(t => t.IsActive).OrderBy(t => t.OrderIndex))
@@ -306,10 +299,9 @@ public sealed class SubmitLabCommandHandler(
         if (lab == null)
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Lab not found.");
 
-        var mapping = await access.Courses(context.Value)
-            .FirstOrDefaultAsync(x => x.CourseId == lab.Module!.CourseId, ct);
-        if (mapping == null)
-            return Error.NotFound(ErrorCodes.Submission.NotFound, "Lab not found in your active semester.");
+        var courseAccessResult = await access.ResolveCourseAccessByCourseIdAsync(lab.Module!.CourseId, ct);
+        if (courseAccessResult.IsError) return courseAccessResult.Errors;
+        var courseAccess = courseAccessResult.Value;
 
         var now = DateTime.UtcNow;
         if (lab.AvailableFrom.HasValue && now < lab.AvailableFrom.Value)
@@ -335,7 +327,7 @@ public sealed class SubmitLabCommandHandler(
                 if (string.IsNullOrWhiteSpace(request.BlobKey))
                     return Error.Validation(ErrorCodes.Submission.PayloadRequired, "Please upload a file before submitting.");
                 var verified = await SubmissionBlobHelper.VerifyUploadedBlobAsync(
-                    storage, config, context.Value.UniversityId, context.Value.LearnerId,
+                    storage, config, courseAccess.UniversityId ?? Guid.Empty, courseAccess.LearnerId,
                     lab.Id, request.BlobKey, contentType, ct);
                 if (verified.IsError) return verified.Errors;
                 verifiedBlobKey = verified.Value.BlobKey;
@@ -355,10 +347,10 @@ public sealed class SubmitLabCommandHandler(
         }
 
         await using var tx = await submissions.BeginTransactionAsync(ct);
-        await submissions.AcquireSubmissionLockAsync(context.Value.LearnerId, mapping.Id, lab.Id, ct);
+        await submissions.AcquireSubmissionLockAsync(courseAccess.LearnerId, courseAccess.ProgrammeCourseId, lab.Id, ct);
 
         var submission = await submissions.GetTrackedWithAttemptsAsync(
-            context.Value.LearnerId, mapping.Id, courseLabId: lab.Id, courseAssignmentId: null, ct);
+            courseAccess.LearnerId, courseAccess.ProgrammeCourseId, courseLabId: lab.Id, courseAssignmentId: null, ct);
 
         var usedAttempts = submission?.LatestAttemptNumber ?? 0;
         if (lab.MaxAttempts.HasValue && usedAttempts >= lab.MaxAttempts.Value)
@@ -369,8 +361,8 @@ public sealed class SubmitLabCommandHandler(
             submission = new LearnerSubmission
             {
                 Id = Guid.CreateVersion7(),
-                LearnerId = context.Value.LearnerId,
-                ProgrammeCourseId = mapping.Id,
+                LearnerId = courseAccess.LearnerId,
+                ProgrammeCourseId = courseAccess.ProgrammeCourseId,
                 WorkItemType = SubmissionWorkItemType.Lab,
                 CourseLabId = lab.Id,
                 Status = LearnerSubmissionStatus.Submitted,

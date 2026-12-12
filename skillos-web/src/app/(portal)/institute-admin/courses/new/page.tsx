@@ -7,6 +7,16 @@ export const metadata: Metadata = {
   description: "Register a new course, assign department and semester, and build curriculum.",
 };
 
-export default function Page() {
-  return <AddCoursePage />;
+interface PageProps {
+  searchParams: Promise<{ programmeId?: string; batchId?: string }>;
+}
+
+export default async function Page({ searchParams }: PageProps) {
+  const params = await searchParams;
+  return (
+    <AddCoursePage
+      initialProgrammeId={params.programmeId ?? ""}
+      initialBatchId={params.batchId ?? ""}
+    />
+  );
 }

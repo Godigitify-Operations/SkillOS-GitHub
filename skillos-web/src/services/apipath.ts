@@ -18,7 +18,9 @@ export const API_PATH = {
   },
   LEARNER_COURSES: {
     LIST: "learner/courses",
+    ENROLLED: "learner/enrolled-courses",
     DETAIL: "learner/courses/{slug}",
+    ENROLL: "learner/courses/{slug}/enroll",
     PLAYBACK: "learner/lectures/{id}/playback",
     DOWNLOAD: "learner/resources/{id}/download",
     PROGRESS: "learner/lectures/{id}/progress",

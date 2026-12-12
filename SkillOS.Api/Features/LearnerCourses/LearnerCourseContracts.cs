@@ -69,3 +69,10 @@ public sealed class GetManagedCourseAnnouncements : IRequest<ErrorOr<List<Manage
     public Guid ProgrammeCourseId { get; set; }
 }
 public sealed record ManagedAnnouncementDto(Guid Id, string Title, string Body, bool IsPinned, bool IsPublished);
+
+public sealed class EnrollLearnerCourse : IRequest<ErrorOr<EnrollCourseResultDto>>
+{
+    public string Slug { get; set; } = "";
+}
+public sealed record EnrollCourseResultDto(bool Enrolled, DateTime EnrolledAt);
+public sealed record GetEnrolledCourses : IRequest<ErrorOr<List<CourseSummaryDto>>>;

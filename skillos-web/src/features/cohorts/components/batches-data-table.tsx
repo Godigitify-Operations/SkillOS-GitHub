@@ -22,7 +22,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { instituteBatchDetailPath, INSTITUTE_COURSES_PATH } from "@/lib/routes";
+import {
+  instituteBatchDetailPath,
+  INSTITUTE_COURSES_PATH,
+  instituteNewCoursePath,
+} from "@/lib/routes";
 import {
   CohortStatus,
   CohortType,
@@ -217,22 +221,66 @@ export function BatchesDataTable({
       },
       {
         id: "courses",
-        accessorFn: (row) => row.courseName ?? "",
+        accessorFn: (row) => {
+          if (row.courses && row.courses.length > 0) {
+            return row.courses.map((c) => `${c.title} ${c.courseCode ?? ""}`).join(" ");
+          }
+          return row.courseName ?? "";
+        },
         header: ({ column }) => <DataTableColumnHeader column={column} title="Courses" />,
         cell: ({ row }) => {
           const item = row.original;
-          return item.courseName ? (
-            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-foreground/80">
-              <BookOpen className="size-3.5 text-muted-foreground" />
-              <span>{item.courseName}</span>
-            </span>
-          ) : (
-            <Link
-              href={INSTITUTE_COURSES_PATH}
-              className="text-xs sm:text-sm font-semibold text-brand underline underline-offset-2 hover:text-brand/80"
-            >
-              +Add Course
-            </Link>
+          const linkedCourses =
+            item.courses && item.courses.length > 0
+              ? item.courses
+              : item.courseName
+                ? [{ id: item.courseId ?? "", title: item.courseName, slug: null }]
+                : [];
+
+          if (linkedCourses.length === 0) {
+            return (
+              <Link
+                href={instituteNewCoursePath({
+                  programmeId: item.programmeId,
+                  batchId: item.id,
+                })}
+                className="text-xs sm:text-sm font-semibold text-brand underline underline-offset-2 hover:text-brand/80"
+              >
+                +Add Course
+              </Link>
+            );
+          }
+
+          const firstCourse = linkedCourses[0];
+          const remainingCount = linkedCourses.length - 1;
+          const content = (
+            <>
+              <BookOpen className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate max-w-[200px]">{firstCourse.title}</span>
+            </>
+          );
+
+          return (
+            <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-foreground/80">
+              {firstCourse.slug ? (
+                <Link
+                  href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(firstCourse.slug)}`}
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-brand"
+                >
+                  {content}
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">{content}</span>
+              )}
+              {remainingCount > 0 && (
+                <span
+                  title={linkedCourses.slice(1).map((c) => c.title).join(", ")}
+                  className="rounded-md bg-brand-tint px-1.5 py-0.5 text-[11px] font-semibold text-brand"
+                >
+                  +{remainingCount}
+                </span>
+              )}
+            </div>
           );
         },
       },
@@ -295,7 +343,16 @@ export function BatchesDataTable({
                           + Add Mentor
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem render={<Link href={INSTITUTE_COURSES_PATH} />}>
+                      <DropdownMenuItem
+                        render={
+                          <Link
+                            href={instituteNewCoursePath({
+                              programmeId: item.programmeId,
+                              batchId: item.id,
+                            })}
+                          />
+                        }
+                      >
                         + Add Course
                       </DropdownMenuItem>
                       {item.cohortType !== CohortType.Public && (

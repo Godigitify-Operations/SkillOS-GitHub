@@ -26,9 +26,17 @@ public class LearnerSubmissionConfiguration : IEntityTypeConfiguration<LearnerSu
             .IsUnique()
             .HasFilter("course_lab_id IS NOT NULL AND is_deleted = false");
 
+        builder.HasIndex(x => new { x.LearnerId, x.CourseLabId })
+            .IsUnique()
+            .HasFilter("programme_course_id IS NULL AND course_lab_id IS NOT NULL AND is_deleted = false");
+
         builder.HasIndex(x => new { x.LearnerId, x.ProgrammeCourseId, x.CourseAssignmentId })
             .IsUnique()
             .HasFilter("course_assignment_id IS NOT NULL AND is_deleted = false");
+
+        builder.HasIndex(x => new { x.LearnerId, x.CourseAssignmentId })
+            .IsUnique()
+            .HasFilter("programme_course_id IS NULL AND course_assignment_id IS NOT NULL AND is_deleted = false");
 
         builder.HasIndex(x => new { x.ProgrammeCourseId, x.Status });
 

@@ -83,5 +83,23 @@ export default async function CourseDetailsPage({
     );
   }
 
+  // For SkillOS courses, show the full learning workspace only if the learner is enrolled;
+  // otherwise render the public course details & enroll page.
+  try {
+    const api = await serverApi();
+    const enrolled = (await api.learnerCourses.detail(slug)).data;
+    if (enrolled) {
+      return (
+        <LearnerShell>
+          <CourseLearningPage course={enrolled.course} initial={enrolled} />
+        </LearnerShell>
+      );
+    }
+  } catch (error) {
+    if (!(error instanceof SessionExpiredError) && !(error instanceof ApiError && (error.status === 401 || error.status === 403 || error.isNotFound))) {
+      throw error;
+    }
+  }
+
   return <CourseDetailsView course={course} />;
 }

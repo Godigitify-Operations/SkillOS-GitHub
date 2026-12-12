@@ -31,6 +31,7 @@ public class CohortListItemDto
 
     public Guid? CourseId { get; set; }
     public string? CourseName { get; set; }
+    public List<CohortCourseItemDto> Courses { get; set; } = new();
     public decimal? Price { get; set; }
     public string? Currency { get; set; }
 
@@ -95,6 +96,8 @@ public class CohortMemberDto
     public Guid? TransferredToCohortId { get; set; }
     public string? TransferredToCohortName { get; set; }
     public Guid? PaymentId { get; set; }
+    public bool IsPendingInvite { get; set; }
+    public string? InviteStatus { get; set; }
 }
 
 public class CohortProgrammeLookupDto
@@ -109,6 +112,15 @@ public class CohortUniversityLookupDto
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public List<CohortProgrammeLookupDto> Programmes { get; set; } = new();
+}
+
+public class CohortCourseItemDto
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Slug { get; set; }
+    public string? CourseCode { get; set; }
+    public int? Semester { get; set; }
 }
 
 public class CohortCourseLookupDto

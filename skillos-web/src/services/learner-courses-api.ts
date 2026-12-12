@@ -1,5 +1,5 @@
 import type { Http } from "@/api/core/http";
-import type { CourseDetailsDto, UniversityCoursesQueryParams, UniversityCoursesResponseDto } from "./courses-api";
+import type { CourseDetailsDto, CourseSummaryDto, UniversityCoursesQueryParams, UniversityCoursesResponseDto } from "./courses-api";
 import type { CourseLearning } from "./types/learner-courses";
 import { API_PATH } from "./apipath";
 
@@ -14,12 +14,21 @@ export interface LearnerCourseResponse {
   learning: CourseLearning;
   programmeCourseId: string;
 }
+export interface EnrollCourseResponse {
+  enrolled: boolean;
+  enrolledAt: string;
+}
+
 export function createLearnerCoursesApi(http: Http) {
   return {
     list: (params: UniversityCoursesQueryParams = {}, signal?: AbortSignal) =>
       http.get<LearnerCoursesResponse>(API_PATH.LEARNER_COURSES.LIST, { ...params }, signal),
+    enrolled: (signal?: AbortSignal) =>
+      http.get<CourseSummaryDto[]>(API_PATH.LEARNER_COURSES.ENROLLED, undefined, signal),
     detail: (slug: string, signal?: AbortSignal) =>
       http.get<LearnerCourseResponse>(API_PATH.LEARNER_COURSES.DETAIL.replace("{slug}", encodeURIComponent(slug)), undefined, signal),
+    enroll: (slug: string) =>
+      http.post<EnrollCourseResponse>(API_PATH.LEARNER_COURSES.ENROLL.replace("{slug}", encodeURIComponent(slug)), {}),
     playback: (id: string) => http.getById<{ url: string }>(API_PATH.LEARNER_COURSES.PLAYBACK, id),
     download: (id: string) => http.getById<{ url: string }>(API_PATH.LEARNER_COURSES.DOWNLOAD, id),
     progress: (id: string, positionSeconds: number, completed: boolean) =>

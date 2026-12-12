@@ -105,20 +105,20 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
 
         await _courses.AddAsync(course, cancellationToken);
 
-        var moduleTitle = !string.IsNullOrWhiteSpace(request.InitialModuleName)
-            ? request.InitialModuleName.Trim()
-            : "Module 1: Course Overview & Introduction";
-
-        var initialModule = new CourseCurriculumModule
+        if (!string.IsNullOrWhiteSpace(request.InitialModuleName))
         {
-            CourseId = course.Id,
-            Title = moduleTitle,
-            OrderIndex = 1,
-            IsActive = true,
-            CreatedAt = now,
-        };
+            var initialModule = new CourseCurriculumModule
+            {
+                CourseId = course.Id,
+                Title = request.InitialModuleName.Trim(),
+                OrderIndex = 1,
+                IsActive = true,
+                CreatedAt = now,
+            };
 
-        await _modules.AddAsync(initialModule, cancellationToken);
+            await _modules.AddAsync(initialModule, cancellationToken);
+        }
+
         await tx.CommitAsync(cancellationToken);
 
         return new CreatedCourseDto

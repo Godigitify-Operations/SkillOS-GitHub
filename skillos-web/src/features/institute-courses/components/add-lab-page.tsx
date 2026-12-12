@@ -566,7 +566,7 @@ export function AddLabPage({ slug, labId }: Props) {
                     value={selectedLectureId}
                     disabled={!activeModuleId}
                     onValueChange={(val) => {
-                      setSelectedLectureId(val === "none" ? "" : (val || ""));
+                      setSelectedLectureId(val || "");
                     }}
                   >
                     <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
@@ -579,7 +579,6 @@ export function AddLabPage({ slug, labId }: Props) {
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Module-level (No specific lecture)</SelectItem>
                       {moduleLectures.map((lec) => {
                         const lecId = lec.lectureId || lec.lessonId || "";
                         return (

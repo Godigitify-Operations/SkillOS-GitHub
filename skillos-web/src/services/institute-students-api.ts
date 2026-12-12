@@ -33,6 +33,9 @@ export interface BatchOptionDto {
   code?: string;
   startYear?: number;
   endYear?: number;
+  programmeId?: number | null;
+  currentSemester?: number | null;
+  semesters?: number[];
   studentCount: number;
 }
 

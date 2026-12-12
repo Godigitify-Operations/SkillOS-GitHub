@@ -74,15 +74,15 @@ public sealed class GetLearnerSubmissionsHandler(
 
         var submissions = await submissionsRepo.Get()
             .Include(x => x.Attempts.Where(a => a.IsActive))
-            .Where(x => x.LearnerId == context.Value.LearnerId && mappingIds.Contains(x.ProgrammeCourseId) && x.IsActive)
+            .Where(x => x.LearnerId == context.Value.LearnerId && x.ProgrammeCourseId.HasValue && mappingIds.Contains(x.ProgrammeCourseId.Value) && x.IsActive)
             .ToListAsync(ct);
 
         var labSubMap = submissions
             .Where(x => x.CourseLabId.HasValue)
-            .ToDictionary(x => (x.ProgrammeCourseId, x.CourseLabId!.Value));
+            .ToDictionary(x => (x.ProgrammeCourseId!.Value, x.CourseLabId!.Value));
         var asgSubMap = submissions
             .Where(x => x.CourseAssignmentId.HasValue)
-            .ToDictionary(x => (x.ProgrammeCourseId, x.CourseAssignmentId!.Value));
+            .ToDictionary(x => (x.ProgrammeCourseId!.Value, x.CourseAssignmentId!.Value));
 
         var sanitizer = new HtmlSanitizer();
         var now = DateTime.UtcNow;

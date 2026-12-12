@@ -14,6 +14,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
     private readonly ICohortMemberRepository _memberRepository;
     private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
+    private readonly IProgrammeCourseRepository _programmeCourseRepository;
     private readonly ICohortTenantScope _tenantScope;
 
     public GetCohortsHandler(
@@ -21,12 +22,14 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         ICohortMemberRepository memberRepository,
         ICohortMentorRepository cohortMentorRepository,
         IMentorInvitationRepository mentorInvitationRepository,
+        IProgrammeCourseRepository programmeCourseRepository,
         ICohortTenantScope tenantScope)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
         _cohortMentorRepository = cohortMentorRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
+        _programmeCourseRepository = programmeCourseRepository;
         _tenantScope = tenantScope;
     }
 
@@ -112,7 +115,13 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 EF.Functions.ILike(c.Code, pattern) ||
                 (c.Programme != null && (EF.Functions.ILike(c.Programme.Name, pattern) || (c.Programme.Code != null && EF.Functions.ILike(c.Programme.Code, pattern)))) ||
                 (c.University != null && EF.Functions.ILike(c.University.Name, pattern)) ||
-                (c.Course != null && EF.Functions.ILike(c.Course.Name, pattern)));
+                (c.Course != null && EF.Functions.ILike(c.Course.Name, pattern)) ||
+                _programmeCourseRepository.Get().Any(pc =>
+                    !pc.IsDeleted &&
+                    pc.CohortId == c.Id &&
+                    pc.Course != null &&
+                    !pc.Course.IsDeleted &&
+                    (EF.Functions.ILike(pc.Course.Title, pattern) || EF.Functions.ILike(pc.CourseCode, pattern))));
         }
 
         if (request.CohortType.HasValue)
@@ -137,7 +146,13 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 EF.Functions.ILike(c.Name, namePattern) ||
                 EF.Functions.ILike(c.Code, namePattern) ||
                 (c.Programme != null && (EF.Functions.ILike(c.Programme.Name, namePattern) || (c.Programme.Code != null && EF.Functions.ILike(c.Programme.Code, namePattern)))) ||
-                (c.Course != null && EF.Functions.ILike(c.Course.Name, namePattern)));
+                (c.Course != null && EF.Functions.ILike(c.Course.Name, namePattern)) ||
+                _programmeCourseRepository.Get().Any(pc =>
+                    !pc.IsDeleted &&
+                    pc.CohortId == c.Id &&
+                    pc.Course != null &&
+                    !pc.Course.IsDeleted &&
+                    (EF.Functions.ILike(pc.Course.Title, namePattern) || EF.Functions.ILike(pc.CourseCode, namePattern))));
         }
 
         if (request.MinStudents.HasValue)
@@ -185,7 +200,13 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         {
             var coursePattern = $"%{request.Course.Trim()}%";
             filteredQuery = filteredQuery.Where(c =>
-                c.Course != null && EF.Functions.ILike(c.Course.Name, coursePattern));
+                (c.Course != null && EF.Functions.ILike(c.Course.Name, coursePattern)) ||
+                _programmeCourseRepository.Get().Any(pc =>
+                    !pc.IsDeleted &&
+                    pc.CohortId == c.Id &&
+                    pc.Course != null &&
+                    !pc.Course.IsDeleted &&
+                    (EF.Functions.ILike(pc.Course.Title, coursePattern) || EF.Functions.ILike(pc.CourseCode, coursePattern))));
         }
 
         // Instants from the browser carry the user's day boundaries; don't truncate to .Date.
@@ -242,6 +263,37 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 .Select(g => new { CohortId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
 
+        var coursesByCohort = pagedCohortIds.Count == 0
+            ? new Dictionary<Guid, List<CohortCourseItemDto>>()
+            : (await _programmeCourseRepository.Get()
+                .AsNoTracking()
+                .Where(pc =>
+                    !pc.IsDeleted &&
+                    pc.CohortId.HasValue &&
+                    pagedCohortIds.Contains(pc.CohortId.Value) &&
+                    pc.Course != null &&
+                    !pc.Course.IsDeleted)
+                .OrderBy(pc => pc.Semester)
+                .ThenBy(pc => pc.DisplayOrder)
+                .ThenBy(pc => pc.CreatedAt)
+                .Select(pc => new
+                {
+                    CohortId = pc.CohortId!.Value,
+                    Course = new CohortCourseItemDto
+                    {
+                        Id = pc.Course!.Id,
+                        Title = pc.Course.Title,
+                        Slug = pc.Course.Slug,
+                        CourseCode = pc.CourseCode,
+                        Semester = pc.Semester,
+                    }
+                })
+                .ToListAsync(cancellationToken))
+                .GroupBy(x => x.CohortId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => x.Course).GroupBy(c => c.Id).Select(cg => cg.First()).ToList());
+
         var items = pagedCohorts
             .Select(c =>
             {
@@ -254,6 +306,16 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                     instructorSet.Add(c.LeadInstructorId.Value);
                 }
                 dto.MentorCount = instructorSet.Count + pendingMentorInviteCounts.GetValueOrDefault(c.Id, 0);
+
+                if (coursesByCohort.TryGetValue(c.Id, out var linkedCourses) && linkedCourses.Count > 0)
+                {
+                    dto.Courses = linkedCourses;
+                    if (string.IsNullOrWhiteSpace(dto.CourseName))
+                    {
+                        dto.CourseId = linkedCourses[0].Id;
+                        dto.CourseName = linkedCourses[0].Title;
+                    }
+                }
                 return dto;
             })
             .ToList();
