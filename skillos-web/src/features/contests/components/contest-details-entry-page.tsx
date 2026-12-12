@@ -229,7 +229,23 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     {categoryPillText}
                   </span>
 
-                  {contest.isJoined ? (
+                  {contest.hasSubmitted ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
+                      <span
+                        className="size-1.5 rounded-full bg-[#16A34A]"
+                        aria-hidden="true"
+                      />
+                      Submitted
+                    </span>
+                  ) : contest.status === "completed" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#DC2626]">
+                      {/* <span
+                        className="size-1 rounded-full bg-[#DC2626]"
+                        aria-hidden="true"
+                      /> */}
+                      Registration Closed
+                    </span>
+                  ) : contest.isJoined ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
                       <span
                         className="size-1.5 rounded-full bg-[#16A34A]"
@@ -452,13 +468,13 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     </div>
                   </div>
 
-                  {contest.hasSubmitted ? (
+                  {contest.hasSubmitted || contest.status === "completed" ? (
                     <button
                       type="button"
                       disabled
                       className="inline-flex h-[44px] w-full cursor-not-allowed items-center justify-center rounded-[10px] bg-[#E2E8F0] px-6 text-[14px] font-semibold leading-[20px] text-[#64748B]"
                     >
-                      Done
+                      {contest.hasSubmitted ? "Done" : "Contest Ended"}
                     </button>
                   ) : (
                     <ContestNavButton
