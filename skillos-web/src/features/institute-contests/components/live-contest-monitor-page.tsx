@@ -61,7 +61,6 @@ import {
   CONTEST_STATUS_META,
   useContestMonitorData,
 } from "../data/queries";
-import { ContestPreviewBanner } from "./contest-preview-banner";
 import { ContestOverviewSections, ContestStudentsRosterSection } from "./contest-details-page";
 import { getErrorMessage, isApiError } from "@/services/errors";
 import { useSession } from "@/lib/auth/use-session";
@@ -535,11 +534,9 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
 
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
           <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-          Proctoring Engine Online (Preview)
+          Proctoring Engine Online
         </span>
       </div>
-
-      <ContestPreviewBanner />
 
       {/* Hero Monitor Header Card */}
       <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs sm:p-6">

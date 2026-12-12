@@ -28,7 +28,6 @@ import { Step2Schedule } from "./wizard/step-2-schedule";
 import { Step3Challenges } from "./wizard/step-3-challenges";
 import { Step4Scoring } from "./wizard/step-4-scoring";
 import { Step5Review } from "./wizard/step-5-review";
-import { ContestPreviewBanner } from "./contest-preview-banner";
 
 const WIZARD_STEPS = [
   {
@@ -368,8 +367,6 @@ export function CreateContestPage() {
 
   return (
     <div className="flex flex-col gap-5 pt-2 pb-4">
-      <ContestPreviewBanner />
-
       {/* Step Pill & Title */}
       <div>
         <span className="inline-flex h-[30px] items-center rounded-[27px] bg-brand-soft px-4 text-[11px] font-bold uppercase tracking-wider text-brand">
