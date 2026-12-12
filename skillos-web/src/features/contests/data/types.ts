@@ -33,6 +33,7 @@ export type MyContestStatus = "in-progress" | "upcoming" | "completed";
 
 export interface MyContestRowItem {
   id: string;
+  slug?: string;
   title: string;
   categoryMeta: string;
   iconSrc: string;

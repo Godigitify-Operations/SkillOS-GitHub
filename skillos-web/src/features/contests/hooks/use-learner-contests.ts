@@ -21,6 +21,18 @@ export function useLearnerContestsQuery(params: ListLearnerContestsParams = {}) 
   });
 }
 
+export function useLearnerContestDetailQuery(slug: string) {
+  return useQuery({
+    queryKey: queryKeys.learnerContests.detail(slug),
+    queryFn: async ({ signal }) => {
+      const res = await api.learnerContests.getBySlug(slug, signal);
+      return res.data;
+    },
+    enabled: Boolean(slug),
+    staleTime: 30_000,
+  });
+}
+
 export function useLearnerLeaderboardQuery(
   params: ListLearnerLeaderboardParams = {},
 ) {

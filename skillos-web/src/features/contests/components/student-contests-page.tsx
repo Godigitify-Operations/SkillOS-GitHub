@@ -1,14 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, RotateCcw, Trophy } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import type { StudentContestCardItem } from "../data/types";
 import type { LearnerContestStatus } from "@/services/learner-contests-api";
 import { useOnboardingProfile } from "@/features/onboarding/data/queries";
@@ -44,19 +38,6 @@ const ILLUSTRATION_SRC: Record<
   eye: "/contests/card-eye-3d.svg",
   wireframe: "/contests/card-wireframe-3d.svg",
 };
-
-function formatContestDate(iso?: string | null): string {
-  if (!iso) return "TBA";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "TBA";
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 function ContestStatusBadge({ contest }: { contest: StudentContestCardItem }) {
   if (contest.status === "ongoing") {
@@ -141,8 +122,6 @@ export function StudentContestsPage() {
   const analyticsQuery = useLearnerContestAnalyticsQuery({ range: "6m" });
   const joinMutation = useJoinContestMutation();
 
-  const [selectedContest, setSelectedContest] =
-    useState<StudentContestCardItem | null>(null);
   const analyticsRef = useRef<HTMLDivElement | null>(null);
 
   const leaderboardRows = useMemo(
@@ -195,24 +174,11 @@ export function StudentContestsPage() {
   const filteredContests = contests;
 
   const handleEnroll = (contest: StudentContestCardItem) => {
-    joinMutation.mutate(
-      { slug: contest.slug, contestId: contest.id, title: contest.title },
-      {
-        onSuccess: () => {
-          setSelectedContest((prev) =>
-            prev && prev.id === contest.id
-              ? {
-                  ...prev,
-                  isJoined: true,
-                  participantsCount: prev.isJoined
-                    ? prev.participantsCount
-                    : prev.participantsCount + 1,
-                }
-              : prev,
-          );
-        },
-      },
-    );
+    joinMutation.mutate({
+      slug: contest.slug,
+      contestId: contest.id,
+      title: contest.title,
+    });
   };
 
   const handleOpenReports = () => {
@@ -619,19 +585,17 @@ export function StudentContestsPage() {
                       </div>
 
                       <div className="mt-3.5 flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedContest(contest)}
+                        <Link
+                          href={`/contests/${encodeURIComponent(contest.slug)}`}
                           className="inline-flex h-[32px] w-[149px] items-center justify-center rounded-full border border-[#3546CA] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#3546CA] transition-colors hover:bg-[#E8EDFF]"
                         >
                           View Details
-                        </button>
+                        </Link>
 
                         {isLive &&
                           (contest.isJoined ? (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedContest(contest)}
+                            <Link
+                              href={`/contests/${encodeURIComponent(contest.slug)}`}
                               className="inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#E8EDFF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#3546CA]"
                             >
                               <CheckCircle2
@@ -639,7 +603,7 @@ export function StudentContestsPage() {
                                 aria-hidden="true"
                               />
                               Enrolled
-                            </button>
+                            </Link>
                           ) : (
                             <button
                               type="button"
@@ -736,69 +700,6 @@ export function StudentContestsPage() {
           <ReportsAnalyticsView skillOptions={skillOptions} />
         </div>
       )}
-
-      {/* Contest Details Dialog */}
-      <Dialog
-        open={selectedContest !== null}
-        onOpenChange={(open) => !open && setSelectedContest(null)}
-      >
-        <DialogContent className="sm:max-w-[520px]">
-          {selectedContest && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{selectedContest.title}</DialogTitle>
-                <DialogDescription>
-                  {selectedContest.subtitle ||
-                    "Timed coding contest with automated evaluation and live rankings."}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 text-sm text-[#374151]">
-                <div className="grid grid-cols-2 gap-3 rounded-lg bg-[#F5F8FE] p-3.5">
-                  <div>
-                    <p className="text-xs text-[#6B7280]">Starts</p>
-                    <p className="font-medium text-[#111827]">
-                      {formatContestDate(selectedContest.startIso)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-[#6B7280]">Duration</p>
-                    <p className="font-medium text-[#111827]">
-                      {selectedContest.durationMinutes} minutes
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-[#6B7280]">
-                      {selectedContest.unitLabel ?? "Problems"}
-                    </p>
-                    <p className="font-medium text-[#111827]">
-                      {selectedContest.problemsCount}{" "}
-                      {selectedContest.unitLabel ?? "Problems"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-[#6B7280]">Participants</p>
-                    <p className="font-medium text-[#111827]">
-                      {selectedContest.participantsCount.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-                {selectedContest.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {selectedContest.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-[#E8EDFF] px-3 py-1 text-xs font-medium text-[#3546CA]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

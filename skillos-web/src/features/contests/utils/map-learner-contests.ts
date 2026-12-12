@@ -160,6 +160,7 @@ export function mapContestsToMyContestRows(
 
       return {
         id: c.id,
+        slug: c.slug,
         title: c.title,
         categoryMeta: `${c.category || "Coding"} • ${c.difficulty ?? "Intermediate"}`,
         iconSrc,
