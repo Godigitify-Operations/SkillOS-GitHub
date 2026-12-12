@@ -10,8 +10,8 @@ public sealed class GetResourceDownloadEndpoint(IMediator mediator) : Endpoint<G
 {
     public override void Configure()
     {
-        Get("api/learner/resources/{ResourceId:guid}/download");
-        Description(x => x.WithTags("Learner Courses"));
+        Get("resources/{ResourceId:guid}/download");
+        Group<LearnerCoursesGroup>();
     }
     public override async Task<Results<Ok<ApiResponse<MediaLinkDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(GetResourceDownload req, CancellationToken ct)
     {

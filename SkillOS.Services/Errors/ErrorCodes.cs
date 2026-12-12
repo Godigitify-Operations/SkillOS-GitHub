@@ -337,4 +337,21 @@ public static class ErrorCodes
         public const string StorageUnavailable = "SUB_009";
         public const string InvalidScore = "SUB_010";
     }
+
+    public static class LearnerCourse
+    {
+        public const string Unauthorized = "LCRS_001";
+        public const string LearnerRequired = "LCRS_002";
+        public const string EnrollmentIncomplete = "LCRS_003";
+        public const string NotFound = "LCRS_004";
+        public const string SemesterLocked = "LCRS_005";
+        public const string MediaMissing = "LCRS_006";
+        public const string InvalidLink = "LCRS_007";
+        public const string StorageUnavailable = "LCRS_008";
+        public const string PrivateMediaRequired = "LCRS_009";
+        public const string InvalidPosition = "LCRS_010";
+        public const string AnnouncementForbidden = "LCRS_011";
+        public const string PublishForbidden = "LCRS_012";
+        public const string BatchRequired = "LCRS_013";
+    }
 }

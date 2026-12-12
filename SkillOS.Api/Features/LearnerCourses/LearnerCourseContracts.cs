@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.LearnerSubmissions;
 namespace SkillOS.Api.Features.LearnerCourses;
 
 public sealed record GetAcademicContext : IRequest<ErrorOr<AcademicContext>>;
@@ -29,14 +30,12 @@ public sealed class CourseLearningDto
     public Dictionary<Guid, string> LessonStates { get; set; } = [];
     public Dictionary<Guid, int> Positions { get; set; } = [];
     public object? Resume { get; set; }
-    public List<CourseWorkItemDto> Items { get; set; } = [];
+    public List<SubmissionItemDto> Items { get; set; } = [];
     public List<LearningResourceDto> Resources { get; set; } = [];
     public List<AnnouncementDto> Announcements { get; set; } = [];
     public string? CoInstructor { get; set; }
     public string? OfficeHours { get; set; }
 }
-public sealed record CourseWorkItemDto(Guid Id, string Code, string Title, Guid CourseId, string Module,
-    string Kind, string Status, int Points, DateTime? DueAt, string Brief, DateTime? OpensAt = null);
 public sealed record LearningResourceDto(Guid Id, int? ModuleNumber, string Kind, string Title, string Meta);
 public sealed record AnnouncementDto(Guid Id, string Author, DateTime? PostedAt, bool Pinned, string Title, string Body);
 public sealed class GetLecturePlayback : IRequest<ErrorOr<MediaLinkDto>> { public Guid LectureId { get; set; } }

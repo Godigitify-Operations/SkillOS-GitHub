@@ -97,9 +97,27 @@ public sealed class GetLearnerSubmissionDetailHandler(
 
         if (lab != null)
         {
+            var isLocked = lab.AvailableFrom.HasValue && now < lab.AvailableFrom.Value;
             var item = SubmissionMapper.MapLabItem(
                 lab, course.Id, SubmissionMapper.FormatModuleLabel(courseModules, lab.ModuleId),
                 submission, latestAttempt, lab.TestCases.Count, sanitizer, now);
+
+            var categoryLabel = lab.Category == LabCategory.Project ? "Project lab" : lab.Category == LabCategory.Guided ? "Guided lab" : "Practice lab";
+
+            if (isLocked)
+            {
+                return new SubmissionDetailDto
+                {
+                    Item = item,
+                    Course = courseDto,
+                    CategoryLabel = categoryLabel,
+                    SubmissionType = lab.SubmissionType.ToString(),
+                    Language = lab.RuntimeLanguage?.ToString(),
+                    PassPoints = lab.PassPoints,
+                    TimeLimitMinutes = lab.TimeLimitMinutes,
+                    Progress = BuildProgressSteps(item, submission, isLocked: true),
+                };
+            }
 
             var visibleTestCases = lab.TestCases.Where(t => !t.IsHidden).ToList();
 
@@ -107,7 +125,7 @@ public sealed class GetLearnerSubmissionDetailHandler(
             {
                 Item = item,
                 Course = courseDto,
-                CategoryLabel = lab.Category == LabCategory.Project ? "Project lab" : lab.Category == LabCategory.Guided ? "Guided lab" : "Practice lab",
+                CategoryLabel = categoryLabel,
                 SubmissionType = lab.SubmissionType.ToString(),
                 Language = lab.RuntimeLanguage?.ToString(),
                 PassPoints = lab.PassPoints,
@@ -271,7 +289,7 @@ public sealed class GetLearnerSubmissionDetailHandler(
         return asgDetail;
     }
 
-    private static List<SubmissionProgressStepDto> BuildProgressSteps(SubmissionItemDto item, LearnerSubmission? sub)
+    private static List<SubmissionProgressStepDto> BuildProgressSteps(SubmissionItemDto item, LearnerSubmission? sub, bool isLocked = false)
     {
         var hasSubmitted = sub != null && sub.LatestAttemptNumber > 0;
         var isGraded = sub?.Status == LearnerSubmissionStatus.Graded;
@@ -280,9 +298,13 @@ public sealed class GetLearnerSubmissionDetailHandler(
         [
             new()
             {
-                Label = "Open",
-                Detail = item.DueAt.HasValue ? $"Due {item.DueAt.Value:MMM d}" : "Available",
-                State = hasSubmitted ? "done" : "current",
+                Label = isLocked ? "Locked" : "Open",
+                Detail = isLocked && item.OpensAt.HasValue
+                    ? $"Opens {item.OpensAt.Value:MMM d}"
+                    : item.DueAt.HasValue
+                        ? $"Due {item.DueAt.Value:MMM d}"
+                        : "Available",
+                State = hasSubmitted ? "done" : isLocked ? "pending" : "current",
             },
             new()
             {

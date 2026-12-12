@@ -683,4 +683,43 @@
   <data name="SUB_010" xml:space="preserve">
     <value>स्कोर 0 और इस आइटम के अधिकतम अंकों के बीच होना चाहिए।</value>
   </data>
+  <data name="LCRS_001" xml:space="preserve">
+    <value>अपने पाठ्यक्रम देखने के लिए साइन इन करें।</value>
+  </data>
+  <data name="LCRS_002" xml:space="preserve">
+    <value>एक सक्रिय शिक्षार्थी खाता आवश्यक है।</value>
+  </data>
+  <data name="LCRS_003" xml:space="preserve">
+    <value>आपके संस्थान को आपका बैच और सेमेस्टर नामांकन पूरा करना होगा।</value>
+  </data>
+  <data name="LCRS_004" xml:space="preserve">
+    <value>यह पाठ्यक्रम सामग्री आपके आवंटित सेमेस्टर में उपलब्ध नहीं है।</value>
+  </data>
+  <data name="LCRS_005" xml:space="preserve">
+    <value>केवल आपका आवंटित बैच और सेमेस्टर उपलब्ध है।</value>
+  </data>
+  <data name="LCRS_006" xml:space="preserve">
+    <value>यह सामग्री अभी तक अपलोड नहीं की गई है।</value>
+  </data>
+  <data name="LCRS_007" xml:space="preserve">
+    <value>इस संसाधन का लिंक अमान्य है।</value>
+  </data>
+  <data name="LCRS_008" xml:space="preserve">
+    <value>पाठ्यक्रम मीडिया स्टोरेज अनुपलब्ध है।</value>
+  </data>
+  <data name="LCRS_009" xml:space="preserve">
+    <value>आपके प्रशिक्षक को यह सामग्री निजी पाठ्यक्रम स्टोरेज में अपलोड करनी होगी।</value>
+  </data>
+  <data name="LCRS_010" xml:space="preserve">
+    <value>प्लेबैक स्थिति अमान्य है।</value>
+  </data>
+  <data name="LCRS_011" xml:space="preserve">
+    <value>आप इस बैच के लिए घोषणाएँ प्रबंधित नहीं कर सकते।</value>
+  </data>
+  <data name="LCRS_012" xml:space="preserve">
+    <value>आप इस पाठ्यक्रम को प्रकाशित नहीं कर सकते।</value>
+  </data>
+  <data name="LCRS_013" xml:space="preserve">
+    <value>प्रकाशित करने से पहले एक मान्य बैच और कॉन्फ़िगर किया गया सेमेस्टर आवंटित करें।</value>
+  </data>
 </root>

@@ -133,11 +133,12 @@ internal static class SubmissionMapper
         HtmlSanitizer sanitizer,
         DateTime nowUtc)
     {
+        var isLocked = lab.AvailableFrom.HasValue && nowUtc < lab.AvailableFrom.Value;
         var status = ComputeStatus(submission, lab.AvailableUntil, nowUtc);
         var attemptsUsed = submission?.LatestAttemptNumber ?? 0;
 
         SubmissionAttentionDto? attention = null;
-        if (status == "todo" && lab.AvailableUntil.HasValue && lab.AvailableUntil.Value <= nowUtc.AddDays(3))
+        if (!isLocked && status == "todo" && lab.AvailableUntil.HasValue && lab.AvailableUntil.Value <= nowUtc.AddDays(3))
         {
             var note = latestAttempt != null && testsTotal > 0
                 ? $"{latestAttempt.TestsPassed ?? 0} of {testsTotal} tests passing."
@@ -155,7 +156,7 @@ internal static class SubmissionMapper
             Kind = "lab",
             Status = status,
             Points = lab.TotalPoints,
-            Brief = sanitizer.Sanitize(lab.LabContent),
+            Brief = isLocked ? string.Empty : sanitizer.Sanitize(lab.LabContent),
             DueAt = lab.AvailableUntil,
             OpensAt = lab.AvailableFrom,
             SubmittedAt = submission?.LastSubmittedAt,

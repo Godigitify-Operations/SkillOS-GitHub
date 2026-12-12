@@ -1,9 +1,11 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.LearnerCourses;
 
@@ -17,14 +19,16 @@ public sealed class LearnerCourseAccessService(
     ILearnerRepository learners,
     ICohortMemberRepository cohortMembers,
     IProgrammeCourseRepository programmeCourses,
-    UserContext user)
+    UserContext user,
+    IStringLocalizer localizer)
 {
     public async Task<ErrorOr<AcademicContext>> ResolveAsync(CancellationToken ct)
     {
-        if (user.UserId == Guid.Empty) return Error.Unauthorized("Courses.Unauthorized", "Sign in to view your courses.");
+        if (user.UserId == Guid.Empty)
+            return Error.Unauthorized(ErrorCodes.LearnerCourse.Unauthorized, localizer[ErrorCodes.LearnerCourse.Unauthorized]);
         if (!await users.Get().AnyAsync(x => x.Id == user.UserId && x.IsActive &&
             x.UserRoles.Any(r => r.RoleId == SystemRoles.Learner && r.IsActive), ct))
-            return Error.Forbidden("Courses.LearnerRequired", "An active learner account is required.");
+            return Error.Forbidden(ErrorCodes.LearnerCourse.LearnerRequired, localizer[ErrorCodes.LearnerCourse.LearnerRequired]);
         var learner = await learners.Get().FirstOrDefaultAsync(x => x.UserId == user.UserId && x.IsActive, ct);
         if (learner?.UniversityId == null || learner.CohortId == null) return Incomplete();
         var members = await cohortMembers.Get()
@@ -52,6 +56,8 @@ public sealed class LearnerCourseAccessService(
             x.ProgrammeId == context.ProgrammeId && x.Semester == context.Semester &&
             x.Course != null && x.Course.IsActive && x.Course.IsPublished);
 
-    public static Error Incomplete() => Error.Forbidden("Courses.EnrollmentIncomplete", "Your institute needs to complete your batch and semester enrollment.");
-    public static Error NotFound() => Error.NotFound("Courses.NotFound", "This course content is not available in your assigned semester.");
+    public Error Incomplete() => Error.Forbidden(ErrorCodes.LearnerCourse.EnrollmentIncomplete, localizer[ErrorCodes.LearnerCourse.EnrollmentIncomplete]);
+    public static Error NotFound(IStringLocalizer? localizer = null) => Error.NotFound(
+        ErrorCodes.LearnerCourse.NotFound,
+        localizer != null ? localizer[ErrorCodes.LearnerCourse.NotFound].Value : "This course content is not available in your assigned semester.");
 }

@@ -10,8 +10,8 @@ public sealed class GetLearnerCourseEndpoint(IMediator mediator) : Endpoint<GetL
 {
     public override void Configure()
     {
-        Get("api/learner/courses/{Slug}");
-        Description(x => x.WithTags("Learner Courses"));
+        Get("courses/{Slug}");
+        Group<LearnerCoursesGroup>();
     }
     public override async Task<Results<Ok<ApiResponse<LearnerCourseDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(GetLearnerCourse req, CancellationToken ct)
     {

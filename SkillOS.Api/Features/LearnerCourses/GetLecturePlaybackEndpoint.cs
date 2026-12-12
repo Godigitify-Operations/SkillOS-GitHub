@@ -10,8 +10,8 @@ public sealed class GetLecturePlaybackEndpoint(IMediator mediator) : Endpoint<Ge
 {
     public override void Configure()
     {
-        Get("api/learner/lectures/{LectureId:guid}/playback");
-        Description(x => x.WithTags("Learner Courses"));
+        Get("lectures/{LectureId:guid}/playback");
+        Group<LearnerCoursesGroup>();
     }
     public override async Task<Results<Ok<ApiResponse<MediaLinkDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(GetLecturePlayback req, CancellationToken ct)
     {

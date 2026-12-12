@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
@@ -8,6 +9,7 @@ using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
+using SkillOS.Services.Errors;
 using SkillOS.Services.Storage.Interfaces;
 namespace SkillOS.Api.Features.LearnerCourses;
 
@@ -26,20 +28,20 @@ internal static class LearnerMedia
         return true;
     }
 
-    public static ErrorOr<MediaLinkDto> Link(IBlobStorageService storage, AppConfiguration config, string? raw, bool external = false)
+    public static ErrorOr<MediaLinkDto> Link(IBlobStorageService storage, AppConfiguration config, IStringLocalizer localizer, string? raw, bool external = false)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return Error.NotFound("Courses.MediaMissing", "This material has not been uploaded yet.");
+        if (string.IsNullOrWhiteSpace(raw)) return Error.NotFound(ErrorCodes.LearnerCourse.MediaMissing, localizer[ErrorCodes.LearnerCourse.MediaMissing]);
         if (external)
         {
             if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri) || (uri.Scheme != "https" && uri.Scheme != "http"))
-                return Error.Validation("Courses.InvalidLink", "This resource has an invalid link.");
+                return Error.Validation(ErrorCodes.LearnerCourse.InvalidLink, localizer[ErrorCodes.LearnerCourse.InvalidLink]);
             return new MediaLinkDto(uri.ToString());
         }
-        if (!storage.IsConfigured) return Error.Failure("Courses.StorageUnavailable", "Course media storage is unavailable.");
+        if (!storage.IsConfigured) return Error.Failure(ErrorCodes.LearnerCourse.StorageUnavailable, localizer[ErrorCodes.LearnerCourse.StorageUnavailable]);
         var location = CourseBlobUrlHelper.TryExtractBlobLocation(storage, config.Storage.PublicContainer, config.Storage.PrivateContainer, raw);
         // Fail closed for public or external video/file URLs. Admin must move these to private storage.
         if (location == null || location.Value.Container == config.Storage.PublicContainer)
-            return Error.Validation("Courses.PrivateMediaRequired", "Your instructor needs to upload this material to private course storage.");
+            return Error.Validation(ErrorCodes.LearnerCourse.PrivateMediaRequired, localizer[ErrorCodes.LearnerCourse.PrivateMediaRequired]);
         return new MediaLinkDto(storage.GenerateReadSasUrl(location.Value.Container, location.Value.BlobKey).Url.ToString());
     }
 }
@@ -47,7 +49,8 @@ public sealed class GetLecturePlaybackHandler(
     ICourseCurriculumLectureRepository lectures,
     LearnerCourseAccessService access,
     IBlobStorageService storage,
-    AppConfiguration config) : IRequestHandler<GetLecturePlayback, ErrorOr<MediaLinkDto>>
+    AppConfiguration config,
+    IStringLocalizer localizer) : IRequestHandler<GetLecturePlayback, ErrorOr<MediaLinkDto>>
 {
     public async Task<ErrorOr<MediaLinkDto>> Handle(GetLecturePlayback request, CancellationToken ct)
     {
@@ -56,16 +59,17 @@ public sealed class GetLecturePlaybackHandler(
         var allowed = access.Courses(context.Value).Select(x => x.CourseId);
         var lecture = await lectures.Get().FirstOrDefaultAsync(x =>
             x.Id == request.LectureId && x.IsActive && x.Module != null && x.Module.IsActive && allowed.Contains(x.Module.CourseId), ct);
-        if (lecture == null) return LearnerCourseAccessService.NotFound();
+        if (lecture == null) return LearnerCourseAccessService.NotFound(localizer);
         var isExternal = !string.IsNullOrWhiteSpace(lecture.VideoBlob) && LearnerMedia.IsExternalUrl(storage, config, lecture.VideoBlob);
-        return LearnerMedia.Link(storage, config, lecture.VideoBlob, external: isExternal);
+        return LearnerMedia.Link(storage, config, localizer, lecture.VideoBlob, external: isExternal);
     }
 }
 public sealed class GetResourceDownloadHandler(
     ICourseResourceRepository resources,
     LearnerCourseAccessService access,
     IBlobStorageService storage,
-    AppConfiguration config) : IRequestHandler<GetResourceDownload, ErrorOr<MediaLinkDto>>
+    AppConfiguration config,
+    IStringLocalizer localizer) : IRequestHandler<GetResourceDownload, ErrorOr<MediaLinkDto>>
 {
     public async Task<ErrorOr<MediaLinkDto>> Handle(GetResourceDownload request, CancellationToken ct)
     {
@@ -76,32 +80,40 @@ public sealed class GetResourceDownloadHandler(
             allowed.Contains(x.CourseId) && (!x.ModuleId.HasValue || (x.Module != null && x.Module.IsActive && x.Module.CourseId == x.CourseId)) &&
             (!x.LectureId.HasValue || (x.Lecture != null && x.Lecture.IsActive && x.Lecture.Module != null && x.Lecture.Module.IsActive &&
                 x.Lecture.Module.CourseId == x.CourseId && x.Lecture.ModuleId == x.ModuleId)), ct);
-        if (resource == null) return LearnerCourseAccessService.NotFound();
-        return LearnerMedia.Link(storage, config, resource.ResourceUrl, resource.ResourceType == AttachmentType.ExternalUrl);
+        if (resource == null) return LearnerCourseAccessService.NotFound(localizer);
+        return LearnerMedia.Link(storage, config, localizer, resource.ResourceUrl, resource.ResourceType == AttachmentType.ExternalUrl);
     }
 }
 public sealed class SaveLectureProgressHandler(
     ICourseCurriculumLectureRepository lectures,
     ILearnerLectureProgressRepository lectureProgress,
     LearnerCourseAccessService access,
-    UserContext user)
+    IBlobStorageService storage,
+    AppConfiguration config,
+    UserContext user,
+    IStringLocalizer localizer)
     : IRequestHandler<SaveLectureProgress, ErrorOr<ProgressDto>>
 {
     public async Task<ErrorOr<ProgressDto>> Handle(SaveLectureProgress request, CancellationToken ct)
     {
         if (request.PositionSeconds < 0 || request.PositionSeconds > 604800)
-            return Error.Validation("Courses.InvalidPosition", "Playback position is invalid.");
+            return Error.Validation(ErrorCodes.LearnerCourse.InvalidPosition, localizer[ErrorCodes.LearnerCourse.InvalidPosition]);
         var context = await access.ResolveAsync(ct);
         if (context.IsError) return context.Errors;
         var lecture = await lectures.Get().Include(x => x.Module)
             .FirstOrDefaultAsync(x => x.Id == request.LectureId && x.IsActive && x.Module != null && x.Module.IsActive, ct);
-        if (lecture == null) return LearnerCourseAccessService.NotFound();
+        if (lecture == null) return LearnerCourseAccessService.NotFound(localizer);
         var mapping = await access.Courses(context.Value).FirstOrDefaultAsync(x => x.CourseId == lecture.Module!.CourseId, ct);
-        if (mapping == null) return LearnerCourseAccessService.NotFound();
+        if (mapping == null) return LearnerCourseAccessService.NotFound(localizer);
+        // Embedded/external videos (e.g. YouTube iframes) don't emit playback position events,
+        // so allow explicit completion without requiring PositionSeconds to match DurationSeconds.
+        var isExternal = !string.IsNullOrWhiteSpace(lecture.VideoBlob) && LearnerMedia.IsExternalUrl(storage, config, lecture.VideoBlob);
         if (lecture.DurationSeconds.HasValue && (request.PositionSeconds > lecture.DurationSeconds.Value + 2 ||
-            (request.Completed && request.PositionSeconds < lecture.DurationSeconds.Value - 2)))
-            return Error.Validation("Courses.InvalidPosition", "Playback position does not match the lecture duration.");
-        var clampedPosition = lecture.DurationSeconds.HasValue ? Math.Min(request.PositionSeconds, lecture.DurationSeconds.Value) : request.PositionSeconds;
+            (!isExternal && request.Completed && request.PositionSeconds < lecture.DurationSeconds.Value - 2)))
+            return Error.Validation(ErrorCodes.LearnerCourse.InvalidPosition, localizer[ErrorCodes.LearnerCourse.InvalidPosition]);
+        var clampedPosition = isExternal && request.Completed && lecture.DurationSeconds.HasValue
+            ? lecture.DurationSeconds.Value
+            : (lecture.DurationSeconds.HasValue ? Math.Min(request.PositionSeconds, lecture.DurationSeconds.Value) : request.PositionSeconds);
         var progress = await lectureProgress.UpsertProgressAsync(
             context.Value.LearnerId, mapping.Id, lecture.Id, user.UserId,
             clampedPosition, request.Completed, DateTime.UtcNow, ct);
@@ -113,19 +125,18 @@ public sealed class SaveCourseAnnouncementHandler(
     ICourseAnnouncementRepository announcements,
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
-    UserContext user)
+    UserContext user,
+    IStringLocalizer localizer)
     : IRequestHandler<SaveCourseAnnouncement, ErrorOr<Guid>>
 {
     public async Task<ErrorOr<Guid>> Handle(SaveCourseAnnouncement request, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 200 || string.IsNullOrWhiteSpace(request.Body) || request.Body.Length > 20000)
-            return Error.Validation("Courses.InvalidAnnouncement", "Provide a title up to 200 characters and a message up to 20,000 characters.");
         var mapping = await programmeCourses.Get().Include(x => x.Cohort).Include(x => x.Programme)
             .FirstOrDefaultAsync(x => x.Id == request.ProgrammeCourseId && x.IsActive && x.CohortId != null && x.CourseId != null, ct);
         if (mapping?.Cohort == null || mapping.Programme == null || mapping.Cohort.ProgrammeId != mapping.ProgrammeId || mapping.Cohort.UniversityId != mapping.Programme.UniversityId)
-            return LearnerCourseAccessService.NotFound();
+            return LearnerCourseAccessService.NotFound(localizer);
         if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
-            return Error.Forbidden("Courses.AnnouncementForbidden", "You cannot manage announcements for this batch.");
+            return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
         CourseAnnouncement? post;
         var isNew = !request.Id.HasValue;
         if (request.Id.HasValue)
@@ -172,23 +183,24 @@ public sealed class SetCoursePublicationHandler(
     IProgrammeCourseRepository programmeCourses,
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
-    UserContext user) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
+    UserContext user,
+    IStringLocalizer localizer) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
 {
     public async Task<ErrorOr<bool>> Handle(SetCoursePublication request, CancellationToken ct)
     {
         var course = await courses.GetByIdAsync(request.CourseId, ct);
-        if (course == null || !course.IsActive) return LearnerCourseAccessService.NotFound();
+        if (course == null || !course.IsActive) return LearnerCourseAccessService.NotFound(localizer);
         var mappings = await programmeCourses.Get().Include(x => x.Cohort).Include(x => x.Programme)
             .Where(x => x.CourseId == course.Id && x.IsActive).ToListAsync(ct);
         var admin = await users.Get().AnyAsync(x => x.Id == user.UserId && x.IsActive && x.UserRoles.Any(r => r.RoleId == SystemRoles.Administrator && r.IsActive), ct);
-        if (mappings.Count == 0 && !admin) return Error.Forbidden("Courses.PublishForbidden", "You cannot publish this course.");
+        if (mappings.Count == 0 && !admin) return Error.Forbidden(ErrorCodes.LearnerCourse.PublishForbidden, localizer[ErrorCodes.LearnerCourse.PublishForbidden]);
         foreach (var mapping in mappings)
         {
             if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
-                return Error.Forbidden("Courses.PublishForbidden", "You cannot publish this course for all its assigned batches.");
+                return Error.Forbidden(ErrorCodes.LearnerCourse.PublishForbidden, localizer[ErrorCodes.LearnerCourse.PublishForbidden]);
             if (request.IsPublished && (mapping.Cohort == null || !mapping.Cohort.IsActive || mapping.Cohort.ProgrammeId != mapping.ProgrammeId ||
                 (!mapping.Cohort.Semesters.Contains(mapping.Semester) && mapping.Cohort.CurrentSemester != mapping.Semester)))
-                return Error.Validation("Courses.BatchRequired", "Assign a valid batch and configured semester before publishing.");
+                return Error.Validation(ErrorCodes.LearnerCourse.BatchRequired, localizer[ErrorCodes.LearnerCourse.BatchRequired]);
         }
         course.IsPublished = request.IsPublished; course.UpdatedAt = DateTime.UtcNow; course.UpdatedBy = user.UserId;
         await courses.UpdateAsync(course, ct);
@@ -200,7 +212,8 @@ public sealed class GetManagedCourseAnnouncementsHandler(
     ICourseAnnouncementRepository announcements,
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
-    UserContext user)
+    UserContext user,
+    IStringLocalizer localizer)
     : IRequestHandler<GetManagedCourseAnnouncements, ErrorOr<List<ManagedAnnouncementDto>>>
 {
     public async Task<ErrorOr<List<ManagedAnnouncementDto>>> Handle(GetManagedCourseAnnouncements request, CancellationToken ct)
@@ -208,7 +221,7 @@ public sealed class GetManagedCourseAnnouncementsHandler(
         var mapping = await programmeCourses.Get().Include(x => x.Cohort).Include(x => x.Programme)
             .FirstOrDefaultAsync(x => x.Id == request.ProgrammeCourseId && x.IsActive, ct);
         if (mapping == null || !await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
-            return Error.Forbidden("Courses.AnnouncementForbidden", "You cannot manage announcements for this batch.");
+            return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
         return await announcements.Get().Where(x => x.ProgrammeCourseId == mapping.Id && x.IsActive)
             .OrderByDescending(x => x.CreatedAt).Select(x => new ManagedAnnouncementDto(x.Id, x.Title, x.Body, x.IsPinned, x.IsPublished)).ToListAsync(ct);
     }

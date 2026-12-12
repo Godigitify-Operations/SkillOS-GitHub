@@ -2,13 +2,16 @@ using ErrorOr;
 using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Courses.DTOs;
 using SkillOS.Api.Features.Courses.Shared;
+using SkillOS.Api.Features.LearnerSubmissions;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
+using SkillOS.Services.Errors;
 using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.LearnerCourses;
@@ -18,7 +21,11 @@ public sealed class GetAcademicContextHandler(LearnerCourseAccessService access)
     public Task<ErrorOr<AcademicContext>> Handle(GetAcademicContext request, CancellationToken ct) => access.ResolveAsync(ct);
 }
 
-public sealed class GetLearnerCoursesHandler(LearnerCourseAccessService access, IBlobStorageService storage, AppConfiguration config)
+public sealed class GetLearnerCoursesHandler(
+    LearnerCourseAccessService access,
+    IBlobStorageService storage,
+    AppConfiguration config,
+    IStringLocalizer localizer)
     : IRequestHandler<GetLearnerCourses, ErrorOr<LearnerCoursesDto>>
 {
     public async Task<ErrorOr<LearnerCoursesDto>> Handle(GetLearnerCourses request, CancellationToken ct)
@@ -29,7 +36,7 @@ public sealed class GetLearnerCoursesHandler(LearnerCourseAccessService access, 
         if ((request.Semester.HasValue && request.Semester != c.Semester) ||
             (request.ProgrammeId.HasValue && request.ProgrammeId != c.ProgrammeId) ||
             (request.UniversityId.HasValue && request.UniversityId != c.UniversityId))
-            return Error.Forbidden("Courses.SemesterLocked", "Only your assigned batch and semester are available.");
+            return Error.Forbidden(ErrorCodes.LearnerCourse.SemesterLocked, localizer[ErrorCodes.LearnerCourse.SemesterLocked]);
         var query = access.Courses(c);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -106,25 +113,32 @@ public sealed class GetLearnerCourseHandler(
         if (resume != null) learning.Resume = new { LessonId = resume.LectureId, Position = $"{resume.LastPositionSeconds / 60}:{resume.LastPositionSeconds % 60:00}" };
         var sanitizer = new Ganss.Xss.HtmlSanitizer();
         var now = DateTime.UtcNow;
-        var labs = await labsRepo.Get().Where(x => moduleIds.Contains(x.ModuleId) && x.IsActive &&
-            x.Visibility == ContentVisibility.VisibleToStudents && (!x.LectureId.HasValue || lectureIds.Contains(x.LectureId.Value)) &&
-            (!x.AvailableFrom.HasValue || x.AvailableFrom <= now) && (!x.AvailableUntil.HasValue || x.AvailableUntil >= now))
+        var labs = await labsRepo.Get()
+            .Include(x => x.TestCases.Where(t => t.IsActive))
+            .Where(x => moduleIds.Contains(x.ModuleId) && x.IsActive &&
+                x.Visibility == ContentVisibility.VisibleToStudents && (!x.LectureId.HasValue || lectureIds.Contains(x.LectureId.Value)))
             .OrderBy(x => x.OrderIndex).ToListAsync(ct);
         var assignments = await assignmentsRepo.Get().Where(x => moduleIds.Contains(x.ModuleId) && x.IsActive &&
             x.Visibility == ContentVisibility.VisibleToStudents && (!x.LectureId.HasValue || lectureIds.Contains(x.LectureId.Value)))
             .OrderBy(x => x.OrderIndex).ToListAsync(ct);
-        string ModuleLabel(Guid id) => $"Module {modules.FindIndex(x => x.Id == id) + 1} · {modules.First(x => x.Id == id).Title}";
         var submissions = await submissionsRepo.Get()
+            .Include(x => x.Attempts.Where(a => a.IsActive))
             .Where(x => x.LearnerId == context.LearnerId && x.ProgrammeCourseId == mapping.Id && x.IsActive)
             .ToListAsync(ct);
         var labSubmissions = submissions.Where(x => x.CourseLabId.HasValue).ToDictionary(x => x.CourseLabId!.Value);
         var asgSubmissions = submissions.Where(x => x.CourseAssignmentId.HasValue).ToDictionary(x => x.CourseAssignmentId!.Value);
-        learning.Items.AddRange(labs.Select(x => new CourseWorkItemDto(x.Id, x.LabCode, x.Title, course.Id, ModuleLabel(x.ModuleId),
-            "lab", SkillOS.Api.Features.LearnerSubmissions.SubmissionMapper.ComputeStatus(labSubmissions.GetValueOrDefault(x.Id), x.AvailableUntil, now),
-            x.TotalPoints, x.AvailableUntil, sanitizer.Sanitize(x.LabContent), x.AvailableFrom)));
-        learning.Items.AddRange(assignments.Select(x => new CourseWorkItemDto(x.Id, x.AssignmentCode, x.Title, course.Id, ModuleLabel(x.ModuleId),
-            "assignment", SkillOS.Api.Features.LearnerSubmissions.SubmissionMapper.ComputeStatus(asgSubmissions.GetValueOrDefault(x.Id), x.DueDate, now),
-            x.TotalPoints, x.DueDate, sanitizer.Sanitize(x.Description ?? ""))));
+        learning.Items.AddRange(labs.Select(x =>
+        {
+            var sub = labSubmissions.GetValueOrDefault(x.Id);
+            var latestAttempt = sub?.Attempts.OrderByDescending(a => a.AttemptNumber).FirstOrDefault();
+            return SubmissionMapper.MapLabItem(
+                x, course.Id, SubmissionMapper.FormatModuleLabel(modules, x.ModuleId),
+                sub, latestAttempt, x.TestCases.Count, sanitizer, now);
+        }));
+        learning.Items.AddRange(assignments.Select(x =>
+            SubmissionMapper.MapAssignmentItem(
+                x, course.Id, SubmissionMapper.FormatModuleLabel(modules, x.ModuleId),
+                asgSubmissions.GetValueOrDefault(x.Id), sanitizer, now)));
         var resources = await resourcesRepo.Get().Where(x => x.CourseId == course.Id && x.IsActive &&
             (!x.ModuleId.HasValue || moduleIds.Contains(x.ModuleId.Value)) && (!x.LectureId.HasValue || lectureIds.Contains(x.LectureId.Value)))
             .OrderBy(x => x.OrderIndex).ToListAsync(ct);

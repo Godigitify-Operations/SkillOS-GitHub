@@ -34,7 +34,7 @@ export function useUniversityCourses(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: ["learner-courses", params],
+    queryKey: queryKeys.learnerCourses.list(params),
     queryFn: ({ signal }) => api.learnerCourses.list(params, signal),
     select: (response) => response.data,
     placeholderData: (previous) => previous,

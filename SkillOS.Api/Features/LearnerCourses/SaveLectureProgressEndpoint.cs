@@ -10,8 +10,8 @@ public sealed class SaveLectureProgressEndpoint(IMediator mediator) : Endpoint<S
 {
     public override void Configure()
     {
-        Put("api/learner/lectures/{LectureId:guid}/progress");
-        Description(x => x.WithTags("Learner Courses"));
+        Put("lectures/{LectureId:guid}/progress");
+        Group<LearnerCoursesGroup>();
     }
     public override async Task<Results<Ok<ApiResponse<ProgressDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(SaveLectureProgress req, CancellationToken ct)
     {

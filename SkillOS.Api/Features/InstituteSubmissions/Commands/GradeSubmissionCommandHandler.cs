@@ -35,7 +35,7 @@ public sealed class GradeSubmissionCommandHandler(
         if (submission == null)
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
 
-        if (request.Score < 0 || request.Score > submission.MaxPoints)
+        if (request.Score > submission.MaxPoints)
             return Error.Validation(ErrorCodes.Submission.InvalidScore, $"Score must be between 0 and {submission.MaxPoints}.");
 
         var now = DateTime.UtcNow;

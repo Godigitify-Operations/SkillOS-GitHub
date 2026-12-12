@@ -10,8 +10,8 @@ public sealed class GetAcademicContextEndpoint(IMediator mediator) : EndpointWit
 {
     public override void Configure()
     {
-        Get("api/learner/academic-context");
-        Description(x => x.WithTags("Learner Courses"));
+        Get("academic-context");
+        Group<LearnerCoursesGroup>();
     }
     public override async Task<Results<Ok<ApiResponse<AcademicContext>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(CancellationToken ct)
     {
