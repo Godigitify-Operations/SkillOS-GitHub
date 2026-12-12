@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Check, ChevronDown, Code2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Code2, Loader2, X } from "lucide-react";
 import { FaJava } from "react-icons/fa";
 import {
   SiC,
@@ -26,7 +26,10 @@ import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
 import { api } from "@/api/client";
 import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
-import type { LearnerContestProblem } from "@/services/learner-contests-api";
+import type {
+  LearnerContestProblem,
+  RunContestSampleResult,
+} from "@/services/learner-contests-api";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
@@ -311,18 +314,29 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   }, [contest]);
 
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedLanguage, setSelectedLanguage] = useState(
-    availableLanguages[0] || "python",
-  );
+  const [languageByProblem, setLanguageByProblem] = useState<
+    Record<string, string>
+  >({});
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
   const [statusByProblem, setStatusByProblem] = useState<
     Record<string, QuestionStatus>
   >({});
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
+  const [runResultByProblem, setRunResultByProblem] = useState<
+    Record<string, RunContestSampleResult | null>
+  >({});
+  const [runErrorByProblem, setRunErrorByProblem] = useState<
+    Record<string, string | null>
+  >({});
 
   const safeIdx = Math.min(currentIdx, Math.max(0, problems.length - 1));
   const currentProblem = problems[safeIdx];
+  const defaultLanguage = availableLanguages[0] || "python";
+  const selectedLanguage =
+    languageByProblem[currentProblem.id] ?? defaultLanguage;
   const currentCode =
     codeByProblem[currentProblem.id] ?? getStarterCode(selectedLanguage);
 
@@ -355,8 +369,13 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   };
 
   const handleLanguageChange = (nextLang: string) => {
-    setSelectedLanguage(nextLang);
-    if (!codeByProblem[currentProblem.id]) {
+    const prevLang = languageByProblem[currentProblem.id] ?? defaultLanguage;
+    setLanguageByProblem((prev) => ({
+      ...prev,
+      [currentProblem.id]: nextLang,
+    }));
+    const existingCode = codeByProblem[currentProblem.id];
+    if (!existingCode || existingCode.trim() === getStarterCode(prevLang).trim()) {
       setCodeByProblem((prev) => ({
         ...prev,
         [currentProblem.id]: getStarterCode(nextLang),
@@ -364,14 +383,43 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     }
   };
 
-  const handleRunCode = () => {
+  const handleRunCode = async () => {
     setStatusByProblem((prev) => ({
       ...prev,
       [currentProblem.id]: prev[currentProblem.id] ?? "visited",
     }));
-    toast.success(
-      `Compiled ${formatLanguageDisplay(selectedLanguage)} successfully. Sample test cases passed.`,
-    );
+    setIsRunning(true);
+    setRunErrorByProblem((prev) => ({ ...prev, [currentProblem.id]: null }));
+    try {
+      const res = await api.learnerContests.runSample(slug, {
+        problemCode: currentProblem.code,
+        language: selectedLanguage,
+        sourceCode: currentCode,
+        contestId: contest?.id,
+      });
+      setRunResultByProblem((prev) => ({
+        ...prev,
+        [currentProblem.id]: res.data,
+      }));
+      if (res.data.passedCount === res.data.totalCount) {
+        toast.success(
+          `${res.data.verdict}: ${res.data.passedCount}/${res.data.totalCount} sample test cases passed (${res.data.maxRuntimeMs} ms).`,
+        );
+      } else {
+        toast.error(
+          `${res.data.verdict}: ${res.data.passedCount}/${res.data.totalCount} sample test cases passed.`,
+        );
+      }
+    } catch (error) {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : "Unable to run code against JudgeBox.";
+      setRunErrorByProblem((prev) => ({ ...prev, [currentProblem.id]: msg }));
+      toast.error(msg);
+    } finally {
+      setIsRunning(false);
+    }
   };
 
   const handleSubmitCurrent = async () => {
@@ -418,13 +466,51 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     toast.info(`Question ${safeIdx + 1} marked for review`);
   };
 
-  const handleFinishContest = () => {
+  const handleFinishContest = async () => {
+    setIsFinishing(true);
+    const unsentProblems = problems.filter((p) => {
+      if (statusByProblem[p.id] === "answered") return false;
+      const lang = languageByProblem[p.id] ?? defaultLanguage;
+      const starterCode = getStarterCode(lang).trim();
+      const draft = codeByProblem[p.id]?.trim();
+      return Boolean(draft && draft !== starterCode);
+    });
+
+    let extraSubmitted = 0;
+    for (const p of unsentProblems) {
+      const lang = languageByProblem[p.id] ?? defaultLanguage;
+      const sourceCode = codeByProblem[p.id] ?? "";
+      try {
+        await api.learnerContests.submitSolution(slug, {
+          problemCode: p.code,
+          language: lang,
+          sourceCode,
+          contestId: contest?.id,
+        });
+        extraSubmitted += 1;
+      } catch (error) {
+        const msg =
+          error instanceof Error && error.message
+            ? error.message
+            : `Failed to submit solution for ${p.title}.`;
+        toast.error(msg);
+        setIsFinishing(false);
+        return;
+      }
+    }
+
+    const totalAnswered = legendCounts.answered + extraSubmitted;
+    const totalUnanswered = Math.max(
+      0,
+      legendCounts.visited + legendCounts.unvisited - extraSubmitted,
+    );
+
     try {
       window.sessionStorage.setItem(
         `contest-attempt-summary:${slug}`,
         JSON.stringify({
-          answered: legendCounts.answered,
-          unanswered: legendCounts.visited + legendCounts.unvisited,
+          answered: totalAnswered,
+          unanswered: totalUnanswered,
           review: legendCounts.review,
         }),
       );
@@ -574,7 +660,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-[10px] border border-[#16A34A]/20 bg-[#E6F7EF] px-3 py-1 text-[12px] font-medium leading-[16px] text-[#0F1F4B]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#16A34A]/20 bg-[#E6F7EF] px-3 py-1 text-[12px] font-medium leading-[16px] text-[#0F1F4B]">
                   <img
                     src="/contests/workspace/icon-points.svg"
                     alt=""
@@ -583,7 +669,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                   +{currentProblem.points} Points
                 </span>
 
-                <span className="inline-flex items-center gap-1 rounded-[10px] border border-[#EF4444]/30 bg-[#FFF7E6] px-3 py-1 text-[12px] font-medium uppercase leading-[16px] text-[#0F172A]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#EF4444]/30 bg-[#FFF7E6] px-3 py-1 text-[12px] font-medium uppercase leading-[16px] text-[#0F172A]">
                   <img
                     src="/contests/workspace/icon-difficulty.svg"
                     alt=""
@@ -601,54 +687,61 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                 <h2 className="text-[18px] font-semibold leading-[26px] text-[#0F172A]">
                   {currentProblem.title}
                 </h2>
-                <p className="mt-1.5 border-b border-[#E2E8F0] pb-4 text-[14px] font-normal leading-[22px] text-[#475569]">
-                  {currentProblem.tags.length > 0
-                    ? `Solve "${currentProblem.title}" (${currentProblem.tags.join(", ")}) passing all public and hidden test cases.`
-                    : "Read from standard input and print the required result to standard output."}
+                <p className="mt-1.5 whitespace-pre-wrap border-b border-[#E2E8F0] pb-4 text-[14px] font-normal leading-[22px] text-[#475569]">
+                  {currentProblem.description?.trim()
+                    ? currentProblem.description
+                    : currentProblem.tags.length > 0
+                      ? `Solve "${currentProblem.title}" (${currentProblem.tags.join(", ")}) passing all public and hidden test cases.`
+                      : "Read from standard input and print the required result to standard output."}
                 </p>
 
                 <div className="mt-4 flex flex-col gap-4">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[0.05em] text-[#3546CA]">
-                      INPUT FORMAT
-                    </span>
-                    <span className="text-[14px] font-normal leading-[22px] text-[#0F172A]">
-                      Standard Input
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[0.05em] text-[#3546CA]">
-                      OUTPUT FORMAT
-                    </span>
-                    <span className="text-[14px] font-normal leading-[22px] text-[#0F172A]">
-                      Standard Output
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[0.05em] text-[#3546CA]">
-                      CONSTRAINTS
-                    </span>
-                    <div className="flex items-center gap-2 rounded-[12px] border border-[#D6DFFF] bg-[#E8EDFF]/50 px-4 py-3">
-                      <span
-                        className="size-1.5 shrink-0 rounded-full bg-[#3546CA]"
-                        aria-hidden="true"
-                      />
-                      <span className="text-[13px] font-normal leading-[20px] text-[#0F172A]">
-                        {currentProblem.testCasesCount} public test cases &bull;{" "}
-                        {currentProblem.hiddenCasesCount} hidden test cases
-                      </span>
-                    </div>
-                  </div>
+                  {currentProblem.sampleTestCases &&
+                    currentProblem.sampleTestCases.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[0.05em] text-[#3546CA]">
+                          SAMPLE TEST CASES
+                        </span>
+                        <div className="flex flex-col gap-2.5">
+                          {currentProblem.sampleTestCases.map((tc, idx) => (
+                            <div
+                              key={tc.id}
+                              className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[13px]"
+                            >
+                              <div className="mb-1.5 font-medium text-[#0F172A]">
+                                {tc.title || `Sample ${idx + 1}`}
+                              </div>
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <div>
+                                  <div className="text-[11px] font-medium uppercase text-[#64748B]">
+                                    Input
+                                  </div>
+                                  <pre className="mt-1 overflow-x-auto rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0F172A]">
+                                    {tc.input || "(empty)"}
+                                  </pre>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] font-medium uppercase text-[#64748B]">
+                                    Expected Output
+                                  </div>
+                                  <pre className="mt-1 overflow-x-auto rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0F172A]">
+                                    {tc.expectedOutput}
+                                  </pre>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 </div>
               </article>
 
               {/* Right: Dark Coding Editor (Monaco) */}
               <div className="flex flex-col lg:col-span-7">
                 <div
-                  className={`relative flex flex-1 flex-col overflow-hidden rounded-[16px] border border-[#0F1F4B] bg-[#0F1429] shadow-md ${
-                    isExpanded ? "min-h-[600px]" : "min-h-[480px]"
+                  className={`relative flex flex-col overflow-hidden rounded-[16px] border border-[#0F1F4B] bg-[#0F1429] shadow-md ${
+                    isExpanded ? "h-[640px]" : "h-[520px]"
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-[#0F1F4B] bg-[#1B213A] px-4 py-2">
@@ -694,34 +787,49 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={handleRunCode}
-                        className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#475569]/40 px-3 py-1.5 text-[13px] font-medium leading-[18px] text-white transition-colors hover:bg-[#475569]/60"
+                        disabled={isRunning || isSubmitting}
+                        onClick={() => void handleRunCode()}
+                        className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#475569]/40 px-3 py-1.5 text-[13px] font-medium leading-[18px] text-white transition-colors hover:bg-[#475569]/60 disabled:opacity-60"
                       >
-                        <img
-                          src="/contests/workspace/icon-run.svg"
-                          alt=""
-                          className="size-3.5 object-contain"
-                        />
-                        Run Code
+                        {isRunning ? (
+                          <Loader2
+                            className="size-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <img
+                            src="/contests/workspace/icon-run.svg"
+                            alt=""
+                            className="size-3.5 object-contain"
+                          />
+                        )}
+                        {isRunning ? "Running..." : "Run Code"}
                       </button>
 
                       <button
                         type="button"
-                        disabled={isSubmitting}
+                        disabled={isRunning || isSubmitting}
                         onClick={() => void handleSubmitCurrent()}
                         className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#3546CA] px-4 py-1.5 text-[13px] font-medium leading-[18px] text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60"
                       >
-                        <img
-                          src="/contests/workspace/icon-submit.svg"
-                          alt=""
-                          className="size-3 object-contain"
-                        />
+                        {isSubmitting ? (
+                          <Loader2
+                            className="size-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <img
+                            src="/contests/workspace/icon-submit.svg"
+                            alt=""
+                            className="size-3 object-contain"
+                          />
+                        )}
                         {isSubmitting ? "Submitting..." : "Submit"}
                       </button>
                     </div>
                   </div>
 
-                  <div className="relative flex-1">
+                  <div className="relative min-h-0 flex-1">
                     <MonacoEditor
                       height="100%"
                       language={toMonacoLanguage(selectedLanguage)}
@@ -775,6 +883,124 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                       />
                     </button>
                   </div>
+
+                  {(runResultByProblem[currentProblem.id] ||
+                    runErrorByProblem[currentProblem.id]) && (
+                    <div className="max-h-[180px] shrink-0 overflow-y-auto border-t border-[#1E293B] bg-[#0B1020] px-4 py-3 text-white">
+                      {runErrorByProblem[currentProblem.id] ? (
+                        <div className="flex items-start justify-between gap-2 rounded-[8px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-[12.5px] text-red-300">
+                          <span>{runErrorByProblem[currentProblem.id]}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRunErrorByProblem((prev) => ({
+                                ...prev,
+                                [currentProblem.id]: null,
+                              }))
+                            }
+                            aria-label="Close output"
+                            className="shrink-0 text-red-300/70 hover:text-red-200"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        (() => {
+                          const runRes = runResultByProblem[currentProblem.id]!;
+                          const allPassed =
+                            runRes.passedCount === runRes.totalCount &&
+                            runRes.totalCount > 0;
+                          return (
+                            <div className="space-y-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
+                                      allPassed
+                                        ? "bg-emerald-500/20 text-emerald-300"
+                                        : "bg-red-500/20 text-red-300"
+                                    }`}
+                                  >
+                                    {runRes.verdict}
+                                  </span>
+                                  <span className="text-[12.5px] text-[#CBD5E1]">
+                                    {runRes.passedCount}/{runRes.totalCount}{" "}
+                                    sample cases passed
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[12px] text-[#94A3B8]">
+                                    {runRes.maxRuntimeMs} ms
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setRunResultByProblem((prev) => ({
+                                        ...prev,
+                                        [currentProblem.id]: null,
+                                      }))
+                                    }
+                                    aria-label="Close output"
+                                    className="rounded p-0.5 text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
+                                  >
+                                    <X className="size-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {runRes.cases.map((tc) => (
+                                  <div
+                                    key={tc.testCaseId}
+                                    className={`rounded-[8px] border p-2.5 text-[12px] ${
+                                      tc.passed
+                                        ? "border-emerald-500/30 bg-emerald-500/5"
+                                        : "border-red-500/30 bg-red-500/5"
+                                    }`}
+                                  >
+                                    <div className="mb-1 flex items-center justify-between gap-2">
+                                      <span className="font-medium text-white">
+                                        {tc.title}
+                                      </span>
+                                      <span
+                                        className={
+                                          tc.passed
+                                            ? "text-emerald-300"
+                                            : "text-red-300"
+                                        }
+                                      >
+                                        {tc.verdict} ({tc.runtimeMs} ms)
+                                      </span>
+                                    </div>
+                                    {tc.errorOutput ? (
+                                      <pre className="mt-1 overflow-x-auto rounded bg-[#0F172A] p-1.5 font-mono text-[11px] text-red-300">
+                                        {tc.errorOutput}
+                                      </pre>
+                                    ) : (
+                                      <div className="space-y-1 text-[11px] text-[#94A3B8]">
+                                        <div>
+                                          Expected:{" "}
+                                          <code className="text-[#E2E8F0]">
+                                            {tc.expectedOutput}
+                                          </code>
+                                        </div>
+                                        <div>
+                                          Actual:{" "}
+                                          <code className="text-[#E2E8F0]">
+                                            {tc.actualOutput ?? "(empty)"}
+                                          </code>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -823,10 +1049,14 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
 
             <button
               type="button"
-              onClick={handleFinishContest}
-              className="inline-flex h-[46px] w-[200px] items-center justify-center rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white shadow-xs transition-colors hover:bg-[#2c3bb0] sm:w-[300px]"
+              disabled={isFinishing || isRunning || isSubmitting}
+              onClick={() => void handleFinishContest()}
+              className="inline-flex h-[46px] w-[200px] items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white shadow-xs transition-colors hover:bg-[#2c3bb0] disabled:opacity-60 sm:w-[300px]"
             >
-              Finish &amp; Submit
+              {isFinishing && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              {isFinishing ? "Finishing..." : "Finish & Submit"}
             </button>
           </div>
         </footer>

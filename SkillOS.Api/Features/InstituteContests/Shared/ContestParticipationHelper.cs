@@ -80,11 +80,12 @@ public static class ContestParticipationHelper
 
         if (requireLive)
         {
-            if (!string.Equals(contest.Status, "live", StringComparison.OrdinalIgnoreCase))
+            var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, DateTime.UtcNow);
+            if (!string.Equals(effectiveStatus, "live", StringComparison.OrdinalIgnoreCase))
             {
                 return Error.Validation(
                     ErrorCodes.Contest.NotAcceptingLiveActivity,
-                    localizer[ErrorCodes.Contest.NotAcceptingLiveActivity, contest.Status]);
+                    localizer[ErrorCodes.Contest.NotAcceptingLiveActivity, effectiveStatus]);
             }
 
             var nowUtc = DateTime.UtcNow;

@@ -46,7 +46,7 @@ export interface MyContestRowItem {
   scoreTone?: "green" | "dark" | "muted";
   status: MyContestStatus;
   statusLabel: string;
-  actionLabel: "Resume" | "View Brief" | "View Report";
+  actionLabel: "Join" | "Done" | "View Brief" | "View Report";
 }
 
 export interface ReportsHistoryRow {

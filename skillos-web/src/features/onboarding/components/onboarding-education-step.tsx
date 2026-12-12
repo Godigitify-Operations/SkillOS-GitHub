@@ -82,9 +82,9 @@ export function OnboardingEducationStep() {
     if (!existingProfile || isInitializedRef.current || hasUserEditedRef.current) return;
     if (!optionsData?.educationStages && availableStages.length === 0) return;
 
-    isInitializedRef.current = true;
-
     const timer = setTimeout(() => {
+      if (isInitializedRef.current || hasUserEditedRef.current) return;
+      isInitializedRef.current = true;
       if (
         existingProfile.stage &&
         existingProfile.stage !== "Other" &&

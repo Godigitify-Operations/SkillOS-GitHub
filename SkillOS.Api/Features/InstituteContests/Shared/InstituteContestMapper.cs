@@ -58,7 +58,8 @@ public static class InstituteContestMapper
                     p.HiddenCasesCount,
                     p.Tags,
                     SolvedCount: solvedCount,
-                    AttemptsCount: attemptsCount);
+                    AttemptsCount: attemptsCount,
+                    Description: p.Description);
             })
             .ToList();
 
@@ -74,7 +75,7 @@ public static class InstituteContestMapper
 
         var enrolledCount = cohorts.Count > 0
             ? (cohortEnrolledCounts is null ? 0 : cohorts.Sum(c => cohortEnrolledCounts.GetValueOrDefault(c.Id, 0)))
-            : (isGlobal || isPublic ? activeCount : (instituteTotalLearners ?? activeCount));
+            : (instituteTotalLearners ?? activeCount);
 
         var cohortName = cohorts.Count > 0
             ? string.Join(" • ", cohorts.Select(c => c.Name))
@@ -105,7 +106,8 @@ public static class InstituteContestMapper
             _ => contest.Category,
         };
 
-        var scheduleSummary = contest.Status switch
+        var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, DateTime.UtcNow);
+        var scheduleSummary = effectiveStatus switch
         {
             "draft" => "Not Scheduled (Draft)",
             "ended" => "Ended",
@@ -152,7 +154,7 @@ public static class InstituteContestMapper
             FlexibleStartWindow: contest.FlexibleStartWindow,
             SessionType: contest.SessionType,
             GracePeriodEnabled: contest.GracePeriodEnabled,
-            Status: contest.Status,
+            Status: effectiveStatus,
             ProctoringPreset: proctoringPreset,
             IntegrityPercent: integrityPercent,
             FlaggedCount: flaggedCount,

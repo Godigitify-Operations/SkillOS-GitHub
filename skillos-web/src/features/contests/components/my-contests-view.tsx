@@ -316,13 +316,21 @@ export function MyContestsView({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center whitespace-nowrap">
-                      {row.actionLabel === "Resume" ? (
+                      {row.actionLabel === "Done" ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex h-[34px] w-[125px] cursor-not-allowed items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F1F5F9] text-[12px] font-semibold text-[#64748B]"
+                        >
+                          Done
+                        </button>
+                      ) : row.actionLabel === "Join" ? (
                         <button
                           type="button"
                           onClick={() => handleRowAction(row)}
                           className="inline-flex h-[34px] w-[125px] items-center justify-center rounded-full bg-[#5E35E2] text-[12px] font-semibold text-white transition-colors hover:bg-[#4e28c7]"
                         >
-                          Resume
+                          Join
                         </button>
                       ) : (
                         <button

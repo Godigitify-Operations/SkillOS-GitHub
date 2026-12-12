@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -91,11 +91,55 @@ export function CreateContestPage() {
   });
   const createContestMutation = useCreateInstituteContestMutation();
   const { data: batchesData, isLoading: batchesLoading } = useInstituteBatches({ enabled: !isAdminConsole });
-  const { data: institutions = [], isLoading: institutionsLoading } = useContestInstitutions(isAdminConsole);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [state, setState] = useState<ContestWizardState>(() =>
-    createInitialWizardState(existingContestCount + 1, isAdminConsole ? "public" : "private"),
+  const { data: institutionsLookup, isLoading: institutionsLoading } = useContestInstitutions(isAdminConsole);
+  const institutions = useMemo(
+    () => institutionsLookup?.institutions ?? [],
+    [institutionsLookup?.institutions],
   );
+  const globalLearnerCount = institutionsLookup?.globalLearnerCount ?? 0;
+  const storageKey = `skillos_contest_wizard_draft_${isAdminConsole ? "admin" : "institute"}`;
+  const [currentStep, setCurrentStep] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { currentStep?: number };
+        if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 5) {
+          return parsed.currentStep;
+        }
+      }
+    } catch {
+      // Ignore malformed draft storage
+    }
+    return 1;
+  });
+  const [state, setState] = useState<ContestWizardState>(() => {
+    const initial = createInitialWizardState(
+      existingContestCount + 1,
+      isAdminConsole ? "public" : "private",
+    );
+    if (typeof window === "undefined") return initial;
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
+        if (parsed.state) {
+          return { ...initial, ...parsed.state };
+        }
+      }
+    } catch {
+      // Ignore malformed draft storage
+    }
+    return initial;
+  });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify({ currentStep, state }));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [storageKey, currentStep, state]);
 
   const shouldLoadCourses = !isAdminConsole || Boolean(state.universityId);
   const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable(
@@ -150,8 +194,8 @@ export function CreateContestPage() {
             id: c.id,
             name: c.name,
             shortLabel: c.code || c.name,
-            enrolled: 0,
-            badgeNote: c.code || "Cohort",
+            enrolled: c.studentCount ?? 0,
+            badgeNote: `${c.studentCount ?? 0} enrolled`,
           }))
         : (batchesData?.batches ?? []).map((batch) => ({
             id: batch.id ?? batch.code ?? batch.name,
@@ -286,6 +330,7 @@ export function CreateContestPage() {
           testCasesCount: p.testCases?.length ?? 0,
           hiddenCasesCount: p.testCases?.filter((testCase) => testCase.isHidden).length ?? 0,
           tags: p.tags,
+          description: p.description?.trim() || null,
           setupSql: p.setupSql?.trim() || null,
           testCases: (p.testCases ?? []).map(({ title, input, expectedOutput, isHidden, pointsWeight }) => ({
             title,
@@ -299,6 +344,11 @@ export function CreateContestPage() {
 
       const createdSlug = response.data?.slug ?? uniqueSlug;
       const createdId = response.data?.id;
+      try {
+        window.sessionStorage.removeItem(storageKey);
+      } catch {
+        // Ignore storage errors
+      }
       toast.success(
         targetStatus === "draft"
           ? `Saved "${state.title.trim()}" as draft.`
@@ -333,7 +383,7 @@ export function CreateContestPage() {
 
       {/* 5-Step Stepper: single-row scrollable strip on mobile, Figma split track on md+ */}
       <nav aria-label="Contest creation steps">
-        <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-[0px_2px_10px_0px_rgba(77,51,204,0.06)] md:hidden">
+        <div className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-white p-1.5 shadow-[0px_2px_10px_0px_rgba(77,51,204,0.06)] md:hidden">
           {WIZARD_STEPS.map((item) => {
             const isCurrent = item.step === currentStep;
             const isCompleted = item.step < currentStep;
@@ -347,7 +397,7 @@ export function CreateContestPage() {
                   if (isCompleted) setCurrentStep(item.step);
                 }}
                 className={cn(
-                  "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors",
+                  "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors",
                   isCurrent && "bg-brand-tint font-bold text-brand",
                   isCompleted && "cursor-pointer text-emerald-700 hover:bg-emerald-50/70",
                   isUpcoming && "cursor-not-allowed text-muted-foreground/80",
@@ -372,7 +422,7 @@ export function CreateContestPage() {
         <div className="hidden md:flex md:flex-row md:items-center md:gap-4">
           <div
             style={{ flexGrow: completedSteps.length, flexBasis: 0 }}
-            className="flex min-h-[50px] flex-wrap items-center justify-around gap-2 rounded-2xl bg-white px-4 py-1.5"
+            className="flex min-h-[50px] flex-wrap items-center justify-around gap-2 rounded-full bg-white px-4 py-1.5"
           >
             {completedSteps.map((item) => {
               const isCurrent = item.step === currentStep;
@@ -408,7 +458,7 @@ export function CreateContestPage() {
           {upcomingSteps.length > 0 && (
             <div
               style={{ flexGrow: upcomingSteps.length, flexBasis: 0 }}
-              className="flex min-h-[50px] flex-wrap items-center justify-around gap-2 rounded-2xl bg-white px-4 py-1.5"
+              className="flex min-h-[50px] flex-wrap items-center justify-around gap-2 rounded-full bg-white px-4 py-1.5"
             >
               {upcomingSteps.map((item) => (
                 <div
@@ -441,22 +491,29 @@ export function CreateContestPage() {
           isAdminConsole={isAdminConsole}
           institutions={institutions}
           institutionsLoading={institutionsLoading}
+          globalLearnerCount={globalLearnerCount}
         />
       )}
       {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} />}
       {currentStep === 3 && <Step3Challenges state={state} onChange={patchState} />}
       {currentStep === 4 && <Step4Scoring state={state} onChange={patchState} />}
       {currentStep === 5 && (
-        <Step5Review state={state} cohorts={cohorts} onJumpToStep={setCurrentStep} />
+        <Step5Review
+          state={state}
+          cohorts={cohorts}
+          globalLearnerCount={globalLearnerCount}
+          isGlobalContest={isAdminConsole && state.scope === "public"}
+          onJumpToStep={setCurrentStep}
+        />
       )}
 
       {/* Bottom Action Footer */}
-      <div className="flex min-h-[85px] flex-wrap items-center justify-between gap-3 border-t border-border bg-white px-4 py-3.5 sm:px-6 sm:py-4">
+      <div className="flex min-h-[85px] flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#EDEBF8] bg-white px-4 py-3.5 sm:px-6 sm:py-4">
         <Button
           type="button"
           variant="ghost"
           onClick={handleBack}
-          className="h-10 gap-1.5 rounded-lg px-3 text-sm font-semibold text-foreground cursor-pointer"
+          className="h-10 gap-1.5 rounded-full px-4 text-sm font-semibold text-foreground cursor-pointer"
         >
           <FluidArrowLeft size={16} strokeWidth={2.2} />
           Back
@@ -467,14 +524,14 @@ export function CreateContestPage() {
             type="button"
             variant="outline"
             onClick={() => saveContest("draft")}
-            className="h-11 w-full rounded-lg border-border px-4 text-sm font-semibold text-foreground cursor-pointer sm:w-auto sm:px-6"
+            className="h-11 w-full rounded-full border-border px-5 text-sm font-semibold text-foreground cursor-pointer sm:w-auto sm:px-6"
           >
             Save Draft
           </Button>
           <Button
             type="button"
             onClick={handleNextOrPublish}
-            className="h-11 w-full gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer sm:w-auto sm:px-6"
+            className="h-11 w-full gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer sm:w-auto sm:px-6"
           >
             <span>{stepMeta.nextLabel}</span>
             <FluidArrowRight size={16} strokeWidth={2.2} />

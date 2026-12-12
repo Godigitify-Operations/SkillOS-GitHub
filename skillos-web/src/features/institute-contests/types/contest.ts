@@ -19,6 +19,7 @@ export interface ContestProblemConfig {
   id: string;
   code: string;
   title: string;
+  description?: string | null;
   difficulty: "Easy" | "Medium" | "Hard";
   points: number;
   testCasesCount: number;

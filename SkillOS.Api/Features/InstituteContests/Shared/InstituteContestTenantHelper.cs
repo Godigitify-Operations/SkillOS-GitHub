@@ -127,4 +127,53 @@ public static class InstituteContestTenantHelper
 
         return matches[0];
     }
+
+    public static async Task<int?> CountEligibleLearnersAsync(
+        ILearnerRepository learners,
+        IUserRoleRepository userRoles,
+        SkillOS.Domain.InstituteContests.InstituteContest contest,
+        int cohortCount,
+        CancellationToken ct)
+    {
+        if (cohortCount > 0)
+        {
+            return null;
+        }
+
+        var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
+        var isGlobal = !contest.UniversityId.HasValue;
+        if (isPublic || isGlobal)
+        {
+            var roleUserIds = userRoles.Get()
+                .AsNoTracking()
+                .Where(ur => !ur.IsDeleted
+                          && ur.IsActive
+                          && ur.RoleId == SystemRoles.Learner
+                          && !ur.User.IsDeleted
+                          && ur.User.IsActive)
+                .Select(ur => ur.UserId);
+            var learnerUserIds = learners.Get()
+                .AsNoTracking()
+                .Where(l => !l.IsDeleted
+                         && l.IsActive
+                         && l.User != null
+                         && !l.User.IsDeleted
+                         && l.User.IsActive)
+                .Select(l => l.UserId);
+            return await roleUserIds
+                .Union(learnerUserIds)
+                .CountAsync(ct);
+        }
+
+        return await learners.Get()
+            .AsNoTracking()
+            .CountAsync(
+                l => !l.IsDeleted
+                  && l.IsActive
+                  && l.User != null
+                  && !l.User.IsDeleted
+                  && l.User.IsActive
+                  && l.UniversityId == contest.UniversityId!.Value,
+                ct);
+    }
 }

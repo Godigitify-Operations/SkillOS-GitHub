@@ -89,6 +89,13 @@ public sealed class GetInstituteContestBySlugHandler
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 
-        return InstituteContestMapper.ToDto(contest, cohortCounts);
+        var totalInstituteLearners = await InstituteContestTenantHelper.CountEligibleLearnersAsync(
+            _learners,
+            _userRoles,
+            contest,
+            cohortIds.Count,
+            cancellationToken);
+
+        return InstituteContestMapper.ToDto(contest, cohortCounts, instituteTotalLearners: totalInstituteLearners);
     }
 }

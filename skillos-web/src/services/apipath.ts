@@ -220,6 +220,7 @@ export const API_PATH = {
     LIST: "contests",
     BY_SLUG: "contests/{slug}",
     JOIN: "contests/{slug}/join",
+    RUN: "contests/{slug}/run",
     SUBMIT: "contests/{slug}/submissions",
     LEADERBOARD: "contests/leaderboard",
     ANALYTICS: "contests/analytics",

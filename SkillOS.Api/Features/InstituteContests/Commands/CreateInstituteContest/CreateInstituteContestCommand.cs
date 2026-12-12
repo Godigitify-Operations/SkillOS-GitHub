@@ -20,7 +20,8 @@ public sealed record CreateContestProblemItem(
     int HiddenCasesCount,
     List<string>? Tags,
     string? SetupSql = null,
-    List<CreateContestProblemTestCaseItem>? TestCases = null);
+    List<CreateContestProblemTestCaseItem>? TestCases = null,
+    string? Description = null);
 
 public sealed record CreateInstituteContestCommand : IRequest<ErrorOr<InstituteContestDto>>
 {

@@ -35,7 +35,8 @@ public sealed class GetLearnerContestBySlugEndpoint : EndpointWithoutRequest<
         CancellationToken ct)
     {
         var slug = Route<string>("slug") ?? string.Empty;
-        var result = await _mediator.Send(new GetLearnerContestBySlugQuery(slug), ct);
+        var contestId = Query<Guid?>("contestId", isRequired: false);
+        var result = await _mediator.Send(new GetLearnerContestBySlugQuery(slug, contestId), ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

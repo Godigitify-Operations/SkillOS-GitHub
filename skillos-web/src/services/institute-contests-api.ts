@@ -59,6 +59,7 @@ export interface CreateInstituteContestPayload {
       "code" | "title" | "difficulty" | "points" | "testCasesCount" | "hiddenCasesCount" | "tags"
     > & {
       setupSql?: string | null;
+      description?: string | null;
       testCases: Array<Omit<ContestProblemTestCaseConfig, "id">>;
     }
   >;
@@ -68,6 +69,7 @@ export interface ContestInstitutionCohortOption {
   id: string;
   name: string;
   code: string;
+  studentCount: number;
 }
 
 export interface ContestInstitutionOption {
@@ -75,6 +77,11 @@ export interface ContestInstitutionOption {
   name: string;
   slug: string;
   cohorts: ContestInstitutionCohortOption[];
+}
+
+export interface ContestInstitutionsLookup {
+  institutions: ContestInstitutionOption[];
+  globalLearnerCount: number;
 }
 
 export interface ContestProblemBankItem {
@@ -211,7 +218,7 @@ export function createInstituteContestsApi(http: Http) {
       ),
 
     listInstitutions: (signal?: AbortSignal) =>
-      http.get<ContestInstitutionOption[]>(
+      http.get<ContestInstitutionsLookup>(
         API_PATH.INSTITUTE_CONTESTS.INSTITUTIONS,
         undefined,
         signal,

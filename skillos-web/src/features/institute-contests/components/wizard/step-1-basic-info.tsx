@@ -5,8 +5,6 @@ import {
   Compass,
   FileText,
   FolderKanban,
-  Info,
-  Palette,
   Plus,
   Trophy,
   Users,
@@ -46,10 +44,10 @@ interface Step1Props {
   isAdminConsole?: boolean;
   institutions?: ContestInstitutionOption[];
   institutionsLoading?: boolean;
+  globalLearnerCount?: number;
   allowPublicScope?: boolean;
 }
 
-const AVAILABLE_ENVS = ["C++20", "Java", "Python", "JavaScript", "Go", "Rust"] as const;
 const TIERS: CompetencyTier[] = ["Beginner", "Intermediate", "Advanced"];
 
 export function Step1BasicInfo({
@@ -63,14 +61,18 @@ export function Step1BasicInfo({
   isAdminConsole = false,
   institutions = [],
   institutionsLoading = false,
+  globalLearnerCount = 0,
   allowPublicScope = false,
 }: Step1Props) {
-  const [envInput, setEnvInput] = useState("");
+  const [customDomainInput, setCustomDomainInput] = useState("");
 
+  const isGlobalContest = isAdminConsole && state.scope === "public";
   const selectedCohorts = cohorts.filter((c) =>
     state.selectedCohortIds.includes(c.id),
   );
-  const totalTargeted = selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0);
+  const totalTargeted = isGlobalContest
+    ? globalLearnerCount
+    : selectedCohorts.reduce((sum, c) => sum + c.enrolled, 0);
   const hostInitial = hostInstitutionName.trim().charAt(0).toUpperCase() || "I";
 
   const toggleDomain = (domain: string) => {
@@ -81,6 +83,19 @@ export function Step1BasicInfo({
     });
   };
 
+  const addCustomDomain = () => {
+    const trimmed = customDomainInput.trim();
+    if (!trimmed) return;
+    if (!state.domains.some((d) => d.toLowerCase() === trimmed.toLowerCase())) {
+      onChange({ domains: [...state.domains, trimmed] });
+    }
+    setCustomDomainInput("");
+  };
+
+  const customDomains = state.domains.filter(
+    (d) => !(WIZARD_DOMAINS as readonly string[]).includes(d),
+  );
+
   const toggleCohort = (cohortId: string) => {
     onChange({
       selectedCohortIds: state.selectedCohortIds.includes(cohortId)
@@ -88,26 +103,6 @@ export function Step1BasicInfo({
         : [...state.selectedCohortIds, cohortId],
     });
   };
-
-  const removeEnv = (env: string) => {
-    onChange({ environments: state.environments.filter((e) => e !== env) });
-  };
-
-  const addEnv = (env: string) => {
-    const trimmed = env.trim();
-    if (!trimmed) return;
-    const exists = state.environments.some(
-      (e) => e.toLowerCase() === trimmed.toLowerCase(),
-    );
-    if (!exists) {
-      onChange({ environments: [...state.environments, trimmed] });
-    }
-    setEnvInput("");
-  };
-
-  const remainingPresetEnvs = AVAILABLE_ENVS.filter(
-    (e) => !state.environments.some((curr) => curr.toLowerCase() === e.toLowerCase()),
-  );
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -166,78 +161,6 @@ export function Step1BasicInfo({
                 className="mt-1.5 rounded-xl text-sm"
               />
             </div>
-
-            <div>
-              <div className="flex items-center gap-1.5">
-                <Label htmlFor="wiz-env-input" className="text-xs font-semibold text-foreground">
-                  Execution Environment
-                </Label>
-                <Info className="size-3.5 text-muted-foreground" />
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
-                {state.environments.map((env) => (
-                  <span
-                    key={env}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-tint/80 px-3 py-1 text-xs font-semibold text-brand"
-                  >
-                    <span>{env}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeEnv(env)}
-                      aria-label={`Remove ${env}`}
-                      className="rounded-full p-0.5 text-brand/70 transition-colors hover:bg-brand/15 hover:text-brand cursor-pointer"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ))}
-
-                <input
-                  id="wiz-env-input"
-                  type="text"
-                  value={envInput}
-                  onChange={(e) => setEnvInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === ",") {
-                      e.preventDefault();
-                      addEnv(envInput);
-                    } else if (e.key === "Backspace" && !envInput && state.environments.length > 0) {
-                      removeEnv(state.environments[state.environments.length - 1]);
-                    }
-                  }}
-                  placeholder="Type language or tool & press Enter..."
-                  className="min-w-[180px] flex-1 bg-transparent py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-                />
-
-                <div className="flex items-center gap-1.5">
-                  {envInput.trim().length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => addEnv(envInput)}
-                      className="inline-flex h-7 items-center gap-1 rounded-full bg-brand px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-hover cursor-pointer"
-                    >
-                      <Plus className="size-3" />
-                      Add
-                    </button>
-                  )}
-
-                  {remainingPresetEnvs.length > 0 && (
-                    <Select value="" onValueChange={(val) => val && addEnv(val)}>
-                      <SelectTrigger className="h-7 w-auto gap-1 rounded-full border border-border bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground shadow-none hover:border-border hover:text-foreground">
-                        <SelectValue placeholder="Presets" />
-                      </SelectTrigger>
-                      <SelectContent align="end">
-                        {remainingPresetEnvs.map((env) => (
-                          <SelectItem key={env} value={env}>
-                            {env}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -260,7 +183,7 @@ export function Step1BasicInfo({
           <div className="mt-5 flex flex-col gap-4">
             <div>
               <Label className="text-xs font-semibold text-foreground">
-                Course Name <span className="text-rose-500">*</span>
+                Course Name <span className="text-muted-foreground font-normal">(Optional)</span>
               </Label>
               <Select
                 value={state.programmeCourseId ?? ""}
@@ -302,28 +225,70 @@ export function Step1BasicInfo({
               </Select>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
-              {WIZARD_DOMAINS.slice(1).map((domain) => {
-                const checked = state.domains.includes(domain);
-                return (
-                  <label
+            <div className="space-y-2.5">
+              <Label className="text-xs font-semibold text-foreground">Subject Domains</Label>
+              <div className="flex flex-wrap gap-2.5">
+                {WIZARD_DOMAINS.map((domain) => {
+                  const checked = state.domains.includes(domain);
+                  return (
+                    <label
+                      key={domain}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs transition-colors",
+                        checked
+                          ? "border-brand/60 bg-brand-tint/70 font-semibold text-brand"
+                          : "border-border bg-white font-medium text-muted-foreground hover:border-border hover:text-foreground",
+                      )}
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggleDomain(domain)}
+                        className="size-4 rounded-[5px] border-[1.5px] border-border bg-white data-checked:border-brand data-checked:bg-brand"
+                      />
+                      <span>{domain}</span>
+                    </label>
+                  );
+                })}
+                {customDomains.map((domain) => (
+                  <span
                     key={domain}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs transition-colors",
-                      checked
-                        ? "border-brand/60 bg-brand-tint/70 font-semibold text-brand"
-                        : "border-border bg-white font-medium text-muted-foreground hover:border-border hover:text-foreground",
-                    )}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/60 bg-brand-tint/70 px-3.5 py-2 text-xs font-semibold text-brand"
                   >
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={() => toggleDomain(domain)}
-                      className="size-4 rounded-[5px] border-[1.5px] border-border bg-white data-checked:border-brand data-checked:bg-brand"
-                    />
                     <span>{domain}</span>
-                  </label>
-                );
-              })}
+                    <button
+                      type="button"
+                      onClick={() => toggleDomain(domain)}
+                      aria-label={`Remove ${domain}`}
+                      className="rounded-full p-0.5 text-brand/70 hover:bg-brand/15 hover:text-brand cursor-pointer"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={customDomainInput}
+                  onChange={(e) => setCustomDomainInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addCustomDomain();
+                    }
+                  }}
+                  placeholder="Add custom domain (e.g., SQL, Cloud, Cybersecurity)..."
+                  className="h-9 max-w-sm rounded-full border-[#E3E0F3] bg-[#F9FBFF] px-4 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomDomain}
+                  disabled={!customDomainInput.trim()}
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-brand/30 bg-brand-tint/60 px-3.5 text-xs font-semibold text-brand transition-colors hover:bg-brand-tint disabled:opacity-45 cursor-pointer"
+                >
+                  <Plus className="size-3.5" />
+                  Add
+                </button>
+              </div>
             </div>
 
             <div>
@@ -361,49 +326,6 @@ export function Step1BasicInfo({
                   );
                 })}
               </RadioGroup>
-            </div>
-          </div>
-        </section>
-
-        {/* Card 3: Contest Banner & Visual Identity */}
-        <section className="rounded-[18px] border border-[#EDEBF8] bg-white p-6 shadow-none">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
-              <Palette className="size-4" />
-            </div>
-            <div>
-              <h2 className="text-[17px] font-bold text-foreground">
-                Contest Banner &amp; Visual Identity
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Add a series title and accent theme for branding across the portal.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="wiz-series" className="text-xs font-semibold text-foreground">
-                Series / Program Name
-              </Label>
-              <Input
-                id="wiz-series"
-                value={state.seriesName}
-                onChange={(e) => onChange({ seriesName: e.target.value })}
-                className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="wiz-subtitle" className="text-xs font-semibold text-foreground">
-                Contest Subtitle / Theme
-              </Label>
-              <Input
-                id="wiz-subtitle"
-                value={state.contestSubtitle}
-                onChange={(e) => onChange({ contestSubtitle: e.target.value })}
-                className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
-              />
             </div>
           </div>
         </section>
@@ -445,31 +367,37 @@ export function Step1BasicInfo({
               {totalTargeted}
             </p>
             <p className="mt-0.5 text-[13px] font-medium text-white/80">
-              Eligible students targeted
+              {isGlobalContest ? "Active learners platform-wide" : "Eligible students targeted"}
             </p>
 
             <div className="mt-4 rounded-[14px] bg-muted/50 px-3.5 py-2.5 text-slate-800">
-              <div className="grid grid-cols-2 gap-3">
-                {(selectedCohorts.length > 0
-                  ? selectedCohorts.slice(0, 2)
-                  : cohorts.slice(0, 2)
-                ).map((cohort, index) => (
-                  <div key={cohort.id} className="min-w-0">
-                    <p className="flex items-center gap-2 text-[13px] leading-tight font-bold text-foreground">
-                      <span
-                        className={cn(
-                          "size-2.5 shrink-0 rounded-full",
-                          index === 0 ? "bg-brand" : "bg-blue-600",
-                        )}
-                      />
-                      <span className="truncate">{cohort.shortLabel}</span>
-                    </p>
-                    <p className="mt-0.5 truncate pl-[18px] text-[12px] font-medium text-muted-foreground">
-                      {cohort.badgeNote}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              {isGlobalContest ? (
+                <p className="text-[12px] font-semibold text-foreground">
+                  Global scope — open to all learners across SkillOS
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {(selectedCohorts.length > 0
+                    ? selectedCohorts.slice(0, 2)
+                    : cohorts.slice(0, 2)
+                  ).map((cohort, index) => (
+                    <div key={cohort.id} className="min-w-0">
+                      <p className="flex items-center gap-2 text-[13px] leading-tight font-bold text-foreground">
+                        <span
+                          className={cn(
+                            "size-2.5 shrink-0 rounded-full",
+                            index === 0 ? "bg-brand" : "bg-blue-600",
+                          )}
+                        />
+                        <span className="truncate">{cohort.shortLabel}</span>
+                      </p>
+                      <p className="mt-0.5 truncate pl-[18px] text-[12px] font-medium text-muted-foreground">
+                        {cohort.badgeNote}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -488,7 +416,7 @@ export function Step1BasicInfo({
             {isAdminConsole ? (
               <>
                 <RadioGroup
-                  value={state.universityId ? "institution" : "global"}
+                  value={state.scope === "private" ? "institution" : "global"}
                   onValueChange={(value) => {
                     if (value === "global") {
                       onChange({ universityId: null, selectedCohortIds: [], scope: "public", programmeCourseId: null, courseName: "" });
@@ -512,7 +440,7 @@ export function Step1BasicInfo({
                     },
                   ].map((option) => {
                     const selected =
-                      option.id === "global" ? !state.universityId : Boolean(state.universityId);
+                      option.id === "global" ? state.scope !== "private" : state.scope === "private";
                     return (
                       <label
                         key={option.id}
@@ -543,36 +471,42 @@ export function Step1BasicInfo({
                   })}
                 </RadioGroup>
 
-                {state.universityId !== null && (
+                {state.scope === "private" && (
                   <div>
                     <Label className="text-xs font-semibold text-foreground">
                       Select Institution
                     </Label>
-                    <Select
-                      value={state.universityId}
-                      onValueChange={(value) =>
-                        onChange({ universityId: value, selectedCohortIds: [], scope: "private", programmeCourseId: null, courseName: "" })
-                      }
-                      disabled={institutionsLoading || institutions.length === 0}
-                    >
-                      <SelectTrigger className="mt-1.5 h-10 w-full !rounded-lg">
-                        <SelectValue
-                          placeholder={
-                            institutionsLoading ? "Loading institutions..." : "Choose an institution"
-                          }
-                        >
-                          {institutions.find((inst) => inst.id === state.universityId)?.name ??
-                            (institutionsLoading ? "Loading institutions..." : "Choose an institution")}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {institutions.map((inst) => (
-                          <SelectItem key={inst.id} value={inst.id}>
-                            {inst.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {!institutionsLoading && institutions.length === 0 ? (
+                      <p className="mt-1.5 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
+                        No partner institutions exist yet. Create a partner institution first, or switch to Global Contest.
+                      </p>
+                    ) : (
+                      <Select
+                        value={state.universityId ?? ""}
+                        onValueChange={(value) =>
+                          onChange({ universityId: value, selectedCohortIds: [], scope: "private", programmeCourseId: null, courseName: "" })
+                        }
+                        disabled={institutionsLoading || institutions.length === 0}
+                      >
+                        <SelectTrigger className="mt-1.5 h-10 w-full !rounded-lg">
+                          <SelectValue
+                            placeholder={
+                              institutionsLoading ? "Loading institutions..." : "Choose an institution"
+                            }
+                          >
+                            {institutions.find((inst) => inst.id === state.universityId)?.name ??
+                              (institutionsLoading ? "Loading institutions..." : "Choose an institution")}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {institutions.map((inst) => (
+                            <SelectItem key={inst.id} value={inst.id}>
+                              {inst.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   </div>
                 )}
               </>

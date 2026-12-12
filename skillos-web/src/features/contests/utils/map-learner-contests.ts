@@ -96,14 +96,18 @@ export function mapContestsToMyContestRows(
 
       const statusLabel =
         status === "in-progress"
-          ? "Active"
+          ? c.hasSubmitted
+            ? "Submitted"
+            : "Active"
           : status === "upcoming"
             ? "Upcoming"
             : "Completed";
 
       const actionLabel: MyContestRowItem["actionLabel"] =
         status === "in-progress"
-          ? "Resume"
+          ? c.hasSubmitted
+            ? "Done"
+            : "Join"
           : status === "upcoming"
             ? "View Brief"
             : "View Report";

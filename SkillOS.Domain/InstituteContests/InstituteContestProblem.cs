@@ -11,6 +11,7 @@ public class InstituteContestProblem : AuditableGuidBase
 
     public string Code { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
     public string Difficulty { get; set; } = "Medium";
     public int Points { get; set; }
     public int TestCasesCount { get; set; }

@@ -10,7 +10,8 @@ public sealed record InstituteContestProblemDto(
     int HiddenCasesCount,
     IReadOnlyList<string> Tags,
     int SolvedCount,
-    int AttemptsCount);
+    int AttemptsCount,
+    string? Description = null);
 
 public sealed record InstituteContestCohortDto(
     Guid Id,
@@ -154,13 +155,17 @@ public sealed record InstituteContestsPageDto(
     int PageSize,
     InstituteContestsSummaryDto Summary);
 
-public sealed record ContestInstitutionCohortDto(Guid Id, string Name, string Code);
+public sealed record ContestInstitutionCohortDto(Guid Id, string Name, string Code, int StudentCount = 0);
 
 public sealed record ContestInstitutionOptionDto(
     Guid Id,
     string Name,
     string Slug,
     IReadOnlyList<ContestInstitutionCohortDto> Cohorts);
+
+public sealed record ContestInstitutionsLookupDto(
+    IReadOnlyList<ContestInstitutionOptionDto> Institutions,
+    int GlobalLearnerCount);
 
 public sealed record ContestProblemBankItemDto(
     Guid Id,
@@ -188,7 +193,27 @@ public sealed record LearnerContestCardDto(
     string StartIso,
     string? EndIso,
     IReadOnlyList<string> Tags,
-    bool IsJoined);
+    bool IsJoined,
+    bool HasSubmitted = false);
+
+public sealed record LearnerContestSampleTestCaseDto(
+    Guid Id,
+    string Title,
+    string? Input,
+    string ExpectedOutput,
+    int PointsWeight);
+
+public sealed record LearnerContestProblemDetailDto(
+    Guid Id,
+    string Code,
+    string Title,
+    string? Description,
+    string Difficulty,
+    int Points,
+    IReadOnlyList<string> Tags,
+    int TestCasesCount,
+    int HiddenCasesCount,
+    IReadOnlyList<LearnerContestSampleTestCaseDto> SampleTestCases);
 
 public sealed record LearnerContestsSummaryDto(
     int AllCount,
@@ -286,11 +311,13 @@ public sealed record LearnerContestProblemDto(
     Guid Id,
     string Code,
     string Title,
+    string? Description,
     string Difficulty,
     int Points,
     int TestCasesCount,
     int HiddenCasesCount,
-    IReadOnlyList<string> Tags);
+    IReadOnlyList<string> Tags,
+    IReadOnlyList<LearnerContestSampleTestCaseDto> SampleTestCases);
 
 public sealed record LearnerContestDetailDto(
     Guid Id,
@@ -323,4 +350,23 @@ public sealed record LearnerContestDetailDto(
     string ProctoringPreset,
     bool FlexibleStartWindow,
     bool GracePeriodEnabled,
-    IReadOnlyList<LearnerContestProblemDto> Problems);
+    IReadOnlyList<LearnerContestProblemDto> Problems,
+    bool HasSubmitted = false);
+
+public sealed record RunContestSampleCaseResultDto(
+    string TestCaseId,
+    string Title,
+    bool Passed,
+    string Verdict,
+    int RuntimeMs,
+    string? Input,
+    string ExpectedOutput,
+    string? ActualOutput,
+    string? ErrorOutput);
+
+public sealed record RunContestSampleResultDto(
+    string Verdict,
+    int PassedCount,
+    int TotalCount,
+    int MaxRuntimeMs,
+    IReadOnlyList<RunContestSampleCaseResultDto> Cases);

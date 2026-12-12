@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
+using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -56,17 +57,22 @@ public sealed class GetLearnerContestBySlugHandler
             .AsNoTracking()
             .AsSplitQuery()
             .Include(c => c.Problems)
+                .ThenInclude(p => p.TestCases)
             .Include(c => c.Cohorts)
             .Include(c => c.Participants)
+            .Include(c => c.Submissions)
             .Where(c => !c.IsDeleted
                      && c.Status != "draft"
-                     && c.Slug == slug
+                     && (request.ContestId.HasValue ? c.Id == request.ContestId.Value : c.Slug == slug)
                      && (c.Scope == "public"
                          || (userId != Guid.Empty && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted))
                          || (universityId.HasValue
                              && c.UniversityId == universityId.Value
                              && (!c.Cohorts.Any(cc => !cc.IsDeleted)
                                  || (cohortId.HasValue && c.Cohorts.Any(cc => !cc.IsDeleted && cc.CohortId == cohortId.Value))))))
+            .OrderBy(c => universityId.HasValue && c.UniversityId == universityId.Value ? 0 : 1)
+            .ThenByDescending(c => c.StartAtUtc)
+            .ThenBy(c => c.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (contest is null)
@@ -85,8 +91,10 @@ public sealed class GetLearnerContestBySlugHandler
         var totalPoints = activeProblems.Sum(p => p.Points);
         var syllabusSections = BuildSyllabusSections(activeProblems, contest.Domains);
 
-        var status = NormalizeLearnerStatus(contest.Status);
+        var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, DateTime.UtcNow);
+        var status = NormalizeLearnerStatus(effectiveStatus);
         var isJoined = userId != Guid.Empty && contest.Participants.Any(p => p.UserId == userId && !p.IsDeleted);
+        var hasSubmitted = userId != Guid.Empty && contest.Submissions.Any(s => s.UserId == userId && !s.IsDeleted);
 
         var categoryLabel = contest.Category.ToLowerInvariant() switch
         {
@@ -144,11 +152,23 @@ public sealed class GetLearnerContestBySlugHandler
                 p.Id,
                 p.Code,
                 p.Title,
+                p.Description,
                 p.Difficulty,
                 p.Points,
                 p.TestCasesCount,
                 p.HiddenCasesCount,
-                p.Tags)).ToList());
+                p.Tags,
+                p.TestCases
+                    .Where(tc => !tc.IsDeleted && !tc.IsHidden)
+                    .OrderBy(tc => tc.OrderIndex)
+                    .Select(tc => new LearnerContestSampleTestCaseDto(
+                        tc.Id,
+                        tc.Title,
+                        tc.Input,
+                        tc.ExpectedOutput,
+                        tc.PointsWeight))
+                    .ToList())).ToList(),
+            HasSubmitted: hasSubmitted);
     }
 
     private static string NormalizeLearnerStatus(string status)

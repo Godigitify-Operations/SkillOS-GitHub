@@ -203,13 +203,15 @@ export function SidebarNav({ onNavigate }: Props) {
   const { navigation, canSeeMenu, isLoading } = useSession();
   const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
 
-  const isHiddenForRole = (row: NavRow) =>
-    isSuperAdmin &&
-    (row.menuId === MenuType.InstituteStudents || row.route === INSTITUTE_STUDENTS_PATH);
+  const isHiddenRow = (row: NavRow) =>
+    row.route === "/code-studio" ||
+    row.label === "Code Studio" ||
+    (isSuperAdmin &&
+      (row.menuId === MenuType.InstituteStudents || row.route === INSTITUTE_STUDENTS_PATH));
 
   const resolveRows = (rows: NavRow[]): NavRow[] =>
     rows
-      .filter((row) => !isHiddenForRole(row))
+      .filter((row) => !isHiddenRow(row))
       .map((row) => ({
         ...row,
         route:
@@ -243,7 +245,7 @@ export function SidebarNav({ onNavigate }: Props) {
     .filter((route): route is string => route !== null);
   const isActive = useIsActive(routes);
 
-  if (isLoading) return <NavSkeleton />;
+  if (isLoading && allRows.length === 0) return <NavSkeleton />;
 
   const renderRow = (row: NavRow) =>
     row.children.length > 0 ? (
@@ -262,22 +264,17 @@ export function SidebarNav({ onNavigate }: Props) {
       />
     );
 
+  const mainRows = [
+    ...resolvedNavigation.portal,
+    ...resolvedNavigation.console.flatMap((group) => group.rows),
+  ];
+
   return (
     <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-      {resolvedNavigation.portal.length > 0 && (
+      {mainRows.length > 0 && (
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>{resolvedNavigation.portal.map(renderRow)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      )}
-
-      {resolvedNavigation.console.some((group) => group.rows.length > 0) && (
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {resolvedNavigation.console.flatMap((group) => group.rows).map(renderRow)}
-            </SidebarMenu>
+            <SidebarMenu>{mainRows.map(renderRow)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       )}

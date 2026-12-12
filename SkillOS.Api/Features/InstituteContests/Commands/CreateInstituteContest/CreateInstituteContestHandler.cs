@@ -236,6 +236,7 @@ public sealed class CreateInstituteContestHandler
                 ContestId = contest.Id,
                 Code = p.Code.Trim().ToUpperInvariant(),
                 Title = p.Title.Trim(),
+                Description = string.IsNullOrWhiteSpace(p.Description) ? null : p.Description.Trim(),
                 Difficulty = p.Difficulty.Trim(),
                 Points = p.Points,
                 TestCasesCount = testCases.Count > 0 ? testCases.Count : p.TestCasesCount,

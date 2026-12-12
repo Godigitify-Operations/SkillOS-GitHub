@@ -30,6 +30,8 @@ export function useSession(options?: { enabled?: boolean }) {
     // Permissions rarely change mid-session, and this gates the whole UI — don't refetch it on
     // every navigation.
     staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const permissions = useMemo(() => toPermissionMap(query.data), [query.data]);

@@ -44,6 +44,35 @@ public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, Err
 
     public async Task<ErrorOr<JoinContestResultDto>> Handle(JoinContestCommand request, CancellationToken cancellationToken)
     {
+        var accessResult = await ContestParticipationHelper.ValidateAccessAsync(
+            _contests,
+            _users,
+            _learners,
+            _invitations,
+            _localizer,
+            _userContext,
+            request.Slug,
+            request.ContestId,
+            request.InviteKey,
+            requireLive: false,
+            cancellationToken);
+
+        if (accessResult.IsError)
+        {
+            return accessResult.Errors;
+        }
+
+        var validatedContest = accessResult.Value;
+        var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(validatedContest, DateTime.UtcNow);
+        var isEnrollable = string.Equals(effectiveStatus, "live", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(effectiveStatus, "upcoming", StringComparison.OrdinalIgnoreCase);
+        if (!isEnrollable)
+        {
+            return Error.Validation(
+                SkillOS.Services.Errors.ErrorCodes.Contest.NotAcceptingLiveActivity,
+                _localizer[SkillOS.Services.Errors.ErrorCodes.Contest.NotAcceptingLiveActivity, effectiveStatus]);
+        }
+
         var result = await ContestParticipationHelper.EnsureParticipantAsync(
             _contests,
             _participants,
@@ -55,7 +84,7 @@ public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, Err
             request.Slug,
             request.ContestId,
             request.InviteKey,
-            requireLive: true,
+            requireLive: false,
             cancellationToken);
 
         if (result.IsError)
@@ -64,6 +93,7 @@ public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, Err
         }
 
         var (contest, participant) = result.Value;
+
         participant.LastActiveAtUtc = DateTime.UtcNow;
         await _participants.SaveChangesAsync(cancellationToken);
 

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.SkillPassports.DTOs;
 using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
@@ -16,6 +17,7 @@ public sealed class GetMySkillPassportHandler : IRequestHandler<GetMySkillPasspo
     private readonly ISkillCatalogRepository _catalogRepository;
     private readonly IUserRepository _userRepository;
     private readonly ILearnerRepository _learnerRepository;
+    private readonly ApplicationDbContext _db;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
     private readonly AppConfiguration _appConfig;
@@ -25,6 +27,7 @@ public sealed class GetMySkillPassportHandler : IRequestHandler<GetMySkillPasspo
         ISkillCatalogRepository catalogRepository,
         IUserRepository userRepository,
         ILearnerRepository learnerRepository,
+        ApplicationDbContext db,
         UserContext userContext,
         IStringLocalizer localizer,
         AppConfiguration appConfig)
@@ -33,6 +36,7 @@ public sealed class GetMySkillPassportHandler : IRequestHandler<GetMySkillPasspo
         _catalogRepository = catalogRepository;
         _userRepository = userRepository;
         _learnerRepository = learnerRepository;
+        _db = db;
         _userContext = userContext;
         _localizer = localizer;
         _appConfig = appConfig;
@@ -64,6 +68,8 @@ public sealed class GetMySkillPassportHandler : IRequestHandler<GetMySkillPasspo
         }
 
         var shareBaseUrl = SkillPassportMapper.ResolveShareBaseUrl(_appConfig);
-        return SkillPassportMapper.ToResponse(passport, shareBaseUrl);
+        var response = SkillPassportMapper.ToResponse(passport, shareBaseUrl);
+        await SkillPassportContestEnricher.EnrichAsync(_db, userId, response, cancellationToken);
+        return response;
     }
 }

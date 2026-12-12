@@ -5,15 +5,18 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteContests.Queries.GetContestInstitutions;
 
 public sealed class GetContestInstitutionsHandler
-    : IRequestHandler<GetContestInstitutionsQuery, ErrorOr<IReadOnlyList<ContestInstitutionOptionDto>>>
+    : IRequestHandler<GetContestInstitutionsQuery, ErrorOr<ContestInstitutionsLookupDto>>
 {
     private readonly IUniversityRepository _universities;
     private readonly ICohortRepository _cohorts;
+    private readonly ILearnerRepository _learners;
+    private readonly IStudentInvitationRepository _studentInvitations;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
@@ -22,6 +25,8 @@ public sealed class GetContestInstitutionsHandler
     public GetContestInstitutionsHandler(
         IUniversityRepository universities,
         ICohortRepository cohorts,
+        ILearnerRepository learners,
+        IStudentInvitationRepository studentInvitations,
         IUserRepository users,
         IUserRoleRepository userRoles,
         IStringLocalizer localizer,
@@ -29,13 +34,15 @@ public sealed class GetContestInstitutionsHandler
     {
         _universities = universities;
         _cohorts = cohorts;
+        _learners = learners;
+        _studentInvitations = studentInvitations;
         _users = users;
         _userRoles = userRoles;
         _localizer = localizer;
         _userContext = userContext;
     }
 
-    public async Task<ErrorOr<IReadOnlyList<ContestInstitutionOptionDto>>> Handle(
+    public async Task<ErrorOr<ContestInstitutionsLookupDto>> Handle(
         GetContestInstitutionsQuery request,
         CancellationToken cancellationToken)
     {
@@ -52,6 +59,16 @@ public sealed class GetContestInstitutionsHandler
 
         var tenant = tenantResult.Value;
 
+        var globalLearnerCount = tenant.IsSuperAdmin
+            ? await _users.Get()
+                .AsNoTracking()
+                .CountAsync(
+                    u => !u.IsDeleted
+                      && u.IsActive
+                      && u.UserRoles.Any(ur => ur.RoleId == SystemRoles.Learner && !ur.IsDeleted && ur.IsActive),
+                    cancellationToken)
+            : 0;
+
         var universities = await _universities.Get()
             .AsNoTracking()
             .Where(u => !u.IsDeleted && u.IsActive
@@ -62,20 +79,50 @@ public sealed class GetContestInstitutionsHandler
 
         var universityIds = universities.Select(u => u.Id).ToList();
 
-        var cohortsByUniversity = universityIds.Count == 0
-            ? new Dictionary<Guid, List<ContestInstitutionCohortDto>>()
+        var cohortRows = universityIds.Count == 0
+            ? new List<(Guid UniversityId, Guid Id, string Name, string Code)>()
             : (await _cohorts.Get()
                 .AsNoTracking()
                 .Where(c => !c.IsDeleted && c.IsActive && c.UniversityId.HasValue && universityIds.Contains(c.UniversityId.Value))
                 .OrderBy(c => c.Name)
                 .Select(c => new { UniversityId = c.UniversityId!.Value, c.Id, c.Name, c.Code })
                 .ToListAsync(cancellationToken))
-                .GroupBy(c => c.UniversityId)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(c => new ContestInstitutionCohortDto(c.Id, c.Name, c.Code)).ToList());
+                .Select(c => (c.UniversityId, c.Id, c.Name, c.Code))
+                .ToList();
 
-        return universities
+        var cohortIds = cohortRows.Select(c => c.Id).ToList();
+
+        var enrolledCounts = cohortIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _learners.Get()
+                .AsNoTracking()
+                .Where(l => !l.IsDeleted && l.CohortId.HasValue && cohortIds.Contains(l.CohortId.Value))
+                .GroupBy(l => l.CohortId!.Value)
+                .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+
+        var pendingCounts = cohortIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _studentInvitations.Get()
+                .AsNoTracking()
+                .Where(si => !si.IsDeleted
+                          && si.Status == InvitationStatus.Pending
+                          && si.CohortId.HasValue
+                          && cohortIds.Contains(si.CohortId.Value))
+                .GroupBy(si => si.CohortId!.Value)
+                .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+
+        var cohortsByUniversity = cohortRows
+            .GroupBy(c => c.UniversityId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(c =>
+                {
+                    var enrolled = enrolledCounts.GetValueOrDefault(c.Id, 0);
+                    var pending = pendingCounts.GetValueOrDefault(c.Id, 0);
+                    return new ContestInstitutionCohortDto(c.Id, c.Name, c.Code, enrolled + pending);
+                }).ToList());
+
+        var institutionDtos = universities
             .Select(u => new ContestInstitutionOptionDto(
                 u.Id,
                 u.Name,
@@ -84,5 +131,7 @@ public sealed class GetContestInstitutionsHandler
                     ? cohorts
                     : new List<ContestInstitutionCohortDto>()))
             .ToList();
+
+        return new ContestInstitutionsLookupDto(institutionDtos, globalLearnerCount);
     }
 }

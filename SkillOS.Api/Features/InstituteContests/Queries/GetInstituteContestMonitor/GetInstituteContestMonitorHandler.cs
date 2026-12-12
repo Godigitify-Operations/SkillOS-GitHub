@@ -98,11 +98,12 @@ public sealed class GetInstituteContestMonitorHandler
 
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
         var isGlobal = !contest.UniversityId.HasValue;
-        int? totalInstituteLearners = cohortIds.Count == 0 && contest.UniversityId.HasValue && !isPublic
-            ? await _learners.Get()
-                .AsNoTracking()
-                .CountAsync(l => !l.IsDeleted && l.UniversityId == contest.UniversityId.Value, cancellationToken)
-            : null;
+        var totalInstituteLearners = await InstituteContestTenantHelper.CountEligibleLearnersAsync(
+            _learners,
+            _userRoles,
+            contest,
+            cohortIds.Count,
+            cancellationToken);
 
         var recentSubmissions = await _submissions.Get()
             .AsNoTracking()
