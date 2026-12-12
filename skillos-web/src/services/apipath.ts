@@ -128,6 +128,7 @@ export const API_PATH = {
     /** Degree names per education stage — the onboarding course pick-list. */
     BY_STAGE: "courses/by-stage",
     BY_SLUG: "courses/{slug}",
+    ADMIN_DETAIL: "courses/admin/{slug}",
   },
 
   INSTITUTIONS: {

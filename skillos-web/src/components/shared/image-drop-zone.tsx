@@ -30,6 +30,8 @@ export interface ImageDropZoneProps {
   alt?: string;
   cropAspect?: number;
   objectFit?: "cover" | "contain";
+  /** "sm" renders a compact thumbnail preview (e.g. for avatars) instead of a full-width card. */
+  previewSize?: "default" | "sm";
   className?: string;
 }
 
@@ -51,6 +53,7 @@ export function ImageDropZone({
   alt = "",
   cropAspect,
   objectFit = "cover",
+  previewSize = "default",
   className,
 }: ImageDropZoneProps) {
   const inputId = useId();
@@ -107,7 +110,43 @@ export function ImageDropZone({
   );
 
   const preview = value ? (
-    <div className="space-y-2">
+    previewSize === "sm" ? (
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-2.5">
+        <div className="relative size-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+          {/* A plain <img>: admin-uploaded blob hosts are not allow-listed in next.config for next/image. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={value}
+            alt={alt}
+            className="size-full object-cover"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="text-primary"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <ImagePlus aria-hidden="true" />
+            Change Image
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            disabled={busy}
+            onClick={() => onChange("")}
+          >
+            <Trash2 aria-hidden="true" />
+            Remove
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <div className="space-y-2">
       <div
         className={cn(
           "relative overflow-hidden rounded-xl border border-border",
@@ -157,6 +196,7 @@ export function ImageDropZone({
         </Button>
       </div>
     </div>
+    )
   ) : null;
 
   return (

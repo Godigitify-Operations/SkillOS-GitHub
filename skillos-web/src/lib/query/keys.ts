@@ -55,6 +55,7 @@ export const queryKeys = {
       [...queryKeys.courses.universities(), params] as const,
     details: () => [...queryKeys.courses.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.courses.details(), slug] as const,
+    adminDetail: (slug: string) => [...queryKeys.courses.details(), "admin", slug] as const,
     byStage: (stage?: string) => [...queryKeys.courses.all(), "by-stage", stage ?? "all"] as const,
   },
   instituteCourses: {

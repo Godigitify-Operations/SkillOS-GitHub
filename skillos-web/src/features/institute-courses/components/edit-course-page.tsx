@@ -29,6 +29,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
+import { SkillOsCourseForm } from "@/features/courses/components/admin/skillos-course-form";
+import { useAdminCourseDetail } from "@/features/courses/hooks/use-courses";
+import { ADMIN_COURSES_PATH } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
 import { CohortStatus } from "@/services/cohorts-api";
 import { useCohorts } from "@/features/cohorts/data/queries";
@@ -75,7 +78,15 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
   const { data: departments = [], isLoading: isDepartmentsLoading } = useInstituteDepartments();
   const { data: metadata } = useCourseMetadata();
 
-  if (isCourseLoading || isDepartmentsLoading) {
+  const isSkillOsCourse =
+    coursesBasePath === ADMIN_COURSES_PATH && Boolean(course) && !course?.departmentId;
+  const {
+    data: adminCourse,
+    isLoading: isAdminCourseLoading,
+    isError: isAdminCourseError,
+  } = useAdminCourseDetail(slug, isSkillOsCourse);
+
+  if (isCourseLoading || isDepartmentsLoading || (isSkillOsCourse && isAdminCourseLoading)) {
     return (
       <div className="flex flex-col gap-6 p-6">
         <Skeleton className="h-8 w-48 rounded-xl" />
@@ -85,7 +96,7 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
     );
   }
 
-  if (isCourseError || !course) {
+  if (isCourseError || !course || (isSkillOsCourse && (isAdminCourseError || !adminCourse))) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center">
         <h3 className="text-base font-semibold text-foreground">Course not found</h3>
@@ -94,6 +105,17 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
           <Button variant="outline" size="sm">Back to Courses</Button>
         </Link>
       </div>
+    );
+  }
+
+  if (isSkillOsCourse && adminCourse) {
+    return (
+      <SkillOsCourseForm
+        key={adminCourse.courseId}
+        mode="edit"
+        slug={slug}
+        initialCourse={adminCourse}
+      />
     );
   }
 

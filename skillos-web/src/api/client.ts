@@ -42,6 +42,7 @@ export const api = {
   learnerSubmissions: createLearnerSubmissionsApi(directHttp),
   auth: createAuthApi(directHttp),
   onboarding: createOnboardingApi(directHttp),
+  courses: createCoursesApi(directHttp),
   instituteCourses: createInstituteCoursesApi(directHttp),
   programmes: createProgrammesApi(directHttp),
   instituteContests: createInstituteContestsApi(directHttp),
