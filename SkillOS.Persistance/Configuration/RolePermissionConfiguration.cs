@@ -10,80 +10,78 @@ namespace SkillOS.Persistance.Configuration;
 public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
 {
     /// <summary>
-    /// Every seeded permission row. The id is the index + 1, so only ever append — reordering
-    /// renumbers live rows.
+    /// Every seeded permission row, with its id spelled out. Ids are never reused or renumbered: a
+    /// removed grant leaves a gap (the migration deletes that row), and a new one takes the next
+    /// unused id. Highest id in use: 49.
     /// </summary>
-    private static readonly (Guid Role, MenuTypes Menu, List<PermissionType> Permissions)[] Grants =
+    private static readonly (int Id, Guid Role, MenuTypes Menu, List<PermissionType> Permissions)[] Grants =
     [
-        // ids 1-11: Administrator
-        (SeedData.AdminRoleId,   MenuTypes.ManageUsers,           PermissionTypeExtensions.AllPermission),
-        (SeedData.AdminRoleId,   MenuTypes.ManageRoles,           PermissionTypeExtensions.AllPermission),
-        (SeedData.AdminRoleId,   MenuTypes.ManageRolePermissions, PermissionTypeExtensions.ViewAddEdit),
-        (SeedData.AdminRoleId,   MenuTypes.ManageUserPermissions, PermissionTypeExtensions.ViewAddEdit),
-        (SeedData.AdminRoleId,   MenuTypes.ActivityLogs,          PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,   MenuTypes.AdminDashboard,        PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,   MenuTypes.ManageLearners,        PermissionTypeExtensions.AllPermission),
-        (SeedData.AdminRoleId,   MenuTypes.Settings,              PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,   MenuTypes.SettingsAccount,       PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,   MenuTypes.SettingsNotifications, PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,   MenuTypes.SettingsPrivacy,       PermissionTypeExtensions.ViewOnly),
+        // Administrator (super admin) holds exactly: Dashboard, Institutes, Students, Programmes,
+        // Courses, Contests, Roles & Permissions, Activity Log. Ids 1, 3, 4, 8-11 and 48
+        // (Manage Users, Role/User Permissions, Settings, Code Studio) were removed on purpose.
+        ( 2, SeedData.AdminRoleId,   MenuTypes.ManageRoles,           PermissionTypeExtensions.AllPermission),
+        ( 5, SeedData.AdminRoleId,   MenuTypes.ActivityLogs,          PermissionTypeExtensions.ViewOnly),
+        ( 6, SeedData.AdminRoleId,   MenuTypes.AdminDashboard,        PermissionTypeExtensions.ViewOnly),
+        ( 7, SeedData.AdminRoleId,   MenuTypes.ManageLearners,        PermissionTypeExtensions.AllPermission),
 
         // ids 12-17: Learner
-        (SeedData.LearnerRoleId, MenuTypes.LearnerDashboard,      PermissionTypeExtensions.ViewOnly),
-        (SeedData.LearnerRoleId, MenuTypes.MyProfile,             PermissionTypeExtensions.ViewOnly),
-        (SeedData.LearnerRoleId, MenuTypes.Settings,              PermissionTypeExtensions.ViewOnly),
-        (SeedData.LearnerRoleId, MenuTypes.SettingsAccount,       PermissionTypeExtensions.ViewOnly),
-        (SeedData.LearnerRoleId, MenuTypes.SettingsNotifications, PermissionTypeExtensions.ViewOnly),
-        (SeedData.LearnerRoleId, MenuTypes.SettingsPrivacy,       PermissionTypeExtensions.ViewOnly),
+        (12, SeedData.LearnerRoleId, MenuTypes.LearnerDashboard,      PermissionTypeExtensions.ViewOnly),
+        (13, SeedData.LearnerRoleId, MenuTypes.MyProfile,             PermissionTypeExtensions.ViewOnly),
+        (14, SeedData.LearnerRoleId, MenuTypes.Settings,              PermissionTypeExtensions.ViewOnly),
+        (15, SeedData.LearnerRoleId, MenuTypes.SettingsAccount,       PermissionTypeExtensions.ViewOnly),
+        (16, SeedData.LearnerRoleId, MenuTypes.SettingsNotifications, PermissionTypeExtensions.ViewOnly),
+        (17, SeedData.LearnerRoleId, MenuTypes.SettingsPrivacy,       PermissionTypeExtensions.ViewOnly),
 
         // ids 18-28: InstituteAdmin
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.AllPermission),
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteReports,     PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteSettings,    PermissionTypeExtensions.AllPermission),
-        (SeedData.InstituteAdminRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstituteAdminRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstituteAdminRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstituteAdminRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
+        (18, SeedData.InstituteAdminRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
+        (19, SeedData.InstituteAdminRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+        (20, SeedData.InstituteAdminRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.AllPermission),
+        (21, SeedData.InstituteAdminRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
+        (22, SeedData.InstituteAdminRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
+        (23, SeedData.InstituteAdminRoleId, MenuTypes.InstituteReports,     PermissionTypeExtensions.ViewOnly),
+        (24, SeedData.InstituteAdminRoleId, MenuTypes.InstituteSettings,    PermissionTypeExtensions.AllPermission),
+        (25, SeedData.InstituteAdminRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
+        (26, SeedData.InstituteAdminRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
+        (27, SeedData.InstituteAdminRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
+        (28, SeedData.InstituteAdminRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
 
         // id 29: Learner — Skill Passport (appended so existing grant ids stay unchanged)
-        (SeedData.LearnerRoleId, MenuTypes.SkillPassport,               PermissionTypeExtensions.ViewAddEdit),
+        (29, SeedData.LearnerRoleId, MenuTypes.SkillPassport,               PermissionTypeExtensions.ViewAddEdit),
 
         // ids 30-31: InstituteContests (appended after SkillPassport)
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
-        (SeedData.AdminRoleId,          MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+        (30, SeedData.InstituteAdminRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+        (31, SeedData.AdminRoleId,          MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
 
         // id 32: SuperAdmin — Courses
-        (SeedData.AdminRoleId,          MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+        (32, SeedData.AdminRoleId,          MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
 
         // ids 33-41: Instructor
-        (SeedData.InstructorRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstructorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstructorRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstructorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
-        (SeedData.InstructorRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
-        (SeedData.InstructorRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstructorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstructorRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
-        (SeedData.InstructorRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
+        (33, SeedData.InstructorRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
+        (34, SeedData.InstructorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.ViewOnly),
+        (35, SeedData.InstructorRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.ViewOnly),
+        (36, SeedData.InstructorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
+        (37, SeedData.InstructorRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
+        (38, SeedData.InstructorRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
+        (39, SeedData.InstructorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
+        (40, SeedData.InstructorRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
+        (41, SeedData.InstructorRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
 
         // id 42: Learner — Contests
-        (SeedData.LearnerRoleId,        MenuTypes.StudentContests,      PermissionTypeExtensions.ViewOnly),
+        (42, SeedData.LearnerRoleId,        MenuTypes.StudentContests,      PermissionTypeExtensions.ViewOnly),
 
         // id 43: Learner — Leaderboard
-        (SeedData.LearnerRoleId,        MenuTypes.StudentLeaderboard,   PermissionTypeExtensions.ViewOnly),
+        (43, SeedData.LearnerRoleId,        MenuTypes.StudentLeaderboard,   PermissionTypeExtensions.ViewOnly),
 
         // ids 44-46: InstituteProgrammes (appended so existing grant ids stay unchanged)
-        (SeedData.InstituteAdminRoleId, MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
-        (SeedData.AdminRoleId,          MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
-        (SeedData.InstructorRoleId,     MenuTypes.InstituteProgrammes, PermissionTypeExtensions.ViewOnly),
+        (44, SeedData.InstituteAdminRoleId, MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
+        (45, SeedData.AdminRoleId,          MenuTypes.InstituteProgrammes, PermissionTypeExtensions.AllPermission),
+        (46, SeedData.InstructorRoleId,     MenuTypes.InstituteProgrammes, PermissionTypeExtensions.ViewOnly),
 
-        // ids 47-48: CodeStudio (appended so existing grant ids stay unchanged)
-        (SeedData.LearnerRoleId,        MenuTypes.CodeStudio,          PermissionTypeExtensions.ViewOnly),
-        (SeedData.AdminRoleId,          MenuTypes.CodeStudio,          PermissionTypeExtensions.ViewOnly),
+        // id 47: CodeStudio
+        (47, SeedData.LearnerRoleId,        MenuTypes.CodeStudio,          PermissionTypeExtensions.ViewOnly),
+
+        // id 49: SuperAdmin — Institutes
+        (49, SeedData.AdminRoleId,      MenuTypes.ManageInstitutes,    PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)
@@ -100,9 +98,9 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
             .HasForeignKey(rp => rp.MenuId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasData(Grants.Select((grant, index) => new RolePermission
+        builder.HasData(Grants.Select(grant => new RolePermission
         {
-            Id = index + 1,
+            Id = grant.Id,
             RoleId = grant.Role,
             MenuId = (int)grant.Menu,
             Permissions = grant.Permissions,

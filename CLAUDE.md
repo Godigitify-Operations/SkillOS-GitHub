@@ -70,7 +70,9 @@ only from a role grant or a user override. Consequences worth knowing:
   grant in `RolePermissionConfiguration.AdminGrants` (or via the API) when you add a menu.
 - The seed in `Configuration/SeedData.cs` + `RoleConfiguration` + `UserRoleConfiguration` +
   `RolePermissionConfiguration` is the *only* way into a fresh database. It wires
-  admin user → `Administrator` role → every administration menu. Don't break that chain.
+  admin user → `Administrator` role → the super admin's menus (Dashboard, Institutes, Students,
+  Programmes, Courses, Contests, Roles & Permissions, Activity Log — deliberately not Manage Users,
+  User/Role Permissions, Settings or Code Studio). Don't break that chain.
 - The JWT carries no role claims — authorization is resolved from the database per request, so
   permission changes take effect immediately rather than at token expiry.
 

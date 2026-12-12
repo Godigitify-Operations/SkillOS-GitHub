@@ -12998,12 +12998,12 @@ namespace SkillOS.Persistance.Migrations
                         {
                             Id = 102,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Create and edit roles",
+                            Description = "Create roles and grant them menu permissions",
                             DisplayOrder = 3,
                             Icon = "ShieldCheck",
                             IsDeleted = false,
                             ModuleId = 1,
-                            Name = "Manage Roles",
+                            Name = "Roles & Permissions",
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
                             Route = "/admin/roles"
@@ -13045,7 +13045,7 @@ namespace SkillOS.Persistance.Migrations
                             Icon = "ScrollText",
                             IsDeleted = false,
                             ModuleId = 1,
-                            Name = "Activity Logs",
+                            Name = "Activity Log",
                             NavSection = 2,
                             PermissionsSupported = new[] { 1 },
                             Route = "/admin/activity-logs"
@@ -13059,10 +13059,24 @@ namespace SkillOS.Persistance.Migrations
                             Icon = "GraduationCap",
                             IsDeleted = false,
                             ModuleId = 1,
-                            Name = "Manage Students",
+                            Name = "Students",
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
                             Route = "/admin/students"
+                        },
+                        new
+                        {
+                            Id = 108,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Onboard and manage partner institutes",
+                            DisplayOrder = 8,
+                            Icon = "Building2",
+                            IsDeleted = false,
+                            ModuleId = 1,
+                            Name = "Institutes",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/admin/institutes"
                         },
                         new
                         {
@@ -13562,42 +13576,12 @@ namespace SkillOS.Persistance.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 101,
-                            Permissions = new[] { 1, 2, 3, 4 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
                             Id = 2,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
                             MenuId = 102,
                             Permissions = new[] { 1, 2, 3, 4 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
-                            Id = 3,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 103,
-                            Permissions = new[] { 1, 2, 3 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
-                            Id = 4,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 104,
-                            Permissions = new[] { 1, 2, 3 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         },
                         new
@@ -13628,46 +13612,6 @@ namespace SkillOS.Persistance.Migrations
                             IsDeleted = false,
                             MenuId = 107,
                             Permissions = new[] { 1, 2, 3, 4 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
-                            Id = 8,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 301,
-                            Permissions = new[] { 1 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
-                            Id = 9,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 302,
-                            Permissions = new[] { 1 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
-                            Id = 10,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 303,
-                            Permissions = new[] { 1 },
-                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
-                        },
-                        new
-                        {
-                            Id = 11,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
-                            MenuId = 304,
-                            Permissions = new[] { 1 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         },
                         new
@@ -14032,12 +13976,12 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 48,
+                            Id = 49,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
-                            MenuId = 206,
-                            Permissions = new[] { 1 },
+                            MenuId = 108,
+                            Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });
                 });
