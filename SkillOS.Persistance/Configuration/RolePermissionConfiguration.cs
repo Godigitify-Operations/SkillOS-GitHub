@@ -104,9 +104,9 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
             RoleId = grant.Role,
             MenuId = (int)grant.Menu,
             Permissions = grant.Permissions,
-            IsActive = true,
+            IsActive = grant.Menu != MenuTypes.InstituteGrading,
             CreatedAt = SeedData.SeedDate,
-            IsDeleted = false
+            IsDeleted = grant.Menu == MenuTypes.InstituteGrading
         }));
     }
 }

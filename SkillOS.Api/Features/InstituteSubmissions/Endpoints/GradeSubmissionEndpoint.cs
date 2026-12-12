@@ -15,7 +15,7 @@ public sealed class GradeSubmissionRequest
     public string? FeedbackText { get; set; }
 }
 
-[SkillOSAccess(MenuTypes.InstituteGrading, PermissionType.Edit)]
+[SkillOSAccess(MenuTypes.InstituteSubmissions, PermissionType.Edit)]
 public sealed class GradeSubmissionEndpoint(IMediator mediator)
     : Endpoint<GradeSubmissionRequest, Results<Ok<ApiResponse<InstituteSubmissionDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
