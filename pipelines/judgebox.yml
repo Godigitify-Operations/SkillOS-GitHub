@@ -1,0 +1,52 @@
+# Build and deploy SkillOS.JudgeBox — the code-execution proxy — to app-skillos-judge-prod-cin.
+#
+# Its own pipeline rather than a third `deploy` value in azure-pipelines.yml: JudgeBox shares no
+# code with the API or the web app and changes on a different rhythm, so a push that only touches
+# JudgeBox should not rebuild the other two, and one that does not touch it should not restart it.
+# The path filter below does that.
+#
+# Prerequisites, in order (infra/README.md § JudgeBox):
+#   1. The infra deployment has run with SKILLOS_JUDGEBOX_RAPIDAPI_KEY and
+#      SKILLOS_JUDGEBOX_INTERNAL_API_KEY set — that creates the site, its access restriction, its
+#      Key Vault grant, and both secrets. This pipeline checks for the secrets and stops if either
+#      is missing.
+#   2. Then this pipeline.
+#   3. Then set `judgeBoxBaseUrl` in pipelines/vars/<env>.yml and run the backend (or app-settings
+#      `api`) — that is the switch that makes the API start calling JudgeBox.
+#
+# Register it in Azure DevOps as a separate pipeline pointing at this file.
+
+name: judgebox-$(Date:yyyyMMdd)$(Rev:.r)
+
+parameters:
+  - name: environment
+    displayName: Environment
+    type: string
+    default: prod
+    values:
+      - prod
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - SkillOS.JudgeBox
+      - pipelines/judgebox.yml
+      - pipelines/stages/judgebox.yml
+      - pipelines/steps/judgebox-app-settings.yml
+
+pr: none
+
+variables:
+  - template: vars/${{ parameters.environment }}.yml
+  - name: buildConfiguration
+    value: Release
+  # Same SDK as azure-pipelines.yml; tracks SkillOS.JudgeBox's net10.0 target and the site's
+  # DOTNETCORE|10.0 runtime (infra/modules/judgebox.bicep).
+  - name: dotnetVersion
+    value: 10.0.x
+
+stages:
+  - template: stages/judgebox.yml

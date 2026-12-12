@@ -53,6 +53,9 @@ variables:
     value: app-skillos-prod-cin
   - name: webAppName
     value: app-skillos-web-prod-cin
+  # Third site on the shared plan (infra/modules/judgebox.bicep). Reachable only from the API.
+  - name: judgeBoxAppName
+    value: app-skillos-judge-prod-cin
 
   # --- API settings --------------------------------------------------------------------------
   - name: aspnetcoreEnvironment
@@ -109,13 +112,28 @@ variables:
   - name: githubRedirectUri
     value: https://skillos.techlearns.in/api/auth/github
 
-  # --- JudgeBox (disabled until JudgeBox deployment + Key Vault secrets are provisioned) ---
-  # Leave judgeBoxBaseUrl empty and judgeBoxContestAutoJudgingEnabled false until JudgeBox
-  # hosting and `judgebox-internal-api-key` are provisioned.
+  # --- JudgeBox -------------------------------------------------------------------------------
+  # judgeBoxBaseUrl is THE switch that makes the API call JudgeBox. While it is empty the backend
+  # stage writes neither it nor the `judgebox-internal-api-key` reference, so the API reports
+  # JudgeBox unconfigured. Set it to https://$(judgeBoxAppName).azurewebsites.net only AFTER
+  # pipelines/judgebox.yml has deployed once — that pipeline is what proves the vault secret exists,
+  # and a reference to a missing secret reaches the app as a literal string.
+  #
+  # Server-to-server only, never sent to a browser: JudgeBox admits nothing but the API's outbound
+  # IPs, so this value needs no CORS entry and must never become a NEXT_PUBLIC_ one.
   - name: judgeBoxBaseUrl
     value: ''
+  # Contest auto-judging is a second, separate switch on top of the one above.
   - name: judgeBoxContestAutoJudgingEnabled
     value: 'false'
+
+  # Written onto the JudgeBox site (pipelines/steps/judgebox-app-settings.yml): requests per
+  # RateLimitWindowSeconds (60) per caller partition. Keep the sum within the RapidAPI plan's quota —
+  # past it Judge0 answers 429 and JudgeBox turns that into a 502 for every caller.
+  - name: judgeBoxContestRateLimitPermitLimit
+    value: '600'
+  - name: judgeBoxPracticeRateLimitPermitLimit
+    value: '120'
 
   # --- Frontend settings ---------------------------------------------------------------------
   # Where the Next.js SERVER reaches the API. Server-side only; never sent to the browser.

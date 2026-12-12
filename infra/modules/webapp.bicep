@@ -20,6 +20,16 @@ param location string
 param tags object
 param sku string
 
+@description('Resource id of the App Insights component the API reports to. Written as the portal\'s `hidden-link: /app-insights-resource-id` tag, which is what links the site\'s Application Insights blade to it. Empty adds no tag.')
+param appInsightsResourceId string = ''
+
+// Template-owned tags REPLACE the site's tags on every deployment, so the portal's link tag has to
+// be declared here or the next `az deployment` strips it. Telemetry does not depend on it (that is
+// APPLICATIONINSIGHTS_CONNECTION_STRING, written by the pipeline); only the portal shortcut does.
+var siteTags = empty(appInsightsResourceId) ? tags : union(tags, {
+  'hidden-link: /app-insights-resource-id': appInsightsResourceId
+})
+
 // F1 (Free) rejects Always On and doesn't honour health-check instance
 // replacement, so both are switched off there; every paid tier gets them.
 var isFreeTier = sku == 'F1'
@@ -40,7 +50,7 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
 resource site 'Microsoft.Web/sites@2024-04-01' = {
   name: appName
   location: location
-  tags: tags
+  tags: siteTags
   identity: {
     type: 'SystemAssigned'
   }
@@ -61,5 +71,8 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
 output principalId string = site.identity.principalId
 output defaultHostName string = site.properties.defaultHostName
 
-// The frontend runs on this same plan — see modules/frontend.bicep.
+// The frontend and JudgeBox run on this same plan — see modules/frontend.bicep, modules/judgebox.bicep.
 output planId string = plan.id
+
+// JudgeBox admits only these addresses (modules/judgebox.bicep).
+output possibleOutboundIpAddresses string = site.properties.possibleOutboundIpAddresses

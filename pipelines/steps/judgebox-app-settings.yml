@@ -1,0 +1,52 @@
+# Writes every application setting on the JudgeBox App Service. The ONE definition of them: the
+# JudgeBox deploy stage runs it before shipping code, and pipelines/app-settings.yml runs it on its
+# own. Add a setting here and both get it.
+
+steps:
+  - task: AzureCLI@2
+    displayName: Apply JudgeBox app settings
+    inputs:
+      azureSubscription: $(azureServiceConnection)
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+
+        # Both secrets must exist BEFORE their references are written. A reference to a missing
+        # secret is not an error to App Service: it hands the app the literal
+        # `@Microsoft.KeyVault(...)` string, so JudgeBox starts "configured" with an internal key
+        # nobody knows and a RapidAPI key Judge0 rejects. This reads secret METADATA through ARM
+        # (control plane) — the service connection has no data-plane role and never sees a value.
+        SUB=$(az account show --query id -o tsv)
+        for SECRET in judgebox-rapidapi-key judgebox-internal-api-key; do
+          if ! az resource show -o none --ids \
+              "/subscriptions/$SUB/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.KeyVault/vaults/$KEY_VAULT_NAME/secrets/$SECRET" \
+              2>/dev/null; then
+            echo "##[error]Key Vault secret '$SECRET' does not exist in $KEY_VAULT_NAME."
+            echo "##[error]Create it first: rerun the infra deployment with SKILLOS_JUDGEBOX_RAPIDAPI_KEY and SKILLOS_JUDGEBOX_INTERNAL_API_KEY set (infra/README.md § JudgeBox)."
+            exit 1
+          fi
+        done
+
+        KV="@Microsoft.KeyVault(VaultName=$KEY_VAULT_NAME;SecretName="
+
+        SETTINGS=(
+          "ASPNETCORE_ENVIRONMENT=$ASPNETCORE_ENVIRONMENT_VALUE"
+          "RapidApi__Judge0__ApiKey=${KV}judgebox-rapidapi-key)"
+          # The same secret the API sends as X-JudgeBox-Key (JudgeBox__InternalApiKey).
+          "RapidApi__Judge0__InternalApiKey=${KV}judgebox-internal-api-key)"
+          "RapidApi__Judge0__ContestRateLimitPermitLimit=$CONTEST_RATE_LIMIT"
+          "RapidApi__Judge0__PracticeRateLimitPermitLimit=$PRACTICE_RATE_LIMIT"
+        )
+
+        az webapp config appsettings set -g "$RESOURCE_GROUP" -n "$JUDGEBOX_APP_NAME" \
+          --settings "${SETTINGS[@]}" -o none
+
+        echo "Applied ${#SETTINGS[@]} settings to $JUDGEBOX_APP_NAME"
+    env:
+      RESOURCE_GROUP: $(resourceGroup)
+      KEY_VAULT_NAME: $(keyVaultName)
+      JUDGEBOX_APP_NAME: $(judgeBoxAppName)
+      ASPNETCORE_ENVIRONMENT_VALUE: $(aspnetcoreEnvironment)
+      CONTEST_RATE_LIMIT: $(judgeBoxContestRateLimitPermitLimit)
+      PRACTICE_RATE_LIMIT: $(judgeBoxPracticeRateLimitPermitLimit)

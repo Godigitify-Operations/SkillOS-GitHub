@@ -180,13 +180,20 @@ handlers; the future Document Vault can build its request/confirm workflow on th
 both — a `deploy` parameter chosen at queue time, resolved with `${{ if }}` so a skipped app has no
 stage at all rather than a grey one. Stage bodies live in `pipelines/stages/`.
 
-Two Linux App Services in `rg-techlearns-lms-prod01`, both on the single B1 plan
-`asp-skillos-prod-cin` — one thing to scale:
+Three Linux App Services in `rg-techlearns-lms-prod01`, all on the single B1 plan
+`asp-skillos-prod-cin`, so there is one thing to scale:
 
 | | App Service | Runtime |
 |---|---|---|
 | API | `app-skillos-prod-cin` | `DOTNETCORE\|10.0` |
 | Web | `app-skillos-web-prod-cin` | `NODE\|22-lts`, started with `node server.js` |
+| JudgeBox | `app-skillos-judge-prod-cin` | `DOTNETCORE\|10.0`. Only the API's outbound IPs can reach it, and it has its own pipeline, `pipelines/judgebox.yml` |
+
+**JudgeBox has its own pipeline and is never public.** `judgeBoxBaseUrl` in `pipelines/vars/prod.yml`
+is the switch that makes the API call it. Set it only after `pipelines/judgebox.yml` has deployed
+once, because that pipeline is what checks the Key Vault secrets exist. The access restriction is
+built from the API's outbound IPs, so rerun the infra deployment after any plan move that changes
+them. See [infra/README.md § JudgeBox](infra/README.md#judgebox).
 
 The plan was F1 until it was upgraded, and B1 lifts the quota that mattered: on free, the two sites
 shared the plan's `WPStopRequests` allowance of **15 worker restarts a day**, which app-setting

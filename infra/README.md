@@ -15,7 +15,7 @@ Every name is `<type>-<workload>-<env>-<region>`, built by `main.bicep` from the
 | Piece | Values |
 |---|---|
 | `type` | CAF abbreviation: `rg`, `asp`, `app`, `psql`, `kv`, `log`, `appi`, `acs`, `email` |
-| `workload` | `skillos` (the API and everything it owns) \| `skillos-web` (the Next.js frontend) |
+| `workload` | `skillos` (the API and everything it owns) \| `skillos-web` (the Next.js frontend) \| `skillos-judge` (SkillOS.JudgeBox) |
 | `env` | `prod` \| `stage` \| `dev` |
 | `region` | `cin` (Central India), `sin` (South India), `win` (West India) |
 
@@ -26,8 +26,8 @@ template only references that group — its tags are left alone, and an incremen
 touches the TechLearns resources in it.
 
 The frontend, which is its own workload named for the repo folder it deploys, is
-`app-skillos-web-prod-cin`. There is no `asp-skillos-web-*` — both sites run on
-`asp-skillos-prod-cin`.
+`app-skillos-web-prod-cin`. JudgeBox is `app-skillos-judge-prod-cin`. There is no
+`asp-skillos-web-*` or `asp-skillos-judge-*` — all three sites run on `asp-skillos-prod-cin`.
 
 ## What gets created
 
@@ -35,6 +35,7 @@ The frontend, which is its own workload named for the repo folder it deploys, is
 |---|---|
 | App Service (Linux, .NET 10) | The API. System-assigned identity, HTTPS only; health check on `/api/health` on paid tiers |
 | App Service (Linux, Node 22) | The `skillos-web` frontend, on the same plan; starts with `node server.js` |
+| App Service (Linux, .NET 10) | `SkillOS.JudgeBox`, on the same plan; reachable only from the API's outbound IPs — see [JudgeBox](#judgebox) |
 | PostgreSQL Flexible Server 16 | `Standard_B1ms`, DB `skillos`; the API runs migrations at startup as the admin user |
 | Key Vault (RBAC) | Holds every secret; the app reads them via `@Microsoft.KeyVault(...)` references |
 | ACS + Email Service | Azure-managed sender domain, plus `emailCustomDomain` when set; `Email:FromAddress` is derived from whichever wins |
@@ -130,6 +131,9 @@ $env:SKILLOS_HANGFIRE_DASHBOARD_TOKEN = "<opaque string>"
 # the respective social sign-in unconfigured (EXT_001 / EXT_005) rather than half-configured — see below.
 $env:SKILLOS_GOOGLE_CLIENT_SECRET    = "GOCSPX-…"
 $env:SKILLOS_GITHUB_CLIENT_SECRET    = "<github-oauth-client-secret>"
+# Optional, both or neither — see § JudgeBox.
+$env:SKILLOS_JUDGEBOX_RAPIDAPI_KEY     = "<RapidAPI Judge0 key>"
+$env:SKILLOS_JUDGEBOX_INTERNAL_API_KEY = "<32+ random chars>"
 
 az deployment sub create `
   --name skillos-prod `
@@ -189,12 +193,62 @@ that writes app settings, so a fresh environment is not usable until it has run 
    key in Google Cloud Console rather than by secrecy. Empty or undefined is supported — Current
    Location becomes a plain text box. Changing it means a new frontend build, not a restart.
 
+## JudgeBox
+
+`SkillOS.JudgeBox` is the code-execution proxy in front of Judge0 on RapidAPI. It runs no untrusted
+code itself, so it needs no sandbox or privileged container and can live on an ordinary App Service:
+`app-skillos-judge-prod-cin`, the third site on `asp-skillos-prod-cin`. It is a thin proxy that
+spends each request waiting on Judge0, so it adds little load to the B1 plan. Its own rate limiter
+caps contest bursts.
+
+**Only the API can reach it.** `modules/judgebox.bicep` sets access restrictions that allow just the
+API site's `possibleOutboundIpAddresses` and deny everything else, so every other caller, including
+build agents and the browser, gets App Service's 403. On top of that, JudgeBox checks the
+`X-JudgeBox-Key` shared secret on every `/api/judge/*` call. Both layers are needed: outbound IPs on
+multi-tenant App Service are shared with other customers, and the key alone would leave `/health`
+public. Together they stand in for a VNet until one exists (see below). The Kudu (SCM) site keeps
+its own open rules so the pipeline can still deploy.
+
+> **Rerun the infra deployment after any plan move that changes the API's outbound IPs**, such as a
+> tier-family change (B1 → P1v3). Until you do, the API's new addresses get 403 from JudgeBox and
+> Code Studio / contest judging fail with a JudgeBox error.
+
+Two Key Vault secrets, created only when their `SKILLOS_*` variable is set (both or neither):
+
+| Secret | Read by |
+|---|---|
+| `judgebox-rapidapi-key` | JudgeBox, as `RapidApi:Judge0:ApiKey` |
+| `judgebox-internal-api-key` | JudgeBox as `RapidApi:Judge0:InternalApiKey` **and** the API as `JudgeBox:InternalApiKey` |
+
+JudgeBox's managed identity gets **Key Vault Secrets User**, the same grant the API has.
+
+Turning it on, in order:
+
+1. Run the infra deployment with `SKILLOS_JUDGEBOX_RAPIDAPI_KEY` and
+   `SKILLOS_JUDGEBOX_INTERNAL_API_KEY` set. That creates the site, the restriction, the grant and
+   both secrets. (The site is created on every run either way; without the secrets it just stays
+   empty.)
+2. Run **`pipelines/judgebox.yml`**, registered in Azure DevOps as its own pipeline. It checks that
+   both secrets exist through ARM metadata, without reading a value, and stops if either is missing.
+   Then it writes the app settings, deploys, and checks that the site is Running **and** answers a
+   public caller with 403. A 200 fails the run, because it means the restriction is gone.
+3. Set `judgeBoxBaseUrl` in `pipelines/vars/prod.yml` to
+   `https://app-skillos-judge-prod-cin.azurewebsites.net` and run the backend stage (or
+   `app-settings.yml` with `api`). This is the switch. The API's settings step writes the
+   `JudgeBox__InternalApiKey` reference only when that URL is set, so the API never holds a reference
+   to a secret that is not there. Contest auto-judging is a second switch,
+   `judgeBoxContestAutoJudgingEnabled`.
+
+The pipeline cannot health-check JudgeBox directly, because the agent is outside the restriction.
+The end-to-end check is Code Studio "Run" returning a result after step 3.
+
 ## Growing up later
 
 Deliberately deferred while the project is small, in rough priority order:
 
 - VNet integration + private Postgres access (today: `Allow Azure services` firewall rule,
-  because multi-tenant App Service has no stable outbound IP).
+  because multi-tenant App Service has no stable outbound IP). The same VNet would let JudgeBox take
+  a private endpoint and drop its outbound-IP allow-list.
 - A non-admin database role for the app, once migrations move out of app startup.
 - Zone redundancy / HA on Postgres, plan scale-out, geo-redundant backups.
 - Running `az deployment sub create` from the pipeline too. Today the templates are applied by

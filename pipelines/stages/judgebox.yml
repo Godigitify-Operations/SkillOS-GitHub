@@ -1,0 +1,104 @@
+# Build and deploy SkillOS.JudgeBox to its Linux App Service (the third site on the shared plan),
+# and write the app settings it runs on. Config goes BEFORE code, as in the backend stage, so the
+# new build boots already holding it.
+
+stages:
+  - stage: judgebox
+    displayName: JudgeBox
+
+    jobs:
+      - job: build
+        displayName: Build JudgeBox
+        pool:
+          vmImage: ubuntu-latest
+
+        steps:
+          - task: UseDotNet@2
+            displayName: Use .NET SDK $(dotnetVersion)
+            inputs:
+              version: $(dotnetVersion)
+
+          # Only the JudgeBox project: it references nothing else in the solution, and restoring
+          # the whole thing would make a JudgeBox deploy wait on (and fail with) the API.
+          - script: >-
+              dotnet publish SkillOS.JudgeBox/SkillOS.JudgeBox.csproj
+              -c $(buildConfiguration)
+              -o $(Build.ArtifactStagingDirectory)/judgebox
+            displayName: Publish
+
+          - task: ArchiveFiles@2
+            displayName: Archive
+            inputs:
+              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/judgebox
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/judgebox.zip
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish artifact
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)/judgebox.zip
+              artifact: judgebox
+
+      - job: deploy
+        displayName: Deploy JudgeBox
+        dependsOn: build
+        condition: succeeded()
+        pool:
+          vmImage: ubuntu-latest
+
+        steps:
+          - checkout: none
+
+          - task: DownloadPipelineArtifact@2
+            displayName: Download artifact
+            inputs:
+              artifact: judgebox
+              path: $(Pipeline.Workspace)/judgebox
+
+          # Fails the run, before anything is written, if either Key Vault secret is missing.
+          - template: ../steps/judgebox-app-settings.yml
+
+          - task: AzureWebApp@1
+            displayName: Deploy to $(judgeBoxAppName)
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              appType: webAppLinux
+              appName: $(judgeBoxAppName)
+              package: $(Pipeline.Workspace)/judgebox/judgebox.zip
+              runtimeStack: DOTNETCORE|10.0
+
+          # This agent is NOT allowed to reach JudgeBox — only the API's outbound IPs are
+          # (infra/modules/judgebox.bicep). So instead of a health check, assert the two things an
+          # outsider can see: the site is Running, and it refuses us. A 200 here means the access
+          # restriction is gone and JudgeBox's /health is on the open internet — fail loudly.
+          #
+          # Proof that JudgeBox actually answers is the API's: Code Studio "Run" returns a result
+          # instead of a JudgeBox error once judgeBoxBaseUrl is set (pipelines/vars/<env>.yml).
+          - task: AzureCLI@2
+            displayName: Verify running and locked down
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+
+                STATE=$(az webapp show -g "$RESOURCE_GROUP" -n "$JUDGEBOX_APP_NAME" --query state -o tsv)
+                if [ "$STATE" != "Running" ]; then
+                  echo "##[error]$JUDGEBOX_APP_NAME is '$STATE', expected Running"
+                  exit 1
+                fi
+
+                CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+                  "https://$JUDGEBOX_APP_NAME.azurewebsites.net/health" || true)
+                if [ "$CODE" != "403" ]; then
+                  echo "##[error]Expected 403 from JudgeBox for a non-API caller, got '$CODE'."
+                  echo "##[error]Its access restriction is missing — rerun the infra deployment."
+                  exit 1
+                fi
+
+                echo "$JUDGEBOX_APP_NAME is Running and refuses public callers (403)."
+            env:
+              RESOURCE_GROUP: $(resourceGroup)
+              JUDGEBOX_APP_NAME: $(judgeBoxAppName)

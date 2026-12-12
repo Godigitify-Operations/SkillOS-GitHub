@@ -6,6 +6,9 @@
 //   SKILLOS_JWT_SECRET_KEY
 //   SKILLOS_HANGFIRE_DASHBOARD_TOKEN
 //   SKILLOS_GOOGLE_CLIENT_SECRET      (optional — see below)
+//   SKILLOS_GITHUB_CLIENT_SECRET      (optional)
+//   SKILLOS_JUDGEBOX_RAPIDAPI_KEY     (optional — both JudgeBox ones, or neither)
+//   SKILLOS_JUDGEBOX_INTERNAL_API_KEY (optional)
 using './main.bicep'
 
 param env = 'prod'
@@ -52,12 +55,24 @@ param hangfireDashboardToken = readEnvironmentVariable('SKILLOS_HANGFIRE_DASHBOA
 param googleClientSecret = readEnvironmentVariable('SKILLOS_GOOGLE_CLIENT_SECRET', '')
 param githubClientSecret = readEnvironmentVariable('SKILLOS_GITHUB_CLIENT_SECRET', '')
 
+// JudgeBox secrets — both or neither. The site itself is always created; without these it simply
+// has no code, because pipelines/judgebox.yml checks both vault secrets exist before deploying.
+// Same caveat as above: omitting them on a later run does not delete secrets already created.
+param judgeBoxRapidApiKey = readEnvironmentVariable('SKILLOS_JUDGEBOX_RAPIDAPI_KEY', '')
+param judgeBoxInternalApiKey = readEnvironmentVariable('SKILLOS_JUDGEBOX_INTERNAL_API_KEY', '')
+
 // Allowed browser origins for direct Blob SAS uploads/playback.
-// Keep in sync with `corsAllowedOrigins` in pipelines/vars/prod.yml (no localhost in prod).
+// Keep the site origins in sync with `corsAllowedOrigins` in pipelines/vars/prod.yml.
 // Because infra is applied manually (see infra/README.md), rerun `az deployment sub create`
 // whenever a web origin is added or removed.
+//
+// http://localhost:3000 is here, and NOT in the API's corsAllowedOrigins, on purpose: it lets a
+// local skillos-web upload to / play from prod storage with a SAS URL the API issued, which is
+// still the gate — CORS on the storage account grants nothing without a valid SAS. It was on the
+// account by hand before it was templated; leaving it out would remove it on the next deployment.
 param storageCorsAllowedOrigins = [
   'https://skillos.techlearns.in'
   'https://skillos.techlearns.com'
   'https://app-skillos-web-prod-cin.azurewebsites.net'
+  'http://localhost:3000'
 ]
