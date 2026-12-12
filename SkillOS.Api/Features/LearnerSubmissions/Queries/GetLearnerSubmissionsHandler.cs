@@ -15,29 +15,58 @@ public sealed class GetLearnerSubmissionsHandler(
     ILabTestCaseRepository labTestCasesRepo,
     ICourseAssignmentRepository assignmentsRepo,
     ILearnerSubmissionRepository submissionsRepo,
+    ILearnerCourseEnrollmentRepository enrollmentsRepo,
     LearnerCourseAccessService access)
     : IRequestHandler<GetLearnerSubmissions, ErrorOr<SubmissionsOverviewDto>>
 {
     public async Task<ErrorOr<SubmissionsOverviewDto>> Handle(GetLearnerSubmissions request, CancellationToken ct)
     {
-        var context = await access.ResolveAsync(ct);
-        if (context.IsError) return context.Errors;
+        var learnerResult = await access.ResolveLearnerAsync(ct);
+        if (learnerResult.IsError) return learnerResult.Errors;
+        var learnerId = learnerResult.Value.Id;
 
-        var mappings = await access.Courses(context.Value)
+        var academic = await access.ResolveAcademicContextAsync(learnerResult.Value, ct);
+        var mappings = !academic.IsError
+            ? await access.Courses(academic.Value)
+                .Include(x => x.Course!).ThenInclude(x => x.Instructor)
+                .OrderBy(x => x.DisplayOrder).ThenBy(x => x.CourseCode)
+                .ToListAsync(ct)
+            : [];
+
+        var mappedCourseIds = mappings
+            .Where(x => x.CourseId.HasValue)
+            .Select(x => x.CourseId!.Value)
+            .ToHashSet();
+
+        var selfEnrollments = await enrollmentsRepo.Get()
             .Include(x => x.Course!).ThenInclude(x => x.Instructor)
-            .OrderBy(x => x.DisplayOrder).ThenBy(x => x.CourseCode)
+            .Where(x => x.LearnerId == learnerId && x.IsActive &&
+                x.Course != null && x.Course.IsActive && x.Course.IsPublished)
+            .OrderByDescending(x => x.EnrolledAt)
             .ToListAsync(ct);
+
+        var courseEntries = mappings
+            .Where(m => m.CourseId.HasValue && m.Course != null)
+            .Select(m => (Course: m.Course!, ProgrammeCourseId: (Guid?)m.Id, Code: m.CourseCode))
+            .ToList();
+
+        foreach (var enrollment in selfEnrollments)
+        {
+            if (enrollment.Course != null && mappedCourseIds.Add(enrollment.CourseId))
+            {
+                courseEntries.Add((enrollment.Course, null, string.Empty));
+            }
+        }
 
         var overview = new SubmissionsOverviewDto
         {
-            TermLabel = $"Semester {context.Value.Semester}",
+            TermLabel = !academic.IsError ? $"Semester {academic.Value.Semester}" : "Enrolled Courses",
         };
 
-        if (mappings.Count == 0)
+        if (courseEntries.Count == 0)
             return overview;
 
-        var mappingIds = mappings.Select(x => x.Id).ToArray();
-        var courseIds = mappings.Select(x => x.CourseId!.Value).Distinct().ToArray();
+        var courseIds = courseEntries.Select(x => x.Course.Id).Distinct().ToArray();
 
         var modules = await modulesRepo.Get()
             .Where(x => courseIds.Contains(x.CourseId) && x.IsActive)
@@ -72,25 +101,31 @@ public sealed class GetLearnerSubmissionsHandler(
             .OrderBy(x => x.OrderIndex).ThenBy(x => x.Id)
             .ToListAsync(ct);
 
+        var mappingIds = courseEntries
+            .Where(x => x.ProgrammeCourseId.HasValue)
+            .Select(x => x.ProgrammeCourseId!.Value)
+            .ToArray();
+
         var submissions = await submissionsRepo.Get()
             .Include(x => x.Attempts.Where(a => a.IsActive))
-            .Where(x => x.LearnerId == context.Value.LearnerId && x.ProgrammeCourseId.HasValue && mappingIds.Contains(x.ProgrammeCourseId.Value) && x.IsActive)
+            .Where(x => x.LearnerId == learnerId && x.IsActive &&
+                (!x.ProgrammeCourseId.HasValue || mappingIds.Contains(x.ProgrammeCourseId.Value)))
             .ToListAsync(ct);
 
         var labSubMap = submissions
             .Where(x => x.CourseLabId.HasValue)
-            .ToDictionary(x => (x.ProgrammeCourseId!.Value, x.CourseLabId!.Value));
+            .ToDictionary(x => (x.ProgrammeCourseId, x.CourseLabId!.Value));
         var asgSubMap = submissions
             .Where(x => x.CourseAssignmentId.HasValue)
-            .ToDictionary(x => (x.ProgrammeCourseId!.Value, x.CourseAssignmentId!.Value));
+            .ToDictionary(x => (x.ProgrammeCourseId, x.CourseAssignmentId!.Value));
 
         var sanitizer = new HtmlSanitizer();
         var now = DateTime.UtcNow;
 
-        for (var i = 0; i < mappings.Count; i++)
+        for (var i = 0; i < courseEntries.Count; i++)
         {
-            var mapping = mappings[i];
-            var course = mapping.Course!;
+            var entry = courseEntries[i];
+            var course = entry.Course;
             var courseModules = modules.Where(x => x.CourseId == course.Id).ToList();
             var courseModuleIds = courseModules.Select(x => x.Id).ToHashSet();
 
@@ -104,7 +139,7 @@ public sealed class GetLearnerSubmissionsHandler(
 
             foreach (var lab in courseLabs)
             {
-                labSubMap.TryGetValue((mapping.Id, lab.Id), out var sub);
+                labSubMap.TryGetValue((entry.ProgrammeCourseId, lab.Id), out var sub);
                 var latestAttempt = sub?.Attempts.OrderByDescending(a => a.AttemptNumber).FirstOrDefault();
                 var testsTotal = labTestCounts.GetValueOrDefault(lab.Id, 0);
                 var item = SubmissionMapper.MapLabItem(
@@ -122,7 +157,7 @@ public sealed class GetLearnerSubmissionsHandler(
 
             foreach (var asg in courseAssignments)
             {
-                asgSubMap.TryGetValue((mapping.Id, asg.Id), out var sub);
+                asgSubMap.TryGetValue((entry.ProgrammeCourseId, asg.Id), out var sub);
                 var item = SubmissionMapper.MapAssignmentItem(
                     asg, course.Id, SubmissionMapper.FormatModuleLabel(courseModules, asg.ModuleId),
                     sub, sanitizer, now);
@@ -141,7 +176,7 @@ public sealed class GetLearnerSubmissionsHandler(
             overview.Courses.Add(new SubmissionCourseDto
             {
                 Id = course.Id.ToString(),
-                Code = mapping.CourseCode,
+                Code = entry.Code,
                 Name = course.Title,
                 Color = SubmissionMapper.PickCourseColor(i),
                 Instructor = course.Instructor?.Name ?? "Instructor",

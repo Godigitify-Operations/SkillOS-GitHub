@@ -175,6 +175,7 @@ public static class ErrorCodes
         public const string CourseCodeAlreadyExists = "COURSE_014";
         public const string DepartmentNotFound = "COURSE_015";
         public const string InstructorNotFound = "COURSE_016";
+        public const string UniversityOnly = "COURSE_017";
     }
 
     // Institute and Student Invitation errors

@@ -73,7 +73,7 @@ export function CourseStickyPricingCard({
           queryKey: queryKeys.courseLearning.detail(course.slug),
         }),
         queryClient.invalidateQueries({
-          queryKey: ["learner", "enrolled-courses"],
+          queryKey: queryKeys.learnerCourses.enrolled(),
         }),
       ]);
       router.refresh();
@@ -81,7 +81,8 @@ export function CourseStickyPricingCard({
     onError: (err) => {
       if (isApiError(err) && err.isUnauthorized) {
         const nextUrl = `/courses/${encodeURIComponent(course.slug)}`;
-        router.push(`${SIGN_IN_PATH}&next=${encodeURIComponent(nextUrl)}`);
+        const sep = SIGN_IN_PATH.includes("?") ? "&" : "?";
+        router.push(`${SIGN_IN_PATH}${sep}next=${encodeURIComponent(nextUrl)}`);
         return;
       }
       toast.error(getErrorMessage(err, "Could not enroll in this course."));

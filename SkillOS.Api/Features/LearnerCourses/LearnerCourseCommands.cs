@@ -255,7 +255,7 @@ public sealed class EnrollLearnerCourseHandler(
             return Error.NotFound(ErrorCodes.Course.NotFound, localizer[ErrorCodes.Course.NotFound, request.Slug]);
 
         if (course.ProgrammeCourses.Count > 0)
-            return Error.Forbidden("Course.UniversityOnly", "University courses require batch enrollment through your institute.");
+            return Error.Forbidden(ErrorCodes.Course.UniversityOnly, localizer[ErrorCodes.Course.UniversityOnly]);
 
         var now = DateTime.UtcNow;
         var learner = await learners.Get().FirstOrDefaultAsync(x => x.UserId == dbUser.Id && x.IsActive, ct);
@@ -270,7 +270,11 @@ public sealed class EnrollLearnerCourseHandler(
                 CreatedBy = dbUser.Id,
             };
             await learners.AddAsync(learner, ct);
+            await learners.SaveChangesAsync(ct);
         }
+
+        await using var tx = await enrollments.BeginTransactionAsync(ct);
+        await enrollments.AcquireEnrollmentLockAsync(learner.Id, course.Id, ct);
 
         var existing = await enrollments.Get()
             .IgnoreQueryFilters()
@@ -278,6 +282,7 @@ public sealed class EnrollLearnerCourseHandler(
 
         if (existing is not null && existing.IsActive && !existing.IsDeleted)
         {
+            await tx.CommitAsync(ct);
             return new EnrollCourseResultDto(true, existing.EnrolledAt);
         }
 
@@ -304,8 +309,9 @@ public sealed class EnrollLearnerCourseHandler(
             existing.UpdatedBy = dbUser.Id;
         }
 
-        course.TotalLearners += 1;
-        await courses.SaveChangesAsync(ct);
+        await enrollments.SaveChangesAsync(ct);
+        await courses.IncrementTotalLearnersAsync(course.Id, ct);
+        await tx.CommitAsync(ct);
 
         return new EnrollCourseResultDto(true, existing.EnrolledAt);
     }

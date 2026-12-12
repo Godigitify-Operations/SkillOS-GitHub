@@ -282,7 +282,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
             <UniversityHeaderBanner
               universityName={universityData?.universityName || "Your university"}
               degreeName={universityData?.programmeName || "Your programme"}
-              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.webp"}
+              logoUrl={universityData?.universityLogoUrl || "/courses/university-logo.png"}
               programmes={universityData?.programmes ?? []}
               selectedProgrammeId={universityData?.programmeId ?? undefined}
               onSelectProgramme={() => { }}

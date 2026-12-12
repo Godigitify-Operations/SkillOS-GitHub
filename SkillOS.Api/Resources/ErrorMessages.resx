@@ -734,4 +734,7 @@
   <data name="LCRS_013" xml:space="preserve">
     <value>Assign a valid batch and configured semester before publishing.</value>
   </data>
+  <data name="COURSE_017" xml:space="preserve">
+    <value>University courses require batch enrollment through your institute.</value>
+  </data>
 </root>
