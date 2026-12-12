@@ -13297,7 +13297,7 @@ namespace SkillOS.Persistance.Migrations
                             Description = "Evaluate and score student submissions",
                             DisplayOrder = 7,
                             Icon = "CheckSquare",
-                            IsDeleted = false,
+                            IsDeleted = true,
                             ModuleId = 4,
                             Name = "Grading",
                             NavSection = 2,
@@ -13774,8 +13774,8 @@ namespace SkillOS.Persistance.Migrations
                         {
                             Id = 22,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
+                            IsActive = false,
+                            IsDeleted = true,
                             MenuId = 405,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("7f4a2b91-1e3d-4c8a-9f05-2b6d8c4e1a50")
@@ -13924,8 +13924,8 @@ namespace SkillOS.Persistance.Migrations
                         {
                             Id = 37,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            IsActive = true,
-                            IsDeleted = false,
+                            IsActive = false,
+                            IsDeleted = true,
                             MenuId = 405,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")

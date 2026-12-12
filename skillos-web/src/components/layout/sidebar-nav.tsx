@@ -206,6 +206,8 @@ export function SidebarNav({ onNavigate }: Props) {
   const isHiddenRow = (row: NavRow) =>
     row.route === "/code-studio" ||
     row.label === "Code Studio" ||
+    row.menuId === MenuType.InstituteGrading ||
+    row.route === "/institute-admin/grading" ||
     (isSuperAdmin &&
       (row.menuId === MenuType.InstituteStudents || row.route === INSTITUTE_STUDENTS_PATH));
 
