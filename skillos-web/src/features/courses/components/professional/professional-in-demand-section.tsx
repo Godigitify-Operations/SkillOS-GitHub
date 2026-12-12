@@ -3,9 +3,8 @@
 import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Star } from "lucide-react";
-import { toast } from "sonner";
-import { useCourses } from "../../hooks/use-courses";
+import { Check, Loader2, Star } from "lucide-react";
+import { useCourses, useEnrollCourse, useEnrolledCourses } from "../../hooks/use-courses";
 import { courseDetailsPath } from "@/lib/routes";
 
 const CARD_GRADIENTS = [
@@ -27,6 +26,13 @@ export function ProfessionalInDemandSection() {
     sortBy: "createdAt",
     sortDirection: "desc",
   });
+  const { data: enrolledDtos = [] } = useEnrolledCourses();
+  const enrollMutation = useEnrollCourse();
+
+  const enrolledCourseIds = useMemo(
+    () => new Set(enrolledDtos.map((dto) => dto.id)),
+    [enrolledDtos],
+  );
 
   const inDemandCourses = useMemo(() => {
     const items = coursesData?.items ?? [];
@@ -129,17 +135,41 @@ export function ProfessionalInDemandSection() {
                     View Details
                   </Link>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toast.success(`Enrolled in "${course.title}"!`, {
-                        description: "Course materials have been added to your learning dashboard.",
-                      })
-                    }
-                    className="flex h-10 w-full items-center justify-center rounded-[10px] bg-[#149D4B] text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#0f803c] cursor-pointer active:scale-95"
-                  >
-                    Enroll Now
-                  </button>
+                  {enrolledCourseIds.has(course.id) ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-emerald-600 text-xs font-semibold text-white shadow-xs cursor-default"
+                    >
+                      <Check className="size-3.5" />
+                      <span>Enrolled</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={
+                        enrollMutation.isPending &&
+                        enrollMutation.variables?.slug === course.slug
+                      }
+                      onClick={() =>
+                        enrollMutation.mutate({
+                          slug: course.slug,
+                          title: course.title,
+                        })
+                      }
+                      className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#149D4B] text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#0f803c] disabled:opacity-60 cursor-pointer active:scale-95"
+                    >
+                      {enrollMutation.isPending &&
+                      enrollMutation.variables?.slug === course.slug ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" />
+                          <span>Enrolling...</span>
+                        </>
+                      ) : (
+                        <span>Enroll Now</span>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             );

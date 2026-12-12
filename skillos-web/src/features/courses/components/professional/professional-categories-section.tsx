@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   Star,
   BookOpen,
+  Check,
   Sparkles,
   Terminal,
   Database,
@@ -14,7 +15,7 @@ import {
   Cpu,
   Layers,
 } from "lucide-react";
-import { useCourses } from "../../hooks/use-courses";
+import { useCourses, useEnrolledCourses } from "../../hooks/use-courses";
 import { courseDetailsPath } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
 
@@ -63,6 +64,12 @@ export function ProfessionalCategoriesSection({
     sortBy: "createdAt",
     sortDirection: "desc",
   });
+  const { data: enrolledDtos = [] } = useEnrolledCourses();
+
+  const enrolledCourseIds = useMemo(
+    () => new Set(enrolledDtos.map((dto) => dto.id)),
+    [enrolledDtos],
+  );
 
   const allCourses = useMemo(() => coursesData?.items ?? [], [coursesData]);
 
@@ -229,12 +236,23 @@ export function ProfessionalCategoriesSection({
                     View Details
                   </Link>
 
-                  <Link
-                    href={detailsHref}
-                    className="flex h-10 w-full items-center justify-center rounded-[10px] bg-[#E4E9FE] text-xs font-semibold text-[#3546CA] transition-all hover:bg-[#3546CA] hover:text-white cursor-pointer shadow-xs"
-                  >
-                    Enroll Now
-                  </Link>
+                  {enrolledCourseIds.has(course.id) ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-emerald-600 text-xs font-semibold text-white shadow-xs cursor-default"
+                    >
+                      <Check className="size-3.5" />
+                      <span>Enrolled</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href={detailsHref}
+                      className="flex h-10 w-full items-center justify-center rounded-[10px] bg-[#E4E9FE] text-xs font-semibold text-[#3546CA] transition-all hover:bg-[#3546CA] hover:text-white cursor-pointer shadow-xs"
+                    >
+                      Enroll Now
+                    </Link>
+                  )}
                 </div>
               </div>
             );

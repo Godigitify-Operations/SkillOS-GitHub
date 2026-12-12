@@ -1,8 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { api, publicApi } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
+import { SIGN_IN_PATH } from "@/lib/routes";
+import { getErrorMessage, isApiError } from "@/services/errors";
 import type {
   CreateCourseRequest,
   UniversityCoursesQueryParams,
@@ -91,5 +95,36 @@ export function useEnrolledCourses(enabled = true) {
     select: (response) => response.data ?? [],
     enabled,
     staleTime: 60_000,
+  });
+}
+
+export function useEnrollCourse() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ slug }: { slug: string; title: string }) =>
+      api.learnerCourses.enroll(slug),
+    onSuccess: async (_data, { slug, title }) => {
+      toast.success(`Enrolled in ${title}!`);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.courseLearning.detail(slug),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.learnerCourses.enrolled(),
+        }),
+      ]);
+      router.refresh();
+    },
+    onError: (err, { slug }) => {
+      if (isApiError(err) && err.isUnauthorized) {
+        const nextUrl = `/courses/${encodeURIComponent(slug)}`;
+        const sep = SIGN_IN_PATH.includes("?") ? "&" : "?";
+        router.push(`${SIGN_IN_PATH}${sep}next=${encodeURIComponent(nextUrl)}`);
+        return;
+      }
+      toast.error(getErrorMessage(err, "Could not enroll in this course."));
+    },
   });
 }
