@@ -275,3 +275,52 @@ public sealed record LearnerContestAnalyticsDto(
     IReadOnlyList<LearnerAnalyticsMonthlyPointDto> MonthlySeries,
     IReadOnlyList<LearnerSkillMasteryDto> SkillMastery,
     IReadOnlyList<LearnerContestReportRowDto> RecentReports);
+
+public sealed record LearnerContestSyllabusSectionDto(
+    string Title,
+    string Subtitle,
+    int ProblemsCount,
+    int Points);
+
+public sealed record LearnerContestProblemDto(
+    Guid Id,
+    string Code,
+    string Title,
+    string Difficulty,
+    int Points,
+    int TestCasesCount,
+    int HiddenCasesCount,
+    IReadOnlyList<string> Tags);
+
+public sealed record LearnerContestDetailDto(
+    Guid Id,
+    string Slug,
+    string Code,
+    string Title,
+    string? Subtitle,
+    string? SeriesName,
+    string? Guidelines,
+    string Category,
+    string CategoryLabel,
+    string CompetencyTier,
+    string Scope,
+    string Status,
+    int DurationMinutes,
+    int ProblemsCount,
+    int TotalPoints,
+    int ParticipantsCount,
+    string StartIso,
+    string? EndIso,
+    IReadOnlyList<string> Languages,
+    IReadOnlyList<string> Domains,
+    IReadOnlyList<LearnerContestSyllabusSectionDto> SyllabusSections,
+    bool IsJoined,
+    bool AutoIssueCertificate,
+    int CompletionBenchmark,
+    int TabSwitchLimit,
+    bool FullScreenEnforcement,
+    bool DisableClipboard,
+    string ProctoringPreset,
+    bool FlexibleStartWindow,
+    bool GracePeriodEnabled,
+    IReadOnlyList<LearnerContestProblemDto> Problems);

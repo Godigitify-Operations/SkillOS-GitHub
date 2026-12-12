@@ -143,6 +143,65 @@ export interface LearnerContestAnalytics {
   recentReports: LearnerContestReportRow[];
 }
 
+export interface LearnerContestSyllabusSection {
+  title: string;
+  subtitle: string;
+  problemsCount: number;
+  points: number;
+}
+
+export interface LearnerContestProblem {
+  id: string;
+  code: string;
+  title: string;
+  difficulty: string;
+  points: number;
+  testCasesCount: number;
+  hiddenCasesCount: number;
+  tags: string[];
+}
+
+export interface SubmitContestSolutionPayload {
+  problemCode: string;
+  language: string;
+  sourceCode: string;
+  contestId?: string;
+}
+
+export interface LearnerContestDetail {
+  id: string;
+  slug: string;
+  code: string;
+  title: string;
+  subtitle?: string | null;
+  seriesName?: string | null;
+  guidelines?: string | null;
+  category: string;
+  categoryLabel: string;
+  competencyTier: string;
+  scope: string;
+  status: LearnerContestStatus;
+  durationMinutes: number;
+  problemsCount: number;
+  totalPoints: number;
+  participantsCount: number;
+  startIso: string;
+  endIso?: string | null;
+  languages: string[];
+  domains: string[];
+  syllabusSections: LearnerContestSyllabusSection[];
+  isJoined: boolean;
+  autoIssueCertificate: boolean;
+  completionBenchmark: number;
+  tabSwitchLimit: number;
+  fullScreenEnforcement: boolean;
+  disableClipboard: boolean;
+  proctoringPreset: string;
+  flexibleStartWindow: boolean;
+  gracePeriodEnabled: boolean;
+  problems?: LearnerContestProblem[];
+}
+
 export interface GetLearnerContestAnalyticsParams {
   range?: string;
   skillTrack?: string;
@@ -165,10 +224,22 @@ export function createLearnerContestsApi(http: Http) {
         signal,
       ),
 
+    getBySlug: (slug: string, signal?: AbortSignal) =>
+      http.get<LearnerContestDetail>(
+        API_PATH.CONTESTS.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),
+        undefined,
+        signal,
+      ),
+
     join: (slug: string, contestId?: string) => {
       const basePath = API_PATH.CONTESTS.JOIN.replace("{slug}", encodeURIComponent(slug));
       const path = contestId ? `${basePath}?contestId=${encodeURIComponent(contestId)}` : basePath;
       return http.post<JoinContestResponse>(path, {});
+    },
+
+    submitSolution: (slug: string, payload: SubmitContestSolutionPayload) => {
+      const basePath = API_PATH.CONTESTS.SUBMIT.replace("{slug}", encodeURIComponent(slug));
+      return http.post<unknown>(basePath, payload);
     },
 
     leaderboard: (params: ListLearnerLeaderboardParams = {}, signal?: AbortSignal) =>

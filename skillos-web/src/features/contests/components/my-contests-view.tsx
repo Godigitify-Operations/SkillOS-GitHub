@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type {
   MyContestRowItem,
   MyContestStatus,
@@ -21,6 +22,7 @@ export function MyContestsView({
   totalXp?: number;
   onViewReport?: (contestTitle: string) => void;
 }) {
+  const router = useRouter();
   const sourceRows = rows ?? [];
   const displayXp = totalXp ?? 0;
   const [search, setSearch] = useState("");
@@ -61,6 +63,10 @@ export function MyContestsView({
   const handleRowAction = (row: MyContestRowItem) => {
     if (row.actionLabel === "View Report" && onViewReport) {
       onViewReport(row.title);
+      return;
+    }
+    if (row.slug) {
+      router.push(`/contests/${encodeURIComponent(row.slug)}`);
       return;
     }
     comingSoon(`${row.actionLabel}: ${row.title}`);
