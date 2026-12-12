@@ -269,6 +269,9 @@
   <data name="COURSE_015" xml:space="preserve">
     <value>आईडी {0} वाला विभाग नहीं मिला।</value>
   </data>
+  <data name="COURSE_016" xml:space="preserve">
+    <value>प्रशिक्षक नहीं मिला।</value>
+  </data>
   <data name="CourseCategory_ArtificialIntelligence" xml:space="preserve">
     <value>आर्टिफिशियल इंटेलिजेंस</value>
   </data>
@@ -298,6 +301,15 @@
   </data>
   <data name="CourseDifficulty_Advanced" xml:space="preserve">
     <value>उन्नत</value>
+  </data>
+  <data name="CourseLanguage_English" xml:space="preserve">
+    <value>अंग्रेज़ी</value>
+  </data>
+  <data name="CourseLanguage_Hinglish" xml:space="preserve">
+    <value>हिंग्लिश</value>
+  </data>
+  <data name="CourseLanguage_Hindi" xml:space="preserve">
+    <value>हिंदी</value>
   </data>
   <data name="STORAGE_001" xml:space="preserve">
     <value>स्टोरेज सेवा कॉन्फ़िगर नहीं है।</value>

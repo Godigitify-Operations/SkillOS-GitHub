@@ -1,13 +1,14 @@
 using ErrorOr;
 using MediatR;
 using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.Courses.Shared;
 using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.Courses.Commands.UpdateCourse;
 
-public class UpdateCourseCommand : IRequest<ErrorOr<CreatedCourseDto>>
+public class UpdateCourseCommand : ISkillOsCourseCommand, IRequest<ErrorOr<CreatedCourseDto>>
 {
-    public string CourseSlug { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;
     public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;

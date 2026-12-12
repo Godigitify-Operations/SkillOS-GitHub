@@ -1,11 +1,12 @@
 using ErrorOr;
 using MediatR;
 using SkillOS.Api.Features.Courses.DTOs;
+using SkillOS.Api.Features.Courses.Shared;
 using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.Courses.Commands.CreateCourse;
 
-public class CreateCourseCommand : IRequest<ErrorOr<CreatedCourseDto>>
+public class CreateCourseCommand : ISkillOsCourseCommand, IRequest<ErrorOr<CreatedCourseDto>>
 {
     public string Title { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;

@@ -24,7 +24,7 @@ public class UpdateCourseEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Put("{CourseSlug}");
+        Put("{slug}");
         Group<CoursesGroup>();
         Summary(s =>
         {

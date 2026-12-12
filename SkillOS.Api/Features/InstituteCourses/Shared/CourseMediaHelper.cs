@@ -24,10 +24,26 @@ public static class CourseMediaHelper
         [".jpeg"] = "image/jpeg"
     };
 
+    private static readonly Dictionary<string, string> AllowedPublicCatalogContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".mp4"] = "video/mp4",
+        [".webm"] = "video/webm",
+        [".mov"] = "video/quicktime",
+        [".png"] = "image/png",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg"
+    };
+
     public static bool TryGetAllowedContentType(string fileName, out string contentType)
     {
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
         return AllowedContentTypes.TryGetValue(ext, out contentType!);
+    }
+
+    public static bool TryGetAllowedPublicCatalogContentType(string fileName, out string contentType)
+    {
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
+        return AllowedPublicCatalogContentTypes.TryGetValue(ext, out contentType!);
     }
 
     public static string BuildBlobKey(string fileName)

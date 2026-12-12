@@ -39,7 +39,7 @@ import {
   useInstituteDepartments,
 } from "../hooks/use-institute-courses";
 
-const baseCourseSchema = z.object({
+const universityCourseSchema = z.object({
   title: z.string().trim().min(3, "Course title must be at least 3 characters").max(300, "Max 300 characters"),
   courseCode: z.string().trim().min(2, "Course code is required").max(50, "Max 50 characters"),
   durationWeeks: z
@@ -52,9 +52,6 @@ const baseCourseSchema = z.object({
     .int("Total hours must be a whole number")
     .min(1, "Total hours must be between 1 and 500")
     .max(500, "Total hours must be between 1 and 500"),
-});
-
-const universityCourseSchema = baseCourseSchema.extend({
   departmentId: z.number().int().positive("Please select a programme"),
   batchId: z.string().min(1, "Please select a batch / cohort"),
   semester: z.number().int().min(1, "Please select a semester").max(12, "Semester must be between 1 and 12"),
@@ -167,23 +164,16 @@ export function AddCoursePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const parsed = isSkillOsCourse
-      ? baseCourseSchema.safeParse({
-          title,
-          courseCode,
-          durationWeeks: Number(durationWeeks) || 0,
-          totalHours: Number(totalHours) || 0,
-        })
-      : universityCourseSchema.safeParse({
-          title,
-          courseCode,
-          departmentId: Number(departmentId) || 0,
-          batchId,
-          semester: Number(semester) || 0,
-          credits: Number(credits) || 0,
-          durationWeeks: Number(durationWeeks) || 0,
-          totalHours: Number(totalHours) || 0,
-        });
+    const parsed = universityCourseSchema.safeParse({
+      title,
+      courseCode,
+      departmentId: Number(departmentId) || 0,
+      batchId,
+      semester: Number(semester) || 0,
+      credits: Number(credits) || 0,
+      durationWeeks: Number(durationWeeks) || 0,
+      totalHours: Number(totalHours) || 0,
+    });
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -204,17 +194,16 @@ export function AddCoursePage() {
       const res = await createMutation.mutateAsync({
         title: parsed.data.title,
         courseCode: parsed.data.courseCode.toUpperCase(),
-        departmentId: isSkillOsCourse ? 0 : Number(departmentId),
-        cohortId: isSkillOsCourse ? undefined : batchId,
-        semester: isSkillOsCourse ? 0 : Number(semester),
-        credits: isSkillOsCourse ? 0 : Number(credits),
+        departmentId: Number(departmentId),
+        cohortId: batchId,
+        semester: Number(semester),
+        credits: Number(credits),
         subtitle: subtitle.trim() || undefined,
         category: Number(category),
         difficultyLevel: Number(difficulty),
         durationWeeks: parsed.data.durationWeeks,
         totalHours: parsed.data.totalHours,
         initialModuleName: initialModule.trim() || undefined,
-        isSkillOsCourse,
       });
 
       toast.success("Course registered successfully!");
@@ -382,10 +371,8 @@ export function AddCoursePage() {
               {errors.courseCode && <span className="text-[11px] text-destructive">{errors.courseCode}</span>}
             </div>
 
-            {/* Programme, Batch / Cohort, Semester & Credits (University Course only) */}
-            {!isSkillOsCourse && (
-              <>
-                <div className="md:col-span-6 flex flex-col gap-1.5">
+            {/* Programme, Batch / Cohort, Semester & Credits */}
+            <div className="md:col-span-6 flex flex-col gap-1.5">
                   <Label className="text-xs font-semibold text-foreground">
                     Programme <span className="text-rose-500">*</span>
                   </Label>
@@ -485,8 +472,6 @@ export function AddCoursePage() {
                   />
                   {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
                 </div>
-              </>
-            )}
 
             {/* Discipline Category */}
             <div className="md:col-span-6 flex flex-col gap-1.5">

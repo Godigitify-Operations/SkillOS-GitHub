@@ -24,7 +24,7 @@ public class GetAdminCourseDetailEndpoint : Endpoint<
 
     public override void Configure()
     {
-        Get("admin/{Slug}");
+        Get("admin/{slug}");
         Group<CoursesGroup>();
         Summary(s =>
         {

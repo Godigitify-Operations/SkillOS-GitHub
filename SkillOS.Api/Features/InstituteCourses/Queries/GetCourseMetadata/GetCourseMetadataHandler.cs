@@ -45,7 +45,7 @@ public class GetCourseMetadataHandler : IRequestHandler<GetCourseMetadataQuery, 
             .Select(l => new LookupOptionDto
             {
                 Id = (int)l,
-                Name = l.ToString()
+                Name = _localizer[$"CourseLanguage_{l}"].Value
             })
             .ToList();
 

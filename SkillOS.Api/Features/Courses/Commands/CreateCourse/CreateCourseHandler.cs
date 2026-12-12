@@ -46,6 +46,8 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
 
+        await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
+
         var instructor = await ResolveInstructorAsync(request.InstructorId, request.NewInstructor, cancellationToken);
         if (instructor.IsError)
         {
@@ -64,8 +66,6 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
         {
             slug = $"{baseSlug}-{counter++}";
         }
-
-        await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
         var now = DateTime.UtcNow;
 
@@ -149,8 +149,8 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
             if (existing is null)
             {
                 return Error.NotFound(
-                    ErrorCodes.User.NotFound,
-                    _localizer[ErrorCodes.User.NotFound]);
+                    ErrorCodes.Course.InstructorNotFound,
+                    _localizer[ErrorCodes.Course.InstructorNotFound]);
             }
             return existing;
         }

@@ -41,8 +41,9 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
 
-        var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
+        var normalizedSlug = request.Slug.Trim().ToLowerInvariant();
         var course = await _courses.Get()
+            .AsTracking()
             .AsSplitQuery()
             .Include(c => c.Highlights)
             .Include(c => c.CareerOutcomes)
@@ -57,8 +58,10 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
         {
             return Error.NotFound(
                 ErrorCodes.Course.NotFound,
-                _localizer[ErrorCodes.Course.NotFound, request.CourseSlug]);
+                _localizer[ErrorCodes.Course.NotFound, request.Slug]);
         }
+
+        await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
         var now = DateTime.UtcNow;
 
@@ -76,8 +79,8 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
             if (!exists)
             {
                 return Error.NotFound(
-                    ErrorCodes.User.NotFound,
-                    _localizer[ErrorCodes.User.NotFound]);
+                    ErrorCodes.Course.InstructorNotFound,
+                    _localizer[ErrorCodes.Course.InstructorNotFound]);
             }
             course.InstructorId = request.InstructorId.Value;
         }
@@ -115,6 +118,7 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
             now);
 
         await _courses.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
 
         return new CreatedCourseDto
         {

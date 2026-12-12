@@ -80,10 +80,11 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
 
   const isSkillOsCourse =
     coursesBasePath === ADMIN_COURSES_PATH && Boolean(course) && !course?.departmentId;
-  const { data: adminCourse, isLoading: isAdminCourseLoading } = useAdminCourseDetail(
-    slug,
-    isSkillOsCourse,
-  );
+  const {
+    data: adminCourse,
+    isLoading: isAdminCourseLoading,
+    isError: isAdminCourseError,
+  } = useAdminCourseDetail(slug, isSkillOsCourse);
 
   if (isCourseLoading || isDepartmentsLoading || (isSkillOsCourse && isAdminCourseLoading)) {
     return (
@@ -95,7 +96,7 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
     );
   }
 
-  if (isCourseError || !course) {
+  if (isCourseError || !course || (isSkillOsCourse && (isAdminCourseError || !adminCourse))) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center">
         <h3 className="text-base font-semibold text-foreground">Course not found</h3>
