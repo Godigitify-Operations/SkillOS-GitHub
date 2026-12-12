@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Star } from "lucide-react";
-import { toast } from "sonner";
+import { Check, Loader2, Star } from "lucide-react";
 import { comingSoon } from "@/lib/coming-soon";
 import { COURSES_PATH } from "@/lib/routes";
+import { useEnrollCourse } from "../hooks/use-courses";
 import type { Course } from "../types/course";
 
 interface Props {
@@ -19,13 +19,17 @@ interface Props {
  * and "View Details" + "Enroll Now" action footer.
  */
 export function CourseCard({ course }: Props) {
-  const handleEnroll = () => {
-    toast.success(`Enrolled in ${course.title}!`, {
-      description: "Added to your academic workspace.",
-    });
-  };
-
+  const enrollMutation = useEnrollCourse();
+  const isEnrolled = Boolean(course.isEnrolled || enrollMutation.isSuccess);
   const courseSlug = course.slug;
+
+  const handleEnroll = () => {
+    if (!courseSlug) {
+      comingSoon("Course enrollment");
+      return;
+    }
+    enrollMutation.mutate({ slug: courseSlug, title: course.title });
+  };
 
   return (
     <div className="group flex h-[464px] w-full max-w-[344px] flex-col justify-between overflow-hidden rounded-[16px] bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.04)] transition-all duration-200 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[0px_8px_24px_rgba(52,69,201,0.12)]">
@@ -186,15 +190,34 @@ export function CourseCard({ course }: Props) {
           </button>
         )}
 
-        {/* Enroll Now CTA Button (#403:180 - #403:181) — SkillOS courses only */}
+        {/* Enroll Now / Enrolled CTA Button (#403:180 - #403:181) — SkillOS courses only */}
         {!(course.isUniversityCourse || course.semester > 0) && (
-          <button
-            type="button"
-            onClick={handleEnroll}
-            className="flex h-[42px] w-[186px] items-center justify-center rounded-[8px] bg-brand text-[14px] font-semibold text-white shadow-2xs transition-colors hover:bg-brand-light active:scale-[0.98] cursor-pointer"
-          >
-            <span>Enroll Now</span>
-          </button>
+          isEnrolled ? (
+            <button
+              type="button"
+              disabled
+              className="flex h-[42px] w-[186px] items-center justify-center gap-1.5 rounded-[8px] bg-emerald-600 text-[14px] font-semibold text-white shadow-2xs cursor-default"
+            >
+              <Check className="size-4" />
+              <span>Enrolled</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleEnroll}
+              disabled={enrollMutation.isPending}
+              className="flex h-[42px] w-[186px] items-center justify-center gap-1.5 rounded-[8px] bg-brand text-[14px] font-semibold text-white shadow-2xs transition-colors hover:bg-brand-light active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            >
+              {enrollMutation.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>Enrolling...</span>
+                </>
+              ) : (
+                <span>Enroll Now</span>
+              )}
+            </button>
+          )
         )}
       </div>
     </div>

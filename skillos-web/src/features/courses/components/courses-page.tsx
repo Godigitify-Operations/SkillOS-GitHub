@@ -28,7 +28,7 @@ import { BookOpen, SearchX } from "lucide-react";
 
 const RECOMMENDED_COURSES_PARAMS: ListQueryParams = {
   page: 1,
-  pageSize: 3,
+  pageSize: 20,
   sortBy: "averageRating",
   sortDirection: "desc",
 };
@@ -40,7 +40,7 @@ function normalizeCourseLevel(level: string): Course["level"] {
   return "Intermediate";
 }
 
-function mapSummaryToCourse(dto: CourseSummaryDto): Course {
+function mapSummaryToCourse(dto: CourseSummaryDto, isEnrolled = false): Course {
   return {
     id: dto.id,
     slug: dto.slug,
@@ -56,6 +56,7 @@ function mapSummaryToCourse(dto: CourseSummaryDto): Course {
     language: dto.language || "ENGLISH",
     thumbnailUrl: dto.thumbnailUrl ?? undefined,
     category: dto.category,
+    isEnrolled,
   };
 }
 
@@ -152,10 +153,15 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
   const {
     data: enrolledDtos = [],
     isLoading: isEnrolledLoading,
-  } = useEnrolledCourses(mode === "my");
+  } = useEnrolledCourses(true);
+
+  const enrolledCourseIds = useMemo(
+    () => new Set(enrolledDtos.map((dto) => dto.id)),
+    [enrolledDtos],
+  );
 
   const enrolledCourses = useMemo(
-    () => enrolledDtos.map(mapSummaryToCourse),
+    () => enrolledDtos.map((dto) => mapSummaryToCourse(dto, true)),
     [enrolledDtos],
   );
 
@@ -173,8 +179,12 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
   );
 
   const recommendedCourses = useMemo(
-    () => (recommendedPaged?.items ?? []).map(mapSummaryToCourse),
-    [recommendedPaged],
+    () =>
+      (recommendedPaged?.items ?? [])
+        .filter((dto) => !enrolledCourseIds.has(dto.id))
+        .slice(0, 3)
+        .map((dto) => mapSummaryToCourse(dto, false)),
+    [recommendedPaged, enrolledCourseIds],
   );
 
   const handleExploreCourses = () => {
@@ -258,7 +268,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
             )}
           </section>
 
-          {!isRecommendedLoading && recommendedCourses.length > 0 && (
+          {!isRecommendedLoading && !isEnrolledLoading && recommendedCourses.length > 0 && (
             <section aria-label="Recommended Courses">
               <RecommendedCoursesSection
                 onViewAll={() => setMode("all")}
@@ -375,7 +385,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
           </section>
 
           {/* 8. Recommended For You (#338:6330 & #338:6231) */}
-          {isRecommendedLoading ? (
+          {isRecommendedLoading || isEnrolledLoading ? (
             <section aria-label="Recommended Courses" className="flex w-full flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <div className="h-6 w-48 animate-pulse rounded-md bg-slate-200" />

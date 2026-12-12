@@ -1,19 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Award, Check, Clock, Heart, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { api } from "@/api/client";
 import { comingSoon } from "@/lib/coming-soon";
-import { queryKeys } from "@/lib/query/keys";
-import { SIGN_IN_PATH } from "@/lib/routes";
-import { getErrorMessage, isApiError } from "@/services/errors";
 import type { CourseDetailsDto } from "@/services/courses-api";
+import { useEnrollCourse } from "../../hooks/use-courses";
 
 interface CourseStickyPricingCardProps {
   course: CourseDetailsDto;
+  isEnrolled?: boolean;
 }
 
 const COURSE_INCLUDES = [
@@ -50,9 +45,8 @@ function formatCountdown(expiresAtIso: string | null): string | null {
 
 export function CourseStickyPricingCard({
   course,
+  isEnrolled: initialIsEnrolled = false,
 }: CourseStickyPricingCardProps) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   // Compute countdown only on the client after mount to avoid SSR hydration mismatches.
   const [countdown, setCountdown] = useState<string | null>(null);
 
@@ -64,33 +58,11 @@ export function CourseStickyPricingCard({
     return () => window.clearInterval(timer);
   }, [course.discountExpiresAt]);
 
-  const enrollMutation = useMutation({
-    mutationFn: () => api.learnerCourses.enroll(course.slug),
-    onSuccess: async () => {
-      toast.success(`Enrolled in ${course.title}!`);
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.courseLearning.detail(course.slug),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.learnerCourses.enrolled(),
-        }),
-      ]);
-      router.refresh();
-    },
-    onError: (err) => {
-      if (isApiError(err) && err.isUnauthorized) {
-        const nextUrl = `/courses/${encodeURIComponent(course.slug)}`;
-        const sep = SIGN_IN_PATH.includes("?") ? "&" : "?";
-        router.push(`${SIGN_IN_PATH}${sep}next=${encodeURIComponent(nextUrl)}`);
-        return;
-      }
-      toast.error(getErrorMessage(err, "Could not enroll in this course."));
-    },
-  });
+  const enrollMutation = useEnrollCourse();
+  const isEnrolled = Boolean(initialIsEnrolled || enrollMutation.isSuccess);
 
   const handleEnroll = () => {
-    enrollMutation.mutate();
+    enrollMutation.mutate({ slug: course.slug, title: course.title });
   };
 
   const handleWishlist = () => {
@@ -130,24 +102,35 @@ export function CourseStickyPricingCard({
 
       {/* CTA Buttons */}
       <div className="mt-5 flex flex-col gap-2.5">
-        <button
-          type="button"
-          onClick={handleEnroll}
-          disabled={enrollMutation.isPending}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-light active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-        >
-          {enrollMutation.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" />
-              <span>Enrolling...</span>
-            </>
-          ) : (
-            <>
-              <span>Enroll Now</span>
-              <ArrowRight className="size-4" />
-            </>
-          )}
-        </button>
+        {isEnrolled ? (
+          <button
+            type="button"
+            disabled
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-semibold text-white shadow-xs cursor-default"
+          >
+            <Check className="size-4" />
+            <span>Enrolled</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleEnroll}
+            disabled={enrollMutation.isPending}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-light active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          >
+            {enrollMutation.isPending ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                <span>Enrolling...</span>
+              </>
+            ) : (
+              <>
+                <span>Enroll Now</span>
+                <ArrowRight className="size-4" />
+              </>
+            )}
+          </button>
+        )}
 
         <button
           type="button"
