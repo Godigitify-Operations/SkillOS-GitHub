@@ -2,8 +2,19 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
+import { browserTimeZone } from "@/lib/date-format";
 import { queryKeys } from "@/lib/query/keys";
 import type { GetAdminLearnersParams } from "@/services/admin-learners-api";
+
+/** Platform-wide student totals and 12 months of registrations — `GET admin/learners/stats`. */
+export function useAdminLearnerStats() {
+  return useQuery({
+    queryKey: queryKeys.adminLearners.stats(),
+    queryFn: ({ signal }) => api.adminLearners.getStats(browserTimeZone(), signal),
+    select: (res) => res.data,
+    staleTime: 60_000,
+  });
+}
 
 export function useAdminLearners(params?: GetAdminLearnersParams) {
   return useQuery({

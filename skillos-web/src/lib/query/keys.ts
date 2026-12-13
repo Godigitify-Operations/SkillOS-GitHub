@@ -78,6 +78,7 @@ export const queryKeys = {
   adminLearners: {
     all: () => ["admin-learners"] as const,
     batches: (universityId?: string) => [...queryKeys.adminLearners.all(), "batches", universityId] as const,
+    stats: () => [...queryKeys.adminLearners.all(), "stats"] as const,
     list: (params?: Record<string, unknown>) => [...queryKeys.adminLearners.all(), "list", params] as const,
     checkLearners: (universityId: string, emailsKey: string) =>
       [...queryKeys.adminLearners.all(), "check-learners", universityId, emailsKey] as const,
@@ -160,5 +161,14 @@ export const queryKeys = {
   instituteDashboard: {
     all: () => ["institute-dashboard"] as const,
     overview: () => [...queryKeys.instituteDashboard.all(), "overview"] as const,
+  },
+  adminInstitutes: {
+    all: () => ["admin-institutes"] as const,
+    summary: () => [...queryKeys.adminInstitutes.all(), "summary"] as const,
+  },
+  activityLogs: {
+    all: () => ["activity-logs"] as const,
+    list: (params: { page?: number; pageSize?: number } = {}) =>
+      [...queryKeys.activityLogs.all(), "list", params] as const,
   },
 } as const;

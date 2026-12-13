@@ -11,4 +11,6 @@ public sealed record GetInstituteContestsQuery(
     string? Search = null,
     Guid? UniversityId = null,
     int Page = 1,
-    int PageSize = 100) : IRequest<ErrorOr<InstituteContestsPageDto>>;
+    int PageSize = 100,
+    // "newest" (default): most recently created first. "startAt": soonest start first.
+    string? Sort = null) : IRequest<ErrorOr<InstituteContestsPageDto>>;

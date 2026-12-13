@@ -20,5 +20,11 @@ public sealed class GetInstituteContestsValidator : LocalizedValidatorBase<GetIn
         RuleFor(x => x.PageSize)
             .InclusiveBetween(1, 100)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleFor(x => x.Sort)
+            .Must(sort => sort is null
+                || string.Equals(sort, GetInstituteContestsHandler.SortNewest, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(sort, GetInstituteContestsHandler.SortStartAt, StringComparison.OrdinalIgnoreCase))
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
     }
 }

@@ -12,6 +12,12 @@ namespace SkillOS.Api.Features.InstituteContests.Queries.GetInstituteContests;
 public sealed class GetInstituteContestsHandler
     : IRequestHandler<GetInstituteContestsQuery, ErrorOr<InstituteContestsPageDto>>
 {
+    /// <summary>`Sort` value: most recently created first (the default).</summary>
+    public const string SortNewest = "newest";
+
+    /// <summary>`Sort` value: soonest start first — what a "next up" list wants.</summary>
+    public const string SortStartAt = "startAt";
+
     private readonly IInstituteContestRepository _contests;
     private readonly IInstituteContestCohortRepository _contestCohorts;
     private readonly IInstituteContestParticipantRepository _participants;
@@ -230,8 +236,11 @@ public sealed class GetInstituteContestsHandler
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var contests = await query
-            .OrderByDescending(c => c.CreatedAt)
+        var ordered = string.Equals(request.Sort, SortStartAt, StringComparison.OrdinalIgnoreCase)
+            ? query.OrderBy(c => c.StartAtUtc).ThenBy(c => c.Id)
+            : query.OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id);
+
+        var contests = await ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

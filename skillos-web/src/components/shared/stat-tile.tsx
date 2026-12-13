@@ -18,11 +18,13 @@ interface StatTileProps {
   tone?: StatusTone;
   value: ReactNode;
   label: ReactNode;
+  /** A short secondary line under the label — a delta or context ("+3 this month"). */
+  hint?: ReactNode;
   className?: string;
 }
 
 /** One headline number with its label and a solid icon disc — the stat row on overview screens. */
-export function StatTile({ icon: Icon, tone = "info", value, label, className }: StatTileProps) {
+export function StatTile({ icon: Icon, tone = "info", value, label, hint, className }: StatTileProps) {
   return (
     <Card className={cn("flex-row items-center gap-3.5 rounded-2xl p-[18px]", className)}>
       <span className={cn("flex size-[46px] shrink-0 items-center justify-center rounded-full text-white", SOLID[tone])}>
@@ -31,6 +33,7 @@ export function StatTile({ icon: Icon, tone = "info", value, label, className }:
       <div className="min-w-0">
         <div className="text-[22px] font-extrabold text-slate-900">{value}</div>
         <div className="text-[13px] text-slate-600">{label}</div>
+        {hint && <div className="mt-0.5 text-xs font-medium text-slate-600">{hint}</div>}
       </div>
     </Card>
   );
