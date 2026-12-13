@@ -102,6 +102,8 @@ export interface ListInstituteContestsParams {
   search?: string;
   page?: number;
   pageSize?: number;
+  /** `newest` (default): most recently created first. `startAt`: soonest start first. */
+  sort?: "newest" | "startAt";
 }
 
 function withContestId(path: string, contestId?: string): string {
@@ -122,6 +124,7 @@ export function createInstituteContestsApi(http: Http) {
           search: params.search?.trim() || undefined,
           page: params.page ?? 1,
           pageSize: params.pageSize ?? 100,
+          sort: params.sort,
         },
         signal,
       ),

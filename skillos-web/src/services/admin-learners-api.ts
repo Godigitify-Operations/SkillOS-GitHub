@@ -40,8 +40,27 @@ export interface InviteAdminLearnersRequestDto extends InviteStudentsRequestDto 
   universityId: string;
 }
 
+/** New student accounts in one calendar month of the `timeZone` sent (not UTC) — not cumulative. */
+export interface AdminLearnerRegistrationPointDto {
+  year: number;
+  month: number;
+  label: string;
+  count: number;
+}
+
+export interface AdminLearnerStatsDto {
+  total: number;
+  addedThisMonth: number;
+  /** The last 12 months, oldest first. */
+  registrations: AdminLearnerRegistrationPointDto[];
+}
+
 export function createAdminLearnersApi(http: Http) {
   return {
+    /** `timeZone`: IANA zone the months are counted in; the API defaults to Asia/Kolkata. */
+    getStats: (timeZone?: string, signal?: AbortSignal) =>
+      http.get<AdminLearnerStatsDto>(API_PATH.ADMIN_LEARNERS.STATS, { timeZone }, signal),
+
     getLearners: (params?: GetAdminLearnersParams, signal?: AbortSignal) =>
       http.get<{
         items: AdminLearnerTableRowDto[];

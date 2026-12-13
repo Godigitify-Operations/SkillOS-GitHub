@@ -182,6 +182,7 @@ export const API_PATH = {
     INVITE: "admin/learners/invite",
     INVITATION_TEMPLATE: "admin/learners/invitation-template",
     CHECK_LEARNERS: "admin/learners/check-learners",
+    STATS: "admin/learners/stats",
   },
 
   COHORTS: {
@@ -241,6 +242,12 @@ export const API_PATH = {
   },
   INSTITUTE_DASHBOARD: {
     OVERVIEW: "institute-admin/dashboard",
+  },
+  ADMIN_INSTITUTES: {
+    SUMMARY: "admin/institutes/summary",
+  },
+  ACTIVITY_LOGS: {
+    LIST: "activity-logs",
   },
   CODE_STUDIO: {
     EXECUTE: "code-studio/execute",

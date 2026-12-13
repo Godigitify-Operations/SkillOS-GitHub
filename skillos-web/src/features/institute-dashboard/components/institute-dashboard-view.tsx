@@ -18,24 +18,12 @@ import {
   INSTITUTE_COURSES_PATH,
   INSTITUTE_STUDENTS_PATH,
 } from "@/lib/routes";
+import { formatRelativeTime } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import { CampusLicenseCard } from "./campus-license-card";
 import { ContentOverviewDonutCard } from "./content-overview-donut-card";
 import { EnrollmentTrendCard } from "./enrollment-trend-card";
 import { RecentActivityCard, type ActivityItem } from "./recent-activity-card";
-
-function formatRelativeTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const diffMins = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60_000));
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins} min${diffMins === 1 ? "" : "s"} ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours} hr${diffHours === 1 ? "" : "s"} ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) return `${diffDays}d ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 type DashboardTab =
   | "overview"
