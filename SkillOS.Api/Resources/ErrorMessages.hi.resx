@@ -737,4 +737,25 @@
   <data name="COURSE_017" xml:space="preserve">
     <value>विश्वविद्यालय पाठ्यक्रमों के लिए आपके संस्थान के माध्यम से बैच नामांकन आवश्यक है।</value>
   </data>
+  <data name="INSTITUTE_005" xml:space="preserve">
+    <value>यह कोड पहले से किसी अन्य संस्थान द्वारा उपयोग किया जा रहा है।</value>
+  </data>
+  <data name="INSTITUTE_006" xml:space="preserve">
+    <value>यह ईमेल किसी अन्य संस्थान से जुड़े खाते का है।</value>
+  </data>
+  <data name="INSTITUTE_007" xml:space="preserve">
+    <value>यह व्यक्ति पहले से ही इस संस्थान का व्यवस्थापक है।</value>
+  </data>
+  <data name="INSTITUTE_008" xml:space="preserve">
+    <value>लोगो को PNG, JPG, WebP या SVG छवि के रूप में अपलोड करें।</value>
+  </data>
+  <data name="INSTITUTE_009" xml:space="preserve">
+    <value>लोगो 2 MB या उससे छोटा होना चाहिए।</value>
+  </data>
+  <data name="INSTITUTE_010" xml:space="preserve">
+    <value>केवल लंबित आमंत्रण को ही दोबारा भेजा या रद्द किया जा सकता है।</value>
+  </data>
+  <data name="INVITE_010" xml:space="preserve">
+    <value>यह पासवर्ड इस ईमेल के SkillOS खाते से मेल नहीं खाता।</value>
+  </data>
 </root>

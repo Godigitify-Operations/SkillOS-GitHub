@@ -18,15 +18,18 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
 {
     private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
+    private readonly IInstituteAdminInvitationRepository _instituteAdminInvitationRepository;
     private readonly IStringLocalizer _localizer;
 
     public ValidateInvitationHandler(
         IStudentInvitationRepository studentInvitationRepository,
         IMentorInvitationRepository mentorInvitationRepository,
+        IInstituteAdminInvitationRepository instituteAdminInvitationRepository,
         IStringLocalizer localizer)
     {
         _studentInvitationRepository = studentInvitationRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
+        _instituteAdminInvitationRepository = instituteAdminInvitationRepository;
         _localizer = localizer;
     }
 
@@ -54,7 +57,29 @@ public class ValidateInvitationHandler : IRequestHandler<ValidateInvitationQuery
 
             if (mentorInvitation == null)
             {
-                return Error.NotFound(ErrorCodes.Institute.InviteNotFound, _localizer[ErrorCodes.Institute.InviteNotFound]);
+                var adminInvitation = await _instituteAdminInvitationRepository.Get()
+                    .Include(ai => ai.University)
+                    .FirstOrDefaultAsync(ai => ai.InvitationTokenHash == lookupHash && !ai.IsDeleted, cancellationToken);
+
+                if (adminInvitation == null)
+                {
+                    return Error.NotFound(ErrorCodes.Institute.InviteNotFound, _localizer[ErrorCodes.Institute.InviteNotFound]);
+                }
+
+                var adminStateError = ValidateInvitationState(adminInvitation.Status, adminInvitation.ExpiresAt);
+                if (adminStateError.HasValue)
+                {
+                    return adminStateError.Value;
+                }
+
+                return new ValidateInvitationResponseDto
+                {
+                    FullName = adminInvitation.FullName,
+                    Email = adminInvitation.Email,
+                    UniversityName = adminInvitation.University?.Name ?? "SkillOS",
+                    UniversityLogoUrl = adminInvitation.University?.LogoUrl,
+                    RoleType = "InstituteAdmin"
+                };
             }
 
             var mentorStateError = ValidateInvitationState(mentorInvitation.Status, mentorInvitation.ExpiresAt);

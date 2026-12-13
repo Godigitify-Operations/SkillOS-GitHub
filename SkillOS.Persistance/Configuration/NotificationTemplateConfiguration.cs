@@ -38,6 +38,7 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
         SeedVerificationTemplate(builder);
         SeedStudentInvitationTemplate(builder);
         SeedMentorInvitationTemplate(builder);
+        SeedInstituteAdminInvitationTemplate(builder);
     }
 
     /// <summary>
@@ -246,6 +247,86 @@ public class NotificationTemplateConfiguration : IEntityTypeConfiguration<Notifi
                 <tr>
                   <td align="center" style="padding:16px 32px 0 32px;font-size:13px;line-height:20px;color:#6b7280;">
                     Or copy and paste this link into your browser:<br />
+                    <span style="color:#0340e9;word-break:break-all;">{{ ActivationLink }}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:24px 32px 32px 32px;border-top:1px solid #f1f1f1;">
+                    <div style="padding-top:20px;font-size:12px;line-height:18px;color:#9ca3af;">
+                      Techlearns — Build skills through real work<br />
+                      This is an automated message, so there is nobody at this address to reply to.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        """;
+
+    /// <summary>
+    /// Sent by the super admin when onboarding an institute. Every value a person typed is piped
+    /// through <c>escape</c>: the renderer runs with a null encoder (plain-text channels), so this
+    /// template is where HTML-encoding has to happen.
+    /// </summary>
+    private static void SeedInstituteAdminInvitationTemplate(EntityTypeBuilder<NotificationTemplate> builder)
+    {
+        builder.HasData(new NotificationTemplate
+        {
+            Id = 4,
+            TemplateKey = NotificationTemplateKeys.InstituteAdminInvitation,
+            Name = "Institute admin invitation",
+            Description = "Invites the person who will administer an institute, with a single-use activation link.",
+            Category = "Institution",
+
+            EmailSubject = "You're invited to run {{ UniversityName }} on SkillOS",
+            EmailBody = InstituteAdminInvitationEmailBody.ReplaceLineEndings("\n"),
+
+            IsSmsApproved = false,
+            IsActive = true,
+            CreatedAt = SeedData.SeedDate,
+            IsDeleted = false,
+        });
+    }
+
+    private const string InstituteAdminInvitationEmailBody = """
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f3f2;margin:0;padding:32px 12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="480" cellpadding="0" cellspacing="0" border="0" style="width:480px;max-width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;">
+                <tr>
+                  <td style="height:4px;line-height:4px;font-size:0;background-color:#0340e9;">&nbsp;</td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:32px 32px 0 32px;">
+                    <img src="{{ brandAssetsUrl }}/techlearns-logo.png" alt="Techlearns" width="168" height="42"
+                         style="display:block;width:168px;height:auto;border:0;outline:none;text-decoration:none;" />
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:24px 32px 0 32px;font-size:20px;font-weight:600;color:#002dab;">You're invited to run {{ UniversityName | escape }} on SkillOS</td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:8px 32px 0 32px;font-size:14px;line-height:22px;color:#4b5563;">
+                    Hello {{ AdminName | escape }},<br />
+                    You have been invited to administer <strong>{{ UniversityName | escape }}</strong> as its Institute Administrator.
+                  </td>
+                </tr>
+                {% if PersonalNote != blank %}
+                <tr>
+                  <td style="padding:16px 32px 0 32px;">
+                    <div style="background-color:#f3f6ff;border-radius:8px;padding:12px 16px;font-size:14px;line-height:22px;color:#1f2937;white-space:pre-line;">{{ PersonalNote | escape }}</div>
+                  </td>
+                </tr>
+                {% endif %}
+                <tr>
+                  <td align="center" style="padding:24px 32px 0 32px;">
+                    <a href="{{ ActivationLink }}" style="display:inline-block;font-size:15px;font-weight:600;color:#ffffff;background-color:#0340e9;border-radius:8px;padding:12px 24px;text-decoration:none;">{% if ExistingAccount %}Sign in to SkillOS{% else %}Accept invitation{% endif %}</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:16px 32px 0 32px;font-size:13px;line-height:20px;color:#6b7280;">
+                    {% if ExistingAccount %}It has been added to your existing SkillOS account. Sign in as you usually do:{% else %}This link expires in {{ ExpiresInDays }} days. Or copy and paste it into your browser:{% endif %}<br />
                     <span style="color:#0340e9;word-break:break-all;">{{ ActivationLink }}</span>
                   </td>
                 </tr>

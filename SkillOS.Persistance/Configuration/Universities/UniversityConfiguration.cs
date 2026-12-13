@@ -15,6 +15,9 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
         });
 
         builder.Property(x => x.Name).IsRequired().HasMaxLength(250);
+        builder.Property(x => x.ShortName).HasMaxLength(100);
+        builder.Property(x => x.Code).HasMaxLength(50);
+        builder.Property(x => x.Aliases).HasMaxLength(500);
         builder.Property(x => x.Slug).IsRequired().HasMaxLength(250);
         builder.Property(x => x.ShortDescription).IsRequired().HasMaxLength(300);
         builder.Property(x => x.WebsiteUrl).HasMaxLength(1000);
@@ -40,6 +43,8 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
         builder.Property(x => x.IsPublished).HasDefaultValue(false);
 
         builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
+        // Codes are compared upper-cased by the handlers; the index is the backstop for a race.
+        builder.HasIndex(x => x.Code).IsUnique().HasFilter("is_deleted = false AND code IS NOT NULL");
         builder.HasIndex(x => x.UniversityType);
         builder.HasIndex(x => x.OwnershipType);
         builder.HasIndex(x => x.Status);
