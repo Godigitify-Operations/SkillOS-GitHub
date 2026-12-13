@@ -101,6 +101,14 @@ export const ADMIN_COURSES_PATH = "/admin/courses";
 export const ADMIN_PROGRAMMES_PATH = "/admin/programmes";
 export const ADMIN_STUDENTS_PATH = "/admin/students";
 export const ADMIN_CONTESTS_PATH = "/admin/contests";
+export const ADMIN_INSTITUTES_PATH = "/admin/institutes";
+export const ADMIN_NEW_INSTITUTE_PATH = "/admin/institutes/new";
+export function adminInstitutePath(id: string): string {
+  return `${ADMIN_INSTITUTES_PATH}/${encodeURIComponent(id)}`;
+}
+export function adminEditInstitutePath(id: string): string {
+  return `${adminInstitutePath(id)}/edit`;
+}
 export const ADMIN_NEW_CONTEST_PATH = "/admin/contests/new";
 export const INSTITUTE_ADMIN_PATH = "/institute-admin";
 export const INSTITUTE_PROGRAMMES_PATH = "/institute-admin/programmes";

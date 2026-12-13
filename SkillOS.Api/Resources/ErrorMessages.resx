@@ -737,4 +737,25 @@
   <data name="COURSE_017" xml:space="preserve">
     <value>University courses require batch enrollment through your institute.</value>
   </data>
+  <data name="INSTITUTE_005" xml:space="preserve">
+    <value>Another institute already uses this code.</value>
+  </data>
+  <data name="INSTITUTE_006" xml:space="preserve">
+    <value>This email belongs to an account linked to another institute.</value>
+  </data>
+  <data name="INSTITUTE_007" xml:space="preserve">
+    <value>This person is already an admin of this institute.</value>
+  </data>
+  <data name="INSTITUTE_008" xml:space="preserve">
+    <value>Upload the logo as a PNG, JPG or WebP image.</value>
+  </data>
+  <data name="INSTITUTE_009" xml:space="preserve">
+    <value>The logo must be 2 MB or smaller.</value>
+  </data>
+  <data name="INSTITUTE_010" xml:space="preserve">
+    <value>Only a pending invitation can be resent or revoked.</value>
+  </data>
+  <data name="INSTITUTE_011" xml:space="preserve">
+    <value>This account already has another role on SkillOS, so it cannot be made an institute admin.</value>
+  </data>
 </root>

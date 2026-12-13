@@ -165,6 +165,9 @@ export const queryKeys = {
   adminInstitutes: {
     all: () => ["admin-institutes"] as const,
     summary: () => [...queryKeys.adminInstitutes.all(), "summary"] as const,
+    stats: () => [...queryKeys.adminInstitutes.all(), "stats"] as const,
+    list: (params: Record<string, unknown> = {}) => [...queryKeys.adminInstitutes.all(), "list", params] as const,
+    detail: (id: string) => [...queryKeys.adminInstitutes.all(), "detail", id] as const,
   },
   activityLogs: {
     all: () => ["activity-logs"] as const,

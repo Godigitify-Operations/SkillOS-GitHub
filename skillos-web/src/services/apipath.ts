@@ -245,6 +245,13 @@ export const API_PATH = {
   },
   ADMIN_INSTITUTES: {
     SUMMARY: "admin/institutes/summary",
+    LIST: "admin/institutes",
+    STATS: "admin/institutes/stats",
+    BY_ID: "admin/institutes/{id}",
+    LOGO: "admin/institutes/logo",
+    INVITATIONS: "admin/institutes/{id}/invitations",
+    RESEND_INVITATION: "admin/institutes/{id}/invitations/{invitationId}/resend",
+    REVOKE_INVITATION: "admin/institutes/{id}/invitations/{invitationId}/revoke",
   },
   ACTIVITY_LOGS: {
     LIST: "activity-logs",

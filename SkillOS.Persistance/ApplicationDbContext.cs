@@ -337,6 +337,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<CourseResource> CourseResources { get; set; } = null!;
     public DbSet<StudentInvitation> StudentInvitations { get; set; } = null!;
     public DbSet<MentorInvitation> MentorInvitations { get; set; } = null!;
+    public DbSet<InstituteAdminInvitation> InstituteAdminInvitations { get; set; } = null!;
     public DbSet<Cohort> Cohorts { get; set; } = null!;
     public DbSet<CohortMember> CohortMembers { get; set; } = null!;
     public DbSet<CohortMentor> CohortMentors { get; set; } = null!;
