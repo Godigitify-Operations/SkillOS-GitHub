@@ -40,7 +40,7 @@ export interface InviteAdminLearnersRequestDto extends InviteStudentsRequestDto 
   universityId: string;
 }
 
-/** New student accounts in one calendar month (UTC) — not cumulative. */
+/** New student accounts in one calendar month of the `timeZone` sent (not UTC) — not cumulative. */
 export interface AdminLearnerRegistrationPointDto {
   year: number;
   month: number;
