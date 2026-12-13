@@ -53,7 +53,11 @@ export function InstituteDetailPage({ id }: { id: string }) {
   const onResend = async (admin: InstituteAdminDto) => {
     try {
       const res = await resend.mutateAsync(admin.invitationId!);
-      toast.success(`Invitation resent to ${admin.email}`);
+      if (res.data?.emailSent === false) {
+        toast.warning(`A new link was issued for ${admin.email}, but the email could not be sent. Copy the link instead.`);
+      } else {
+        toast.success(`Invitation resent to ${admin.email}`);
+      }
       if (res.data) setSent(res.data);
     } catch (err) {
       toast.error(getErrorMessage(err, "Couldn't resend the invitation."));

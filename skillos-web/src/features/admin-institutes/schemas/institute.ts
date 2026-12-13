@@ -37,7 +37,22 @@ const noteSchema = z.string().trim().max(1000, "Keep the note under 1,000 charac
 
 export const createInstituteSchema = instituteDetailsSchema.extend({
   inviteNow: z.boolean(),
-  admins: z.array(adminInviteSchema).max(5, "Invite at most five admins at once"),
+  // Only validated while "Send invite now" is on: the form empties the list when it is turned off.
+  admins: z
+    .array(adminInviteSchema)
+    .max(5, "Invite at most five admins at once")
+    .superRefine((admins, ctx) => {
+      // Mirrors CreateAdminInstituteValidator, which rejects the same address twice.
+      const seen = new Set<string>();
+      admins.forEach((admin, index) => {
+        const email = admin.email.trim().toLowerCase();
+        if (!email) return;
+        if (seen.has(email)) {
+          ctx.addIssue({ code: "custom", path: [index, "email"], message: "This email is already in the list" });
+        }
+        seen.add(email);
+      });
+    }),
   personalNote: noteSchema,
   expiresInDays: expirySchema,
 });

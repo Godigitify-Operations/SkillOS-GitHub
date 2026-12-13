@@ -96,6 +96,8 @@ export interface InstituteAdminInviteResultDto {
   /** Null when the address already had an account and was added to the institute directly. */
   activationUrl: string | null;
   addedToExistingAccount: boolean;
+  /** False when the email could not be delivered; the invitation still stands and can be resent. */
+  emailSent: boolean;
 }
 
 export interface CreateAdminInstituteResultDto {

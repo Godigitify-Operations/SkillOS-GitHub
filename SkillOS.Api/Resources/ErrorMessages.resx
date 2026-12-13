@@ -747,7 +747,7 @@
     <value>This person is already an admin of this institute.</value>
   </data>
   <data name="INSTITUTE_008" xml:space="preserve">
-    <value>Upload the logo as a PNG, JPG, WebP or SVG image.</value>
+    <value>Upload the logo as a PNG, JPG or WebP image.</value>
   </data>
   <data name="INSTITUTE_009" xml:space="preserve">
     <value>The logo must be 2 MB or smaller.</value>
@@ -755,7 +755,7 @@
   <data name="INSTITUTE_010" xml:space="preserve">
     <value>Only a pending invitation can be resent or revoked.</value>
   </data>
-  <data name="INVITE_010" xml:space="preserve">
-    <value>That password does not match the SkillOS account for this email.</value>
+  <data name="INSTITUTE_011" xml:space="preserve">
+    <value>This account already has another role on SkillOS, so it cannot be made an institute admin.</value>
   </data>
 </root>

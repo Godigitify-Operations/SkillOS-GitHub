@@ -22,7 +22,12 @@ public class InstituteAdminInvitationConfiguration : IEntityTypeConfiguration<In
 
         builder.HasIndex(x => x.InvitationTokenHash).IsUnique();
         builder.HasIndex(x => x.Status);
-        builder.HasIndex(x => new { x.UniversityId, x.Email });
+        // One pending invitation per institute and address. Staging refreshes that row in place; this is
+        // the backstop when two requests both miss it. The loser's unique violation becomes a 409 in
+        // GlobalExceptionHandlingMiddleware. 1 = InvitationStatus.Pending.
+        builder.HasIndex(x => new { x.UniversityId, x.Email })
+            .IsUnique()
+            .HasFilter("status = 1 AND is_deleted = false");
 
         builder.HasOne(x => x.University)
             .WithMany()

@@ -25,9 +25,10 @@ interface Props {
  * that was added straight away. The link is shown so it can be shared by hand if the email is slow.
  */
 export function InvitationSentModal({ open, onOpenChange, institute, invitations, justCreated }: Props) {
+  const unsent = invitations.filter((i) => !i.emailSent).length;
   const title = justCreated
-    ? invitations.length > 0 ? "Institute created, invite sent" : "Institute created"
-    : invitations.some((i) => i.addedToExistingAccount) ? "Admin added" : "Invitation sent";
+    ? invitations.length === 0 ? "Institute created" : unsent === 0 ? "Institute created, invite sent" : "Institute created"
+    : invitations.some((i) => i.addedToExistingAccount) ? "Admin added" : unsent === 0 ? "Invitation sent" : "Invitation created";
 
   const copy = async (url: string) => {
     try {
@@ -52,7 +53,9 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
             {justCreated ? " is live." : "."}{" "}
             {invitations.length === 0
               ? "Invite an admin from its page whenever you're ready."
-              : "Each person below has been emailed."}
+              : unsent === 0
+                ? "Each person below has been emailed."
+                : "Some emails could not be sent. Copy their link below or resend from the institute's page."}
           </DialogDescription>
         </div>
 
@@ -68,6 +71,12 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
                 {invite.addedToExistingAccount
                   ? <StatusPill tone="positive" label="Added to existing account" />
                   : <StatusPill tone="warning" label={`Pending · expires ${formatDisplayDate(invite.expiresAt)}`} />}
+              </dd>
+              <dt className="text-muted-foreground">Email</dt>
+              <dd className="text-right">
+                {invite.emailSent
+                  ? <StatusPill tone="positive" label="Sent" />
+                  : <StatusPill tone="destructive" label="Not sent" />}
               </dd>
             </dl>
             {invite.activationUrl && (

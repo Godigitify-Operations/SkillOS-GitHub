@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Building2, Mail, Plus, Search, UserCheck } from "lucide-react";
@@ -14,16 +14,16 @@ import { Input } from "@/components/ui/input";
 import { useStateOptions } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 import { formatDisplayDate } from "@/lib/date-format";
-import { ADMIN_INSTITUTES_PATH, ADMIN_NEW_INSTITUTE_PATH, adminInstitutePath } from "@/lib/routes";
+import { ADMIN_NEW_INSTITUTE_PATH, adminInstitutePath } from "@/lib/routes";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { getErrorMessage } from "@/services/errors";
 import type { AdminInstituteListItemDto, AdminStatusFilter } from "@/services/admin-institutes-api";
 import { MenuType, PermissionType } from "@/services/types/enums";
+import { INSTITUTES_PAGE_SIZE_OPTIONS, institutesListHref, type InstitutesListState } from "../data/list-params";
 import { useAdminInstitutes, useAdminInstitutesStats } from "../data/queries";
 import { InstituteAdminSummaryPill } from "./institute-admin-status-pills";
 import { InstituteLogo } from "./institute-logo";
 
-const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 const ADMIN_STATUS_OPTIONS: { value: AdminStatusFilter; label: string }[] = [
   { value: "active", label: "Active admin" },
   { value: "pending", label: "Invite pending" },
@@ -36,15 +36,15 @@ function toggleSingle<T extends string>(current: T | undefined, value: T): T | u
 }
 
 /** `/admin/institutes` — the super admin's partner network. */
-export function AdminInstitutesPage() {
+export function AdminInstitutesPage({ initial }: { initial: InstitutesListState }) {
   const { can } = useSession();
   const canAdd = can(MenuType.ManageInstitutes, PermissionType.Add);
 
-  const [search, setSearch] = useState("");
-  const [state, setState] = useState<string | undefined>();
-  const [adminStatus, setAdminStatus] = useState<AdminStatusFilter | undefined>();
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState(initial.search);
+  const [state, setState] = useState(initial.state);
+  const [adminStatus, setAdminStatus] = useState(initial.adminStatus);
+  const [page, setPage] = useState(initial.page);
+  const [pageSize, setPageSize] = useState(initial.pageSize);
 
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const params = { search: debouncedSearch || undefined, state, adminStatus, page, pageSize };
@@ -53,7 +53,18 @@ export function AdminInstitutesPage() {
   const list = useAdminInstitutes(params);
   const states = useStateOptions();
 
-  const hrefForPage = useCallback((p: number) => `${ADMIN_INSTITUTES_PATH}?page=${p}`, []);
+  // The URL carries the filters and page (debounced search, so typing doesn't rewrite it per key):
+  // page links keep them, and a reload or shared link reopens the same view.
+  const hrefForPage = useCallback(
+    (p: number) => institutesListHref({ search: debouncedSearch, state, adminStatus, page: p, pageSize }),
+    [debouncedSearch, state, adminStatus, pageSize],
+  );
+  const currentHref = hrefForPage(page);
+  useEffect(() => {
+    if (`${window.location.pathname}${window.location.search}` !== currentHref) {
+      window.history.replaceState(null, "", currentHref);
+    }
+  }, [currentHref]);
   const hasFilters = Boolean(search || state || adminStatus);
   const resetFilters = () => {
     setSearch("");
@@ -213,7 +224,7 @@ export function AdminInstitutesPage() {
           page={list.data.page}
           totalPages={list.data.totalPages}
           pageSize={pageSize}
-          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          pageSizeOptions={INSTITUTES_PAGE_SIZE_OPTIONS}
           hrefForPage={hrefForPage}
           onPageChange={setPage}
           onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}

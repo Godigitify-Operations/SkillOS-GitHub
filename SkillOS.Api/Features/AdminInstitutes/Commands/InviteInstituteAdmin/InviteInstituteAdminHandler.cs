@@ -8,6 +8,7 @@ using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Notifications.Interfaces;
 
 namespace SkillOS.Api.Features.AdminInstitutes.Commands.InviteInstituteAdmin;
 
@@ -19,7 +20,9 @@ public sealed class InviteInstituteAdminHandler
     private readonly IInstituteAdminInvitationRepository _invitations;
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly INotificationTemplateService _templates;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<InviteInstituteAdminHandler> _logger;
     private readonly IStringLocalizer _localizer;
 
     public InviteInstituteAdminHandler(
@@ -28,7 +31,9 @@ public sealed class InviteInstituteAdminHandler
         IInstituteAdminInvitationRepository invitations,
         UserContext userContext,
         AppConfiguration configuration,
-        IServiceScopeFactory scopeFactory,
+        INotificationTemplateService templates,
+        IEmailSender emailSender,
+        ILogger<InviteInstituteAdminHandler> logger,
         IStringLocalizer localizer)
     {
         _universities = universities;
@@ -36,7 +41,9 @@ public sealed class InviteInstituteAdminHandler
         _invitations = invitations;
         _userContext = userContext;
         _configuration = configuration;
-        _scopeFactory = scopeFactory;
+        _templates = templates;
+        _emailSender = emailSender;
+        _logger = logger;
         _localizer = localizer;
     }
 
@@ -77,7 +84,7 @@ public sealed class InviteInstituteAdminHandler
             throw;
         }
 
-        InstituteAdminInviteHelper.DispatchEmails(_scopeFactory, [staged.Email]);
-        return staged.Result;
+        var results = await InstituteAdminInviteHelper.SendEmailsAsync([staged], _templates, _emailSender, _logger);
+        return results[0];
     }
 }

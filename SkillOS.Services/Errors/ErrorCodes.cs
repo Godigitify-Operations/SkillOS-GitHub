@@ -191,7 +191,7 @@ public static class ErrorCodes
         public const string LogoInvalidType = "INSTITUTE_008";
         public const string LogoTooLarge = "INSTITUTE_009";
         public const string InvitationNotPending = "INSTITUTE_010";
-        public const string InviteWrongPassword = "INVITE_010";
+        public const string AccountNotEligibleForInstituteAdmin = "INSTITUTE_011";
         public const string InviteNotFound = "INVITE_001";
         public const string InviteAlreadyAccepted = "INVITE_002";
         public const string InviteRevoked = "INVITE_003";

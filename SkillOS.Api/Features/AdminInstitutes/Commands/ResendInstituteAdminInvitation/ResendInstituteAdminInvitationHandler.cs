@@ -9,6 +9,7 @@ using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Notifications.Interfaces;
 
 namespace SkillOS.Api.Features.AdminInstitutes.Commands.ResendInstituteAdminInvitation;
 
@@ -24,7 +25,9 @@ public sealed class ResendInstituteAdminInvitationHandler
     private readonly IInstituteAdminInvitationRepository _invitations;
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly INotificationTemplateService _templates;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<ResendInstituteAdminInvitationHandler> _logger;
     private readonly IStringLocalizer _localizer;
 
     public ResendInstituteAdminInvitationHandler(
@@ -33,7 +36,9 @@ public sealed class ResendInstituteAdminInvitationHandler
         IInstituteAdminInvitationRepository invitations,
         UserContext userContext,
         AppConfiguration configuration,
-        IServiceScopeFactory scopeFactory,
+        INotificationTemplateService templates,
+        IEmailSender emailSender,
+        ILogger<ResendInstituteAdminInvitationHandler> logger,
         IStringLocalizer localizer)
     {
         _universities = universities;
@@ -41,7 +46,9 @@ public sealed class ResendInstituteAdminInvitationHandler
         _invitations = invitations;
         _userContext = userContext;
         _configuration = configuration;
-        _scopeFactory = scopeFactory;
+        _templates = templates;
+        _emailSender = emailSender;
+        _logger = logger;
         _localizer = localizer;
     }
 
@@ -89,7 +96,7 @@ public sealed class ResendInstituteAdminInvitationHandler
             throw;
         }
 
-        InstituteAdminInviteHelper.DispatchEmails(_scopeFactory, [staged.Email]);
-        return staged.Result;
+        var results = await InstituteAdminInviteHelper.SendEmailsAsync([staged], _templates, _emailSender, _logger);
+        return results[0];
     }
 }

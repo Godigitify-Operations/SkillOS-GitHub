@@ -17,8 +17,12 @@ namespace SkillOS.Api.Features.AdminInstitutes.Endpoints;
 /// Stores an institute logo in the public container and returns its URL, which the create/edit form
 /// then saves as <c>LogoUrl</c>. Its own endpoint rather than the course media upload, which is gated
 /// by the Courses menu — a super admin onboarding institutes shouldn't need that grant.
+/// Both forms upload here, so either grant is enough: the attributes are OR-ed.
+/// SVG is deliberately not accepted. The file lands in the public container, where an SVG opened
+/// directly runs any script it carries.
 /// </summary>
 [SkillOSAccess(MenuTypes.ManageInstitutes, PermissionType.Add)]
+[SkillOSAccess(MenuTypes.ManageInstitutes, PermissionType.Edit)]
 [RequestSizeLimit(MaxBytes + 64 * 1024)]
 public sealed class UploadInstituteLogoEndpoint : EndpointWithoutRequest<
     Results<Ok<ApiResponse<InstituteLogoUploadDto>>, BadRequest<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
@@ -31,7 +35,6 @@ public sealed class UploadInstituteLogoEndpoint : EndpointWithoutRequest<
         [".jpg"] = "image/jpeg",
         [".jpeg"] = "image/jpeg",
         [".webp"] = "image/webp",
-        [".svg"] = "image/svg+xml",
     };
 
     private readonly IBlobStorageService _blobStorage;
@@ -53,7 +56,7 @@ public sealed class UploadInstituteLogoEndpoint : EndpointWithoutRequest<
         Summary(s =>
         {
             s.Summary = "Upload an institute logo";
-            s.Description = "multipart/form-data with one PNG, JPG, WebP or SVG file up to 2 MB. Returns the public URL to save as the institute's logoUrl.";
+            s.Description = "multipart/form-data with one PNG, JPG or WebP file up to 2 MB. Returns the public URL to save as the institute's logoUrl.";
         });
     }
 

@@ -9,6 +9,7 @@ using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.Notifications.Interfaces;
 
 namespace SkillOS.Api.Features.AdminInstitutes.Commands.CreateAdminInstitute;
 
@@ -24,7 +25,9 @@ public sealed class CreateAdminInstituteHandler
     private readonly IInstituteAdminInvitationRepository _invitations;
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly INotificationTemplateService _templates;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<CreateAdminInstituteHandler> _logger;
     private readonly IStringLocalizer _localizer;
 
     public CreateAdminInstituteHandler(
@@ -33,7 +36,9 @@ public sealed class CreateAdminInstituteHandler
         IInstituteAdminInvitationRepository invitations,
         UserContext userContext,
         AppConfiguration configuration,
-        IServiceScopeFactory scopeFactory,
+        INotificationTemplateService templates,
+        IEmailSender emailSender,
+        ILogger<CreateAdminInstituteHandler> logger,
         IStringLocalizer localizer)
     {
         _universities = universities;
@@ -41,7 +46,9 @@ public sealed class CreateAdminInstituteHandler
         _invitations = invitations;
         _userContext = userContext;
         _configuration = configuration;
-        _scopeFactory = scopeFactory;
+        _templates = templates;
+        _emailSender = emailSender;
+        _logger = logger;
         _localizer = localizer;
     }
 
@@ -105,12 +112,12 @@ public sealed class CreateAdminInstituteHandler
             throw;
         }
 
-        InstituteAdminInviteHelper.DispatchEmails(_scopeFactory, staged.Select(s => s.Email).ToList());
+        var invitations = await InstituteAdminInviteHelper.SendEmailsAsync(staged, _templates, _emailSender, _logger);
 
         return new CreateAdminInstituteResultDto(
             university.Id,
             university.Name,
             university.LogoUrl,
-            staged.Select(s => s.Result).ToList());
+            invitations);
     }
 }

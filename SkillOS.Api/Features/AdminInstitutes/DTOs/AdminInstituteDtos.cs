@@ -76,6 +76,8 @@ public sealed record AdminInstituteDetailDto(
 /// <summary>
 /// The outcome of inviting one admin. An email that already has an active SkillOS account is added
 /// to the institute straight away (<see cref="AddedToExistingAccount"/>), so it has no activation link.
+/// <see cref="EmailSent"/> is false when the email could not be delivered (or email is not configured):
+/// the invitation still stands, and its link can be shared by hand or the invite resent.
 /// </summary>
 public sealed record InstituteAdminInviteResultDto(
     Guid InvitationId,
@@ -85,7 +87,8 @@ public sealed record InstituteAdminInviteResultDto(
     string Status,
     DateTime? ExpiresAt,
     string? ActivationUrl,
-    bool AddedToExistingAccount);
+    bool AddedToExistingAccount,
+    bool EmailSent);
 
 public sealed record CreateAdminInstituteResultDto(
     Guid Id,

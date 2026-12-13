@@ -12114,7 +12114,9 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.HasIndex("UniversityId", "Email");
+                    b.HasIndex("UniversityId", "Email")
+                        .IsUnique()
+                        .HasFilter("status = 1 AND is_deleted = false");
 
                     b.ToTable("tbl_institute_admin_invitations");
                 });

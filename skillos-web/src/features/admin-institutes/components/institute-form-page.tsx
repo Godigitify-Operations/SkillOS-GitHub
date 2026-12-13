@@ -221,12 +221,13 @@ function InstituteForm({ mode, institute }: FormProps) {
               <TextField form={form} name="aliases" label="Also known as" optional placeholder="e.g. KCE, Kaveri Engineering"
                 description="Comma-separated. Helps students find it at signup." />
               <Field label="Institute logo" htmlFor={logoId} optional error={logoError}
-                description="PNG, JPG, WebP or SVG, up to 2 MB. Square works best." className="sm:col-span-2">
+                description="PNG, JPG or WebP, up to 2 MB. Square works best." className="sm:col-span-2">
                 <ImageUploadInput
                   id={logoId}
                   value={logoUrl}
                   onChange={(url) => form.setValue("logoUrl", url, { shouldDirty: true, shouldValidate: true })}
                   upload={uploadInstituteLogo}
+                  accept="image/png,image/jpeg,image/webp"
                   onBusyChange={setLogoBusy}
                   invalid={Boolean(logoError)}
                   describedBy={fieldAria(logoId, logoError, true)["aria-describedby"]}
@@ -243,7 +244,11 @@ function InstituteForm({ mode, institute }: FormProps) {
                 <SectionHeading step={2} title="Invite institute admin" description="They set their own password from the invite email." />
                 <div className="flex items-center gap-2">
                   <Switch id="invite-now" checked={inviteNow}
-                    onCheckedChange={(checked) => form.setValue("inviteNow", checked)} />
+                    onCheckedChange={(checked) => {
+                      form.setValue("inviteNow", checked);
+                      // Hidden rows would still be validated, so an "off" switch carries no admins at all.
+                      admins.replace(checked ? [{ ...EMPTY_ADMIN }] : []);
+                    }} />
                   <Label htmlFor="invite-now" className="cursor-pointer text-sm font-semibold">Send invite now</Label>
                 </div>
               </div>
