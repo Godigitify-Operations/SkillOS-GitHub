@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { InitialsAvatar } from "@/components/shared/initials-avatar";
 import { StatusPill, type StatusTone } from "@/components/shared/status-pill";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAdminInstitutesSummary } from "@/features/admin-institutes/data/queries";
-import { comingSoon } from "@/lib/coming-soon";
 import { formatDisplayDate } from "@/lib/date-format";
+import { ADMIN_INSTITUTES_PATH } from "@/lib/routes";
 import type { AdminInstituteStatus } from "@/services/admin-institutes-api";
 import { CardQueryState, CARD_LINK_CLASS, DashboardCard } from "./dashboard-card";
 
@@ -31,10 +32,9 @@ export function RecentInstitutesCard() {
       description="Most recently onboarded"
       action={
         total > 0 && (
-          // TODO: link to the institutes screen once /admin/institutes is built.
-          <button type="button" onClick={() => comingSoon("Institutes")} className={CARD_LINK_CLASS}>
+          <Link href={ADMIN_INSTITUTES_PATH} className={CARD_LINK_CLASS}>
             View all {total.toLocaleString()}
-          </button>
+          </Link>
         )
       }
       bodyClassName="px-0 pb-0"

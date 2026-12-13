@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { LayoutDashboard, Plus } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth/use-session";
-import { comingSoon } from "@/lib/coming-soon";
-import { ADMIN_NEW_CONTEST_PATH } from "@/lib/routes";
+import { ADMIN_NEW_CONTEST_PATH, ADMIN_NEW_INSTITUTE_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { MenuType, PermissionType } from "@/services/types/enums";
 import { ContestsCard } from "./dashboard/contests-card";
@@ -77,11 +76,10 @@ export function AdminDashboardPage() {
               </Link>
             )}
             {canAddInstitute && (
-              // TODO: open the onboarding flow once /admin/institutes is built.
-              <Button size="lg" className="rounded-xl" onClick={() => comingSoon("Adding an institute")}>
+              <Link href={ADMIN_NEW_INSTITUTE_PATH} className={cn(buttonVariants({ size: "lg" }), "rounded-xl")}>
                 <Plus aria-hidden="true" />
                 Add institute
-              </Button>
+              </Link>
             )}
           </div>
         )}
