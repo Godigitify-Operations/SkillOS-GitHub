@@ -450,15 +450,38 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(null);
   const [remainingMs, setRemainingMs] = useState<number | null>(null);
   const timeoutSubmittedRef = useRef(false);
+  const restoredDrafts = useMemo(() => {
+    const code: Record<string, string> = {};
+    const langs: Record<string, string> = {};
+    if (contest?.drafts) {
+      for (const [k, v] of Object.entries(contest.drafts)) {
+        if (k.startsWith("__lang__::")) {
+          langs[k.slice("__lang__::".length)] = v;
+        } else {
+          code[k] = v;
+        }
+      }
+    }
+    return { code, langs };
+  }, [contest]);
+
+  const effectiveCodeByProblemAndLanguage = useMemo(
+    () => ({ ...restoredDrafts.code, ...codeByProblemAndLanguage }),
+    [restoredDrafts.code, codeByProblemAndLanguage],
+  );
+  const effectiveLanguageByProblem = useMemo(
+    () => ({ ...restoredDrafts.langs, ...languageByProblem }),
+    [restoredDrafts.langs, languageByProblem],
+  );
+
   const draftsRef = useRef<Record<string, string>>({});
-  const buildDraftsSnapshot = () => {
-    const next: Record<string, string> = { ...codeByProblemAndLanguage };
-    for (const [problemId, lang] of Object.entries(languageByProblem)) {
+  useEffect(() => {
+    const next: Record<string, string> = { ...effectiveCodeByProblemAndLanguage };
+    for (const [problemId, lang] of Object.entries(effectiveLanguageByProblem)) {
       if (lang) next[`__lang__::${problemId}`] = lang;
     }
-    return next;
-  };
-  draftsRef.current = buildDraftsSnapshot();
+    draftsRef.current = next;
+  }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem]);
   const [statusByProblem, setStatusByProblem] = useState<
     Record<string, QuestionStatus>
   >({});
@@ -497,31 +520,6 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   });
 
   useEffect(() => {
-    if (!contest?.drafts) return;
-    const restoredCode: Record<string, string> = {};
-    const restoredLangs: Record<string, string> = {};
-    for (const [k, v] of Object.entries(contest.drafts)) {
-      if (k.startsWith("__lang__::")) {
-        restoredLangs[k.slice("__lang__::".length)] = v;
-      } else {
-        restoredCode[k] = v;
-      }
-    }
-    if (Object.keys(restoredCode).length > 0) {
-      setCodeByProblemAndLanguage((prev) => ({
-        ...restoredCode,
-        ...prev,
-      }));
-    }
-    if (Object.keys(restoredLangs).length > 0) {
-      setLanguageByProblem((prev) => ({
-        ...restoredLangs,
-        ...prev,
-      }));
-    }
-  }, [contest?.drafts]);
-
-  useEffect(() => {
     if (!proctoring.isStarted) {
       return;
     }
@@ -558,7 +556,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
       window.clearTimeout(debounceTimer);
       window.clearInterval(intervalTimer);
     };
-    }, [codeByProblemAndLanguage, languageByProblem, contest?.id, proctoring.isStarted, slug]);
+    }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem, contest?.id, proctoring.isStarted, slug]);
 
   useEffect(() => {
     if (!contest || contest.status === "completed" || contest.hasSubmitted || contest.isTestCancelled) {
@@ -589,9 +587,9 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   const currentProblem = problems[safeIdx];
   const defaultLanguage = availableLanguages[0] || "python";
   const selectedLanguage =
-    languageByProblem[currentProblem.id] ?? defaultLanguage;
+    effectiveLanguageByProblem[currentProblem.id] ?? defaultLanguage;
   const currentCode =
-    codeByProblemAndLanguage[draftKey(currentProblem.id, selectedLanguage)] ??
+    effectiveCodeByProblemAndLanguage[draftKey(currentProblem.id, selectedLanguage)] ??
     resolveProblemStarterCode(currentProblem, selectedLanguage);
 
   const legendCounts = useMemo(() => {
@@ -719,9 +717,9 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     setIsFinishing(true);
     const unsentProblems = problems.filter((p) => {
       if (statusByProblem[p.id] === "answered") return false;
-      const lang = languageByProblem[p.id] ?? defaultLanguage;
+      const lang = effectiveLanguageByProblem[p.id] ?? defaultLanguage;
       const starterCode = resolveProblemStarterCode(p, lang).trim();
-      const draft = codeByProblemAndLanguage[draftKey(p.id, lang)]?.trim();
+      const draft = effectiveCodeByProblemAndLanguage[draftKey(p.id, lang)]?.trim();
       return Boolean(draft && draft !== starterCode);
     });
 

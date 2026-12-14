@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -191,7 +191,6 @@ export function CreateContestPage({
   const storageKey = `skillos_contest_wizard_draft_${isAdminConsole ? "admin" : "institute"}`;
   const [savingTarget, setSavingTarget] = useState<"draft" | "upcoming" | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
-  const [hydratedContestKey, setHydratedContestKey] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState(() => {
     if (isEditMode || typeof window === "undefined") return 1;
     try {
@@ -207,7 +206,7 @@ export function CreateContestPage({
     }
     return 1;
   });
-  const [state, setState] = useState<ContestWizardState>(() => {
+  const [draftState, setDraftState] = useState<ContestWizardState>(() => {
     const initial = createInitialWizardState(
       existingContestCount + 1,
       isAdminConsole ? "public" : "private",
@@ -226,14 +225,31 @@ export function CreateContestPage({
     }
     return initial;
   });
+  const [editedByKey, setEditedByKey] = useState<Record<string, ContestWizardState>>({});
 
-  useEffect(() => {
-    if (!isEditMode || !existingContest) return;
-    const key = `${existingContest.id}:${existingContest.slug}`;
-    if (hydratedContestKey === key) return;
-    setState(mapContestToWizardState(existingContest));
-    setHydratedContestKey(key);
-  }, [isEditMode, existingContest, hydratedContestKey]);
+  const hydratedKey =
+    isEditMode && existingContest ? `${existingContest.id}:${existingContest.slug}` : null;
+  const mappedExisting = useMemo(
+    () => (existingContest ? mapContestToWizardState(existingContest) : null),
+    [existingContest],
+  );
+  const state =
+    hydratedKey && mappedExisting ? (editedByKey[hydratedKey] ?? mappedExisting) : draftState;
+
+  const setState = useCallback(
+    (updater: ContestWizardState | ((prev: ContestWizardState) => ContestWizardState)) => {
+      if (hydratedKey && mappedExisting) {
+        setEditedByKey((prev) => {
+          const current = prev[hydratedKey] ?? mappedExisting;
+          const next = typeof updater === "function" ? updater(current) : updater;
+          return { ...prev, [hydratedKey]: next };
+        });
+      } else {
+        setDraftState(updater);
+      }
+    },
+    [hydratedKey, mappedExisting],
+  );
 
   useEffect(() => {
     if (isEditMode) return;
