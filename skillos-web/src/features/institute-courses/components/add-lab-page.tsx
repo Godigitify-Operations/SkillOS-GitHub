@@ -1453,7 +1453,7 @@ export function AddLabPage({ slug, labId }: Props) {
                         if (!newAttTitle.trim()) setNewAttTitle(data.fileName || file.name);
                         if (file.type.startsWith("video/")) {
                           setNewAttType(AttachmentType.Video);
-                        } else if (newAttType === AttachmentType.ExternalUrl) {
+                        } else {
                           setNewAttType(AttachmentType.File);
                         }
                         toast.success(`Uploaded ${file.name}`);
