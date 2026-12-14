@@ -1,7 +1,6 @@
 "use client";
 
-import { CheckCheck, History, RotateCcw } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CheckCheck, History } from "lucide-react";
 import type {
   InstituteSubmissionAttemptDto,
   InstituteSubmissionReviewHistoryDto,
@@ -25,25 +24,17 @@ export function ReviewHistoryList({ history, attempts }: ReviewHistoryListProps)
 
       {history.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          No grading or return actions have been recorded yet.
+          No grading actions have been recorded yet.
         </p>
       ) : (
         <ol className="mt-4 space-y-3">
           {history.map((entry) => {
-            const isGraded = entry.action === "Graded";
             const attemptNumber = entry.attemptId ? attemptNumbers.get(entry.attemptId) : undefined;
             return (
               <li key={entry.id} className="rounded-xl border bg-muted/20 p-3.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold",
-                      isGraded
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                        : "bg-orange-500/10 text-orange-700 dark:text-orange-300",
-                    )}
-                  >
-                    {isGraded ? <CheckCheck className="size-3" /> : <RotateCcw className="size-3" />}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                    <CheckCheck className="size-3" />
                     {entry.action}
                   </span>
                   <span className="text-muted-foreground">{formatUtcDateTime(entry.reviewedAt)}</span>

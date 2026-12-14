@@ -40,6 +40,7 @@ import {
   useInstituteSubmissionsListQuery,
   useInstituteSubmissionsSummaryQuery,
 } from "../hooks/use-institute-submissions";
+import { InstituteSubmissionsSkeleton } from "./institute-submissions-skeletons";
 import {
   buildListQueryString,
   formatUtcDateTime,
@@ -512,6 +513,10 @@ export function InstituteSubmissionsPage() {
       )}
     </div>
   );
+
+  if (summaryQuery.isLoading && listQuery.isLoading) {
+    return <InstituteSubmissionsSkeleton />;
+  }
 
   return (
     <div className="flex flex-col gap-5 pt-2">

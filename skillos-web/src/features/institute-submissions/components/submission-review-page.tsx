@@ -21,7 +21,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { INSTITUTE_SUBMISSIONS_PATH, instituteSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -44,30 +43,8 @@ import {
   validateSafeReturnPath,
 } from "../utils/submission-format";
 import { AttemptViewer } from "./attempt-viewer";
+import { SubmissionReviewSkeleton } from "./institute-submissions-skeletons";
 import { ReviewHistoryList } from "./review-history-list";
-
-function ReviewSkeleton() {
-  return (
-    <div className="space-y-6 py-1">
-      <Skeleton className="h-5 w-40" />
-      <div className="flex flex-wrap justify-between gap-4">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-9 w-72" />
-        </div>
-        <Skeleton className="h-8 w-28 rounded-full" />
-      </div>
-      <Skeleton className="h-24 w-full rounded-2xl" />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-5">
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-80 w-full rounded-2xl" />
-        </div>
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      </div>
-    </div>
-  );
-}
 
 export function SubmissionReviewPage({ submissionId }: { submissionId: string }) {
   const router = useRouter();
@@ -78,7 +55,7 @@ export function SubmissionReviewPage({ submissionId }: { submissionId: string })
   const detail = detailQuery.data;
 
   if (detailQuery.isLoading) {
-    return <ReviewSkeleton />;
+    return <SubmissionReviewSkeleton />;
   }
 
   if (detailQuery.isError) {
@@ -139,7 +116,7 @@ export function SubmissionReviewPage({ submissionId }: { submissionId: string })
       key={detail.summary.submissionId}
       detail={detail}
       backHref={backHref}
-      onReloadLatest={() => detailQuery.refetch()}
+      onReloadLatest={async () => (await detailQuery.refetch()).data}
       isReloading={detailQuery.isFetching}
       onNavigateNext={(nextId) => {
         const target = instituteSubmissionPath(nextId);
@@ -164,7 +141,7 @@ function ReviewWorkspace({
 }: {
   detail: InstituteSubmissionDetailDto;
   backHref: string;
-  onReloadLatest: () => Promise<unknown>;
+  onReloadLatest: () => Promise<InstituteSubmissionDetailDto | undefined>;
   isReloading: boolean;
   onNavigateNext: (nextId: string) => void;
   onNavigateBack: () => void;
@@ -195,7 +172,8 @@ function ReviewWorkspace({
   const hasNewerVersion = detail.version !== loadedVersion;
 
   // Keep form synced when server data changes AND the user has no unsaved draft
-  if (!isDirty && detail.version !== loadedVersion) {
+  useEffect(() => {
+    if (isDirty || detail.version === loadedVersion) return;
     setLoadedVersion(detail.version);
     setBaselineScore(initialScore);
     setBaselineFeedback(initialFeedback);
@@ -205,7 +183,7 @@ function ReviewWorkspace({
     if (detail.countedAttemptId) {
       setSelectedAttemptId(detail.countedAttemptId);
     }
-  }
+  }, [isDirty, detail.version, detail.countedAttemptId, loadedVersion, initialScore, initialFeedback]);
 
   // Warn on tab close/reload when there are unsaved changes
   useEffect(() => {
@@ -242,13 +220,16 @@ function ReviewWorkspace({
   }
 
   async function handleReloadLatest() {
-    await onReloadLatest();
-    setBaselineScore(initialScore);
-    setBaselineFeedback(initialFeedback);
-    setScore(initialScore);
-    setFeedback(initialFeedback);
-    setLoadedVersion(detail.version);
-    setSelectedAttemptId(detail.countedAttemptId || detail.attempts[0]?.attemptId || "");
+    const latest = await onReloadLatest();
+    const target = latest ?? detail;
+    const nextScore = target.summary.score != null ? String(target.summary.score) : "";
+    const nextFeedback = target.feedbackText ?? "";
+    setBaselineScore(nextScore);
+    setBaselineFeedback(nextFeedback);
+    setScore(nextScore);
+    setFeedback(nextFeedback);
+    setLoadedVersion(target.version);
+    setSelectedAttemptId(target.countedAttemptId || target.attempts[0]?.attemptId || "");
     setConflictMessage(null);
     setFormError(null);
   }

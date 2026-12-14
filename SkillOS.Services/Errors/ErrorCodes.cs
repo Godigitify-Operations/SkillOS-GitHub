@@ -353,8 +353,6 @@ public static class ErrorCodes
         public const string JudgeFailed = "SUB_013";
         public const string Changed = "Submission.Changed";
         public const string AttemptSuperseded = "Submission.AttemptSuperseded";
-        public const string RevisionUnavailable = "Submission.RevisionUnavailable";
-        public const string InvalidTransition = "Submission.InvalidTransition";
         public const string InvalidFeedback = "Submission.InvalidFeedback";
         public const string CountedAttemptInvariant = "Submission.CountedAttemptInvariant";
     }

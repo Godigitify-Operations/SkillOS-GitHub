@@ -146,15 +146,6 @@ function Header({ detail, now, onResubmitLab }: { detail: SubmissionDetail; now:
                 </Button>
               )}
             </div>
-          ) : item.status === "returned" ? (
-            <div className="flex flex-col items-start gap-2.5 sm:items-end">
-              <DotPill tone="warning" label="Revision requested" />
-              {isLab && (left == null || left > 0) && onResubmitLab && (
-                <Button variant="outline" size="sm" onClick={onResubmitLab}>
-                  {left != null ? `Resubmit · ${left} ${left === 1 ? "attempt" : "attempts"} left` : "Resubmit"}
-                </Button>
-              )}
-            </div>
           ) : item.status === "awaiting" ? (
             <div className="flex flex-col items-start gap-2.5 sm:items-end">
               <DotPill tone="info" label="Awaiting instructor grade" />
@@ -548,7 +539,7 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
   const left = attemptsLeft(item);
   const canResubmitLab =
     item.kind === "lab" &&
-    (item.status === "awaiting" || item.status === "returned" || item.status === "graded") &&
+    (item.status === "awaiting" || item.status === "graded") &&
     !lateClosed &&
     (left == null || left > 0);
   const canAttemptLab = isOpenLab || (canResubmitLab && resubmittingLab);
@@ -677,32 +668,13 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
             </Card>
           )}
 
-          {(isOpenAssignment || (item.kind === "assignment" && (item.status === "awaiting" || item.status === "returned") && replacingAssignment)) && (
+          {(isOpenAssignment || (item.kind === "assignment" && item.status === "awaiting" && replacingAssignment)) && (
             <AssignmentSubmitPanel
               detail={detail}
               precheck={precheck}
               onPrecheck={setPrecheck}
               onSubmitted={() => setReplacingAssignment(false)}
             />
-          )}
-
-          {item.kind === "assignment" && item.status === "returned" && !replacingAssignment && (
-            <section className="flex flex-col gap-2.5 rounded-2xl border border-orange-300 bg-orange-50/70 p-5 dark:border-orange-500/40 dark:bg-orange-500/10">
-              <CardTitle className="text-orange-900 dark:text-orange-200">Revision requested</CardTitle>
-              <p className="m-0 text-sm leading-[22px] text-orange-900/90 dark:text-orange-200/90">
-                Your instructor returned this submission for revision. Review the feedback and upload an updated submission.
-              </p>
-              {!lateClosed && (
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => setReplacingAssignment(true)}
-                  className="self-start border-orange-400 text-orange-900 hover:bg-orange-100 dark:text-orange-200"
-                >
-                  Submit revision
-                </Button>
-              )}
-            </section>
           )}
 
           {item.kind === "assignment" && item.status === "awaiting" && item.submittedAt && !replacingAssignment && (

@@ -136,6 +136,76 @@ namespace SkillOS.Persistance.Migrations
                 principalTable: "tbl_learner_submission_attempts",
                 principalColumn: "id",
                 onDelete: ReferentialAction.Restrict);
+
+            // Migrate legacy Returned (3) submissions to Submitted (1) so they re-enter the grading queue.
+            migrationBuilder.Sql("""
+                UPDATE tbl_learner_submissions
+                SET status = 1,
+                    score = NULL,
+                    feedback_text = NULL,
+                    graded_by_user_id = NULL,
+                    graded_at = NULL,
+                    reviewed_attempt_id = NULL
+                WHERE status = 3;
+                """);
+
+            // Backfill reviewed_attempt_id for already-graded submissions from their counted attempt.
+            migrationBuilder.Sql("""
+                UPDATE tbl_learner_submissions s
+                SET reviewed_attempt_id = a.id
+                FROM tbl_learner_submission_attempts a
+                WHERE a.submission_id = s.id
+                  AND a.is_counted_for_grade = true
+                  AND a.is_deleted = false
+                  AND s.status = 2
+                  AND s.reviewed_attempt_id IS NULL;
+                """);
+
+            // Seed initial legacy review history entries for already-graded submissions.
+            migrationBuilder.Sql("""
+                INSERT INTO tbl_learner_submission_reviews (
+                    id,
+                    submission_id,
+                    attempt_id,
+                    action,
+                    score,
+                    max_points,
+                    feedback_text,
+                    actor_user_id,
+                    reviewed_at,
+                    is_legacy_origin,
+                    created_by,
+                    created_at,
+                    updated_by,
+                    updated_at,
+                    is_deleted,
+                    is_active
+                )
+                SELECT
+                    gen_random_uuid(),
+                    s.id,
+                    s.reviewed_attempt_id,
+                    1,
+                    s.score,
+                    s.max_points,
+                    s.feedback_text,
+                    s.graded_by_user_id,
+                    COALESCE(s.graded_at, s.updated_at, s.created_at),
+                    true,
+                    s.graded_by_user_id,
+                    COALESCE(s.graded_at, s.updated_at, s.created_at),
+                    NULL,
+                    NULL,
+                    s.is_deleted,
+                    s.is_active
+                FROM tbl_learner_submissions s
+                WHERE s.status = 2
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM tbl_learner_submission_reviews r
+                      WHERE r.submission_id = s.id
+                  );
+                """);
         }
 
         /// <inheritdoc />

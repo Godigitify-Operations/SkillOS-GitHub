@@ -72,7 +72,6 @@ public sealed class GetLearnerSubmissionDetailHandler(
         var submission = await submissionsRepo.Get()
             .Include(x => x.GradedByUser)
             .Include(x => x.Attempts.Where(a => a.IsActive).OrderBy(a => a.AttemptNumber))
-            .Include(x => x.Reviews.Where(r => r.IsActive).OrderByDescending(r => r.ReviewedAt)).ThenInclude(r => r.ActorUser)
             .FirstOrDefaultAsync(x =>
                 x.LearnerId == courseAccess.LearnerId &&
                 x.ProgrammeCourseId == courseAccess.ProgrammeCourseId &&

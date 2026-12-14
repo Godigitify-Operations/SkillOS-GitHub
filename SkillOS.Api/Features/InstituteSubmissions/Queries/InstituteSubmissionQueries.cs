@@ -122,6 +122,42 @@ internal static class InstituteSubmissionAccess
         return query;
     }
 
+    public static IQueryable<LearnerSubmission> ApplyQueueFilters(
+        IQueryable<LearnerSubmission> query,
+        SubmissionWorkItemType? workItemType,
+        string? studentSearch,
+        string? workItemSearch,
+        DateTime? submittedFrom,
+        DateTime? submittedTo)
+    {
+        if (workItemType.HasValue)
+            query = query.Where(x => x.WorkItemType == workItemType.Value);
+
+        if (!string.IsNullOrWhiteSpace(studentSearch))
+        {
+            var term = studentSearch.Trim().ToLowerInvariant();
+            query = query.Where(x =>
+                x.Learner != null && x.Learner.User != null &&
+                ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
+                 (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))));
+        }
+
+        if (!string.IsNullOrWhiteSpace(workItemSearch))
+        {
+            var term = workItemSearch.Trim().ToLowerInvariant();
+            query = query.Where(x =>
+                (x.CourseLab != null && (x.CourseLab.Title.ToLower().Contains(term) || x.CourseLab.LabCode.ToLower().Contains(term))) ||
+                (x.CourseAssignment != null && (x.CourseAssignment.Title.ToLower().Contains(term) || x.CourseAssignment.AssignmentCode.ToLower().Contains(term))));
+        }
+
+        if (submittedFrom.HasValue)
+            query = query.Where(x => x.LastSubmittedAt.HasValue && x.LastSubmittedAt.Value >= submittedFrom.Value);
+        if (submittedTo.HasValue)
+            query = query.Where(x => x.LastSubmittedAt.HasValue && x.LastSubmittedAt.Value <= submittedTo.Value);
+
+        return query;
+    }
+
     public static IOrderedQueryable<LearnerSubmission> ApplySort(
         IQueryable<LearnerSubmission> query,
         string? sortBy,
@@ -196,30 +232,14 @@ public sealed class GetInstituteSubmissionsHandler(
 
         if (request.Status.HasValue)
             scoped = scoped.Where(x => x.Status == request.Status.Value);
-        if (request.WorkItemType.HasValue)
-            scoped = scoped.Where(x => x.WorkItemType == request.WorkItemType.Value);
 
-        if (!string.IsNullOrWhiteSpace(request.StudentSearch))
-        {
-            var term = request.StudentSearch.Trim().ToLowerInvariant();
-            scoped = scoped.Where(x =>
-                x.Learner != null && x.Learner.User != null &&
-                ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
-                 (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.WorkItemSearch))
-        {
-            var term = request.WorkItemSearch.Trim().ToLowerInvariant();
-            scoped = scoped.Where(x =>
-                (x.CourseLab != null && (x.CourseLab.Title.ToLower().Contains(term) || x.CourseLab.LabCode.ToLower().Contains(term))) ||
-                (x.CourseAssignment != null && (x.CourseAssignment.Title.ToLower().Contains(term) || x.CourseAssignment.AssignmentCode.ToLower().Contains(term))));
-        }
-
-        if (request.SubmittedFrom.HasValue)
-            scoped = scoped.Where(x => x.LastSubmittedAt.HasValue && x.LastSubmittedAt.Value >= request.SubmittedFrom.Value);
-        if (request.SubmittedTo.HasValue)
-            scoped = scoped.Where(x => x.LastSubmittedAt.HasValue && x.LastSubmittedAt.Value <= request.SubmittedTo.Value);
+        scoped = InstituteSubmissionAccess.ApplyQueueFilters(
+            scoped,
+            request.WorkItemType,
+            request.StudentSearch,
+            request.WorkItemSearch,
+            request.SubmittedFrom,
+            request.SubmittedTo);
 
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
@@ -360,30 +380,13 @@ public sealed class GetNextInstituteSubmissionHandler(
         scoped = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search)
             .Where(x => x.Status == LearnerSubmissionStatus.Submitted);
 
-        if (request.WorkItemType.HasValue)
-            scoped = scoped.Where(x => x.WorkItemType == request.WorkItemType.Value);
-
-        if (!string.IsNullOrWhiteSpace(request.StudentSearch))
-        {
-            var term = request.StudentSearch.Trim().ToLowerInvariant();
-            scoped = scoped.Where(x =>
-                x.Learner != null && x.Learner.User != null &&
-                ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
-                 (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.WorkItemSearch))
-        {
-            var term = request.WorkItemSearch.Trim().ToLowerInvariant();
-            scoped = scoped.Where(x =>
-                (x.CourseLab != null && (x.CourseLab.Title.ToLower().Contains(term) || x.CourseLab.LabCode.ToLower().Contains(term))) ||
-                (x.CourseAssignment != null && (x.CourseAssignment.Title.ToLower().Contains(term) || x.CourseAssignment.AssignmentCode.ToLower().Contains(term))));
-        }
-
-        if (request.SubmittedFrom.HasValue)
-            scoped = scoped.Where(x => x.LastSubmittedAt.HasValue && x.LastSubmittedAt.Value >= request.SubmittedFrom.Value);
-        if (request.SubmittedTo.HasValue)
-            scoped = scoped.Where(x => x.LastSubmittedAt.HasValue && x.LastSubmittedAt.Value <= request.SubmittedTo.Value);
+        scoped = InstituteSubmissionAccess.ApplyQueueFilters(
+            scoped,
+            request.WorkItemType,
+            request.StudentSearch,
+            request.WorkItemSearch,
+            request.SubmittedFrom,
+            request.SubmittedTo);
 
         if (request.ExcludeSubmissionId.HasValue)
             scoped = scoped.Where(x => x.Id != request.ExcludeSubmissionId.Value);
@@ -527,9 +530,7 @@ public sealed class GetInstituteSubmissionDetailHandler(
             FileName = a.FileName,
             FileSizeBytes = a.FileSizeBytes,
             ContentType = a.ContentType,
-            DownloadUrl = !string.IsNullOrWhiteSpace(a.FileBlobKey) && storage.IsConfigured
-                ? storage.GenerateReadSasUrl(config.Storage.PrivateContainer, a.FileBlobKey, a.FileName).Url.ToString()
-                : null,
+            DownloadUrl = null,
             ExternalUrl = a.ExternalUrl,
             Language = a.Language,
             SourceCode = a.SourceCode,
