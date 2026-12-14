@@ -29,7 +29,8 @@ export function useLearnerContestDetailQuery(slug: string) {
       return res.data;
     },
     enabled: Boolean(slug),
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

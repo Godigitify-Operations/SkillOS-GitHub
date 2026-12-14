@@ -485,6 +485,9 @@
   <data name="CONTEST_040" xml:space="preserve">
     <value>Every contest problem must have at least one test case before publishing.</value>
   </data>
+  <data name="CONTEST_041" xml:space="preserve">
+    <value>A contest with code '{0}' already exists.</value>
+  </data>
   <data name="CODESTUDIO_001" xml:space="preserve">
     <value>The selected programming language is not supported.</value>
   </data>

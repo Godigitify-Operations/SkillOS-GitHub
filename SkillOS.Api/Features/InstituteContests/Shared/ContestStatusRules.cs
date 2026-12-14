@@ -124,6 +124,7 @@ public static class ContestStatusRules
 
     public const int IntegrityEventCooldownSeconds = 10;
     public const int MaxIntegrityAlertsPerParticipant = 100;
+    public const int MaxAudioOrMultiFaceViolations = 2;
 
     public static readonly Dictionary<string, (string Severity, bool IncrementTabSwitch)> IntegritySignalPolicies =
         new(StringComparer.OrdinalIgnoreCase)
@@ -133,8 +134,17 @@ public static class ContestStatusRules
             ["visibility_hidden"] = ("warning", true),
             ["fullscreen_exit"] = ("high", false),
             ["clipboard_paste"] = ("high", false),
+            ["screenshot_attempt"] = ("high", false),
             ["devtools_open"] = ("high", false),
             ["multi_session"] = ("high", false),
+            ["screen_share_stopped"] = ("high", false),
+            ["camera_stopped"] = ("high", false),
+            ["camera_denied"] = ("high", false),
+            ["mic_stopped"] = ("warning", false),
+            ["mic_denied"] = ("warning", false),
+            ["no_face_detected"] = ("warning", false),
+            ["multiple_faces_detected"] = ("high", false),
+            ["speech_detected"] = ("warning", false),
         };
 
     public static (string Severity, bool IncrementTabSwitch) ResolveIntegrityPolicy(string signal) =>

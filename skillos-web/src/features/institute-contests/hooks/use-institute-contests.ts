@@ -3,6 +3,7 @@
 export {
   useContestMonitorData,
   useContestSubmissionSource,
+  useContestSubmissionSources,
   useCreateContestAnnouncementMutation,
   useCreateInstituteContestMutation,
   useDeleteInstituteContestMutation,
@@ -12,4 +13,5 @@ export {
   useInstituteContests,
   useResolveContestIntegrityAlertMutation,
   useUpdateContestStatusMutation,
+  useUpdateInstituteContestMutation,
 } from "../data/queries";

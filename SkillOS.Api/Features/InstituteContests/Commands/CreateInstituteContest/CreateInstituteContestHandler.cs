@@ -87,17 +87,30 @@ public sealed class CreateInstituteContestHandler
         var slug = request.Slug.Trim().ToLowerInvariant();
         var code = request.Code.Trim().ToUpperInvariant();
 
-        var slugOrCodeExists = await _contests.ExistsAsync(
+        var slugExists = await _contests.ExistsAsync(
             c => !c.IsDeleted
               && (targetUniversityId.HasValue ? c.UniversityId == targetUniversityId.Value : c.UniversityId == null)
-              && (c.Slug == slug || c.Code == code),
+              && c.Slug == slug,
             cancellationToken);
 
-        if (slugOrCodeExists)
+        if (slugExists)
         {
             return Error.Conflict(
                 ErrorCodes.Contest.SlugAlreadyExists,
                 _localizer[ErrorCodes.Contest.SlugAlreadyExists, slug]);
+        }
+
+        var codeExists = await _contests.ExistsAsync(
+            c => !c.IsDeleted
+              && (targetUniversityId.HasValue ? c.UniversityId == targetUniversityId.Value : c.UniversityId == null)
+              && c.Code == code,
+            cancellationToken);
+
+        if (codeExists)
+        {
+            return Error.Conflict(
+                ErrorCodes.Contest.CodeAlreadyExists,
+                _localizer[ErrorCodes.Contest.CodeAlreadyExists, code]);
         }
 
         // Validate referenced cohorts belong to the target university (global contests have no cohorts).

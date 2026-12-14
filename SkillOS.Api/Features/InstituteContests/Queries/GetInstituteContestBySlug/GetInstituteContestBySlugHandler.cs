@@ -58,6 +58,7 @@ public sealed class GetInstituteContestBySlugHandler
                 .AsNoTracking()
                 .AsSplitQuery()
                 .Include(c => c.Problems)
+                    .ThenInclude(p => p.TestCases)
                 .Include(c => c.Cohorts)
                 .Include(c => c.Participants)
                 .Include(c => c.Submissions)

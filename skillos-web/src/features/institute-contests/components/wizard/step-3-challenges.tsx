@@ -14,6 +14,7 @@ import {
   Layers,
   Lightbulb,
   Monitor,
+  Pencil,
   Play,
   Plus,
   Search,
@@ -138,6 +139,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
   const [search, setSearch] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [editingProblemId, setEditingProblemId] = useState<string | null>(null);
   const [customTitle, setCustomTitle] = useState("");
   const [customDescription, setCustomDescription] = useState("");
   const [customDifficulty, setCustomDifficulty] =
@@ -232,6 +234,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
   const resetCustomForm = () => {
     setCustomTitle("");
     setCustomDescription("");
+    setEditingProblemId(null);
     setCustomDifficulty("Medium");
     setCustomPoints(100);
     setCustomTagsInput("");
@@ -246,6 +249,31 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
         pointsWeight: 10,
       },
     ]);
+  };
+
+  const openEditProblemModal = (problem: ContestProblemConfig) => {
+    setEditingProblemId(problem.id);
+    setCustomTitle(problem.title);
+    setCustomDescription(problem.description ?? "");
+    setCustomDifficulty(problem.difficulty);
+    setCustomPoints(problem.points);
+    setCustomTagsInput((problem.tags ?? []).join(", "));
+    setCustomSetupSql(problem.setupSql ?? "");
+    setCustomTestCases(
+      problem.testCases && problem.testCases.length > 0
+        ? problem.testCases.map((tc) => ({ ...tc }))
+        : [
+            {
+              id: `tc-${Date.now()}-1`,
+              title: "Sample Case 1",
+              input: "",
+              expectedOutput: "",
+              isHidden: false,
+              pointsWeight: 10,
+            },
+          ],
+    );
+    setCustomModalOpen(true);
   };
 
   const handleCreateCustom = () => {
@@ -282,6 +310,31 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     }));
 
     const cleanedDescription = customDescription.replace(/^(?:<p>(?:<br\s*\/?>|\s)*<\/p>)+$/gi, "").trim();
+
+    if (editingProblemId) {
+      updateProblems(
+        state.problems.map((p) =>
+          p.id === editingProblemId
+            ? {
+                ...p,
+                title: customTitle.trim(),
+                description: cleanedDescription || null,
+                difficulty: customDifficulty,
+                points: Math.round(customPoints),
+                testCasesCount: normalizedCases.length,
+                hiddenCasesCount: normalizedCases.filter((tc) => tc.isHidden).length,
+                testCases: normalizedCases,
+                setupSql: customSetupSql.trim() || null,
+                tags: parsedTags.length > 0 ? parsedTags : [customDifficulty],
+              }
+            : p,
+        ),
+      );
+      resetCustomForm();
+      setCustomModalOpen(false);
+      toast.success(`Updated "${customTitle.trim()}".`);
+      return;
+    }
 
     const created: ContestProblemConfig = {
       id: `custom-${Date.now()}`,
@@ -527,6 +580,16 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                     >
                       <Play className="size-3 fill-brand text-brand" />
                       Test Sandbox
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="h-7 gap-1 px-2 text-xs font-semibold text-foreground hover:bg-muted/40 cursor-pointer"
+                      onClick={() => openEditProblemModal(problem)}
+                    >
+                      <Pencil className="size-3" />
+                      Edit
                     </Button>
                     <Button
                       type="button"
@@ -790,20 +853,15 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
         }}
       >
         <DialogContent className="inset-0 top-0 left-0 translate-x-0 translate-y-0 flex h-dvh w-screen max-w-none sm:max-w-none flex-col gap-0 rounded-none border-0 bg-[#F7F9FE] p-0 shadow-none">
-          <DialogHeader className="shrink-0 gap-1.5 border-b border-border bg-white px-6 py-4">
+          <DialogHeader className="shrink-0 gap-1.5 px-6 pt-5 pb-1">
             <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pr-10">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
-                  <Plus className="size-4" />
-                </div>
-                <div>
-                  <DialogTitle className="text-[17px] font-bold text-foreground">
-                    Create Coding Problem
-                  </DialogTitle>
-                  <DialogDescription className="text-xs text-muted-foreground">
-                    Configure the problem statement, metadata, and test cases for automated JudgeBox grading.
-                  </DialogDescription>
-                </div>
+              <div>
+                <DialogTitle className="text-[17px] font-bold text-foreground">
+                  {editingProblemId ? "Edit Coding Problem" : "Create Coding Problem"}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Configure the problem statement, metadata, and test cases for automated JudgeBox grading.
+                </DialogDescription>
               </div>
               <div className="hidden items-center gap-2 sm:flex">
                 <span className="rounded-full border border-border bg-muted/30 px-3 py-1 text-xs font-semibold text-foreground">
@@ -817,8 +875,8 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-6 py-6">
             <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 lg:grid-cols-12">
-              {/* Left 5 cols: Problem Metadata & Statement */}
-              <div className="flex flex-col gap-5 lg:col-span-5">
+              {/* Left 7 cols: Problem Metadata & Statement */}
+              <div className="flex flex-col gap-5 lg:col-span-7">
                 <div className="space-y-4 rounded-[18px] border border-[#EDEBF8] bg-white p-5">
                   <div>
                     <Label htmlFor="custom-prob-title" className="text-xs font-semibold text-foreground">
@@ -910,8 +968,8 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                 </div>
               </div>
 
-              {/* Right 7 cols: Test Cases */}
-              <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-5 lg:col-span-7">
+              {/* Right 5 cols: Test Cases */}
+              <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-5 lg:col-span-5">
                 <div className="flex items-center justify-between gap-2 border-b border-border pb-3.5">
                   <div>
                     <p className="text-sm font-bold text-foreground">
@@ -1063,7 +1121,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                     onClick={handleCreateCustom}
                     className="h-9 rounded-md bg-brand px-5 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-brand-hover cursor-pointer"
                   >
-                    Add Problem
+                    {editingProblemId ? "Save Problem" : "Add Problem"}
                   </Button>
                 </div>
               </div>

@@ -262,6 +262,7 @@ public static class ErrorCodes
         public const string AccountNotAssociatedWithInstitute = "CONTEST_038";
         public const string IntegrityEventLimitReached = "CONTEST_039";
         public const string TestCasesRequiredForLive = "CONTEST_040";
+        public const string CodeAlreadyExists = "CONTEST_041";
     }
 
     // Code Studio errors (CODESTUDIO_xxx)

@@ -48,6 +48,18 @@ public static class InstituteContestMapper
                     attemptsCount = problemSubs.Count;
                 }
 
+                var mappedTestCases = p.TestCases
+                    .Where(tc => !tc.IsDeleted)
+                    .OrderBy(tc => tc.OrderIndex)
+                    .Select(tc => new ContestProblemTestCaseDto(
+                        tc.Id,
+                        tc.Title,
+                        tc.Input,
+                        tc.ExpectedOutput,
+                        tc.IsHidden,
+                        tc.PointsWeight))
+                    .ToList();
+
                 return new InstituteContestProblemDto(
                     p.Id,
                     p.Code,
@@ -59,7 +71,9 @@ public static class InstituteContestMapper
                     p.Tags,
                     SolvedCount: solvedCount,
                     AttemptsCount: attemptsCount,
-                    Description: p.Description);
+                    Description: p.Description,
+                    SetupSql: p.SetupSql,
+                    TestCases: mappedTestCases.Count > 0 ? mappedTestCases : null);
             })
             .ToList();
 
@@ -176,6 +190,7 @@ public static class InstituteContestMapper
             CompletionBenchmark: contest.CompletionBenchmark,
             ProgrammeCourseId: contest.ProgrammeCourseId,
             LinkedCourseLabel: contest.LinkedCourseLabel,
-            Problems: problems);
+            Problems: problems,
+            UniversityId: contest.UniversityId);
     }
 }

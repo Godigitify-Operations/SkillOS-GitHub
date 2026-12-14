@@ -94,6 +94,28 @@ public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, Err
 
         var (contest, participant) = result.Value;
 
+        if (!string.IsNullOrEmpty(participant.IntegrityNote) &&
+            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Validation(
+                SkillOS.Services.Errors.ErrorCodes.Contest.NotAcceptingLiveActivity,
+                $"{participant.IntegrityNote} Please ask an administrator to approve your re-entry.");
+        }
+
+        if (participant.CompletedAtUtc.HasValue)
+        {
+            return Error.Validation(
+                SkillOS.Services.Errors.ErrorCodes.Contest.NotAcceptingLiveActivity,
+                "You have already completed this contest.");
+        }
+
+        if (contest.TabSwitchLimit > 0 && participant.TabSwitches >= contest.TabSwitchLimit)
+        {
+            return Error.Validation(
+                SkillOS.Services.Errors.ErrorCodes.Contest.NotAcceptingLiveActivity,
+                "Tab switch limit exceeded. Please ask an administrator to approve your re-entry.");
+        }
+
         participant.LastActiveAtUtc = DateTime.UtcNow;
         await _participants.SaveChangesAsync(cancellationToken);
 

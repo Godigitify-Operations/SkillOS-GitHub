@@ -1,5 +1,13 @@
 namespace SkillOS.Api.Features.InstituteContests.DTOs;
 
+public sealed record ContestProblemTestCaseDto(
+    Guid Id,
+    string Title,
+    string? Input,
+    string ExpectedOutput,
+    bool IsHidden,
+    int PointsWeight);
+
 public sealed record InstituteContestProblemDto(
     Guid Id,
     string Code,
@@ -11,7 +19,9 @@ public sealed record InstituteContestProblemDto(
     IReadOnlyList<string> Tags,
     int SolvedCount,
     int AttemptsCount,
-    string? Description = null);
+    string? Description = null,
+    string? SetupSql = null,
+    IReadOnlyList<ContestProblemTestCaseDto>? TestCases = null);
 
 public sealed record InstituteContestCohortDto(
     Guid Id,
@@ -67,7 +77,8 @@ public sealed record InstituteContestDto(
     int CompletionBenchmark,
     Guid? ProgrammeCourseId,
     string? LinkedCourseLabel,
-    IReadOnlyList<InstituteContestProblemDto> Problems);
+    IReadOnlyList<InstituteContestProblemDto> Problems,
+    Guid? UniversityId = null);
 
 public sealed record ContestProblemCellScoreDto(
     string ProblemCode,
@@ -112,7 +123,14 @@ public sealed record ContestIntegrityAlertDto(
     string Severity,
     string Signal,
     string Detail,
-    bool Resolved);
+    bool Resolved,
+    int TabSwitches = 0,
+    int TabSwitchLimit = 0,
+    bool AutoSubmitTriggered = false,
+    int AudioAlertsCount = 0,
+    int MultiFaceAlertsCount = 0,
+    bool TestCancelled = false,
+    string? CancellationReason = null);
 
 public sealed record ContestAnnouncementDto(
     Guid Id,
@@ -317,7 +335,8 @@ public sealed record LearnerContestProblemDto(
     int TestCasesCount,
     int HiddenCasesCount,
     IReadOnlyList<string> Tags,
-    IReadOnlyList<LearnerContestSampleTestCaseDto> SampleTestCases);
+    IReadOnlyList<LearnerContestSampleTestCaseDto> SampleTestCases,
+    IReadOnlyDictionary<string, string>? StarterCodeByLanguage = null);
 
 public sealed record LearnerContestDetailDto(
     Guid Id,
@@ -351,7 +370,11 @@ public sealed record LearnerContestDetailDto(
     bool FlexibleStartWindow,
     bool GracePeriodEnabled,
     IReadOnlyList<LearnerContestProblemDto> Problems,
-    bool HasSubmitted = false);
+    bool HasSubmitted = false,
+    bool IsTestCancelled = false,
+    string? CancellationReason = null,
+    string? PersonalDeadlineIso = null,
+    IReadOnlyDictionary<string, string>? Drafts = null);
 
 public sealed record RunContestSampleCaseResultDto(
     string TestCaseId,

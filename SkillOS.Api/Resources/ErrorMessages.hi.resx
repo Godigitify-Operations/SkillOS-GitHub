@@ -485,6 +485,9 @@
   <data name="CONTEST_040" xml:space="preserve">
     <value>प्रकाशन से पहले प्रत्येक प्रतियोगिता समस्या में कम से कम एक टेस्ट केस होना आवश्यक है।</value>
   </data>
+  <data name="CONTEST_041" xml:space="preserve">
+    <value>कोड '{0}' वाली प्रतियोगिता पहले से मौजूद है।</value>
+  </data>
   <data name="CODESTUDIO_001" xml:space="preserve">
     <value>चयनित प्रोग्रामिंग भाषा समर्थित नहीं है।</value>
   </data>

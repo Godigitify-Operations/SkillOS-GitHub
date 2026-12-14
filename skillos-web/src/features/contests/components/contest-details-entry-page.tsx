@@ -154,17 +154,15 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
 
   const guidelinesList = useMemo(() => {
     if (!contest) return [];
-    const items = [
+    return [
       "All solutions are evaluated against public and hidden test cases.",
       contest.tabSwitchLimit > 0
         ? `Tab switching (limit: ${contest.tabSwitchLimit}), external AI tools, or screen-sharing exits are flagged by AI proctoring.`
         : "Tab switching, external AI tools, or screen-sharing exits are flagged by AI proctoring.",
       "Code is automatically synced to the cloud every 15 seconds.",
+      "Keep your camera and microphone unobstructed in a quiet, well-lit environment throughout the test.",
+      "Once started, the assessment timer runs continuously and your latest code is auto-submitted when time expires.",
     ];
-    if (contest.guidelines?.trim()) {
-      items.push(contest.guidelines.trim());
-    }
-    return items;
   }, [contest]);
 
   const titleParts = contest
@@ -221,7 +219,7 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
         ) : (
           <div className="grid grid-cols-1 items-stretch gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_370px] lg:py-5 xl:grid-cols-[minmax(0,1fr)_385px]">
             {/* Left Column: Contest Overview, Structure, Honor Code */}
-            <div className="flex flex-col justify-between gap-4">
+            <div className="flex flex-col gap-4">
               {/* Article - Contest Hero Card */}
               <article className="flex flex-col gap-1.5 rounded-[16px] border border-[#E2E8F0] bg-white p-4 shadow-[0px_4px_24px_-4px_rgba(15,23,42,0.06)] lg:p-5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -229,36 +227,24 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     {categoryPillText}
                   </span>
 
-                  {contest.hasSubmitted ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
-                      <span
-                        className="size-1.5 rounded-full bg-[#16A34A]"
-                        aria-hidden="true"
-                      />
+                  {contest.isTestCancelled ? (
+                    <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#DC2626]">
+                      Test Cancelled
+                    </span>
+                  ) : contest.hasSubmitted ? (
+                    <span className="inline-flex items-center rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
                       Submitted
                     </span>
                   ) : contest.status === "completed" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#DC2626]">
-                      {/* <span
-                        className="size-1 rounded-full bg-[#DC2626]"
-                        aria-hidden="true"
-                      /> */}
+                    <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#DC2626]">
                       Registration Closed
                     </span>
                   ) : contest.isJoined ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
-                      <span
-                        className="size-1.5 rounded-full bg-[#16A34A]"
-                        aria-hidden="true"
-                      />
+                    <span className="inline-flex items-center rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
                       Registration Confirmed
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#B45309]">
-                      <span
-                        className="size-1.5 rounded-full bg-[#D97706]"
-                        aria-hidden="true"
-                      />
+                    <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#B45309]">
                       Registration Open
                     </span>
                   )}
@@ -362,7 +348,7 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
               </article>
 
               {/* Article - Guidelines & Honor Code */}
-              <article className="flex flex-col gap-2 rounded-[16px] border border-[#E2E8F0] bg-white p-4 shadow-[0px_4px_24px_-4px_rgba(15,23,42,0.06)] lg:p-5">
+              <article className="flex flex-1 flex-col gap-2.5 rounded-[16px] border border-[#E2E8F0] bg-white p-4 shadow-[0px_4px_24px_-4px_rgba(15,23,42,0.06)] lg:p-5">
                 <h2 className="text-[16px] font-semibold leading-[22px] text-[#0F172A]">
                   Assessment Guidelines &amp; Honor Code
                 </h2>
@@ -468,13 +454,22 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     </div>
                   </div>
 
-                  {contest.hasSubmitted || contest.status === "completed" ? (
+                  {contest.isTestCancelled ||
+                  contest.hasSubmitted ||
+                  contest.status === "completed" ||
+                  contest.status === "upcoming" ? (
                     <button
                       type="button"
                       disabled
                       className="inline-flex h-[44px] w-full cursor-not-allowed items-center justify-center rounded-[10px] bg-[#E2E8F0] px-6 text-[14px] font-semibold leading-[20px] text-[#64748B]"
                     >
-                      {contest.hasSubmitted ? "Done" : "Contest Ended"}
+                      {contest.isTestCancelled
+                        ? "Ask admin to approve"
+                        : contest.status === "upcoming"
+                          ? "Upcoming"
+                          : contest.hasSubmitted
+                            ? "Done"
+                            : "Contest Ended"}
                     </button>
                   ) : (
                     <ContestNavButton

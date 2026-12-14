@@ -16,6 +16,7 @@ public sealed class ResolveContestIntegrityAlertHandler
 {
     private readonly IInstituteContestRepository _contests;
     private readonly IInstituteContestIntegrityAlertRepository _alerts;
+    private readonly IInstituteContestParticipantRepository _participants;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
@@ -24,6 +25,7 @@ public sealed class ResolveContestIntegrityAlertHandler
     public ResolveContestIntegrityAlertHandler(
         IInstituteContestRepository contests,
         IInstituteContestIntegrityAlertRepository alerts,
+        IInstituteContestParticipantRepository participants,
         IUserRepository users,
         IUserRoleRepository userRoles,
         IStringLocalizer localizer,
@@ -31,6 +33,7 @@ public sealed class ResolveContestIntegrityAlertHandler
     {
         _contests = contests;
         _alerts = alerts;
+        _participants = participants;
         _users = users;
         _userRoles = userRoles;
         _localizer = localizer;
@@ -70,6 +73,7 @@ public sealed class ResolveContestIntegrityAlertHandler
         var contest = contestResult.Value;
 
         var alert = await _alerts.Get()
+            .AsTracking()
             .FirstOrDefaultAsync(
                 a => a.Id == request.AlertId && a.ContestId == contest.Id && !a.IsDeleted,
                 cancellationToken);
@@ -79,10 +83,58 @@ public sealed class ResolveContestIntegrityAlertHandler
             return Error.NotFound(ErrorCodes.Contest.IntegrityAlertNotFound, _localizer[ErrorCodes.Contest.IntegrityAlertNotFound]);
         }
 
-        var nextResolved = request.Resolved ?? !alert.IsResolved;
+        var nextResolved = request.Approved.HasValue ? true : (request.Resolved ?? !alert.IsResolved);
+        var nowUtc = DateTime.UtcNow;
         alert.IsResolved = nextResolved;
-        alert.ResolvedAtUtc = nextResolved ? DateTime.UtcNow : null;
+        alert.ResolvedAtUtc = nextResolved ? nowUtc : null;
         alert.ResolvedByUserId = nextResolved ? _userContext.UserId : null;
+
+        if (nextResolved)
+        {
+            var participant = await _participants.Get()
+                .AsTracking()
+                .FirstOrDefaultAsync(
+                    p => p.Id == alert.ParticipantId && p.ContestId == contest.Id && !p.IsDeleted,
+                    cancellationToken);
+
+            var isCancelled = participant is not null
+                && !string.IsNullOrEmpty(participant.IntegrityNote)
+                && participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase);
+            var hitTabLimit = participant is not null
+                && contest.TabSwitchLimit > 0
+                && participant.TabSwitches >= contest.TabSwitchLimit;
+            var isBlocked = isCancelled || hitTabLimit;
+
+            if (participant is not null && (request.Approved.HasValue || isCancelled))
+            {
+                var otherUnresolvedAlerts = await _alerts.Get()
+                    .AsTracking()
+                    .Where(a => a.ContestId == contest.Id
+                        && a.ParticipantId == participant.Id
+                        && a.Id != alert.Id
+                        && !a.IsDeleted
+                        && !a.IsResolved)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var other in otherUnresolvedAlerts)
+                {
+                    other.IsResolved = true;
+                    other.ResolvedAtUtc = nowUtc;
+                    other.ResolvedByUserId = _userContext.UserId;
+                }
+
+                if (request.Approved == false)
+                {
+                    participant.IntegrityNote = "Test cancelled: rejected by admin.";
+                }
+                else if (isBlocked)
+                {
+                    participant.TabSwitches = 0;
+                    participant.CompletedAtUtc = null;
+                    participant.IntegrityNote = "Approved by admin";
+                }
+            }
+        }
 
         await _alerts.SaveChangesAsync(cancellationToken);
 

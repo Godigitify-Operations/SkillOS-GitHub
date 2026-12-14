@@ -8,4 +8,5 @@ public sealed record ResolveContestIntegrityAlertCommand(
     string Slug,
     Guid AlertId,
     bool? Resolved = null,
-    Guid? ContestId = null) : IRequest<ErrorOr<ContestIntegrityAlertDto>>;
+    Guid? ContestId = null,
+    bool? Approved = null) : IRequest<ErrorOr<ContestIntegrityAlertDto>>;

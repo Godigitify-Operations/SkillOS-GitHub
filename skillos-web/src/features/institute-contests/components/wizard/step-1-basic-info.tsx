@@ -370,7 +370,12 @@ export function Step1BasicInfo({
               {isGlobalContest ? "Active learners platform-wide" : "Eligible students targeted"}
             </p>
 
-            <div className="mt-4 rounded-[14px] bg-muted/50 px-3.5 py-2.5 text-slate-800">
+            <div
+              className={cn(
+                "mt-4 bg-muted/50 px-3.5 py-2.5 text-slate-800",
+                isGlobalContest ? "rounded-full" : "rounded-[14px]",
+              )}
+            >
               {isGlobalContest ? (
                 <p className="text-[12px] font-semibold text-foreground">
                   Global scope — open to all learners across SkillOS

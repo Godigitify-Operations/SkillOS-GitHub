@@ -22,6 +22,8 @@ public class InstituteContestParticipant : AuditableGuidBase
     public int PenaltySeconds { get; set; }
     public int TabSwitches { get; set; }
     public string IntegrityNote { get; set; } = "Clean";
+    public DateTime? CompletedAtUtc { get; set; }
+    public string? DraftsJson { get; set; }
 
     public ICollection<InstituteContestSubmission> Submissions { get; set; } = new List<InstituteContestSubmission>();
     public ICollection<InstituteContestIntegrityAlert> IntegrityAlerts { get; set; } = new List<InstituteContestIntegrityAlert>();

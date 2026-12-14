@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
+  AlertTriangle,
   BarChart3,
   CalendarClock,
   CheckCircle2,
   Clock,
-  Eye,
   GraduationCap,
   Layers,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -51,7 +52,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestEditPath, contestMonitorPath } from "@/lib/routes";
 import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import { CONTEST_STATUS_META } from "../data/queries";
@@ -274,7 +275,7 @@ export function InstituteContestsCatalogPage() {
           return (
             <div className="flex min-w-[160px] items-center gap-3 pr-2">
               <div className="flex min-w-[96px] flex-col gap-1">
-                <DotPill tone={meta.tone} label={meta.label} className="w-fit whitespace-nowrap py-0.5" />
+                <DotPill tone={meta.tone} dot={false} label={meta.label} className="w-fit whitespace-nowrap py-0.5" />
                 {contest.status === "live" ? (
                   <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
                     {contest.activeCount}/{contest.enrolledCount} active
@@ -384,20 +385,35 @@ export function InstituteContestsCatalogPage() {
                   </Link>
                 )}
 
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Link
-                        href={monitorUrl}
-                        aria-label={`Open ${contest.title}`}
-                        className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/50 hover:bg-brand-tint hover:text-brand"
-                      />
-                    }
-                  >
-                    <Eye className="size-3.5" />
-                  </TooltipTrigger>
-                  <TooltipContent>Open contest workspace</TooltipContent>
-                </Tooltip>
+                {canEditContest && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        contest.status === "draft" || contest.status === "upcoming" ? (
+                          <Link
+                            href={contestEditPath(contestsBasePath, contest.slug, contest.id)}
+                            aria-label={`Edit ${contest.title}`}
+                            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/50 hover:bg-brand-tint hover:text-brand"
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            aria-label={`Edit ${contest.title} (locked)`}
+                            className="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-md border border-border bg-muted/30 text-muted-foreground/50"
+                          />
+                        )
+                      }
+                    >
+                      <Pencil className="size-3.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {contest.status === "draft" || contest.status === "upcoming"
+                        ? "Edit contest"
+                        : "Only draft or upcoming contests can be edited"}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
 
                 {canDeleteContest && (
                   <Tooltip>
@@ -511,9 +527,6 @@ export function InstituteContestsCatalogPage() {
                   : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >
-              {tab.value === "live" && (
-                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              )}
               {tab.label}
             </button>
           );
@@ -619,8 +632,7 @@ export function InstituteContestsCatalogPage() {
             <span className="text-2xl font-bold tabular-nums text-foreground">
               {metrics.liveCount}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-200">
-              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span className="inline-flex items-center rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-200">
               {metrics.liveParticipants} active
             </span>
           </div>
@@ -778,7 +790,7 @@ export function InstituteContestsCatalogPage() {
                     {contest.categoryLabel}
                   </span>
                 </div>
-                <DotPill tone={meta.tone} label={meta.label} className="py-0.5" />
+                <DotPill tone={meta.tone} dot={false} label={meta.label} className="py-0.5" />
               </div>
 
               <div>
@@ -821,45 +833,29 @@ export function InstituteContestsCatalogPage() {
           if (!open) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[20px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
+        <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[16px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
           <AlertDialogHeader className="items-start gap-3 text-left">
             <div className="flex items-start gap-3.5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80">
-                <Trash2 className="size-4.5" />
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#3546CA] ring-1 ring-[#3546CA]/20">
+                <AlertTriangle className="size-5" />
               </div>
-              <div className="space-y-1">
-                <AlertDialogTitle className="text-[15px] font-bold text-foreground">
-                  Delete contest?
+              <div className="space-y-1.5">
+                <AlertDialogTitle className="text-[17px] font-bold text-foreground">
+                  {deleteTarget ? `Delete "${deleteTarget.title}"?` : "Delete contest?"}
                 </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs leading-relaxed text-muted-foreground">
+                <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
                   This will remove the contest from your institute catalog. Participants will no longer see it.
                 </AlertDialogDescription>
               </div>
             </div>
           </AlertDialogHeader>
 
-          {deleteTarget && (
-            <div className="rounded-xl border border-border/80 bg-muted/40 px-3.5 py-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-md border border-slate-200/90 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                  {deleteTarget.code}
-                </span>
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  {deleteTarget.problemsCount} problems • {deleteTarget.durationMinutes}m
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs font-semibold text-foreground">
-                {deleteTarget.title}
-              </p>
-            </div>
-          )}
-
           <AlertDialogFooter className="-mx-6 -mb-6 mt-1 gap-2 border-t border-border bg-muted/30 px-6 py-3.5 sm:justify-end">
-            <AlertDialogCancel className="h-9 rounded-lg px-4 text-xs font-semibold cursor-pointer">
+            <AlertDialogCancel className="h-10 rounded-full border-[#E2E8F0] px-4 text-sm font-semibold text-[#3546CA] hover:bg-[#EEF2FF]/60 hover:text-[#2c3bb0] cursor-pointer">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="h-9 gap-1.5 rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white shadow-xs hover:bg-rose-700 cursor-pointer"
+              className="h-10 gap-2 rounded-full bg-[#3546CA] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2c3bb0] cursor-pointer"
               disabled={deleteContestMutation.isPending}
               onClick={() => {
                 if (!deleteTarget) return;

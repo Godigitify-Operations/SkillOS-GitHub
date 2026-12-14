@@ -1,11 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type {
   CreateInstituteContestPayload,
   ListInstituteContestsParams,
+  UpdateInstituteContestPayload,
 } from "@/services/institute-contests-api";
 import { CONTEST_STATUS_META } from "./mock-contests";
 import type {
@@ -122,6 +123,25 @@ export function useCreateInstituteContestMutation() {
   });
 }
 
+export function useUpdateInstituteContestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      slug,
+      payload,
+      contestId,
+    }: {
+      slug: string;
+      payload: UpdateInstituteContestPayload;
+      contestId?: string;
+    }) => api.instituteContests.update(slug, payload, contestId),
+    onSuccess: (res, vars) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
+      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug, vars.contestId), res);
+    },
+  });
+}
+
 export function useUpdateContestStatusMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -202,12 +222,14 @@ export function useResolveContestIntegrityAlertMutation() {
       alertId,
       resolved,
       contestId,
+      approved,
     }: {
       slug: string;
       alertId: string;
       resolved?: boolean;
       contestId?: string;
-    }) => api.instituteContests.resolveIntegrityAlert(slug, alertId, resolved, contestId),
+      approved?: boolean;
+    }) => api.instituteContests.resolveIntegrityAlert(slug, alertId, resolved, contestId, approved),
     onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug, vars.contestId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug, vars.contestId) });
@@ -234,6 +256,20 @@ export function useContestSubmissionSource(slug: string, submissionId?: string |
     select: (res) => res.data?.sourceCode ?? "",
     enabled: Boolean(slug && submissionId),
     staleTime: 60_000,
+  });
+}
+
+export function useContestSubmissionSources(slug: string, submissionIds: string[], contestId?: string) {
+  return useQueries({
+    queries: submissionIds.map((submissionId) => ({
+      queryKey: queryKeys.instituteContests.submissionSource(slug, submissionId, contestId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api.instituteContests.getSubmissionSource(slug, submissionId, contestId, signal),
+      select: (res: Awaited<ReturnType<typeof api.instituteContests.getSubmissionSource>>) =>
+        res.data?.sourceCode ?? "",
+      enabled: Boolean(slug && submissionId),
+      staleTime: 60_000,
+    })),
   });
 }
 

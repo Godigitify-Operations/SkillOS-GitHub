@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 using SkillOS.Services.JudgeBox;
@@ -29,7 +28,7 @@ public sealed class RunContestSampleHandler
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
     private readonly IStudentInvitationRepository _invitations;
-    private readonly ApplicationDbContext _db;
+    private readonly IInstituteContestProblemTestCaseRepository _testCases;
     private readonly IJudgeBoxClient _judgeBox;
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<RunContestSampleHandler> _logger;
@@ -41,7 +40,7 @@ public sealed class RunContestSampleHandler
         IUserRepository users,
         ILearnerRepository learners,
         IStudentInvitationRepository invitations,
-        ApplicationDbContext db,
+        IInstituteContestProblemTestCaseRepository testCases,
         IJudgeBoxClient judgeBox,
         IStringLocalizer localizer,
         ILogger<RunContestSampleHandler> logger,
@@ -52,7 +51,7 @@ public sealed class RunContestSampleHandler
         _users = users;
         _learners = learners;
         _invitations = invitations;
-        _db = db;
+        _testCases = testCases;
         _judgeBox = judgeBox;
         _localizer = localizer;
         _logger = logger;
@@ -103,7 +102,14 @@ public sealed class RunContestSampleHandler
             return accessResult.Errors;
         }
 
-        var (contest, _) = accessResult.Value;
+        var (contest, participant) = accessResult.Value;
+        if (!string.IsNullOrEmpty(participant.IntegrityNote) &&
+            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                participant.IntegrityNote);
+        }
         var problemCode = request.ProblemCode.Trim().ToUpperInvariant();
         var problem = contest.Problems.FirstOrDefault(
             p => !p.IsDeleted && string.Equals(p.Code, problemCode, StringComparison.OrdinalIgnoreCase));
@@ -127,7 +133,7 @@ public sealed class RunContestSampleHandler
                 _localizer[ErrorCodes.Contest.LanguageNotEnabled, language]);
         }
 
-        var sampleCases = await _db.InstituteContestProblemTestCases
+        var sampleCases = await _testCases.Get()
             .AsNoTracking()
             .Where(tc => tc.ProblemId == problem.Id && !tc.IsDeleted && !tc.IsHidden)
             .OrderBy(tc => tc.OrderIndex)

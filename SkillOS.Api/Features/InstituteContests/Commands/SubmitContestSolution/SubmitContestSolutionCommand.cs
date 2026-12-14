@@ -89,6 +89,13 @@ public sealed class SubmitContestSolutionHandler
         }
 
         var (contest, participant) = accessResult.Value;
+        if (participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                participant.IntegrityNote);
+        }
+
         var problemCode = request.ProblemCode.Trim().ToUpperInvariant();
         var problem = contest.Problems.FirstOrDefault(
             p => !p.IsDeleted && string.Equals(p.Code, problemCode, StringComparison.OrdinalIgnoreCase));
@@ -96,6 +103,20 @@ public sealed class SubmitContestSolutionHandler
         if (problem is null)
         {
             return Error.NotFound(ErrorCodes.Contest.ProblemNotFound, _localizer[ErrorCodes.Contest.ProblemNotFound, problemCode]);
+        }
+
+        if (participant.CompletedAtUtc.HasValue)
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                "This contest attempt has already been completed.");
+        }
+
+        if (contest.TabSwitchLimit > 0 && participant.TabSwitches >= contest.TabSwitchLimit)
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                "Tab switch limit exceeded. Submissions are locked until an administrator approves re-entry.");
         }
 
         var language = string.IsNullOrWhiteSpace(request.Language)
@@ -111,30 +132,20 @@ public sealed class SubmitContestSolutionHandler
         }
 
         var nowUtc = DateTime.UtcNow;
-        var startReferenceUtc = contest.FlexibleStartWindow ? participant.JoinedAtUtc : contest.StartAtUtc;
-        var minutesElapsed = Math.Max(0, (int)Math.Floor((nowUtc - startReferenceUtc).TotalMinutes));
-
-        // Verdict and score are never accepted from the client; submissions start as Pending until judged server-side.
-        var submission = new InstituteContestSubmission
-        {
-            Id = Guid.NewGuid(),
-            ContestId = contest.Id,
-            ProblemId = problem.Id,
-            ParticipantId = participant.Id,
-            UserId = _userContext.UserId,
-            ProblemCodeSnapshot = problem.Code,
-            ProblemTitleSnapshot = problem.Title,
-            Language = language,
-            SourceCode = request.SourceCode,
-            Verdict = "Pending",
-            Score = 0,
-            RuntimeMs = 0,
-            MinutesElapsed = minutesElapsed,
-            SubmittedAtUtc = nowUtc,
-        };
+        var submission = ContestAutoSubmitHelper.BuildPendingSubmission(
+            contest,
+            problem,
+            participant,
+            _userContext.UserId,
+            language,
+            request.SourceCode,
+            nowUtc);
 
         participant.LastActiveAtUtc = nowUtc;
-        submission.AddDomainEvent(new SkillOS.Domain.Events.ContestSubmissionQueuedEvent(submission.Id));
+        if (string.Equals(participant.IntegrityNote, "Approved by admin", StringComparison.OrdinalIgnoreCase))
+        {
+            participant.IntegrityNote = "Clean";
+        }
         await _submissions.AddAsync(submission, cancellationToken);
 
         return new ContestSubmissionRowDto(

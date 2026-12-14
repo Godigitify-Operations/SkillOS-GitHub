@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
+using SkillOS.Api.Shared.Sanitizer;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -93,8 +94,25 @@ public sealed class GetLearnerContestBySlugHandler
 
         var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, DateTime.UtcNow);
         var status = NormalizeLearnerStatus(effectiveStatus);
-        var isJoined = userId != Guid.Empty && contest.Participants.Any(p => p.UserId == userId && !p.IsDeleted);
-        var hasSubmitted = userId != Guid.Empty && contest.Submissions.Any(s => s.UserId == userId && !s.IsDeleted);
+        var currentParticipant = userId != Guid.Empty
+            ? contest.Participants.FirstOrDefault(p => p.UserId == userId && !p.IsDeleted)
+            : null;
+        var isJoined = currentParticipant is not null;
+        var hasSubmitted = currentParticipant?.CompletedAtUtc.HasValue == true;
+        var drafts = currentParticipant is not null
+            ? ContestAutoSubmitHelper.DeserializeDrafts(currentParticipant.DraftsJson)
+            : null;
+        var isTestCancelled = currentParticipant is not null
+            && !string.IsNullOrEmpty(currentParticipant.IntegrityNote)
+            && currentParticipant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase);
+        var cancellationReason = isTestCancelled ? currentParticipant!.IntegrityNote : null;
+        var graceMinutes = ContestStatusRules.GetGraceMinutes(contest.GracePeriodEnabled);
+        var outerEndUtc = contest.EndAtUtc ?? contest.StartAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes);
+        var personalDeadlineUtc = contest.FlexibleStartWindow && currentParticipant is not null
+            ? (currentParticipant.JoinedAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes) is var pEnd && pEnd < outerEndUtc
+                ? pEnd
+                : outerEndUtc)
+            : outerEndUtc;
 
         var categoryLabel = contest.Category.ToLowerInvariant() switch
         {
@@ -152,7 +170,7 @@ public sealed class GetLearnerContestBySlugHandler
                 p.Id,
                 p.Code,
                 p.Title,
-                p.Description,
+                string.IsNullOrWhiteSpace(p.Description) ? null : HtmlContentSanitizer.Sanitize(p.Description),
                 p.Difficulty,
                 p.Points,
                 p.TestCasesCount,
@@ -167,8 +185,17 @@ public sealed class GetLearnerContestBySlugHandler
                         tc.Input,
                         tc.ExpectedOutput,
                         tc.PointsWeight))
-                    .ToList())).ToList(),
-            HasSubmitted: hasSubmitted);
+                    .ToList(),
+                ContestStarterTemplates.ResolveForProblem(
+                    contest.Languages,
+                    p.Code,
+                    p.Title,
+                    contest.Category))).ToList(),
+            HasSubmitted: hasSubmitted,
+            IsTestCancelled: isTestCancelled,
+            CancellationReason: cancellationReason,
+            PersonalDeadlineIso: personalDeadlineUtc.ToString("O", CultureInfo.InvariantCulture),
+            Drafts: drafts is { Count: > 0 } ? drafts : null);
     }
 
     private static string NormalizeLearnerStatus(string status)

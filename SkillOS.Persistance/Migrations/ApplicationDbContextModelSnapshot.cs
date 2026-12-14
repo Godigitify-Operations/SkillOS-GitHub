@@ -9834,6 +9834,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
                     b.Property<Guid>("ContestId")
                         .HasColumnType("uuid")
                         .HasColumnName("contest_id");
@@ -9845,6 +9849,10 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
+
+                    b.Property<string>("DraftsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("drafts_json");
 
                     b.Property<string>("InitialsSnapshot")
                         .IsRequired()

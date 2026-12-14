@@ -201,7 +201,8 @@ public sealed class GetLearnerContestsHandler
                 c.EndAtUtc,
                 c.Domains,
                 IsJoined = userId != Guid.Empty && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted),
-                HasSubmitted = userId != Guid.Empty && c.Submissions.Any(s => s.UserId == userId && !s.IsDeleted),
+                HasSubmitted = userId != Guid.Empty
+                    && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted && p.CompletedAtUtc != null),
             })
             .ToListAsync(cancellationToken);
 

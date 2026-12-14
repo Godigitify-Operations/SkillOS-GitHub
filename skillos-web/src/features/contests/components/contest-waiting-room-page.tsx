@@ -467,7 +467,8 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
                     joinMutation.isPending ||
                     isNavigating ||
                     contest.status === "completed" ||
-                    contest.hasSubmitted
+                    contest.hasSubmitted ||
+                    contest.isTestCancelled
                   }
                   onClick={handleContinue}
                   className="group inline-flex h-[42px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:cursor-not-allowed disabled:opacity-60"
@@ -476,21 +477,24 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   )}
                   <span>
-                    {contest.hasSubmitted
-                      ? "Already Submitted"
-                      : contest.status === "completed"
-                        ? "Contest Ended"
-                        : joinMutation.isPending
-                          ? "Starting..."
-                          : isNavigating
-                            ? "Entering..."
-                            : "Continue"}
+                    {contest.isTestCancelled
+                      ? "Ask admin to approve"
+                      : contest.hasSubmitted
+                        ? "Already Submitted"
+                        : contest.status === "completed"
+                          ? "Contest Ended"
+                          : joinMutation.isPending
+                            ? "Starting..."
+                            : isNavigating
+                              ? "Entering..."
+                              : "Continue"}
                   </span>
                   {!(
                     joinMutation.isPending ||
                     isNavigating ||
                     contest.status === "completed" ||
-                    contest.hasSubmitted
+                    contest.hasSubmitted ||
+                    contest.isTestCancelled
                   ) && <FluidArrowRight className="size-4" />}
                 </button>
               </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FluidArrowLeft, FluidArrowRight } from "@/components/ui/fluid-arrow";
@@ -12,16 +13,27 @@ import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
 import { getErrorMessage } from "@/services/errors";
 import { useContestInstitutions } from "../data/queries";
-import { useCreateInstituteContestMutation, useInstituteContests } from "../hooks/use-institute-contests";
+import {
+  useCreateInstituteContestMutation,
+  useInstituteContestBySlug,
+  useInstituteContests,
+  useUpdateInstituteContestMutation,
+} from "../hooks/use-institute-contests";
+import type { InstituteContest } from "../types/contest";
 import {
   contestStep1Schema,
   contestStep2Schema,
   contestStep3Schema,
   contestStep4Schema,
+  type CompetencyTier,
+  type ContestScope,
   type ContestWizardState,
   createInitialWizardState,
+  WIZARD_LANGUAGES,
   type WizardCohortOption,
   type WizardCourseOption,
+  type WizardLanguageCard,
+  type WizardScoringStyle,
 } from "./wizard/contest-wizard-types";
 import { Step1BasicInfo } from "./wizard/step-1-basic-info";
 import { Step2Schedule } from "./wizard/step-2-schedule";
@@ -80,15 +92,95 @@ function slugifyTitle(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function CreateContestPage() {
+function toLocalDateTimeInput(iso?: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+const VALID_WIZARD_LANG_IDS = new Set<string>(WIZARD_LANGUAGES.map((l) => l.id));
+
+function mapContestToWizardState(contest: InstituteContest): ContestWizardState {
+  const mappedLanguages = contest.languages
+    .map((lang) => (lang === "typescript" ? "javascript" : lang))
+    .filter((lang): lang is WizardLanguageCard["id"] => VALID_WIZARD_LANG_IDS.has(lang));
+
+  const tier: CompetencyTier =
+    contest.competencyTier === "Beginner" || contest.competencyTier === "Advanced"
+      ? contest.competencyTier
+      : "Intermediate";
+
+  const scope: ContestScope = contest.scope === "public" ? "public" : "private";
+  const scoringStyle: WizardScoringStyle =
+    contest.scoringStyle === "accuracy" || contest.scoringStyle === "passfail"
+      ? contest.scoringStyle
+      : "icpc";
+
+  return {
+    title: contest.title,
+    guidelines: contest.guidelines ?? "",
+    environments: contest.environments ?? [],
+    programmeCourseId: contest.programmeCourseId ?? null,
+    courseName: contest.linkedCourseLabel ?? "",
+    domains: contest.domains ?? [],
+    competencyTier: tier,
+    seriesName: contest.seriesName ?? "",
+    contestSubtitle: contest.subtitle ?? "",
+    scope,
+    universityId: contest.universityId ?? null,
+    selectedCohortIds: (contest.cohorts ?? []).map((c) => c.id),
+    category: contest.category,
+    startDateTime: toLocalDateTimeInput(contest.startIso),
+    endDateTime: toLocalDateTimeInput(contest.endIso),
+    flexibleStartWindow: Boolean(contest.flexibleStartWindow),
+    durationMinutes: contest.durationMinutes,
+    sessionType: contest.sessionType || "timed",
+    gracePeriodEnabled: Boolean(contest.gracePeriodEnabled),
+    languages: mappedLanguages.length > 0 ? mappedLanguages : ["python", "cpp", "java"],
+    fullScreenEnforcement: Boolean(contest.fullScreenEnforcement),
+    tabSwitchMonitor: contest.tabSwitchLimit > 0,
+    aiPlagiarismScan: Boolean(contest.winnowingScan),
+    clipboardLock: Boolean(contest.disableClipboard),
+    problems: contest.problems.map((p) => ({
+      ...p,
+      testCases: p.testCases ?? [],
+    })),
+    partialCreditEvaluation: Boolean(contest.partialCreditEvaluation),
+    scoringStyle,
+    scoringModel: contest.scoringModel,
+    realTimeLeaderboard: contest.realTimeLeaderboard ?? true,
+    freezeLeaderboard: contest.freezeLeaderboardMinutes > 0,
+    anonymousHandles: Boolean(contest.anonymousHandles),
+    autoIssueCertificate: Boolean(contest.autoIssueCertificate),
+    completionBenchmark: contest.completionBenchmark ?? 60,
+    contestCode: contest.code,
+  };
+}
+
+export function CreateContestPage({
+  editSlug,
+  editContestId,
+}: {
+  editSlug?: string;
+  editContestId?: string;
+} = {}) {
   const router = useRouter();
   const contestsBasePath = useContestsBasePath();
   const isAdminConsole = contestsBasePath === ADMIN_CONTESTS_PATH;
+  const isEditMode = Boolean(editSlug);
+  const {
+    contest: existingContest,
+    isLoading: existingContestLoading,
+    isError: existingContestError,
+  } = useInstituteContestBySlug(editSlug ?? "", editContestId);
   const { contests: existingContests, totalCount: existingContestCount } = useInstituteContests({
     page: 1,
     pageSize: 50,
   });
   const createContestMutation = useCreateInstituteContestMutation();
+  const updateContestMutation = useUpdateInstituteContestMutation();
   const { data: batchesData, isLoading: batchesLoading } = useInstituteBatches({ enabled: !isAdminConsole });
   const { data: institutionsLookup, isLoading: institutionsLoading } = useContestInstitutions(isAdminConsole);
   const institutions = useMemo(
@@ -97,8 +189,11 @@ export function CreateContestPage() {
   );
   const globalLearnerCount = institutionsLookup?.globalLearnerCount ?? 0;
   const storageKey = `skillos_contest_wizard_draft_${isAdminConsole ? "admin" : "institute"}`;
+  const [savingTarget, setSavingTarget] = useState<"draft" | "upcoming" | null>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [hydratedContestKey, setHydratedContestKey] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState(() => {
-    if (typeof window === "undefined") return 1;
+    if (isEditMode || typeof window === "undefined") return 1;
     try {
       const raw = window.sessionStorage.getItem(storageKey);
       if (raw) {
@@ -117,7 +212,7 @@ export function CreateContestPage() {
       existingContestCount + 1,
       isAdminConsole ? "public" : "private",
     );
-    if (typeof window === "undefined") return initial;
+    if (isEditMode || typeof window === "undefined") return initial;
     try {
       const raw = window.sessionStorage.getItem(storageKey);
       if (raw) {
@@ -133,12 +228,21 @@ export function CreateContestPage() {
   });
 
   useEffect(() => {
+    if (!isEditMode || !existingContest) return;
+    const key = `${existingContest.id}:${existingContest.slug}`;
+    if (hydratedContestKey === key) return;
+    setState(mapContestToWizardState(existingContest));
+    setHydratedContestKey(key);
+  }, [isEditMode, existingContest, hydratedContestKey]);
+
+  useEffect(() => {
+    if (isEditMode) return;
     try {
       window.sessionStorage.setItem(storageKey, JSON.stringify({ currentStep, state }));
     } catch {
       // Ignore storage quota errors
     }
-  }, [storageKey, currentStep, state]);
+  }, [isEditMode, storageKey, currentStep, state]);
 
   const shouldLoadCourses = !isAdminConsole || Boolean(state.universityId);
   const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable(
@@ -251,7 +355,12 @@ export function CreateContestPage() {
 
   const handleBack = () => {
     if (currentStep === 1) {
-      router.push(contestsBasePath);
+      setIsLeaving(true);
+      router.push(
+        isEditMode && editSlug
+          ? contestMonitorPath(contestsBasePath, editSlug, editContestId ?? existingContest?.id)
+          : contestsBasePath,
+      );
       return;
     }
     setCurrentStep((s) => Math.max(1, s - 1));
@@ -273,72 +382,116 @@ export function CreateContestPage() {
       return;
     }
 
+    setSavingTarget(targetStatus === "draft" ? "draft" : "upcoming");
+
     const baseSlug = slugifyTitle(state.title) || `contest-${Date.now()}`;
     const uniqueSlug = existingContests.some((c) => c.slug === baseSlug)
       ? `${baseSlug}-${Date.now().toString().slice(-4)}`
       : baseSlug;
 
+    const existingCodes = new Set(existingContests.map((c) => c.code.toUpperCase()));
+    let uniqueCode = state.contestCode.trim().toUpperCase();
+    if (!uniqueCode || existingCodes.has(uniqueCode)) {
+      let seq = 25 + existingContests.length + 1;
+      while (existingCodes.has(`CONTEST-${seq}`)) {
+        seq += 1;
+      }
+      uniqueCode = `CONTEST-${seq}`;
+    }
+
     const mappedLanguages = state.languages.map((lang) =>
       lang === "javascript" ? "typescript" : lang,
     );
 
-    try {
-      const response = await createContestMutation.mutateAsync({
-        slug: uniqueSlug,
-        code: state.contestCode,
-        title: state.title.trim(),
-        subtitle: state.contestSubtitle.trim() || null,
-        seriesName: state.seriesName.trim() || null,
-        guidelines: state.guidelines.trim() || null,
-        category: state.category,
-        competencyTier: state.competencyTier,
-        scope: state.scope,
-        domains: state.domains,
-        environments: state.environments,
-        cohortIds: state.selectedCohortIds,
-        universityId: isAdminConsole ? state.universityId : undefined,
-        programmeCourseId: state.programmeCourseId,
-        linkedCourseLabel: state.courseName || null,
-        status: targetStatus,
-        startAtUtc: new Date(state.startDateTime || Date.now()).toISOString(),
-        endAtUtc: state.endDateTime ? new Date(state.endDateTime).toISOString() : null,
-        flexibleStartWindow: state.flexibleStartWindow,
-        durationMinutes: state.durationMinutes,
-        sessionType: state.sessionType,
-        gracePeriodEnabled: state.gracePeriodEnabled,
-        languages: mappedLanguages,
-        fullScreenEnforcement: state.fullScreenEnforcement,
-        tabSwitchMonitor: state.tabSwitchMonitor,
-        tabSwitchLimit: state.tabSwitchMonitor ? 3 : 0,
-        aiPlagiarismScan: state.aiPlagiarismScan,
-        clipboardLock: state.clipboardLock,
-        partialCreditEvaluation: state.partialCreditEvaluation,
-        scoringStyle: state.scoringStyle,
-        scoringModel: state.scoringModel,
-        realTimeLeaderboard: state.realTimeLeaderboard,
-        freezeLeaderboardMinutes: state.freezeLeaderboard ? 20 : 0,
-        anonymousHandles: state.anonymousHandles,
-        autoIssueCertificate: state.autoIssueCertificate,
-        completionBenchmark: state.completionBenchmark,
-        virtualReplay: true,
-        problems: state.problems.map((p) => ({
-          code: p.code,
-          title: p.title,
-          difficulty: p.difficulty,
-          points: p.points,
-          testCasesCount: p.testCases?.length ?? 0,
-          hiddenCasesCount: p.testCases?.filter((testCase) => testCase.isHidden).length ?? 0,
-          tags: p.tags,
-          description: p.description?.trim() || null,
-          setupSql: p.setupSql?.trim() || null,
-          testCases: (p.testCases ?? []).map(({ title, input, expectedOutput, isHidden, pointsWeight }) => ({
-            title,
-            input,
-            expectedOutput,
-            isHidden,
-            pointsWeight,
-          })),
+    const sharedPayload = {
+      title: state.title.trim(),
+      subtitle: state.contestSubtitle.trim() || null,
+      seriesName: state.seriesName.trim() || null,
+      guidelines: state.guidelines.trim() || null,
+      category: state.category,
+      competencyTier: state.competencyTier,
+      scope: state.scope,
+      domains: state.domains,
+      environments: state.environments,
+      cohortIds: state.selectedCohortIds,
+      universityId: isAdminConsole ? state.universityId : undefined,
+      programmeCourseId: state.programmeCourseId,
+      linkedCourseLabel: state.courseName || null,
+      startAtUtc: new Date(state.startDateTime || Date.now()).toISOString(),
+      endAtUtc: state.endDateTime ? new Date(state.endDateTime).toISOString() : null,
+      flexibleStartWindow: state.flexibleStartWindow,
+      durationMinutes: state.durationMinutes,
+      sessionType: state.sessionType,
+      gracePeriodEnabled: state.gracePeriodEnabled,
+      languages: mappedLanguages,
+      fullScreenEnforcement: state.fullScreenEnforcement,
+      tabSwitchMonitor: state.tabSwitchMonitor,
+      tabSwitchLimit: state.tabSwitchMonitor
+        ? existingContest?.tabSwitchLimit && existingContest.tabSwitchLimit > 0
+          ? existingContest.tabSwitchLimit
+          : 3
+        : 0,
+      aiPlagiarismScan: state.aiPlagiarismScan,
+      clipboardLock: state.clipboardLock,
+      partialCreditEvaluation: state.partialCreditEvaluation,
+      scoringStyle: state.scoringStyle,
+      scoringModel: state.scoringModel,
+      realTimeLeaderboard: state.realTimeLeaderboard,
+      freezeLeaderboardMinutes: state.freezeLeaderboard ? 20 : 0,
+      anonymousHandles: state.anonymousHandles,
+      autoIssueCertificate: state.autoIssueCertificate,
+      completionBenchmark: state.completionBenchmark,
+      virtualReplay: true,
+      problems: state.problems.map((p) => ({
+        code: p.code,
+        title: p.title,
+        difficulty: p.difficulty,
+        points: p.points,
+        testCasesCount: p.testCases?.length ?? 0,
+        hiddenCasesCount: p.testCases?.filter((testCase) => testCase.isHidden).length ?? 0,
+        tags: p.tags,
+        description: p.description?.trim() || null,
+        setupSql: p.setupSql?.trim() || null,
+        testCases: (p.testCases ?? []).map(({ title, input, expectedOutput, isHidden, pointsWeight }) => ({
+          title,
+          input,
+          expectedOutput,
+          isHidden,
+          pointsWeight,
         })),
+      })),
+    };
+
+    try {
+      if (isEditMode && editSlug) {
+        const nextStatus =
+          targetStatus === "draft"
+            ? "draft"
+            : existingContest?.status === "live" || existingContest?.status === "ended"
+              ? existingContest.status
+              : "upcoming";
+
+        const response = await updateContestMutation.mutateAsync({
+          slug: editSlug,
+          contestId: editContestId ?? existingContest?.id,
+          payload: {
+            ...sharedPayload,
+            status: nextStatus,
+          },
+        });
+
+        const updatedSlug = response.data?.slug ?? editSlug;
+        const updatedId = response.data?.id ?? editContestId ?? existingContest?.id;
+        toast.success(`Updated "${state.title.trim()}".`);
+        router.push(contestMonitorPath(contestsBasePath, updatedSlug, updatedId));
+        return;
+      }
+
+      const response = await createContestMutation.mutateAsync({
+        ...sharedPayload,
+        slug: uniqueSlug,
+        code: uniqueCode,
+        status: targetStatus,
       });
 
       const createdSlug = response.data?.slug ?? uniqueSlug;
@@ -358,22 +511,85 @@ export function CreateContestPage() {
         targetStatus === "draft" ? contestsBasePath : contestMonitorPath(contestsBasePath, createdSlug, createdId),
       );
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to create contest. Please try again."));
+      toast.error(
+        getErrorMessage(
+          error,
+          isEditMode ? "Failed to update contest. Please try again." : "Failed to create contest. Please try again.",
+        ),
+      );
+      setSavingTarget(null);
     }
   };
 
   const completedSteps = WIZARD_STEPS.filter((item) => item.step <= currentStep);
   const upcomingSteps = WIZARD_STEPS.filter((item) => item.step > currentStep);
+  const isSubmitting = createContestMutation.isPending || updateContestMutation.isPending;
+
+  if (isEditMode && existingContestLoading) {
+    return (
+      <div className="flex flex-col gap-5 pt-2 pb-4">
+        <div className="h-24 animate-pulse rounded-[20px] border border-border bg-white" />
+        <div className="h-[52px] animate-pulse rounded-full border border-border bg-white" />
+        <div className="h-[420px] animate-pulse rounded-[20px] border border-border bg-white" />
+      </div>
+    );
+  }
+
+  if (isEditMode && (existingContestError || !existingContest)) {
+    return (
+      <div className="mx-auto max-w-lg py-12">
+        <div className="rounded-[20px] border border-border bg-white p-8 text-center">
+          <h1 className="text-lg font-bold text-foreground">Contest not found</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            We could not load this contest for editing.
+          </p>
+          <Button
+            type="button"
+            onClick={() => router.push(contestsBasePath)}
+            className="mt-6 h-10 rounded-full bg-brand px-5 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
+          >
+            Back to Contests
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    isEditMode &&
+    existingContest &&
+    (existingContest.status === "live" || existingContest.status === "ended")
+  ) {
+    return (
+      <div className="mx-auto max-w-lg py-12">
+        <div className="rounded-[20px] border border-border bg-white p-8 text-center">
+          <h1 className="text-lg font-bold text-foreground">Contest cannot be edited</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Only draft or upcoming contests can be edited. Live or completed contests are locked to preserve active attempts and standings.
+          </p>
+          <Button
+            type="button"
+            onClick={() =>
+              router.push(contestMonitorPath(contestsBasePath, existingContest.slug, existingContest.id))
+            }
+            className="mt-6 h-10 rounded-full bg-brand px-5 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
+          >
+            Back to Live Monitor
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5 pt-2 pb-4">
       {/* Step Pill & Title */}
       <div>
         <span className="inline-flex h-[30px] items-center rounded-[27px] bg-brand-soft px-4 text-[11px] font-bold uppercase tracking-wider text-brand">
-          {stepMeta.pill}
+          {isEditMode ? `EDITING • ${stepMeta.pill}` : stepMeta.pill}
         </span>
         <h1 className="mt-3 text-[26px] font-bold leading-tight tracking-tight text-foreground sm:text-[30px]">
-          {stepMeta.title}
+          {isEditMode && currentStep === 5 ? "Review & Save Changes" : stepMeta.title}
         </h1>
         <p className="mt-1.5 text-[15px] text-muted-foreground">{stepMeta.subtitle}</p>
       </div>
@@ -509,29 +725,54 @@ export function CreateContestPage() {
         <Button
           type="button"
           variant="ghost"
+          disabled={isLeaving || savingTarget !== null || isSubmitting}
           onClick={handleBack}
-          className="h-10 gap-1.5 rounded-full px-4 text-sm font-semibold text-foreground cursor-pointer"
+          className="h-10 gap-1.5 rounded-full px-4 text-sm font-semibold text-foreground cursor-pointer disabled:opacity-60"
         >
-          <FluidArrowLeft size={16} strokeWidth={2.2} />
-          Back
+          {isLeaving ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <FluidArrowLeft size={16} strokeWidth={2.2} />
+          )}
+          {isLeaving ? "Leaving..." : "Back"}
         </Button>
 
         <div className="flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+          {(!isEditMode || existingContest?.status === "draft") && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isLeaving || savingTarget !== null || isSubmitting}
+              onClick={() => saveContest("draft")}
+              className="h-11 w-full gap-2 rounded-full border-border px-5 text-sm font-semibold text-foreground cursor-pointer disabled:opacity-60 sm:w-auto sm:px-6"
+            >
+              {savingTarget === "draft" && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              {savingTarget === "draft" ? "Saving Draft..." : "Save Draft"}
+            </Button>
+          )}
           <Button
             type="button"
-            variant="outline"
-            onClick={() => saveContest("draft")}
-            className="h-11 w-full rounded-full border-border px-5 text-sm font-semibold text-foreground cursor-pointer sm:w-auto sm:px-6"
-          >
-            Save Draft
-          </Button>
-          <Button
-            type="button"
+            disabled={isLeaving || savingTarget !== null || isSubmitting}
             onClick={handleNextOrPublish}
-            className="h-11 w-full gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer sm:w-auto sm:px-6"
+            className="h-11 w-full gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer disabled:opacity-60 sm:w-auto sm:px-6"
           >
-            <span>{stepMeta.nextLabel}</span>
-            <FluidArrowRight size={16} strokeWidth={2.2} />
+            {savingTarget === "upcoming" && (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {savingTarget === "upcoming"
+                ? isEditMode
+                  ? "Saving..."
+                  : "Publishing..."
+                : isEditMode && currentStep === 5
+                  ? "Save Changes"
+                  : stepMeta.nextLabel}
+            </span>
+            {savingTarget !== "upcoming" && (
+              <FluidArrowRight size={16} strokeWidth={2.2} />
+            )}
           </Button>
         </div>
       </div>

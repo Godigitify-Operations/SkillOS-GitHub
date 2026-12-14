@@ -58,7 +58,11 @@ export function mapLearnerContestsToCards(
   return contests.map((c) => {
     const myRow = myRankByContest.get(c.id);
     const placement =
-      c.status === "completed" && myRow && myRow.rank <= 3
+      c.status === "completed" &&
+      myRow &&
+      myRow.totalScore > 0 &&
+      myRow.rank > 0 &&
+      myRow.rank <= 3
         ? formatOrdinal(myRow.rank)
         : undefined;
 
@@ -112,7 +116,8 @@ export function mapContestsToMyContestRows(
             ? "View Brief"
             : "View Report";
 
-      const rank = myRow?.rank;
+      const rank =
+        myRow && myRow.totalScore > 0 && myRow.rank > 0 ? myRow.rank : undefined;
       const rankTone: MyContestRowItem["rankTone"] =
         status !== "completed"
           ? "muted"
@@ -198,7 +203,8 @@ export function mapContestsToRecentActivity(
     .slice(0, 5)
     .map((c) => {
       const myRow = myRowByContest.get(c.id);
-      const rank = myRow?.rank;
+      const rank =
+        myRow && myRow.totalScore > 0 && myRow.rank > 0 ? myRow.rank : undefined;
       const resultTone: RecentContestActivityItem["resultTone"] =
         rank === 1 || rank === 3
           ? "amber"
@@ -249,7 +255,8 @@ export function mapContestsToReportsHistory(
     .filter((c) => c.isJoined && c.status === "completed")
     .map((c) => {
       const myRow = myRowByContest.get(c.id);
-      const rank = myRow?.rank;
+      const rank =
+        myRow && myRow.totalScore > 0 && myRow.rank > 0 ? myRow.rank : undefined;
       const positionTone: ReportsHistoryRow["positionTone"] =
         rank === 1 || rank === 3
           ? "amber"

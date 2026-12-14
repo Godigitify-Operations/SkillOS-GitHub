@@ -275,7 +275,10 @@ public static class ContestParticipationHelper
         {
             var graceMinutes = ContestStatusRules.GetGraceMinutes(contest.GracePeriodEnabled);
             var participantEndUtc = participant.JoinedAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes);
-            if (DateTime.UtcNow > participantEndUtc)
+            var effectiveEndUtc = contest.EndAtUtc.HasValue && contest.EndAtUtc.Value < participantEndUtc
+                ? contest.EndAtUtc.Value
+                : participantEndUtc;
+            if (DateTime.UtcNow > effectiveEndUtc)
             {
                 return Error.Validation(
                     ErrorCodes.Contest.PersonalDurationExpired,

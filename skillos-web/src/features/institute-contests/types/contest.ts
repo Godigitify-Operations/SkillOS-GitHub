@@ -86,6 +86,7 @@ export interface InstituteContest {
   completionBenchmark?: number;
   programmeCourseId?: string | null;
   linkedCourseLabel?: string;
+  universityId?: string | null;
   problems: ContestProblemConfig[];
 }
 
