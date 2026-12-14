@@ -78,6 +78,7 @@ function CourseSwitcher({
         const list = itemsFor(card.key);
         const over = countBy(list, "overdue");
         const todo = countBy(list, "todo");
+        const returned = countBy(list, "returned");
         const awaiting = countBy(list, "awaiting");
 
         return (
@@ -115,6 +116,7 @@ function CourseSwitcher({
 
             <div className="flex flex-wrap items-center gap-1.5">
               {over > 0 && <DotPill tone="destructive" label={`${over} overdue`} dot={false} />}
+              {returned > 0 && <DotPill tone="warning" label={`${returned} revision`} dot={false} />}
               <DotPill tone="warning" label={`${todo} to do`} dot={false} />
               <DotPill tone="info" label={`${awaiting} awaiting`} dot={false} />
             </div>

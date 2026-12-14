@@ -103,7 +103,7 @@ internal static class SubmissionMapper
         {
             if (submission.Status == LearnerSubmissionStatus.Graded)
                 return "graded";
-            if (submission.Status == LearnerSubmissionStatus.Submitted || submission.Status == LearnerSubmissionStatus.Returned)
+            if (submission.Status == LearnerSubmissionStatus.Submitted)
                 return "awaiting";
         }
 
@@ -160,7 +160,7 @@ internal static class SubmissionMapper
             DueAt = lab.AvailableUntil,
             OpensAt = lab.AvailableFrom,
             SubmittedAt = submission?.LastSubmittedAt,
-            Score = submission?.Score,
+            Score = submission?.Status == LearnerSubmissionStatus.Graded ? submission.Score : null,
             AttemptsUsed = attemptsUsed,
             MaxAttempts = lab.MaxAttempts,
             TestsPassed = latestAttempt?.TestsPassed,
@@ -210,7 +210,7 @@ internal static class SubmissionMapper
             Brief = sanitizer.Sanitize(assignment.Description ?? string.Empty),
             DueAt = assignment.DueDate,
             SubmittedAt = submission?.LastSubmittedAt,
-            Score = submission?.Score,
+            Score = submission?.Status == LearnerSubmissionStatus.Graded ? submission.Score : null,
             SubmissionFormat = "PDF or link",
             Attention = attention,
         };

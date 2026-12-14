@@ -113,7 +113,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         var totalSubmissions = submissions.Count;
         var gradedSubmissions = submissions.Count(s => s.Status == LearnerSubmissionStatus.Graded);
         var pendingReviewSubmissions = submissions.Count(s => s.Status == LearnerSubmissionStatus.Submitted);
-        var needsAttentionSubmissions = submissions.Count(s => s.Status == LearnerSubmissionStatus.Returned);
+        const int needsAttentionSubmissions = 0;
 
         var labSubmissionCounts = submissions
             .Where(s => s.CourseLabId.HasValue)

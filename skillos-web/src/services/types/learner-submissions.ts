@@ -8,7 +8,7 @@
 export type SubmissionKind = "lab" | "assignment";
 
 /** Where an item stands for this learner. Drives the board columns. */
-export type SubmissionStatus = "overdue" | "todo" | "awaiting" | "graded";
+export type SubmissionStatus = "overdue" | "todo" | "awaiting" | "returned" | "graded";
 
 export interface SubmissionCourse {
   id: string;

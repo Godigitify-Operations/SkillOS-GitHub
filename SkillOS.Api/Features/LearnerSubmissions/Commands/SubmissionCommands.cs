@@ -248,6 +248,12 @@ public sealed class SubmitAssignmentCommandHandler(
         submission.LatestAttemptNumber = nextAttemptNumber;
         submission.LastSubmittedAt = now;
         submission.Status = LearnerSubmissionStatus.Submitted;
+        submission.Score = null;
+        submission.FeedbackText = null;
+        submission.GradedAt = null;
+        submission.GradedByUserId = null;
+        submission.ReviewedAttemptId = null;
+        submission.ReviewVersion += 1;
         submission.UpdatedAt = now;
         submission.UpdatedBy = user.UserId;
 
@@ -456,6 +462,12 @@ public sealed class SubmitLabCommandHandler(
         submission.LatestAttemptNumber = nextAttemptNumber;
         submission.LastSubmittedAt = now;
         submission.Status = LearnerSubmissionStatus.Submitted;
+        submission.Score = null;
+        submission.FeedbackText = null;
+        submission.GradedAt = null;
+        submission.GradedByUserId = null;
+        submission.ReviewedAttemptId = null;
+        submission.ReviewVersion += 1;
         submission.UpdatedAt = now;
         submission.UpdatedBy = user.UserId;
 

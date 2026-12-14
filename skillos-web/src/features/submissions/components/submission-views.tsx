@@ -148,7 +148,9 @@ export function SubmissionsBoard({ items, courses, now }: ViewProps) {
   return (
     <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 xl:grid-cols-4">
       {STATUS_COLUMNS.map((col) => {
-        const list = items.filter((i) => i.status === col.status).sort(compareByUrgency);
+        const list = items
+          .filter((i) => i.status === col.status || (col.status === "todo" && i.status === "returned"))
+          .sort(compareByUrgency);
         return (
           <section
             key={col.status}

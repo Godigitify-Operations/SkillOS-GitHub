@@ -4,10 +4,106 @@ using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.InstituteSubmissions.Queries;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
+using SkillOS.Domain.Submissions;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteSubmissions.Commands;
+
+internal static class SubmissionReviewTransactionHelper
+{
+    public static async Task<ErrorOr<InstituteSubmissionDetailDto>> ExecuteReviewMutationAsync(
+        IUserRepository users,
+        ILearnerSubmissionRepository submissions,
+        ICohortMentorRepository cohortMentors,
+        UserContext user,
+        IMediator mediator,
+        Guid submissionId,
+        Guid attemptId,
+        string expectedVersion,
+        Func<LearnerSubmission, LearnerSubmissionAttempt, DateTime, ErrorOr<Success>> applyMutation,
+        CancellationToken ct)
+    {
+        if (!long.TryParse(expectedVersion?.Trim(), out var parsedExpectedVersion))
+            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "Expected version must be a valid integer string.");
+
+        var scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
+        if (scoped == null)
+            return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have permission to review submissions.");
+
+        var lockTarget = await scoped
+            .Where(x => x.Id == submissionId)
+            .Select(x => new
+            {
+                x.Id,
+                x.LearnerId,
+                x.ProgrammeCourseId,
+                WorkItemId = x.CourseLabId ?? x.CourseAssignmentId ?? Guid.Empty,
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (lockTarget == null)
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
+
+        await using var tx = await submissions.BeginTransactionAsync(ct);
+        await submissions.AcquireSubmissionLockAsync(
+            lockTarget.LearnerId,
+            lockTarget.ProgrammeCourseId,
+            lockTarget.WorkItemId,
+            ct);
+
+        // Re-check scope & load tracked aggregate with active attempts under the advisory lock.
+        var stillAuthorized = await scoped.AnyAsync(x => x.Id == submissionId, ct);
+        if (!stillAuthorized)
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
+
+        var submission = await submissions.GetTrackedWithAttemptsByIdAsync(submissionId, ct);
+        if (submission == null)
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
+
+        if (submission.ReviewVersion != parsedExpectedVersion)
+        {
+            return Error.Conflict(
+                ErrorCodes.Submission.Changed,
+                "This submission has been updated since you opened it. Reload the latest state and try again.");
+        }
+
+        var countedAttempts = submission.Attempts.Where(a => a.IsActive && a.IsCountedForGrade).ToList();
+        if (countedAttempts.Count != 1)
+        {
+            return Error.Conflict(
+                ErrorCodes.Submission.CountedAttemptInvariant,
+                "Submission has an invalid counted-attempt state and requires reconciliation.");
+        }
+
+        var countedAttempt = countedAttempts[0];
+        if (countedAttempt.Id != attemptId)
+        {
+            return Error.Conflict(
+                ErrorCodes.Submission.AttemptSuperseded,
+                "A newer attempt has superseded the attempt you were reviewing.");
+        }
+
+        var now = DateTime.UtcNow;
+        var mutationResult = applyMutation(submission, countedAttempt, now);
+        if (mutationResult.IsError)
+            return mutationResult.Errors;
+
+        try
+        {
+            await submissions.SaveChangesAsync(ct);
+            await submissions.CommitTransactionAsync(tx, ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Error.Conflict(
+                ErrorCodes.Submission.Changed,
+                "This submission was modified concurrently. Reload the latest state and try again.");
+        }
+
+        return await mediator.Send(new GetInstituteSubmissionDetailQuery(submission.Id), ct);
+    }
+}
 
 public sealed class GradeSubmissionCommandHandler(
     IUserRepository users,
@@ -17,38 +113,71 @@ public sealed class GradeSubmissionCommandHandler(
     IMediator mediator)
     : IRequestHandler<GradeSubmissionCommand, ErrorOr<InstituteSubmissionDetailDto>>
 {
-    public async Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GradeSubmissionCommand request, CancellationToken ct)
+    public Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GradeSubmissionCommand request, CancellationToken ct)
     {
-        var scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
-        if (scoped == null)
-            return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have permission to grade submissions.");
+        return SubmissionReviewTransactionHelper.ExecuteReviewMutationAsync(
+            users,
+            submissions,
+            cohortMentors,
+            user,
+            mediator,
+            request.SubmissionId,
+            request.AttemptId,
+            request.ExpectedVersion,
+            (submission, countedAttempt, now) =>
+            {
+                if (request.Score < 0 || request.Score > submission.MaxPoints)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Submission.InvalidScore,
+                        $"Score must be between 0 and {submission.MaxPoints}.");
+                }
 
-        var authorizedId = await scoped
-            .Where(x => x.Id == request.SubmissionId)
-            .Select(x => (Guid?)x.Id)
-            .FirstOrDefaultAsync(ct);
+                if (decimal.Round(request.Score, 2) != request.Score)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Submission.InvalidScore,
+                        "Score can have at most two decimal places.");
+                }
 
-        if (!authorizedId.HasValue)
-            return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
+                var trimmedFeedback = string.IsNullOrWhiteSpace(request.FeedbackText)
+                    ? null
+                    : request.FeedbackText.Trim();
 
-        var submission = await submissions.GetTrackedByIdAsync(request.SubmissionId, ct);
-        if (submission == null)
-            return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
+                if (trimmedFeedback != null && trimmedFeedback.Length > 10000)
+                {
+                    return Error.Validation(
+                        ErrorCodes.Submission.InvalidFeedback,
+                        "Feedback cannot exceed 10,000 characters.");
+                }
 
-        if (request.Score > submission.MaxPoints)
-            return Error.Validation(ErrorCodes.Submission.InvalidScore, $"Score must be between 0 and {submission.MaxPoints}.");
+                submission.Score = request.Score;
+                submission.FeedbackText = trimmedFeedback;
+                submission.Status = LearnerSubmissionStatus.Graded;
+                submission.GradedByUserId = user.UserId;
+                submission.GradedAt = now;
+                submission.ReviewedAttemptId = countedAttempt.Id;
+                submission.ReviewVersion += 1;
+                submission.UpdatedAt = now;
+                submission.UpdatedBy = user.UserId;
 
-        var now = DateTime.UtcNow;
-        submission.Score = request.Score;
-        submission.FeedbackText = string.IsNullOrWhiteSpace(request.FeedbackText) ? null : request.FeedbackText.Trim();
-        submission.Status = LearnerSubmissionStatus.Graded;
-        submission.GradedByUserId = user.UserId;
-        submission.GradedAt = now;
-        submission.UpdatedAt = now;
-        submission.UpdatedBy = user.UserId;
+                submissions.TrackNewReview(new LearnerSubmissionReview
+                {
+                    Id = Guid.CreateVersion7(),
+                    SubmissionId = submission.Id,
+                    AttemptId = countedAttempt.Id,
+                    Action = SubmissionReviewAction.Graded,
+                    Score = request.Score,
+                    MaxPoints = submission.MaxPoints,
+                    FeedbackText = trimmedFeedback,
+                    ActorUserId = user.UserId,
+                    ReviewedAt = now,
+                    IsLegacyOrigin = false,
+                    CreatedBy = user.UserId,
+                });
 
-        await submissions.SaveChangesAsync(ct);
-
-        return await mediator.Send(new GetInstituteSubmissionDetailQuery(submission.Id), ct);
+                return Result.Success;
+            },
+            ct);
     }
 }

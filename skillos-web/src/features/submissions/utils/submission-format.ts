@@ -81,6 +81,8 @@ export function dueLine(item: SubmissionItem, now = new Date()): { text: string;
         text: item.submittedAt ? `Submitted ${formatShortDate(item.submittedAt)}` : "Submitted",
         tone: "grey",
       };
+    case "returned":
+      return { text: "Revision requested", tone: "amber" };
     case "graded":
       return { text: `${item.score ?? "—"} / ${item.points}`, tone: "green" };
   }
@@ -118,6 +120,8 @@ export function primaryAction(item: SubmissionItem, now = new Date()): { label: 
         : { label: "Start lab", primary: true };
     case "awaiting":
       return { label: "Open", primary: false };
+    case "returned":
+      return { label: "Revise", primary: true };
     case "graded":
       return { label: "Feedback", primary: false };
   }
@@ -169,6 +173,7 @@ export const STATUS_COLUMNS: { status: SubmissionStatus; label: string; dot: str
 export const STATUS_TONE: Record<SubmissionStatus, StatusTone> = {
   overdue: "destructive",
   todo: "warning",
+  returned: "warning",
   awaiting: "info",
   graded: "positive",
 };

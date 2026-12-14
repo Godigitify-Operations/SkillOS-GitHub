@@ -36,6 +36,17 @@ export const API_PATH = {
     DOWNLOAD_ATTEMPT: "learner/submissions/{id}/attempts/{attemptId}/download",
     DOWNLOAD_BRIEF_FILE: "learner/submissions/{id}/brief-files/{fileId}/download",
   },
+  INSTITUTE_SUBMISSIONS: {
+    LIST: "institute/submissions",
+    SUMMARY: "institute/submissions/summary",
+    FILTERS: "institute/submissions/filters",
+    NEXT: "institute/submissions/next",
+    DETAIL: "institute/submissions/{submissionId}",
+    GRADE: "institute/submissions/{submissionId}/grade",
+    RETURN: "institute/submissions/{submissionId}/return",
+    DOWNLOAD_ATTEMPT: "institute/submissions/{submissionId}/attempts/{attemptId}/download",
+    DOWNLOAD_BRIEF_FILE: "institute/submissions/{submissionId}/brief-files/{fileId}/download",
+  },
   /**
    * Session endpoints — the API's `Auth` group. Admin user management (`users/*`) has no caller
    * here yet; add those paths beside their feature when the Users screen comes back.
