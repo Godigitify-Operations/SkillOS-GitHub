@@ -225,7 +225,7 @@ export function AddLabPage({ slug, labId }: Props) {
 
   // Code Workspace
   const [runtimeLanguage, setRuntimeLanguage] = useState<LabRuntimeLanguage>(LabRuntimeLanguage.JavaScript);
-  const [allowedLanguages, setAllowedLanguages] = useState<string[]>(["python", "cpp", "java", "javascript"]);
+  const [allowedLanguages, setAllowedLanguages] = useState<string[]>([]);
   const [hasStarterCode, setHasStarterCode] = useState(false);
   const [starterFiles, setStarterFiles] = useState<StarterFileItem[]>([]);
   const [setupSql, setSetupSql] = useState("");
@@ -445,18 +445,20 @@ export function AddLabPage({ slug, labId }: Props) {
       totalPoints: parsedTotalPoints,
       passPoints: parsedPassPoints,
       maxAttempts,
-      timeLimitMinutes: null,
+      timeLimitMinutes,
       visibility: visibilityOverride ?? visibility,
       availableFrom: isScheduled && availableFrom ? availableFrom.toISOString() : null,
       availableUntil: isScheduled && availableUntil ? availableUntil.toISOString() : null,
-      starterFiles: !isPractice && hasStarterCode
-        ? starterFiles.map((sf, idx) => ({
-          fileName: sf.fileName,
-          content: sf.content,
-          isReadOnly: sf.isReadOnly,
-          orderIndex: idx + 1,
-        }))
-        : [],
+      starterFiles: category === LabCategory.Guided
+        ? (hasStarterCode
+          ? starterFiles.map((sf, idx) => ({
+            fileName: sf.fileName,
+            content: sf.content,
+            isReadOnly: sf.isReadOnly,
+            orderIndex: idx + 1,
+          }))
+          : [])
+        : undefined,
       attachments: attachments.map((att, idx) => ({
         title: att.title,
         type: att.type,

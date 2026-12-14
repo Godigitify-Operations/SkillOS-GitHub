@@ -189,6 +189,7 @@ public sealed class GetLearnerSubmissionDetailHandler(
                     {
                         FileName = latestAttempt.FileName ?? $"solution.{GetExtension(lab.RuntimeLanguage)}",
                         Source = latestAttempt.SourceCode,
+                        Language = latestAttempt.Language,
                     };
                 }
             }

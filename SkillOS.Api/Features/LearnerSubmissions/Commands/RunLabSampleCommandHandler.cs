@@ -61,13 +61,8 @@ public sealed class RunLabSampleCommandHandler(
             return Error.Validation("Submission.NoSampleTestCases", "No public sample test cases are configured for this lab.");
 
         var language = LabJudgeHelper.NormalizeLanguage(request.Language, lab.RuntimeLanguage);
-        if (lab.AllowedLanguages.Count > 0 &&
-            !lab.AllowedLanguages.Any(l => string.Equals(l, language, StringComparison.OrdinalIgnoreCase)))
-        {
-            return Error.Validation(
-                ErrorCodes.Submission.PayloadRequired,
-                $"Language '{language}' is not enabled for this lab.");
-        }
+        if (LabJudgeHelper.ValidateLanguage(language, lab) is { } langError)
+            return langError;
 
         JudgeBoxEvaluateResponse response;
         try

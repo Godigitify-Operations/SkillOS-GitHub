@@ -67,23 +67,21 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
             lab.LectureId = request.LectureId.Value;
         }
 
-        var normalizedLanguages = request.Category == LabCategory.Practice
-            ? (request.AllowedLanguages ?? [])
-                .Where(l => !string.IsNullOrWhiteSpace(l))
-                .Select(l => l.Trim().ToLowerInvariant())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList()
-            : [];
+        var (normalizedLanguages, submissionType, setupSql) = CourseLabHelper.NormalizeJudgeSettings(
+            request.Category,
+            request.SubmissionType,
+            request.AllowedLanguages,
+            request.SetupSql);
 
         lab.LabCode = labCode;
         lab.Title = request.Title.Trim();
         lab.ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim();
         lab.Category = request.Category;
         lab.LabContent = HtmlContentSanitizer.Sanitize(request.LabContent);
-        lab.SubmissionType = request.Category == LabCategory.Practice ? LabSubmissionType.Code : request.SubmissionType;
+        lab.SubmissionType = submissionType;
         lab.RuntimeLanguage = request.RuntimeLanguage;
         lab.AllowedLanguages = normalizedLanguages;
-        lab.SetupSql = request.Category == LabCategory.Practice && !string.IsNullOrWhiteSpace(request.SetupSql) ? request.SetupSql : null;
+        lab.SetupSql = setupSql;
         lab.TotalPoints = request.TotalPoints;
         lab.PassPoints = request.PassPoints;
         lab.MaxAttempts = request.MaxAttempts;

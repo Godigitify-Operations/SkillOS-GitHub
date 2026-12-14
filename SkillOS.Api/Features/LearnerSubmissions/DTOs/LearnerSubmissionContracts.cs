@@ -155,6 +155,7 @@ public sealed class SubmissionCodeDto
 {
     public string FileName { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
+    public string? Language { get; set; }
 }
 
 public sealed class SubmissionAttemptDto

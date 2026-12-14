@@ -23,7 +23,6 @@ public static class CourseMediaHelper
         [".md"] = "text/markdown",
         [".sql"] = "text/plain",
         [".txt"] = "text/plain",
-        [".html"] = "text/html",
         [".css"] = "text/css",
         [".py"] = "text/x-python",
         [".ipynb"] = "application/x-ipynb+json",
@@ -55,8 +54,7 @@ public static class CourseMediaHelper
         [".jpg"] = "image/jpeg",
         [".jpeg"] = "image/jpeg",
         [".gif"] = "image/gif",
-        [".webp"] = "image/webp",
-        [".svg"] = "image/svg+xml"
+        [".webp"] = "image/webp"
     };
 
     private static readonly Dictionary<string, string> AllowedPublicCatalogContentTypes = new(StringComparer.OrdinalIgnoreCase)

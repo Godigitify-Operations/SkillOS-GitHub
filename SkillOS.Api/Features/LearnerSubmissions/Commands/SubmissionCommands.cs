@@ -313,6 +313,21 @@ public sealed class SubmitLabCommandHandler(
         if (lab.AvailableFrom.HasValue && now < lab.AvailableFrom.Value)
             return Error.Validation(ErrorCodes.Submission.WindowClosed, "This lab is not open yet.");
 
+        if (lab.MaxAttempts.HasValue)
+        {
+            var existingAttempts = await submissions.Get()
+                .AsNoTracking()
+                .Where(s => s.IsActive
+                    && s.LearnerId == courseAccess.LearnerId
+                    && s.ProgrammeCourseId == courseAccess.ProgrammeCourseId
+                    && s.CourseLabId == lab.Id)
+                .Select(s => (int?)s.LatestAttemptNumber)
+                .FirstOrDefaultAsync(ct) ?? 0;
+
+            if (existingAttempts >= lab.MaxAttempts.Value)
+                return Error.Validation(ErrorCodes.Submission.MaxAttemptsReached, "Maximum number of attempts reached for this lab.");
+        }
+
         string? verifiedBlobKey = null;
         string? contentType = request.ContentType;
         long? fileSize = request.FileSizeBytes;
@@ -364,15 +379,8 @@ public sealed class SubmitLabCommandHandler(
             ? LabJudgeHelper.NormalizeLanguage(request.Language, lab.RuntimeLanguage)
             : null;
 
-        if (kind == SubmissionAttemptKind.Code
-            && lab.Category == LabCategory.Practice
-            && lab.AllowedLanguages.Count > 0
-            && !lab.AllowedLanguages.Any(l => string.Equals(l, judgeLang, StringComparison.OrdinalIgnoreCase)))
-        {
-            return Error.Validation(
-                ErrorCodes.Submission.PayloadRequired,
-                $"Language '{judgeLang}' is not enabled for this lab.");
-        }
+        if (kind == SubmissionAttemptKind.Code && LabJudgeHelper.ValidateLanguage(judgeLang!, lab) is { } langError)
+            return langError;
 
         if ((lab.Category == LabCategory.Practice || lab.Category == LabCategory.Guided)
             && lab.SubmissionType == LabSubmissionType.Code

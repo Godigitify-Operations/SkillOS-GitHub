@@ -110,6 +110,7 @@ export const LabRuntimeLanguage = {
   Cpp: 6,
   HtmlCssJs: 7,
   Sql: 8,
+  Go: 9,
   Other: 99,
 } as const;
 export type LabRuntimeLanguage = (typeof LabRuntimeLanguage)[keyof typeof LabRuntimeLanguage];

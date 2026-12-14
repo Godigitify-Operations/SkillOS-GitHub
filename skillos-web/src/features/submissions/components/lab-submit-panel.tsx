@@ -187,7 +187,11 @@ export function LabSubmitPanel({
     return DEFAULT_LAB_LANGUAGES;
   }, [detail.allowedLanguages, detail.language]);
 
-  const defaultLanguage = availableLanguages[0] ?? "python";
+  const previousLanguage = detail.code?.language?.toLowerCase();
+  const matchedPreviousLanguage = previousLanguage
+    ? availableLanguages.find((l) => l.toLowerCase() === previousLanguage)
+    : undefined;
+  const defaultLanguage = matchedPreviousLanguage ?? availableLanguages[0] ?? "python";
   const initialSource = detail.code?.source ?? editableStarter?.content ?? getStarterCode(defaultLanguage);
 
   const [language, setLanguage] = useState(defaultLanguage);

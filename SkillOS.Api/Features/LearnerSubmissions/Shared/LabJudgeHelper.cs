@@ -1,5 +1,7 @@
+using ErrorOr;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
+using SkillOS.Services.Errors;
 using SkillOS.Services.JudgeBox;
 
 namespace SkillOS.Api.Features.LearnerSubmissions.Shared;
@@ -26,6 +28,34 @@ internal static class LabJudgeHelper
             "go" or "golang" => "go",
             _ => raw.ToLowerInvariant(),
         };
+    }
+
+    public static Error? ValidateLanguage(string language, CourseLab lab)
+    {
+        if (lab.AllowedLanguages.Count > 0)
+        {
+            if (!lab.AllowedLanguages.Any(l => string.Equals(l, language, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Error.Validation(
+                    ErrorCodes.Submission.PayloadRequired,
+                    $"Language '{language}' is not enabled for this lab.");
+            }
+
+            return null;
+        }
+
+        if (lab.RuntimeLanguage.HasValue)
+        {
+            var expected = NormalizeLanguage(null, lab.RuntimeLanguage);
+            if (!string.Equals(expected, language, StringComparison.OrdinalIgnoreCase))
+            {
+                return Error.Validation(
+                    ErrorCodes.Submission.PayloadRequired,
+                    $"Language '{language}' is not enabled for this lab.");
+            }
+        }
+
+        return null;
     }
 
     public static List<JudgeBoxTestCaseInput> ToJudgeBoxTestCases(IEnumerable<LabTestCase> testCases, bool includeHidden)

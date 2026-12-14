@@ -1,4 +1,5 @@
 using FluentValidation;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Domain.Enum;
 using SkillOS.Services.Errors;
@@ -41,6 +42,13 @@ public class CreateCourseLabValidator : LocalizedValidatorBase<CreateCourseLabCo
             .When(x => x.Category == LabCategory.Practice && !x.RuntimeLanguage.HasValue)
             .WithErrorCode(ErrorCodes.Validation.Required)
             .WithMessage("Select at least one allowed language for Practice labs.");
+
+        RuleForEach(x => x.AllowedLanguages)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .Must(lang => lang != null && CourseLabHelper.SupportedAllowedLanguages.Contains(lang.Trim()))
+            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
+            .WithMessage($"Unsupported language '{{PropertyValue}}'. Allowed languages: {string.Join(", ", CourseLabHelper.SupportedAllowedLanguages)}.");
 
         RuleFor(x => x.RuntimeLanguage)
             .IsInEnum()

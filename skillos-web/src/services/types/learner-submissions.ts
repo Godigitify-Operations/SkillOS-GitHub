@@ -134,7 +134,7 @@ export interface SubmissionDetail {
   latePolicy?: string;
   progress?: SubmissionProgressStep[];
   tests?: { summary: string; rows: SubmissionTestResult[] };
-  code?: { fileName: string; source: string };
+  code?: { fileName: string; source: string; language?: string | null };
   starterFiles?: LabStarterFile[];
   testCases?: LabVisibleTestCase[];
   attempts?: { rows: SubmissionAttempt[]; note?: string };
