@@ -1,13 +1,17 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.LearnerCourses;
+using SkillOS.Api.Features.LearnerSubmissions.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Submissions;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
+using SkillOS.Services.JudgeBox;
 using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.LearnerSubmissions.Commands;
@@ -277,8 +281,10 @@ public sealed class SubmitLabCommandHandler(
     ILearnerSubmissionRepository submissions,
     LearnerCourseAccessService access,
     IBlobStorageService storage,
+    IJudgeBoxClient judgeBox,
     AppConfiguration config,
     UserContext user,
+    ILogger<SubmitLabCommandHandler> logger,
     IMediator mediator)
     : IRequestHandler<SubmitLabCommand, ErrorOr<SubmissionDetailDto>>
 {
@@ -319,6 +325,8 @@ public sealed class SubmitLabCommandHandler(
             case LabSubmissionType.Code:
                 if (string.IsNullOrWhiteSpace(request.SourceCode))
                     return Error.Validation(ErrorCodes.Submission.PayloadRequired, "Please enter your code before submitting.");
+                if (request.SourceCode.Length > LabJudgeHelper.MaxSourceCodeLength)
+                    return Error.Validation(ErrorCodes.Submission.PayloadRequired, "Source code exceeds the maximum allowed length.");
                 sourceCode = request.SourceCode;
                 kind = SubmissionAttemptKind.Code;
                 break;
@@ -344,6 +352,67 @@ public sealed class SubmitLabCommandHandler(
 
             default:
                 return Error.Validation(ErrorCodes.Submission.PayloadRequired, "Unsupported lab submission type.");
+        }
+
+        int? testsPassed = null;
+        int? testsTotal = lab.TestCases.Count > 0 ? lab.TestCases.Count : null;
+        decimal? autoScore = null;
+        int? executionTimeMs = null;
+        string? testResultsJson = null;
+
+        var judgeLang = kind == SubmissionAttemptKind.Code
+            ? LabJudgeHelper.NormalizeLanguage(request.Language, lab.RuntimeLanguage)
+            : null;
+
+        if (kind == SubmissionAttemptKind.Code
+            && lab.Category == LabCategory.Practice
+            && lab.AllowedLanguages.Count > 0
+            && !lab.AllowedLanguages.Any(l => string.Equals(l, judgeLang, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Error.Validation(
+                ErrorCodes.Submission.PayloadRequired,
+                $"Language '{judgeLang}' is not enabled for this lab.");
+        }
+
+        if ((lab.Category == LabCategory.Practice || lab.Category == LabCategory.Guided)
+            && lab.SubmissionType == LabSubmissionType.Code
+            && lab.TestCases.Count > 0
+            && judgeBox.IsConfigured)
+        {
+            var orderedCases = lab.TestCases
+                .Where(tc => tc.IsActive && !tc.IsDeleted)
+                .OrderBy(tc => tc.OrderIndex)
+                .ToList();
+
+            try
+            {
+                var judgeResponse = await judgeBox.EvaluateAsync(
+                    new JudgeBoxEvaluateRequest(
+                        Language: judgeLang!,
+                        SourceCode: sourceCode!,
+                        TestCases: LabJudgeHelper.ToJudgeBoxTestCases(orderedCases, includeHidden: true),
+                        SetupSql: lab.SetupSql),
+                    JudgeBoxCaller.Practice,
+                    ct);
+
+                testsPassed = judgeResponse.PassedCount;
+                testsTotal = judgeResponse.TotalCount;
+                executionTimeMs = judgeResponse.MaxRuntimeMs;
+                autoScore = judgeResponse.MaxScore > 0
+                    ? Math.Round((decimal)lab.TotalPoints * judgeResponse.Score / judgeResponse.MaxScore, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
+                testResultsJson = SubmissionMapper.SerializeTestResults(
+                    LabJudgeHelper.BuildSubmissionTestResults(orderedCases, judgeResponse));
+            }
+            catch (JudgeBoxException ex)
+            {
+                logger.LogWarning(ex, "JudgeBox evaluation failed during submit for lab {LabId}.", lab.Id);
+                return Error.Failure(
+                    "Submission.JudgeFailed",
+                    ex.IsTimeout
+                        ? "Code execution timed out. Please try again."
+                        : "Code execution is temporarily unavailable. Please try again.");
+            }
         }
 
         await using var tx = await submissions.BeginTransactionAsync(ct);
@@ -392,14 +461,18 @@ public sealed class SubmitLabCommandHandler(
             SubmittedAt = now,
             IsLate = lab.AvailableUntil.HasValue && now > lab.AvailableUntil.Value,
             AcademicIntegrityDeclared = true,
-            Language = kind == SubmissionAttemptKind.Code ? (request.Language ?? lab.RuntimeLanguage?.ToString()) : null,
+            Language = judgeLang,
             SourceCode = sourceCode,
             FileBlobKey = verifiedBlobKey,
             FileName = string.IsNullOrWhiteSpace(request.FileName) ? null : Path.GetFileName(request.FileName.Trim()),
             FileSizeBytes = fileSize,
             ContentType = contentType,
             ExternalUrl = normalizedUrl,
-            TestsTotal = lab.TestCases.Count > 0 ? lab.TestCases.Count : null,
+            TestsPassed = testsPassed,
+            TestsTotal = testsTotal,
+            AutoScore = autoScore,
+            ExecutionTimeMs = executionTimeMs,
+            TestResultsJson = testResultsJson,
             IsCountedForGrade = true,
             CreatedBy = user.UserId,
         };
@@ -450,5 +523,112 @@ public sealed class DownloadSubmissionAttemptHandler(
             return new SubmissionMediaLinkDto(attempt.ExternalUrl);
 
         return Error.NotFound(ErrorCodes.Submission.BlobNotFound, "No downloadable file or link for this attempt.");
+    }
+}
+
+public sealed class DownloadSubmissionBriefFileHandler(
+    ICourseLabRepository labs,
+    ICourseAssignmentRepository assignments,
+    ICourseResourceRepository resources,
+    LearnerCourseAccessService access,
+    IBlobStorageService storage,
+    AppConfiguration config)
+    : IRequestHandler<DownloadSubmissionBriefFile, ErrorOr<SubmissionMediaLinkDto>>
+{
+    public async Task<ErrorOr<SubmissionMediaLinkDto>> Handle(DownloadSubmissionBriefFile request, CancellationToken ct)
+    {
+        var allowedResult = await access.ResolveAllowedCoursesAsync(ct);
+        if (allowedResult.IsError) return allowedResult.Errors;
+        var courseIds = allowedResult.Value.CourseIds;
+
+        if (courseIds.Count == 0)
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Work item not found.");
+
+        var lab = await labs.Get()
+            .AsNoTracking()
+            .Include(x => x.Module)
+            .Include(x => x.Attachments.Where(a => a.IsActive))
+            .FirstOrDefaultAsync(x =>
+                x.Id == request.WorkItemId &&
+                x.IsActive &&
+                x.Visibility == ContentVisibility.VisibleToStudents &&
+                x.Module != null && x.Module.IsActive &&
+                courseIds.Contains(x.Module.CourseId), ct);
+
+        if (lab != null)
+        {
+            if (lab.AvailableFrom.HasValue && DateTime.UtcNow < lab.AvailableFrom.Value)
+                return Error.Validation(ErrorCodes.Submission.WindowClosed, "This lab is not open yet.");
+
+            var attachment = lab.Attachments.FirstOrDefault(a => a.Id == request.FileId);
+            if (attachment == null)
+                return Error.NotFound(ErrorCodes.Submission.NotFound, "Attachment not found.");
+
+            return ResolveBriefFileLink(attachment.Url, attachment.Type, attachment.Title);
+        }
+
+        var assignment = await assignments.Get()
+            .AsNoTracking()
+            .Include(x => x.Module)
+            .FirstOrDefaultAsync(x =>
+                x.Id == request.WorkItemId &&
+                x.IsActive &&
+                x.Visibility == ContentVisibility.VisibleToStudents &&
+                x.Module != null && x.Module.IsActive &&
+                courseIds.Contains(x.Module.CourseId), ct);
+
+        if (assignment == null)
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Work item not found.");
+
+        var resource = await resources.Get()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == request.FileId &&
+                x.IsActive &&
+                x.CourseId == assignment.Module!.CourseId &&
+                x.ModuleId == assignment.ModuleId &&
+                (!x.LectureId.HasValue || x.LectureId == assignment.LectureId), ct);
+
+        if (resource == null)
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Attachment not found.");
+
+        return ResolveBriefFileLink(resource.ResourceUrl, resource.ResourceType, resource.Title);
+    }
+
+    private ErrorOr<SubmissionMediaLinkDto> ResolveBriefFileLink(string? rawUrl, AttachmentType type, string? title)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+            return Error.NotFound(ErrorCodes.Submission.BlobNotFound, "Attachment file is missing.");
+
+        if (type == AttachmentType.ExternalUrl)
+        {
+            return SubmissionBlobHelper.TryNormalizeHttpUrl(rawUrl, out var normalizedUrl)
+                ? new SubmissionMediaLinkDto(normalizedUrl!)
+                : Error.Validation(ErrorCodes.Submission.PayloadRequired, "Invalid attachment URL.");
+        }
+
+        if (!storage.IsConfigured)
+            return Error.Failure(ErrorCodes.Submission.StorageUnavailable, "File storage is currently unavailable.");
+
+        var downloadUrl = CourseBlobUrlHelper.ResolveDownloadUrl(
+            storage,
+            config.Storage.PublicContainer,
+            config.Storage.PrivateContainer,
+            rawUrl,
+            type,
+            title);
+
+        if (!string.IsNullOrWhiteSpace(downloadUrl))
+            return new SubmissionMediaLinkDto(downloadUrl);
+
+        if (Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+        {
+            var probeHost = storage.GetPublicUrl(config.Storage.PublicContainer, "probe").Host;
+            if (!string.Equals(uri.Host, probeHost, StringComparison.OrdinalIgnoreCase))
+                return new SubmissionMediaLinkDto(uri.ToString());
+        }
+
+        return Error.NotFound(ErrorCodes.Submission.BlobNotFound, "Attachment file could not be resolved.");
     }
 }

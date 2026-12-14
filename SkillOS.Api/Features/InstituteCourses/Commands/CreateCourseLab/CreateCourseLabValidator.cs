@@ -30,15 +30,24 @@ public class CreateCourseLabValidator : LocalizedValidatorBase<CreateCourseLabCo
         RuleFor(x => x.Category).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
         RuleFor(x => x.SubmissionType).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
 
-        RuleFor(x => x.RuntimeLanguage)
-            .NotNull()
-            .When(x => x.Category != LabCategory.Guided)
-            .WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.SubmissionType)
+            .NotEqual(LabSubmissionType.Code)
+            .When(x => x.Category == LabCategory.Project)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
+            .WithMessage("Project labs only support File or Link submission.");
+
+        RuleFor(x => x.AllowedLanguages)
+            .NotEmpty()
+            .When(x => x.Category == LabCategory.Practice && !x.RuntimeLanguage.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .WithMessage("Select at least one allowed language for Practice labs.");
 
         RuleFor(x => x.RuntimeLanguage)
             .IsInEnum()
             .When(x => x.RuntimeLanguage.HasValue)
             .WithErrorCode(ErrorCodes.Validation.InvalidRequest);
+
+        MaximumLength(x => x.SetupSql, 65_536);
 
         RuleFor(x => x.Visibility).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
 

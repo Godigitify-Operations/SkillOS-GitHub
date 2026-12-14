@@ -88,6 +88,8 @@ public class LessonLabItemDto
     public LabCategory? Category { get; set; }
     public LabSubmissionType? SubmissionType { get; set; }
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
+    public List<string> AllowedLanguages { get; set; } = [];
+    public string? SetupSql { get; set; }
     public ContentVisibility? Visibility { get; set; }
     public int Points { get; set; }
     public int? PassPoints { get; set; }

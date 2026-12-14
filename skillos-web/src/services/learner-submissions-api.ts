@@ -35,6 +35,31 @@ export interface SubmitLabPayload {
   academicIntegrityDeclared: boolean;
 }
 
+export interface RunLabSamplePayload {
+  language?: string | null;
+  sourceCode: string;
+}
+
+export interface RunLabSampleCaseResult {
+  testCaseId: string;
+  title: string;
+  passed: boolean;
+  verdict: string;
+  runtimeMs: number;
+  input?: string | null;
+  expectedOutput: string;
+  actualOutput: string;
+  errorOutput?: string | null;
+}
+
+export interface RunLabSampleResult {
+  verdict: string;
+  passedCount: number;
+  totalCount: number;
+  maxRuntimeMs: number;
+  cases: RunLabSampleCaseResult[];
+}
+
 export function createLearnerSubmissionsApi(http: Http) {
   return {
     overview: (signal?: AbortSignal) =>
@@ -64,11 +89,22 @@ export function createLearnerSubmissionsApi(http: Http) {
         API_PATH.LEARNER_SUBMISSIONS.SUBMIT_LAB.replace("{id}", id),
         payload,
       ),
+    runLabSample: (id: string, payload: RunLabSamplePayload) =>
+      http.post<RunLabSampleResult>(
+        API_PATH.LEARNER_SUBMISSIONS.RUN_LAB_SAMPLE.replace("{id}", id),
+        payload,
+      ),
     downloadAttempt: (workItemId: string, attemptId: string) =>
       http.get<{ url: string }>(
         API_PATH.LEARNER_SUBMISSIONS.DOWNLOAD_ATTEMPT
           .replace("{id}", workItemId)
           .replace("{attemptId}", attemptId),
+      ),
+    downloadBriefFile: (workItemId: string, fileId: string) =>
+      http.get<{ url: string }>(
+        API_PATH.LEARNER_SUBMISSIONS.DOWNLOAD_BRIEF_FILE
+          .replace("{id}", workItemId)
+          .replace("{fileId}", fileId),
       ),
   };
 }

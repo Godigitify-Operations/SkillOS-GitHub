@@ -8535,6 +8535,11 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.PrimitiveCollection<List<string>>("AllowedLanguages")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("allowed_languages");
+
                     b.Property<DateTime?>("AvailableFrom")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("available_from");
@@ -8601,6 +8606,10 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<byte?>("RuntimeLanguage")
                         .HasColumnType("smallint")
                         .HasColumnName("runtime_language");
+
+                    b.Property<string>("SetupSql")
+                        .HasColumnType("text")
+                        .HasColumnName("setup_sql");
 
                     b.Property<string>("ShortDescription")
                         .HasMaxLength(500)

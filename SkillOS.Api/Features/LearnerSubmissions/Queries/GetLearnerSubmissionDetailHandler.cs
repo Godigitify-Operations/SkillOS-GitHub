@@ -3,6 +3,7 @@ using Ganss.Xss;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.LearnerCourses;
+using SkillOS.Api.Features.LearnerSubmissions.Shared;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Submissions;
@@ -123,6 +124,11 @@ public sealed class GetLearnerSubmissionDetailHandler(
                 CategoryLabel = categoryLabel,
                 SubmissionType = lab.SubmissionType.ToString(),
                 Language = lab.RuntimeLanguage?.ToString(),
+                AllowedLanguages = lab.AllowedLanguages.Count > 0
+                    ? lab.AllowedLanguages
+                    : lab.RuntimeLanguage.HasValue
+                        ? [LabJudgeHelper.NormalizeLanguage(null, lab.RuntimeLanguage)]
+                        : null,
                 PassPoints = lab.PassPoints,
                 TimeLimitMinutes = lab.TimeLimitMinutes,
                 Progress = BuildProgressSteps(item, submission),
@@ -157,8 +163,10 @@ public sealed class GetLearnerSubmissionDetailHandler(
                     Text = sanitizer.Sanitize(lab.LabContent),
                     Files = lab.Attachments.Select(a => new SubmissionBriefFileDto
                     {
+                        Id = a.Id.ToString(),
                         Name = a.Title,
                         Size = a.FileSizeBytes.HasValue ? $"{Math.Max(1, a.FileSizeBytes.Value / 1024)} KB" : null,
+                        IsExternal = a.Type == AttachmentType.ExternalUrl,
                     }).ToList(),
                 },
             };
@@ -241,8 +249,10 @@ public sealed class GetLearnerSubmissionDetailHandler(
                 Text = sanitizer.Sanitize(asg.Description ?? string.Empty),
                 Files = resources.Select(r => new SubmissionBriefFileDto
                 {
+                    Id = r.Id.ToString(),
                     Name = r.Title,
                     Size = r.FileSizeBytes.HasValue ? $"{Math.Max(1, r.FileSizeBytes.Value / 1024)} KB" : null,
+                    IsExternal = r.ResourceType == AttachmentType.ExternalUrl,
                 }).ToList(),
             },
             Upload = new SubmissionUploadRulesDto

@@ -73,6 +73,18 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         var now = DateTime.UtcNow;
         var nextOrder = (module.Labs.Max(l => (int?)l.OrderIndex) ?? 0) + 1;
 
+        var normalizedLanguages = request.Category == LabCategory.Practice
+            ? (request.AllowedLanguages ?? [])
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Select(l => l.Trim().ToLowerInvariant())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList()
+            : [];
+
+        var submissionType = request.Category == LabCategory.Practice
+            ? LabSubmissionType.Code
+            : request.SubmissionType;
+
         var lab = new CourseLab
         {
             Id = Guid.NewGuid(),
@@ -83,8 +95,10 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
             ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim(),
             Category = request.Category,
             LabContent = HtmlContentSanitizer.Sanitize(request.LabContent),
-            SubmissionType = request.SubmissionType,
+            SubmissionType = submissionType,
             RuntimeLanguage = request.RuntimeLanguage,
+            AllowedLanguages = normalizedLanguages,
+            SetupSql = request.Category == LabCategory.Practice && !string.IsNullOrWhiteSpace(request.SetupSql) ? request.SetupSql : null,
             TotalPoints = request.TotalPoints,
             PassPoints = request.PassPoints,
             MaxAttempts = request.MaxAttempts,

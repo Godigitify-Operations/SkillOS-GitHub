@@ -32,7 +32,9 @@ export const API_PATH = {
     UPLOAD_FILE: "learner/submissions/{id}/upload",
     SUBMIT_ASSIGNMENT: "learner/submissions/{id}/assignment",
     SUBMIT_LAB: "learner/submissions/{id}/lab",
+    RUN_LAB_SAMPLE: "learner/submissions/{id}/lab/run-sample",
     DOWNLOAD_ATTEMPT: "learner/submissions/{id}/attempts/{attemptId}/download",
+    DOWNLOAD_BRIEF_FILE: "learner/submissions/{id}/brief-files/{fileId}/download",
   },
   /**
    * Session endpoints — the API's `Auth` group. Admin user management (`users/*`) has no caller
