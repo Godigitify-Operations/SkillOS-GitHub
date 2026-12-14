@@ -1,3 +1,5 @@
+using TimeZoneConverter;
+
 namespace SkillOS.Api.Shared;
 
 /// <summary>
@@ -13,9 +15,9 @@ public static class ReportingTimeZone
     /// <summary>Resolves an IANA (or Windows) zone id; a missing id means <see cref="Default"/>.</summary>
     public static bool TryResolve(string? id, out TimeZoneInfo timeZone)
     {
-        return TimeZoneInfo.TryFindSystemTimeZoneById(
-            string.IsNullOrWhiteSpace(id) ? Default : id.Trim(),
-            out timeZone!);
+        var zoneId = string.IsNullOrWhiteSpace(id) ? Default : id.Trim();
+        return TZConvert.TryGetTimeZoneInfo(zoneId, out timeZone!)
+            || TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out timeZone!);
     }
 
     /// <summary>For handlers: the validator has already rejected an id that does not resolve.</summary>

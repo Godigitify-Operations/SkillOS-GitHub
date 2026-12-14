@@ -202,7 +202,7 @@ function InstituteForm({ mode, institute }: FormProps) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className={isCreate ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" : "grid grid-cols-1 gap-6"}>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
           <Card className="gap-5 rounded-2xl p-5 sm:p-6">
             <SectionHeading step={1} title="Institute details" description="How the institute appears to students and in reports." />

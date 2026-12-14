@@ -11,8 +11,7 @@ using SkillOS.Domain.Enum;
 namespace SkillOS.Api.Features.AdminInstitutes.Endpoints;
 
 [SkillOSAccess(MenuTypes.ManageInstitutes, PermissionType.View)]
-public sealed class GetAdminInstitutesStatsEndpoint : Endpoint<
-    GetAdminInstitutesStatsQuery,
+public sealed class GetAdminInstitutesStatsEndpoint : EndpointWithoutRequest<
     Results<Ok<ApiResponse<AdminInstitutesStatsDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
@@ -34,10 +33,9 @@ public sealed class GetAdminInstitutesStatsEndpoint : Endpoint<
     }
 
     public override async Task<Results<Ok<ApiResponse<AdminInstitutesStatsDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
-        GetAdminInstitutesStatsQuery req,
         CancellationToken ct)
     {
-        var result = await _mediator.Send(req, ct);
+        var result = await _mediator.Send(new GetAdminInstitutesStatsQuery(), ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }
