@@ -22,9 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useSession } from "@/lib/auth/use-session";
 import { INSTITUTE_SUBMISSIONS_PATH, instituteSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import {
   formatSubmissionStatusLabel,
   type InstituteSubmissionDetailDto,
@@ -146,6 +148,7 @@ function ReviewWorkspace({
   onNavigateNext: (nextId: string) => void;
   onNavigateBack: () => void;
 }) {
+  const { can } = useSession();
   const gradeMutation = useGradeSubmissionMutation(detail.summary.submissionId);
   const briefDownloadMutation = useDownloadInstituteBriefFileMutation(detail.summary.submissionId);
 
@@ -203,8 +206,12 @@ function ReviewWorkspace({
   const isViewingCountedAttempt =
     Boolean(selectedAttempt) && selectedAttempt?.attemptId === detail.countedAttemptId;
 
+  const hasCountedAttempt = Boolean(
+    detail.countedAttemptId && detail.countedAttemptId !== "00000000-0000-0000-0000-000000000000",
+  );
+  const canGrade = can(MenuType.InstituteSubmissions, PermissionType.Edit) && hasCountedAttempt;
   const isPending = gradeMutation.isPending || isAdvancingNext;
-  const canEditGrade = detail.capabilities.canGrade && isViewingCountedAttempt;
+  const canEditGrade = canGrade && isViewingCountedAttempt;
 
   const scorePercentPreview = useMemo(() => {
     const trimmed = score.trim();
@@ -612,7 +619,7 @@ function ReviewWorkspace({
                 )}
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">
-                {detail.capabilities.canGrade
+                {canGrade
                   ? "Assess the counted attempt and share your review."
                   : "View-only access: you can inspect evidence and history but cannot grade."}
               </p>
@@ -707,7 +714,7 @@ function ReviewWorkspace({
                 </div>
               )}
 
-              {detail.capabilities.canGrade && (
+              {canGrade && (
                 <div className="space-y-2.5 border-t pt-4">
                   <Button
                     type="button"

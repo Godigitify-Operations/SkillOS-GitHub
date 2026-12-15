@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/data-table";
 import { useSession } from "@/lib/auth/use-session";
 import { INSTITUTE_SUBMISSIONS_PATH, instituteSubmissionPath } from "@/lib/routes";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
 import { MenuType, PermissionType } from "@/services/types/enums";
@@ -51,14 +52,12 @@ import {
   type ListUrlState,
 } from "../utils/submission-format";
 
-function toStartOfUtcDayIso(date: Date): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0));
-  return d.toISOString();
+function toStartOfLocalDayIso(date: Date): string {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
 }
 
-function toEndOfUtcDayIso(date: Date): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999));
-  return d.toISOString();
+function toEndOfLocalDayIso(date: Date): string {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999).toISOString();
 }
 
 export function InstituteSubmissionsPage() {
@@ -71,6 +70,9 @@ export function InstituteSubmissionsPage() {
   const [searchInput, setSearchInput] = useState(urlState.search);
   const [debouncedSearch, setDebouncedSearch] = useState(urlState.search);
   const [prevUrlSearch, setPrevUrlSearch] = useState(urlState.search);
+  const [studentInput, setStudentInput] = useState(urlState.studentSearch);
+  const [prevUrlStudent, setPrevUrlStudent] = useState(urlState.studentSearch);
+  const debouncedStudent = useDebouncedValue(studentInput, 300);
   const [startingNext, setStartingNext] = useState(false);
 
   // Sync local search input when URL changes via browser Back/Forward or Reset
@@ -78,6 +80,12 @@ export function InstituteSubmissionsPage() {
     setPrevUrlSearch(urlState.search);
     setSearchInput(urlState.search);
     setDebouncedSearch(urlState.search);
+  }
+
+  // Sync local student filter input when URL changes via browser Back/Forward or Reset
+  if (urlState.studentSearch !== prevUrlStudent) {
+    setPrevUrlStudent(urlState.studentSearch);
+    setStudentInput(urlState.studentSearch);
   }
 
   // Debounce global search (~300 ms) and push to URL
@@ -92,6 +100,15 @@ export function InstituteSubmissionsPage() {
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
+
+  // Debounce student column filter (~300 ms) and push to URL
+  useEffect(() => {
+    const trimmed = debouncedStudent.trim();
+    if (trimmed !== urlState.studentSearch) {
+      updateUrl({ studentSearch: trimmed, page: 1 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedStudent]);
 
   function updateUrl(patch: Partial<ListUrlState>) {
     const next: ListUrlState = { ...urlState, ...patch };
@@ -229,7 +246,7 @@ export function InstituteSubmissionsPage() {
 
   const columnFilters = useMemo<ColumnFiltersState>(() => {
     const filters: ColumnFiltersState = [];
-    if (urlState.studentSearch) filters.push({ id: "student", value: urlState.studentSearch });
+    if (studentInput) filters.push({ id: "student", value: studentInput });
     if (urlState.cohortId) filters.push({ id: "batchName", value: urlState.cohortId });
     if (urlState.programmeCourseId) filters.push({ id: "courseTitle", value: urlState.programmeCourseId });
     if (urlState.submittedFrom || urlState.submittedTo) {
@@ -244,7 +261,7 @@ export function InstituteSubmissionsPage() {
     if (urlState.status) filters.push({ id: "status", value: urlState.status });
     return filters;
   }, [
-    urlState.studentSearch,
+    studentInput,
     urlState.cohortId,
     urlState.programmeCourseId,
     urlState.submittedFrom,
@@ -259,6 +276,10 @@ export function InstituteSubmissionsPage() {
     const byId = new Map(next.map((f) => [f.id, f.value]));
 
     const nextStudent = typeof byId.get("student") === "string" ? (byId.get("student") as string) : "";
+    if (nextStudent !== studentInput) {
+      setStudentInput(nextStudent);
+    }
+
     const nextCohort = typeof byId.get("batchName") === "string" ? (byId.get("batchName") as string) || undefined : undefined;
     const cohortChanged = nextCohort !== urlState.cohortId;
     const nextCourse = cohortChanged
@@ -271,18 +292,25 @@ export function InstituteSubmissionsPage() {
       : undefined;
 
     const dateRange = byId.get("lastSubmittedAt") as { from?: Date; to?: Date } | undefined;
-    const nextFrom = dateRange?.from ? toStartOfUtcDayIso(dateRange.from) : undefined;
-    const nextTo = dateRange?.to ? toEndOfUtcDayIso(dateRange.to) : undefined;
+    const nextFrom = dateRange?.from ? toStartOfLocalDayIso(dateRange.from) : undefined;
+    const nextTo = dateRange?.to ? toEndOfLocalDayIso(dateRange.to) : undefined;
 
-    updateUrl({
-      studentSearch: nextStudent,
-      cohortId: nextCohort,
-      programmeCourseId: nextCourse,
-      submittedFrom: nextFrom,
-      submittedTo: nextTo,
-      status: nextStatus,
-      page: 1,
-    });
+    if (
+      cohortChanged ||
+      nextCourse !== urlState.programmeCourseId ||
+      nextFrom !== urlState.submittedFrom ||
+      nextTo !== urlState.submittedTo ||
+      nextStatus !== urlState.status
+    ) {
+      updateUrl({
+        cohortId: nextCohort,
+        programmeCourseId: nextCourse,
+        submittedFrom: nextFrom,
+        submittedTo: nextTo,
+        status: nextStatus,
+        page: 1,
+      });
+    }
   }
 
   const columns = useMemo<ColumnDef<InstituteSubmissionRowDto>[]>(

@@ -81,10 +81,6 @@ export interface InstituteSubmissionReviewerDto {
   reviewedAt: string;
 }
 
-export interface InstituteSubmissionCapabilitiesDto {
-  canGrade: boolean;
-}
-
 export interface InstituteSubmissionReviewHistoryDto {
   id: string;
   attemptId: string | null;
@@ -135,7 +131,6 @@ export interface InstituteSubmissionDetailDto {
   feedbackText: string | null;
   brief: InstituteSubmissionBriefDto;
   reviewer: InstituteSubmissionReviewerDto | null;
-  capabilities: InstituteSubmissionCapabilitiesDto;
   reviewHistory: InstituteSubmissionReviewHistoryDto[];
   attempts: InstituteSubmissionAttemptDto[];
 }

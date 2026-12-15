@@ -3,7 +3,6 @@ import "server-only";
 import { StatusCodes } from "http-status-codes";
 import { createAnonymousAuthApi, createAuthApi } from "@/services/auth-api";
 import { createCohortsApi } from "@/services/cohorts-api";
-import { createInstituteSubmissionsApi } from "@/services/institute-submissions-api";
 import { createLearnerCoursesApi } from "@/services/learner-courses-api";
 import { createLearnerSubmissionsApi } from "@/services/learner-submissions-api";
 import { createCoursesApi } from "@/services/courses-api";
@@ -43,7 +42,6 @@ export async function serverApi() {
   return {
     learnerCourses: createLearnerCoursesApi(http),
     learnerSubmissions: createLearnerSubmissionsApi(http),
-    instituteSubmissions: createInstituteSubmissionsApi(http),
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
     programmes: createProgrammesApi(http),
@@ -63,7 +61,6 @@ export function apiAs(token: string) {
   return {
     learnerCourses: createLearnerCoursesApi(http),
     learnerSubmissions: createLearnerSubmissionsApi(http),
-    instituteSubmissions: createInstituteSubmissionsApi(http),
     auth: createAuthApi(http),
     onboarding: createOnboardingApi(http),
     programmes: createProgrammesApi(http),

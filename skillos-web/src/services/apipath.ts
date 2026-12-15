@@ -43,7 +43,6 @@ export const API_PATH = {
     NEXT: "institute/submissions/next",
     DETAIL: "institute/submissions/{submissionId}",
     GRADE: "institute/submissions/{submissionId}/grade",
-    RETURN: "institute/submissions/{submissionId}/return",
     DOWNLOAD_ATTEMPT: "institute/submissions/{submissionId}/attempts/{attemptId}/download",
     DOWNLOAD_BRIEF_FILE: "institute/submissions/{submissionId}/brief-files/{fileId}/download",
   },

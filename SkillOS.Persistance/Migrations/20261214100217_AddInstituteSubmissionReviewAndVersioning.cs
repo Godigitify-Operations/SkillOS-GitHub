@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -88,6 +88,25 @@ namespace SkillOS.Persistance.Migrations
                 name: "IX_tbl_learner_submissions_reviewed_attempt_id",
                 table: "tbl_learner_submissions",
                 column: "reviewed_attempt_id");
+
+            // Ensure at most one non-deleted counted attempt exists per submission before creating the unique partial index.
+            migrationBuilder.Sql("""
+                WITH ranked AS (
+                    SELECT id,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY submission_id
+                               ORDER BY attempt_number DESC, id DESC
+                           ) AS rn
+                    FROM tbl_learner_submission_attempts
+                    WHERE is_counted_for_grade = true
+                      AND is_deleted = false
+                )
+                UPDATE tbl_learner_submission_attempts a
+                SET is_counted_for_grade = false
+                FROM ranked r
+                WHERE a.id = r.id
+                  AND r.rn > 1;
+                """);
 
             migrationBuilder.CreateIndex(
                 name: "IX_tbl_learner_submission_attempts_submission_id",

@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteSubmissions.Queries;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
@@ -18,6 +19,7 @@ internal static class SubmissionReviewTransactionHelper
         ICohortMentorRepository cohortMentors,
         UserContext user,
         IMediator mediator,
+        IStringLocalizer localizer,
         Guid submissionId,
         Guid attemptId,
         string expectedVersion,
@@ -65,7 +67,7 @@ internal static class SubmissionReviewTransactionHelper
         {
             return Error.Conflict(
                 ErrorCodes.Submission.Changed,
-                "This submission has been updated since you opened it. Reload the latest state and try again.");
+                localizer[ErrorCodes.Submission.Changed]);
         }
 
         var countedAttempts = submission.Attempts.Where(a => a.IsActive && a.IsCountedForGrade).ToList();
@@ -73,7 +75,7 @@ internal static class SubmissionReviewTransactionHelper
         {
             return Error.Conflict(
                 ErrorCodes.Submission.CountedAttemptInvariant,
-                "Submission has an invalid counted-attempt state and requires reconciliation.");
+                localizer[ErrorCodes.Submission.CountedAttemptInvariant]);
         }
 
         var countedAttempt = countedAttempts[0];
@@ -81,7 +83,7 @@ internal static class SubmissionReviewTransactionHelper
         {
             return Error.Conflict(
                 ErrorCodes.Submission.AttemptSuperseded,
-                "A newer attempt has superseded the attempt you were reviewing.");
+                localizer[ErrorCodes.Submission.AttemptSuperseded]);
         }
 
         var now = DateTime.UtcNow;
@@ -98,7 +100,7 @@ internal static class SubmissionReviewTransactionHelper
         {
             return Error.Conflict(
                 ErrorCodes.Submission.Changed,
-                "This submission was modified concurrently. Reload the latest state and try again.");
+                localizer[ErrorCodes.Submission.Changed]);
         }
 
         return await mediator.Send(new GetInstituteSubmissionDetailQuery(submission.Id), ct);
@@ -110,7 +112,8 @@ public sealed class GradeSubmissionCommandHandler(
     ILearnerSubmissionRepository submissions,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IMediator mediator)
+    IMediator mediator,
+    IStringLocalizer localizer)
     : IRequestHandler<GradeSubmissionCommand, ErrorOr<InstituteSubmissionDetailDto>>
 {
     public Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GradeSubmissionCommand request, CancellationToken ct)
@@ -121,6 +124,7 @@ public sealed class GradeSubmissionCommandHandler(
             cohortMentors,
             user,
             mediator,
+            localizer,
             request.SubmissionId,
             request.AttemptId,
             request.ExpectedVersion,
@@ -148,7 +152,7 @@ public sealed class GradeSubmissionCommandHandler(
                 {
                     return Error.Validation(
                         ErrorCodes.Submission.InvalidFeedback,
-                        "Feedback cannot exceed 10,000 characters.");
+                        localizer[ErrorCodes.Submission.InvalidFeedback]);
                 }
 
                 submission.Score = request.Score;

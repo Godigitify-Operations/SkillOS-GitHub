@@ -139,11 +139,6 @@ public sealed class InstituteSubmissionReviewerDto
     public DateTime ReviewedAt { get; set; }
 }
 
-public sealed class InstituteSubmissionCapabilitiesDto
-{
-    public bool CanGrade { get; set; }
-}
-
 public sealed class InstituteSubmissionReviewHistoryDto
 {
     public Guid Id { get; set; }
@@ -198,7 +193,6 @@ public sealed class InstituteSubmissionDetailDto
     public string? FeedbackText { get; set; }
     public InstituteSubmissionBriefDto Brief { get; set; } = new();
     public InstituteSubmissionReviewerDto? Reviewer { get; set; }
-    public InstituteSubmissionCapabilitiesDto Capabilities { get; set; } = new();
     public List<InstituteSubmissionReviewHistoryDto> ReviewHistory { get; set; } = [];
     public List<InstituteSubmissionAttemptDto> Attempts { get; set; } = [];
 }

@@ -3,12 +3,12 @@ using ErrorOr;
 using Ganss.Xss;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.LearnerSubmissions;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Submissions;
-using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
@@ -54,40 +54,6 @@ internal static class InstituteSubmissionAccess
         }
 
         return null;
-    }
-
-    public static async Task<bool> HasEditPermissionAsync(
-        ApplicationDbContext dbContext,
-        Guid userId,
-        CancellationToken ct)
-    {
-        const int menuId = (int)MenuTypes.InstituteSubmissions;
-
-        var overridesPerRow = await dbContext.UserPermissions
-            .Where(up => up.UserId == userId && up.MenuId == menuId && !up.IsDeleted)
-            .Select(up => up.OverWritePermissions)
-            .ToListAsync(ct);
-
-        var matching = overridesPerRow
-            .SelectMany(o => o)
-            .Where(op => op.Permission == PermissionType.Edit)
-            .Select(op => op.IsGranted)
-            .ToList();
-
-        if (matching.Contains(PermissionStatus.Denied))
-            return false;
-        if (matching.Contains(PermissionStatus.Granted))
-            return true;
-
-        return await dbContext.RolePermissions
-            .Where(rp => !rp.IsDeleted
-                && rp.MenuId == menuId
-                && rp.Permissions.Contains(PermissionType.Edit)
-                && dbContext.UserRoles.Any(ur =>
-                    ur.UserId == userId
-                    && ur.RoleId == rp.RoleId
-                    && !ur.IsDeleted))
-            .AnyAsync(ct);
     }
 
     public static IQueryable<LearnerSubmission> ApplyScopeFilters(
@@ -404,10 +370,10 @@ public sealed class GetInstituteSubmissionDetailHandler(
     ILearnerSubmissionRepository submissions,
     ICohortMentorRepository cohortMentors,
     ICourseResourceRepository resources,
-    ApplicationDbContext dbContext,
     UserContext user,
     IBlobStorageService storage,
-    AppConfiguration config)
+    AppConfiguration config,
+    IStringLocalizer localizer)
     : IRequestHandler<GetInstituteSubmissionDetailQuery, ErrorOr<InstituteSubmissionDetailDto>>
 {
     public async Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GetInstituteSubmissionDetailQuery request, CancellationToken ct)
@@ -441,11 +407,10 @@ public sealed class GetInstituteSubmissionDetailHandler(
         {
             return Error.Conflict(
                 ErrorCodes.Submission.CountedAttemptInvariant,
-                "Submission has an invalid counted-attempt state and requires reconciliation.");
+                localizer[ErrorCodes.Submission.CountedAttemptInvariant]);
         }
 
         var countedAttemptId = countedAttempts.FirstOrDefault()?.Id ?? Guid.Empty;
-        var hasEditPermission = await InstituteSubmissionAccess.HasEditPermissionAsync(dbContext, user.UserId, ct);
 
         var sanitizer = new HtmlSanitizer();
         InstituteSubmissionBriefDto brief;
@@ -518,8 +483,6 @@ public sealed class GetInstituteSubmissionDetailHandler(
             };
         }
 
-        var canGrade = hasEditPermission && countedAttemptId != Guid.Empty;
-
         var attempts = sub.Attempts.Select(a => new InstituteSubmissionAttemptDto
         {
             AttemptId = a.Id,
@@ -564,10 +527,6 @@ public sealed class GetInstituteSubmissionDetailHandler(
             FeedbackText = sub.FeedbackText,
             Brief = brief,
             Reviewer = reviewer,
-            Capabilities = new InstituteSubmissionCapabilitiesDto
-            {
-                CanGrade = canGrade,
-            },
             ReviewHistory = history,
             Attempts = attempts,
         };

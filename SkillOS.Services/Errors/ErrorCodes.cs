@@ -351,10 +351,10 @@ public static class ErrorCodes
         public const string LanguageNotAllowed = "SUB_011";
         public const string NoSampleTestCases = "SUB_012";
         public const string JudgeFailed = "SUB_013";
-        public const string Changed = "Submission.Changed";
-        public const string AttemptSuperseded = "Submission.AttemptSuperseded";
-        public const string InvalidFeedback = "Submission.InvalidFeedback";
-        public const string CountedAttemptInvariant = "Submission.CountedAttemptInvariant";
+        public const string Changed = "SUB_014";
+        public const string AttemptSuperseded = "SUB_015";
+        public const string InvalidFeedback = "SUB_016";
+        public const string CountedAttemptInvariant = "SUB_017";
     }
 
     public static class LearnerCourse

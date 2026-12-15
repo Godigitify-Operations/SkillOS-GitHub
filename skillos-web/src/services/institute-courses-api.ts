@@ -230,7 +230,6 @@ export interface InstituteCourseDetailDto {
   totalSubmissions: number;
   gradedSubmissions: number;
   pendingReviewSubmissions: number;
-  needsAttentionSubmissions: number;
   modules: ModuleContentDto[];
 }
 

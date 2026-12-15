@@ -34,7 +34,6 @@ public class InstituteCourseDetailDto
     public int TotalSubmissions { get; set; }
     public int GradedSubmissions { get; set; }
     public int PendingReviewSubmissions { get; set; }
-    public int NeedsAttentionSubmissions { get; set; }
 
     public List<ModuleContentDto> Modules { get; set; } = [];
 }
