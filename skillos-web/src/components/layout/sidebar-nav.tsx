@@ -238,6 +238,10 @@ export function SidebarNav({ onNavigate }: Props) {
       .filter((row) => !isHiddenRow(row))
       .map((row) => ({
         ...row,
+        label:
+          row.menuId === MenuType.InstituteStudents || row.route === INSTITUTE_STUDENTS_PATH
+            ? "Batches"
+            : row.label,
         route:
           isSuperAdmin && row.route === INSTITUTE_PROGRAMMES_PATH
             ? ADMIN_PROGRAMMES_PATH

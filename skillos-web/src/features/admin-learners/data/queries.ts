@@ -26,12 +26,13 @@ export function useAdminLearners(params?: GetAdminLearnersParams) {
   });
 }
 
-export function useAdminLearnerBatches(universityId?: string) {
+export function useAdminLearnerBatches(universityId?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.adminLearners.batches(universityId),
     queryFn: ({ signal }) => api.adminLearners.getBatches(universityId, signal),
     select: (res) => res.data,
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 

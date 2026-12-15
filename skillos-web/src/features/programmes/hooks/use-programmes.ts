@@ -22,12 +22,13 @@ export function useProgrammesTable(
   });
 }
 
-export function useProgrammeLookups() {
+export function useProgrammeLookups(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.programmes.lookups(),
     queryFn: ({ signal }) => api.programmes.getLookups(signal),
     select: (response) => response.data,
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 

@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { ColumnDef } from "@tanstack/react-table";
-import { Building2, Mail, Plus, Search, UserCheck } from "lucide-react";
-import { FilterChip } from "@/components/shared/filter-chip";
+import type { ColumnDef, ColumnFiltersState, OnChangeFn } from "@tanstack/react-table";
+import { Building2, Mail, Plus, UserCheck } from "lucide-react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { StatTile } from "@/components/shared/stat-tile";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type ColumnFilterConfig } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useStateOptions } from "@/features/account/data/queries";
 import { useSession } from "@/lib/auth/use-session";
 import { formatDisplayDate } from "@/lib/date-format";
@@ -24,15 +22,11 @@ import { useAdminInstitutes, useAdminInstitutesStats } from "../data/queries";
 import { InstituteAdminSummaryPill } from "./institute-admin-status-pills";
 import { InstituteLogo } from "./institute-logo";
 
-const ADMIN_STATUS_OPTIONS: { value: AdminStatusFilter; label: string }[] = [
-  { value: "active", label: "Active admin" },
-  { value: "pending", label: "Invite pending" },
-  { value: "none", label: "No admin yet" },
-];
-
-/** The single-choice filters reuse the multi-select chip: picking a value replaces it, picking it again clears it. */
-function toggleSingle<T extends string>(current: T | undefined, value: T): T | undefined {
-  return current === value ? undefined : value;
+function buildInitialColumnFilters(initial: InstitutesListState): ColumnFiltersState {
+  const filters: ColumnFiltersState = [];
+  if (initial.state) filters.push({ id: "location", value: initial.state });
+  if (initial.adminStatus) filters.push({ id: "admin", value: initial.adminStatus });
+  return filters;
 }
 
 /** `/admin/institutes` — the super admin's partner network. */
@@ -41,13 +35,40 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
   const canAdd = can(MenuType.ManageInstitutes, PermissionType.Add);
 
   const [search, setSearch] = useState(initial.search);
-  const [state, setState] = useState(initial.state);
-  const [adminStatus, setAdminStatus] = useState(initial.adminStatus);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => buildInitialColumnFilters(initial));
   const [page, setPage] = useState(initial.page);
   const [pageSize, setPageSize] = useState(initial.pageSize);
 
+  const nameRaw = columnFilters.find((f) => f.id === "institute")?.value;
+  const codeRaw = columnFilters.find((f) => f.id === "code")?.value;
+  const stateRaw = columnFilters.find((f) => f.id === "location")?.value;
+  const adminStatusRaw = columnFilters.find((f) => f.id === "admin")?.value;
+  const studentsRaw = columnFilters.find((f) => f.id === "students")?.value as [number?, number?] | undefined;
+
+  const state = typeof stateRaw === "string" && stateRaw !== "__all__" ? stateRaw : undefined;
+  const adminStatus =
+    typeof adminStatusRaw === "string" && adminStatusRaw !== "__all__"
+      ? (adminStatusRaw as AdminStatusFilter)
+      : undefined;
+
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
-  const params = { search: debouncedSearch || undefined, state, adminStatus, page, pageSize };
+  const debouncedName = useDebouncedValue(typeof nameRaw === "string" ? nameRaw.trim() : "", 300);
+  const debouncedCode = useDebouncedValue(typeof codeRaw === "string" ? codeRaw.trim() : "", 300);
+
+  const minStudents = Array.isArray(studentsRaw) && typeof studentsRaw[0] === "number" ? studentsRaw[0] : undefined;
+  const maxStudents = Array.isArray(studentsRaw) && typeof studentsRaw[1] === "number" ? studentsRaw[1] : undefined;
+
+  const params = {
+    search: debouncedSearch || undefined,
+    name: debouncedName || undefined,
+    code: debouncedCode || undefined,
+    state,
+    adminStatus,
+    minStudents,
+    maxStudents,
+    page,
+    pageSize,
+  };
 
   const stats = useAdminInstitutesStats();
   const list = useAdminInstitutes(params);
@@ -65,18 +86,30 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
       window.history.replaceState(null, "", currentHref);
     }
   }, [currentHref]);
-  const hasFilters = Boolean(search || state || adminStatus);
+
+  const handleGlobalFilterChange: OnChangeFn<string> = useCallback((updater) => {
+    setSearch((prev) => (typeof updater === "function" ? updater(prev) : updater));
+    setPage(1);
+  }, []);
+
+  const handleColumnFiltersChange: OnChangeFn<ColumnFiltersState> = useCallback((updater) => {
+    setColumnFilters((prev) => (typeof updater === "function" ? updater(prev) : updater));
+    setPage(1);
+  }, []);
+
+  const hasFilters = Boolean(search || columnFilters.length > 0);
   const resetFilters = () => {
     setSearch("");
-    setState(undefined);
-    setAdminStatus(undefined);
+    setColumnFilters([]);
     setPage(1);
   };
 
   const columns = useMemo<ColumnDef<AdminInstituteListItemDto>[]>(() => [
     {
       id: "institute",
+      accessorKey: "name",
       header: "Institute",
+      enableColumnFilter: true,
       cell: ({ row }) => {
         const i = row.original;
         return (
@@ -94,31 +127,40 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
     },
     {
       id: "code",
+      accessorKey: "code",
       header: "Code",
+      enableColumnFilter: true,
       cell: ({ row }) => <span className="font-mono text-sm">{row.original.code ?? "—"}</span>,
     },
     {
       id: "location",
+      accessorKey: "state",
       header: "Location",
+      enableColumnFilter: true,
       cell: ({ row }) => (
         <span className="text-sm">{[row.original.city, row.original.state].filter(Boolean).join(", ")}</span>
       ),
     },
     {
       id: "admin",
+      accessorFn: (row) => (row.activeAdmins > 0 ? "active" : row.pendingInvites > 0 ? "pending" : "none"),
       header: "Institute admin",
+      enableColumnFilter: true,
       cell: ({ row }) => (
         <InstituteAdminSummaryPill activeAdmins={row.original.activeAdmins} pendingInvites={row.original.pendingInvites} />
       ),
     },
     {
       id: "students",
+      accessorKey: "studentsCount",
       header: "Students",
+      enableColumnFilter: true,
       cell: ({ row }) => <span className="text-sm tabular-nums">{row.original.studentsCount.toLocaleString()}</span>,
     },
     {
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
+      enableColumnFilter: false,
       cell: ({ row }) => {
         const i = row.original;
         const noAdmin = i.activeAdmins === 0 && i.pendingInvites === 0;
@@ -132,32 +174,36 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
     },
   ], []);
 
-  const toolbar = (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Search by name, code or city"
-          aria-label="Search institutes"
-          className="h-9 rounded-xl pl-9"
-        />
-      </div>
-      <FilterChip
-        label="State"
-        searchable
-        options={(states.data ?? []).map((s) => ({ value: s, label: s }))}
-        selected={state ? [state] : []}
-        onToggle={(value) => { setState((cur) => toggleSingle(cur, value)); setPage(1); }}
-      />
-      <FilterChip
-        label="Admin status"
-        options={ADMIN_STATUS_OPTIONS}
-        selected={adminStatus ? [adminStatus] : []}
-        onToggle={(value) => { setAdminStatus((cur) => toggleSingle(cur, value as AdminStatusFilter)); setPage(1); }}
-      />
-    </div>
+  const columnFilterConfig: Record<string, ColumnFilterConfig> = useMemo(
+    () => ({
+      institute: {
+        type: "text",
+        placeholder: "Filter institute...",
+      },
+      code: {
+        type: "text",
+        placeholder: "Filter code...",
+      },
+      location: {
+        type: "select",
+        options: (states.data ?? []).map((s) => ({ label: s, value: s })),
+        placeholder: "All States",
+      },
+      admin: {
+        type: "select",
+        options: [
+          { label: "Active admin", value: "active" },
+          { label: "Invite pending", value: "pending" },
+          { label: "No admin yet", value: "none" },
+        ],
+        placeholder: "All Statuses",
+      },
+      students: {
+        type: "number",
+        placeholder: "Min - Max",
+      },
+    }),
+    [states.data],
   );
 
   const s = stats.data;
@@ -202,9 +248,16 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
           columns={columns}
           data={list.data?.items ?? []}
           isLoading={list.isLoading}
+          manualFiltering
+          state={{ globalFilter: search, columnFilters }}
+          onGlobalFilterChange={handleGlobalFilterChange}
+          onColumnFiltersChange={handleColumnFiltersChange}
           showToolbar
-          showToolbarSearch={false}
-          toolbarActions={toolbar}
+          showToolbarSearch
+          searchPlaceholder="Search by name, code or city"
+          enableColumnFilters
+          initialShowColumnFilters
+          columnFilterConfig={columnFilterConfig}
           showPagination={false}
           pageSize={pageSize}
           emptyStateEntityName="institutes"

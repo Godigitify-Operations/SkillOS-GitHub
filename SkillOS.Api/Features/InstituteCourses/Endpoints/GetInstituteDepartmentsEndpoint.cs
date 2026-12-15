@@ -11,7 +11,8 @@ using SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteDepartments;
 namespace SkillOS.Api.Features.InstituteCourses.Endpoints;
 
 [SkillOSAccess(MenuTypes.InstituteCourses, PermissionType.View)]
-public class GetInstituteDepartmentsEndpoint : EndpointWithoutRequest<
+public class GetInstituteDepartmentsEndpoint : Endpoint<
+    GetInstituteDepartmentsQuery,
     Results<Ok<ApiResponse<List<DepartmentOptionDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     private readonly IMediator _mediator;
@@ -28,14 +29,15 @@ public class GetInstituteDepartmentsEndpoint : EndpointWithoutRequest<
         Summary(s =>
         {
             s.Summary = "Department options for the institute courses table";
-            s.Description = "Fields of study that have at least one active course — the options for the table's department filter.";
+            s.Description = "Active programmes, optionally filtered by university for SuperAdmin.";
         });
     }
 
     public override async Task<Results<Ok<ApiResponse<List<DepartmentOptionDto>>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(
+        GetInstituteDepartmentsQuery req,
         CancellationToken ct)
     {
-        var result = await _mediator.Send(new GetInstituteDepartmentsQuery(), ct);
+        var result = await _mediator.Send(req, ct);
         return ResponseHandler.ProcessErrorOrOk(result);
     }
 }

@@ -53,6 +53,7 @@ export interface InstituteCoursesQueryParams {
 export interface DepartmentOptionDto {
   id: number;
   name: string;
+  universityId?: string;
 }
 
 export interface CourseMetadataDto {
@@ -650,8 +651,12 @@ export function createInstituteCoursesApi(http: Http) {
         signal,
       ),
 
-    getDepartments: (signal?: AbortSignal) =>
-      http.get<DepartmentOptionDto[]>(API_PATH.INSTITUTE_COURSES.DEPARTMENTS, undefined, signal),
+    getDepartments: (universityId?: string, signal?: AbortSignal) =>
+      http.get<DepartmentOptionDto[]>(
+        API_PATH.INSTITUTE_COURSES.DEPARTMENTS,
+        universityId ? { universityId } : undefined,
+        signal,
+      ),
 
     getMetadata: (signal?: AbortSignal) =>
       http.get<CourseMetadataDto>(API_PATH.INSTITUTE_COURSES.META, undefined, signal),

@@ -1,11 +1,12 @@
 "use client";
 
 import { useId } from "react";
-import { get, type FieldErrors, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
+import { Controller, get, type FieldErrors, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { Field, fieldAria } from "@/components/form/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/form/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 /**
  * react-hook-form-bound controls wrapped in the shared `<Field>` layout, so a form is one line per
@@ -15,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 function errorMessage<T extends FieldValues>(errors: FieldErrors<T>, name: Path<T>): string | undefined {
   // `get` walks a dotted path, so a field in an array ("admins.0.email") finds its own message.
-  const message = get(errors, name)?.message;
+  const message = (get(errors, name) as { message?: unknown } | undefined)?.message;
   return typeof message === "string" ? message : undefined;
 }
 
@@ -70,27 +71,59 @@ export function TextField<T extends FieldValues>({
   );
 }
 
-interface SelectFieldProps<T extends FieldValues> extends BaseProps<T> {
+interface SelectFieldProps<T extends FieldValues> extends Omit<BaseProps<T>, "form"> {
+  form: Pick<UseFormReturn<T>, "control" | "formState">;
   options: { value: string; label: string }[];
-  /** Label of the empty first option, whose value is `""`. */
+  /** Label of the empty option, shown when no value is selected. */
   placeholder: string;
 }
 
-/** A native `<select>`: it registers with react-hook-form directly, with no controlled wrapper. */
+/** A themed `<Select>` bound to react-hook-form via `Controller`. */
 export function SelectField<T extends FieldValues>({
   name, label, form, optional, required, description, className, inputClassName, disabled, options, placeholder,
 }: SelectFieldProps<T>) {
   const id = useId();
   const error = errorMessage(form.formState.errors, name);
-  const register = form.register;
   return (
     <Field label={label} htmlFor={id} error={error} optional={optional} required={required}
       description={description} className={className}>
-      <NativeSelect id={id} disabled={disabled} className={inputClassName}
-        {...fieldAria(id, error, description)} {...register(name)}>
-        <option value="">{placeholder}</option>
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </NativeSelect>
+      <Controller
+        control={form.control}
+        name={name}
+        render={({ field }) => {
+          const selected = options.find((o) => o.value === field.value);
+          return (
+            <Select
+              value={field.value ? field.value : null}
+              onValueChange={(value) => {
+                field.onChange(value ?? "");
+                field.onBlur();
+              }}
+              disabled={disabled}
+            >
+              <SelectTrigger
+                id={id}
+                className={cn(
+                  "h-8 w-full rounded-lg bg-transparent px-2.5 text-base font-normal shadow-none hover:bg-transparent data-[size=default]:h-8 md:text-sm dark:hover:bg-input/30",
+                  inputClassName,
+                )}
+                {...fieldAria(id, error, description)}
+              >
+                <SelectValue placeholder={placeholder}>
+                  {selected ? selected.label : undefined}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          );
+        }}
+      />
     </Field>
   );
 }

@@ -36,6 +36,8 @@ import { useSession } from "@/lib/auth/use-session";
 import { MenuType } from "@/services/types/enums";
 import { CohortStatus } from "@/services/cohorts-api";
 import { useCohorts } from "@/features/cohorts/data/queries";
+import { useAdminLearnerBatches } from "@/features/admin-learners/data/queries";
+import { useProgrammeLookups } from "@/features/programmes/hooks/use-programmes";
 import {
   useCourseMetadata,
   useCreateInstituteCourse,
@@ -75,25 +77,15 @@ export function AddCoursePage({
   const { canSeeMenu } = useSession();
   const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
 
-  const { data: departments = [], isLoading: isDepartmentsLoading } = useInstituteDepartments();
-  const { data: metadata } = useCourseMetadata();
-  const createMutation = useCreateInstituteCourse();
-
-  const difficulties = useMemo(() => {
-    if (metadata?.difficulties && metadata.difficulties.length > 0) {
-      return metadata.difficulties;
-    }
-    return [
-      { id: 0, name: "All Levels" },
-      { id: 1, name: "Beginner" },
-      { id: 2, name: "Intermediate" },
-      { id: 3, name: "Advanced" },
-    ];
-  }, [metadata]);
+  const { data: programmeLookups, isLoading: isUniversitiesLoading } = useProgrammeLookups({
+    enabled: isSuperAdmin,
+  });
+  const universities = programmeLookups?.universities ?? [];
 
   // Form states
   const [courseType, setCourseType] = useState<"university" | "skillos">("university");
   const isSkillOsCourse = isSuperAdmin && courseType === "skillos";
+  const [universityId, setUniversityId] = useState<string>("");
   const [title, setTitle] = useState("");
   const [courseCode, setCourseCode] = useState("");
   const [departmentId, setDepartmentId] = useState<string>(initialProgrammeId);
@@ -110,18 +102,50 @@ export function AddCoursePage({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const { data: cohortsData, isLoading: isBatchesLoading } = useCohorts(
+  const { data: departments = [], isLoading: isDepartmentsLoading } = useInstituteDepartments(
+    isSuperAdmin ? universityId || undefined : undefined,
+    { enabled: !isSkillOsCourse && (!isSuperAdmin || Boolean(universityId)) },
+  );
+  const { data: metadata } = useCourseMetadata();
+  const createMutation = useCreateInstituteCourse();
+
+  const difficulties = useMemo(() => {
+    if (metadata?.difficulties && metadata.difficulties.length > 0) {
+      return metadata.difficulties;
+    }
+    return [
+      { id: 0, name: "All Levels" },
+      { id: 1, name: "Beginner" },
+      { id: 2, name: "Intermediate" },
+      { id: 3, name: "Advanced" },
+    ];
+  }, [metadata]);
+
+  const { data: cohortsData, isLoading: isCohortsLoading } = useCohorts(
     {
       programmeId: departmentId ? Number(departmentId) : undefined,
       pageSize: 100,
     },
-    { enabled: !isSkillOsCourse && Boolean(departmentId) },
+    { enabled: !isSuperAdmin && !isSkillOsCourse && Boolean(departmentId) },
   );
 
-  const availableBatches = useMemo(
-    () => (cohortsData?.items ?? []).filter((b) => b.status !== CohortStatus.Cancelled),
-    [cohortsData],
+  const { data: adminBatchesData, isLoading: isAdminBatchesLoading } = useAdminLearnerBatches(
+    universityId || undefined,
+    { enabled: isSuperAdmin && !isSkillOsCourse && Boolean(universityId) },
   );
+
+  const isBatchesLoading = isSuperAdmin ? isAdminBatchesLoading : isCohortsLoading;
+
+  const availableBatches = useMemo(() => {
+    if (isSuperAdmin) {
+      if (!departmentId) return [];
+      const progId = Number(departmentId);
+      return (adminBatchesData?.batches ?? []).filter(
+        (b): b is typeof b & { id: string } => Boolean(b.id) && b.programmeId === progId,
+      );
+    }
+    return (cohortsData?.items ?? []).filter((b) => b.status !== CohortStatus.Cancelled);
+  }, [isSuperAdmin, departmentId, adminBatchesData, cohortsData]);
 
   const selectedBatch = useMemo(
     () => availableBatches.find((b) => b.id === batchId),
@@ -136,17 +160,31 @@ export function AddCoursePage({
     return selectedBatch.currentSemester ? [selectedBatch.currentSemester] : [];
   }, [selectedBatch]);
 
+  const selectedUniversityLabel = useMemo(() => {
+    if (!universityId) return "Select University";
+    const found = universities.find((u) => u.id === universityId);
+    return found ? found.name : "Select University";
+  }, [universityId, universities]);
+
   const selectedDepartmentLabel = useMemo(() => {
+    if (isSuperAdmin && !universityId) return "Select a university first";
     if (!departmentId) return "Select Programme";
     const found = departments.find((d) => String(d.id) === departmentId);
     return found ? found.name : "Select Programme";
-  }, [departmentId, departments]);
+  }, [isSuperAdmin, universityId, departmentId, departments]);
 
   const selectedBatchLabel = useMemo(() => {
     if (!departmentId) return "Select a programme first";
     if (!batchId) return "Select Batch / Cohort";
     return selectedBatch ? selectedBatch.name : "Select Batch / Cohort";
   }, [departmentId, batchId, selectedBatch]);
+
+  const handleUniversityChange = (val: string | null) => {
+    setUniversityId(val || "");
+    setDepartmentId("");
+    setBatchId("");
+    setSemester("");
+  };
 
   const handleProgrammeChange = (val: string | null) => {
     setDepartmentId(val || "");
@@ -173,14 +211,19 @@ export function AddCoursePage({
       totalHours: Number(totalHours) || 0,
     });
 
-    if (!parsed.success) {
+    if ((isSuperAdmin && !universityId) || !parsed.success) {
       const fieldErrors: Record<string, string> = {};
-      parsed.error.issues.forEach((issue) => {
-        const path = issue.path[0] as string;
-        if (!fieldErrors[path]) {
-          fieldErrors[path] = issue.message;
-        }
-      });
+      if (isSuperAdmin && !universityId) {
+        fieldErrors.universityId = "Please select a university";
+      }
+      if (!parsed.success) {
+        parsed.error.issues.forEach((issue) => {
+          const path = issue.path[0] as string;
+          if (!fieldErrors[path]) {
+            fieldErrors[path] = issue.message;
+          }
+        });
+      }
       setErrors(fieldErrors);
       toast.error("Please resolve the highlighted form errors");
       return;
@@ -367,14 +410,46 @@ export function AddCoursePage({
               {errors.courseCode && <span className="text-[11px] text-destructive">{errors.courseCode}</span>}
             </div>
 
+            {/* University (SuperAdmin only) */}
+            {isSuperAdmin && (
+              <div className="md:col-span-12 flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold text-foreground">
+                  University / Institute <span className="text-rose-500">*</span>
+                </Label>
+                <Select value={universityId} onValueChange={handleUniversityChange}>
+                  <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.universityId ? "border-destructive" : ""}`}>
+                    <SelectValue placeholder="Select University">{selectedUniversityLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {isUniversitiesLoading ? (
+                      <SelectItem value="loading" disabled>Loading universities...</SelectItem>
+                    ) : universities.length === 0 ? (
+                      <SelectItem value="empty" disabled>No universities available</SelectItem>
+                    ) : (
+                      universities.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                {errors.universityId && <span className="text-[11px] text-destructive">{errors.universityId}</span>}
+              </div>
+            )}
+
             {/* Programme, Batch / Cohort, Semester & Credits */}
             <div className="md:col-span-6 flex flex-col gap-1.5">
                   <Label className="text-xs font-semibold text-foreground">
                     Programme <span className="text-rose-500">*</span>
                   </Label>
-                  <Select value={departmentId} onValueChange={handleProgrammeChange}>
+                  <Select
+                    value={departmentId}
+                    onValueChange={handleProgrammeChange}
+                    disabled={isSuperAdmin && !universityId}
+                  >
                     <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.departmentId ? "border-destructive" : ""}`}>
-                      <SelectValue placeholder="Select Programme">{selectedDepartmentLabel}</SelectValue>
+                      <SelectValue placeholder={isSuperAdmin && !universityId ? "Select a university first" : "Select Programme"}>{selectedDepartmentLabel}</SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
                       {isDepartmentsLoading ? (
@@ -413,7 +488,7 @@ export function AddCoursePage({
                       ) : (
                         availableBatches.map((batch) => (
                           <SelectItem key={batch.id} value={batch.id}>
-                            {batch.name} ({batch.code})
+                            {batch.code ? `${batch.name} (${batch.code})` : batch.name}
                           </SelectItem>
                         ))
                       )}

@@ -196,6 +196,7 @@ export interface GetCohortsParams {
   search?: string;
   name?: string;
   cohortType?: CohortType;
+  universityId?: string;
   programmeId?: number;
   semester?: number;
   status?: CohortStatus;

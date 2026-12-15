@@ -24,6 +24,13 @@ namespace SkillOS.Persistance.Migrations
                 nullable: true,
                 oldClrType: typeof(int),
                 oldType: "integer");
+
+            migrationBuilder.UpdateData(
+                table: "tbl_menus",
+                keyColumn: "id",
+                keyValue: 403,
+                column: "name",
+                value: "Batches");
         }
 
         /// <inheritdoc />
@@ -42,6 +49,13 @@ namespace SkillOS.Persistance.Migrations
                 oldClrType: typeof(int),
                 oldType: "integer",
                 oldNullable: true);
+
+            migrationBuilder.UpdateData(
+                table: "tbl_menus",
+                keyColumn: "id",
+                keyValue: 403,
+                column: "name",
+                value: "Students");
         }
     }
 }

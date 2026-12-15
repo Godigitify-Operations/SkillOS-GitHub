@@ -13527,7 +13527,7 @@ namespace SkillOS.Persistance.Migrations
                             Icon = "Users",
                             IsDeleted = false,
                             ModuleId = 4,
-                            Name = "Students",
+                            Name = "Batches",
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
                             Route = "/institute-admin/students"
