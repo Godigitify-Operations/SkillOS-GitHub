@@ -73,6 +73,12 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
         var now = DateTime.UtcNow;
         var nextOrder = (module.Labs.Max(l => (int?)l.OrderIndex) ?? 0) + 1;
 
+        var (normalizedLanguages, submissionType, setupSql) = CourseLabHelper.NormalizeJudgeSettings(
+            request.Category,
+            request.SubmissionType,
+            request.AllowedLanguages,
+            request.SetupSql);
+
         var lab = new CourseLab
         {
             Id = Guid.NewGuid(),
@@ -83,8 +89,10 @@ public class CreateCourseLabHandler : IRequestHandler<CreateCourseLabCommand, Er
             ShortDescription = string.IsNullOrWhiteSpace(request.ShortDescription) ? null : request.ShortDescription.Trim(),
             Category = request.Category,
             LabContent = HtmlContentSanitizer.Sanitize(request.LabContent),
-            SubmissionType = request.SubmissionType,
+            SubmissionType = submissionType,
             RuntimeLanguage = request.RuntimeLanguage,
+            AllowedLanguages = normalizedLanguages,
+            SetupSql = setupSql,
             TotalPoints = request.TotalPoints,
             PassPoints = request.PassPoints,
             MaxAttempts = request.MaxAttempts,

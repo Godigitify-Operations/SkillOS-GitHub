@@ -33,7 +33,33 @@ public sealed record SubmitLabCommand(
     string? ExternalUrl,
     bool AcademicIntegrityDeclared) : IRequest<ErrorOr<SubmissionDetailDto>>;
 
+public sealed record RunLabSampleCommand(
+    Guid WorkItemId,
+    string? Language,
+    string SourceCode) : IRequest<ErrorOr<RunLabSampleResultDto>>;
+
+public sealed record RunLabSampleCaseResultDto(
+    string TestCaseId,
+    string Title,
+    bool Passed,
+    string Verdict,
+    int RuntimeMs,
+    string? Input,
+    string ExpectedOutput,
+    string ActualOutput,
+    string? ErrorOutput);
+
+public sealed record RunLabSampleResultDto(
+    string Verdict,
+    int PassedCount,
+    int TotalCount,
+    int MaxRuntimeMs,
+    IReadOnlyList<RunLabSampleCaseResultDto> Cases);
+
 public sealed record DownloadSubmissionAttempt(Guid WorkItemId, Guid AttemptId)
+    : IRequest<ErrorOr<SubmissionMediaLinkDto>>;
+
+public sealed record DownloadSubmissionBriefFile(Guid WorkItemId, Guid FileId)
     : IRequest<ErrorOr<SubmissionMediaLinkDto>>;
 
 public sealed record SubmissionMediaLinkDto(string Url);
@@ -129,6 +155,7 @@ public sealed class SubmissionCodeDto
 {
     public string FileName { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
+    public string? Language { get; set; }
 }
 
 public sealed class SubmissionAttemptDto
@@ -173,8 +200,10 @@ public sealed class SubmissionFeedbackDto
 
 public sealed class SubmissionBriefFileDto
 {
+    public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? Size { get; set; }
+    public bool IsExternal { get; set; }
 }
 
 public sealed class SubmissionBriefDto
@@ -198,6 +227,7 @@ public sealed class SubmissionDetailDto
     public string CategoryLabel { get; set; } = string.Empty;
     public string? SubmissionType { get; set; }
     public string? Language { get; set; }
+    public List<string>? AllowedLanguages { get; set; }
     public int? PassPoints { get; set; }
     public int? TimeLimitMinutes { get; set; }
     public string? LatePolicy { get; set; }

@@ -3,7 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { SubmitAssignmentPayload, SubmitLabPayload } from "@/services/learner-submissions-api";
+import type {
+  RunLabSamplePayload,
+  SubmitAssignmentPayload,
+  SubmitLabPayload,
+} from "@/services/learner-submissions-api";
 
 export interface UploadedSubmissionFile {
   blobKey: string;
@@ -110,10 +114,28 @@ export function useSubmitLabMutation(workItemId: string) {
   });
 }
 
+export function useRunLabSampleMutation(workItemId: string) {
+  return useMutation({
+    mutationFn: async (payload: RunLabSamplePayload) => {
+      const res = await api.learnerSubmissions.runLabSample(workItemId, payload);
+      return res.data;
+    },
+  });
+}
+
 export function useDownloadAttempt(workItemId: string) {
   return useMutation({
     mutationFn: async (attemptId: string) => {
       const res = await api.learnerSubmissions.downloadAttempt(workItemId, attemptId);
+      return res.data?.url ?? null;
+    },
+  });
+}
+
+export function useDownloadBriefFile(workItemId: string) {
+  return useMutation({
+    mutationFn: async (fileId: string) => {
+      const res = await api.learnerSubmissions.downloadBriefFile(workItemId, fileId);
       return res.data?.url ?? null;
     },
   });

@@ -236,6 +236,8 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     Category = lab.Category,
                     SubmissionType = lab.SubmissionType,
                     RuntimeLanguage = lab.RuntimeLanguage,
+                    AllowedLanguages = lab.AllowedLanguages,
+                    SetupSql = lab.SetupSql,
                     Visibility = lab.Visibility,
                     Points = lab.TotalPoints,
                     PassPoints = lab.PassPoints,

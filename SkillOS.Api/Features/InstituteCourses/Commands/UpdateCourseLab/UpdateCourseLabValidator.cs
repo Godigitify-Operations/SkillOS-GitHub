@@ -1,4 +1,6 @@
 using FluentValidation;
+using Microsoft.Extensions.Localization;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Domain.Enum;
 using SkillOS.Services.Errors;
@@ -11,7 +13,7 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
     public const int MaxAttachments = 20;
     public const int MaxTestCases = 50;
 
-    public UpdateCourseLabValidator()
+    public UpdateCourseLabValidator(IStringLocalizer localizer)
     {
         NotEmpty(x => x.LabId);
 
@@ -30,15 +32,34 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
         RuleFor(x => x.Category).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
         RuleFor(x => x.SubmissionType).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
 
-        RuleFor(x => x.RuntimeLanguage)
-            .NotNull()
-            .When(x => x.Category != LabCategory.Guided)
-            .WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.SubmissionType)
+            .NotEqual(LabSubmissionType.Code)
+            .When(x => x.Category == LabCategory.Project)
+            .WithErrorCode(ErrorCodes.Course.ProjectLabCodeNotSupported)
+            .WithMessage(_ => localizer[ErrorCodes.Course.ProjectLabCodeNotSupported]);
+
+        RuleFor(x => x.AllowedLanguages)
+            .NotEmpty()
+            .When(x => x.Category == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Course.PracticeLabLanguageRequired)
+            .WithMessage(_ => localizer[ErrorCodes.Course.PracticeLabLanguageRequired]);
+
+        RuleForEach(x => x.AllowedLanguages)
+            .NotEmpty()
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .Must(lang => lang != null && CourseLabHelper.SupportedAllowedLanguages.Contains(lang.Trim()))
+            .WithErrorCode(ErrorCodes.Course.UnsupportedLabLanguage)
+            .WithMessage((_, lang) => localizer[
+                ErrorCodes.Course.UnsupportedLabLanguage,
+                lang ?? string.Empty,
+                string.Join(", ", CourseLabHelper.SupportedAllowedLanguages)]);
 
         RuleFor(x => x.RuntimeLanguage)
             .IsInEnum()
             .When(x => x.RuntimeLanguage.HasValue)
             .WithErrorCode(ErrorCodes.Validation.InvalidRequest);
+
+        MaximumLength(x => x.SetupSql, 65_536);
 
         RuleFor(x => x.Visibility).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRequest);
 

@@ -8,7 +8,7 @@ import { comingSoon } from "@/lib/coming-soon";
 import { STUDENT_SUBMISSIONS_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { CheckTone, SubmissionCheckRow, SubmissionDetail } from "../data/types";
-import { useDownloadAttempt, useLearnerSubmissionQuery } from "../hooks/use-learner-submissions";
+import { useDownloadAttempt, useDownloadBriefFile, useLearnerSubmissionQuery } from "../hooks/use-learner-submissions";
 import {
   attemptsLeft,
   daysUntil,
@@ -125,19 +125,26 @@ function Header({ detail, now, onResubmitLab }: { detail: SubmissionDetail; now:
 
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
           {item.status === "graded" ? (
-            <div className="flex items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
-              <div>
-                <div className="text-[11px] font-semibold tracking-wider text-emerald-700 uppercase">Final score</div>
-                <div className="text-3xl font-extrabold text-emerald-950">
-                  {item.score} <span className="text-base font-semibold text-emerald-700">/ {item.points}</span>
+            <div className="flex flex-col items-start gap-2.5 sm:items-end">
+              <div className="flex items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+                <div>
+                  <div className="text-[11px] font-semibold tracking-wider text-emerald-700 uppercase">Final score</div>
+                  <div className="text-3xl font-extrabold text-emerald-950">
+                    {item.score} <span className="text-base font-semibold text-emerald-700">/ {item.points}</span>
+                  </div>
+                </div>
+                <div className="border-l border-emerald-200 pl-4 text-xs leading-5 text-emerald-900">
+                  <div className="font-semibold">
+                    {pct}% · {passed ? "Passed" : "Not passed"}
+                  </div>
+                  {detail.classAverage != null && <div className="text-emerald-700">Class avg {detail.classAverage}</div>}
                 </div>
               </div>
-              <div className="border-l border-emerald-200 pl-4 text-xs leading-5 text-emerald-900">
-                <div className="font-semibold">
-                  {pct}% · {passed ? "Passed" : "Not passed"}
-                </div>
-                {detail.classAverage != null && <div className="text-emerald-700">Class avg {detail.classAverage}</div>}
-              </div>
+              {isLab && (left == null || left > 0) && onResubmitLab && (
+                <Button variant="outline" size="sm" onClick={onResubmitLab}>
+                  {left != null ? `Attempt again · ${left} ${left === 1 ? "attempt" : "attempts"} left` : "Attempt again"}
+                </Button>
+              )}
             </div>
           ) : item.status === "awaiting" ? (
             <div className="flex flex-col items-start gap-2.5 sm:items-end">
@@ -280,13 +287,6 @@ function CodePanel({ code }: { code: NonNullable<SubmissionDetail["code"]> }) {
     <section className="overflow-hidden rounded-2xl border border-[#211E3F] bg-[#121025]">
       <div className="flex items-center justify-between bg-[#16132D] px-4 py-3 text-[13px] text-slate-200">
         <span className="font-mono">{code.fileName}</span>
-        <Button
-          variant="link"
-          className="h-auto p-0 text-[13px] font-semibold text-[#A5B4FC] hover:text-white"
-          onClick={() => comingSoon("Opening a submission in Code Studio")}
-        >
-          Open in Code Studio
-        </Button>
       </div>
       <pre className="m-0 overflow-x-auto p-4 font-mono text-[12.5px] leading-5 whitespace-pre text-slate-300">
         <code>{code.source}</code>
@@ -412,7 +412,32 @@ function ScoreSoFar({ score, total }: { score: NonNullable<SubmissionDetail["sco
   );
 }
 
-function Brief({ brief }: { brief: NonNullable<SubmissionDetail["brief"]> }) {
+function Brief({ workItemId, brief }: { workItemId: string; brief: NonNullable<SubmissionDetail["brief"]> }) {
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const downloadBriefFile = useDownloadBriefFile(workItemId);
+
+  async function handleDownload(file: NonNullable<SubmissionDetail["brief"]>["files"][number], key: string) {
+    if (!file.id) {
+      toast.error("This attachment cannot be downloaded.");
+      return;
+    }
+    setDownloadingKey(key);
+    try {
+      const url = await downloadBriefFile.mutateAsync(file.id);
+      if (url) {
+        if (file.isExternal) {
+          window.open(url, "_blank", "noopener,noreferrer");
+        } else {
+          window.location.assign(url);
+        }
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to download attachment.");
+    } finally {
+      setDownloadingKey(null);
+    }
+  }
+
   return (
     <Card className="gap-3 rounded-2xl border-slate-200 p-6">
       <div className="flex items-center gap-2">
@@ -437,13 +462,24 @@ function Brief({ brief }: { brief: NonNullable<SubmissionDetail["brief"]> }) {
       )}
       {brief.files.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-          {brief.files.map((f) => (
-            <Button key={f.name} variant="outline" size="sm" onClick={() => comingSoon("Downloading course files")}>
-              <Download className="size-3.5" aria-hidden="true" />
-              {f.name}
-              {f.size && <span className="text-slate-400">· {f.size}</span>}
-            </Button>
-          ))}
+          {brief.files.map((f, index) => {
+            const key = f.id ?? `${f.name}-${index}`;
+            const isDownloading = downloadingKey === key;
+            return (
+              <Button
+                key={key}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isDownloading}
+                onClick={() => void handleDownload(f, key)}
+              >
+                <Download className="size-3.5" aria-hidden="true" />
+                {isDownloading ? "Downloading..." : f.name}
+                {f.size && <span className="text-slate-400">· {f.size}</span>}
+              </Button>
+            );
+          })}
         </div>
       )}
     </Card>
@@ -501,8 +537,20 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
   const isOpenAssignment = item.kind === "assignment" && (item.status === "todo" || item.status === "overdue") && !lateClosed;
   const isOpenLab = item.kind === "lab" && (item.status === "todo" || item.status === "overdue") && !lateClosed;
   const left = attemptsLeft(item);
-  const canAttemptLab = isOpenLab || (item.kind === "lab" && item.status === "awaiting" && resubmittingLab && (left == null || left > 0));
+  const canResubmitLab =
+    item.kind === "lab" &&
+    (item.status === "awaiting" || item.status === "graded") &&
+    !lateClosed &&
+    (left == null || left > 0);
+  const canAttemptLab = isOpenLab || (canResubmitLab && resubmittingLab);
   const action = primaryAction(item, now);
+
+  const startResubmitLab = () => {
+    setResubmittingLab(true);
+    requestAnimationFrame(() => {
+      document.getElementById("lab-workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   const hasMain =
     detail.feedback || detail.breakdown || detail.tests || detail.code || detail.brief || detail.rubric || detail.attempts;
@@ -513,11 +561,7 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
       <Header
         detail={detail}
         now={now}
-        onResubmitLab={
-          item.kind === "lab" && item.status === "awaiting" && (left == null || left > 0)
-            ? () => setResubmittingLab(true)
-            : undefined
-        }
+        onResubmitLab={canResubmitLab ? startResubmitLab : undefined}
       />
       {detail.progress && <ProgressSteps steps={detail.progress} />}
 
@@ -559,7 +603,7 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           )}
           {detail.tests && <TestResults tests={detail.tests} />}
           {detail.code && <CodePanel code={detail.code} />}
-          {detail.brief && <Brief brief={detail.brief} />}
+          {detail.brief && <Brief workItemId={item.id} brief={detail.brief} />}
           {detail.rubric && <Rubric rubric={detail.rubric} precheck={precheck} />}
           {detail.attempts && <Attempts workItemId={item.id} attempts={detail.attempts} />}
 
@@ -575,11 +619,13 @@ function DetailBody({ detail }: { detail: SubmissionDetail }) {
           )}
 
           {canAttemptLab && action.label !== "Preview" && (
-            <LabSubmitPanel
-              detail={detail}
-              onSubmitted={() => setResubmittingLab(false)}
-              onCancel={resubmittingLab ? () => setResubmittingLab(false) : undefined}
-            />
+            <div id="lab-workspace">
+              <LabSubmitPanel
+                detail={detail}
+                onSubmitted={() => setResubmittingLab(false)}
+                onCancel={resubmittingLab ? () => setResubmittingLab(false) : undefined}
+              />
+            </div>
           )}
 
           {!hasMain && !canAttemptLab && (

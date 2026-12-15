@@ -2,6 +2,7 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
+using SkillOS.Api.Extensions;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 
@@ -28,6 +29,7 @@ public sealed class SubmitLabEndpoint(IMediator mediator)
     {
         Post("{WorkItemId:guid}/lab");
         Group<LearnerSubmissionsGroup>();
+        Options(x => x.RequireRateLimiting(HttpPolicyExtensions.CodeExecutionRateLimitPolicy));
     }
 
     public override async Task<Results<Ok<ApiResponse<SubmissionDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(SubmitLabRequest req, CancellationToken ct)

@@ -128,12 +128,13 @@ export interface SubmissionDetail {
   categoryLabel: string;
   submissionType?: "Code" | "File" | "Link";
   language?: string;
+  allowedLanguages?: string[] | null;
   passPoints?: number;
   timeLimitMinutes?: number;
   latePolicy?: string;
   progress?: SubmissionProgressStep[];
   tests?: { summary: string; rows: SubmissionTestResult[] };
-  code?: { fileName: string; source: string };
+  code?: { fileName: string; source: string; language?: string | null };
   starterFiles?: LabStarterFile[];
   testCases?: LabVisibleTestCase[];
   attempts?: { rows: SubmissionAttempt[]; note?: string };
@@ -147,7 +148,7 @@ export interface SubmissionDetail {
   classAverage?: number;
   reevaluationUntil?: string;
   aiSummary?: { rows: SubmissionCheckRow[]; tip: string };
-  brief?: { text: string; tasks: string[]; files: { name: string; size?: string }[] };
+  brief?: { text: string; tasks: string[]; files: { id?: string; name: string; size?: string; isExternal?: boolean }[] };
   rubric?: { criterion: string; points: number }[];
   /** Assignments: what the upload panel accepts. */
   upload?: { fileTypes: string; maxFileMb: number; allowsLink: boolean };

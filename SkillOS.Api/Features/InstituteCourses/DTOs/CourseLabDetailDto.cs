@@ -14,6 +14,8 @@ public class CourseLabDetailDto
     public string LabContent { get; set; } = string.Empty;
     public LabSubmissionType SubmissionType { get; set; }
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
+    public List<string> AllowedLanguages { get; set; } = [];
+    public string? SetupSql { get; set; }
     public int TotalPoints { get; set; }
     public int PassPoints { get; set; }
     public int? MaxAttempts { get; set; }

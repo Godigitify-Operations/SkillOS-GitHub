@@ -102,6 +102,8 @@ export interface LessonLabItemDto {
   category: LabCategory | null;
   submissionType: LabSubmissionType | null;
   runtimeLanguage: LabRuntimeLanguage | null;
+  allowedLanguages: string[];
+  setupSql?: string | null;
   visibility: ContentVisibility | null;
   points: number;
   passPoints: number | null;
@@ -245,6 +247,8 @@ export interface CourseLabPayload {
   labContent: string;
   submissionType: LabSubmissionType;
   runtimeLanguage: LabRuntimeLanguage | null;
+  allowedLanguages?: string[] | null;
+  setupSql?: string | null;
   totalPoints: number;
   passPoints: number;
   maxAttempts: number | null;
@@ -278,6 +282,8 @@ export interface CourseLabDetailDto {
   labContent: string;
   submissionType: LabSubmissionType;
   runtimeLanguage: LabRuntimeLanguage | null;
+  allowedLanguages?: string[] | null;
+  setupSql?: string | null;
   totalPoints: number;
   passPoints: number;
   maxAttempts: number | null;

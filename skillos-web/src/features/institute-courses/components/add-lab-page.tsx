@@ -14,6 +14,7 @@ import {
   Code2,
   Eye,
   FileText,
+  FlaskConical,
   Link2,
   Loader2,
   Paperclip,
@@ -111,6 +112,22 @@ const SUBMISSION_OPTIONS: readonly { value: LabSubmissionType; label: string }[]
   { value: LabSubmissionType.Link, label: "External Link" },
 ];
 
+const PROJECT_SUBMISSION_OPTIONS: readonly { value: LabSubmissionType; label: string }[] = [
+  { value: LabSubmissionType.File, label: "File Upload" },
+  { value: LabSubmissionType.Link, label: "External Link" },
+];
+
+const ALLOWED_LAB_LANGUAGES: readonly { id: string; name: string }[] = [
+  { id: "python", name: "Python" },
+  { id: "cpp", name: "C++" },
+  { id: "java", name: "Java" },
+  { id: "go", name: "Go" },
+  { id: "javascript", name: "JavaScript" },
+  { id: "typescript", name: "TypeScript" },
+  { id: "csharp", name: "C#" },
+  { id: "sql", name: "SQL" },
+];
+
 const VISIBILITY_OPTIONS: readonly { value: ContentVisibility; label: string }[] = [
   { value: ContentVisibility.VisibleToStudents, label: "Visible to Students" },
   { value: ContentVisibility.Draft, label: "Draft" },
@@ -201,14 +218,25 @@ export function AddLabPage({ slug, labId }: Props) {
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [isAttachmentDialogOpen, setIsAttachmentDialogOpen] = useState(false);
   const [newAttTitle, setNewAttTitle] = useState("");
-  const [newAttType, setNewAttType] = useState<AttachmentType>(AttachmentType.ExternalUrl);
+  const [newAttType, setNewAttType] = useState<AttachmentType>(AttachmentType.File);
   const [newAttUrl, setNewAttUrl] = useState("");
+  const [newAttFileName, setNewAttFileName] = useState<string | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
   // Code Workspace
   const [runtimeLanguage, setRuntimeLanguage] = useState<LabRuntimeLanguage>(LabRuntimeLanguage.JavaScript);
+  const [allowedLanguages, setAllowedLanguages] = useState<string[]>([]);
   const [hasStarterCode, setHasStarterCode] = useState(false);
   const [starterFiles, setStarterFiles] = useState<StarterFileItem[]>([]);
+  const [setupSql, setSetupSql] = useState("");
+  const [testCases, setTestCases] = useState<Array<{
+    id: string;
+    title: string;
+    input: string;
+    expectedOutput: string;
+    isHidden: boolean;
+    pointsWeight: number;
+  }>>([]);
 
   // Submission & Grading
   const [submissionType, setSubmissionType] = useState<LabSubmissionType>(LabSubmissionType.Code);
@@ -252,6 +280,9 @@ export function AddLabPage({ slug, labId }: Props) {
           setLabContent(lab.labContent ?? "");
           if (lab.category !== null) setCategory(lab.category);
           if (lab.runtimeLanguage !== null) setRuntimeLanguage(lab.runtimeLanguage);
+          if (lab.allowedLanguages && lab.allowedLanguages.length > 0) {
+            setAllowedLanguages(lab.allowedLanguages);
+          }
           if (lab.submissionType !== null) setSubmissionType(lab.submissionType);
           if (lab.visibility !== null) setVisibility(lab.visibility);
           setTotalPoints(String(lab.points));
@@ -274,6 +305,15 @@ export function AddLabPage({ slug, labId }: Props) {
             type: a.type,
             url: a.url,
           })));
+          setSetupSql(lab.setupSql ?? "");
+          setTestCases((lab.testCases ?? []).map((tc, index) => ({
+            id: tc.id ?? `tc-${index}`,
+            title: tc.title,
+            input: tc.input ?? "",
+            expectedOutput: tc.expectedOutput,
+            isHidden: tc.isHidden,
+            pointsWeight: tc.pointsWeight,
+          })));
         });
         break;
       }
@@ -284,15 +324,16 @@ export function AddLabPage({ slug, labId }: Props) {
     const titleToUse = newAttTitle.trim();
     const url = newAttUrl.trim();
     if (!titleToUse) {
-      toast.error("Please enter a title or upload a file for the attachment.");
+      toast.error("Please enter a title for the attachment.");
       return;
     }
-    if (!url) {
-      toast.error("Please upload a file or enter a valid URL.");
-      return;
-    }
-    if (!isHttpUrl(url)) {
-      toast.error("Please enter a valid link starting with https:// or upload a file.");
+    if (newAttType === AttachmentType.ExternalUrl) {
+      if (!url || !isHttpUrl(url)) {
+        toast.error("Please enter a valid link starting with https:// or http://.");
+        return;
+      }
+    } else if (!url) {
+      toast.error("Please upload a file first.");
       return;
     }
     const newAtt: AttachmentItem = {
@@ -304,6 +345,8 @@ export function AddLabPage({ slug, labId }: Props) {
     setAttachments((prev) => [...prev, newAtt]);
     setNewAttTitle("");
     setNewAttUrl("");
+    setNewAttFileName(null);
+    setNewAttType(AttachmentType.File);
     setIsAttachmentDialogOpen(false);
     toast.success(`Attachment '${newAtt.title}' added.`);
   };
@@ -364,6 +407,28 @@ export function AddLabPage({ slug, labId }: Props) {
       return;
     }
 
+    const isPractice = category === LabCategory.Practice;
+    const effectiveSubmissionType = isPractice
+      ? LabSubmissionType.Code
+      : category === LabCategory.Project && submissionType === LabSubmissionType.Code
+        ? LabSubmissionType.File
+        : submissionType;
+    const supportsTestCases =
+      isPractice || (category === LabCategory.Guided && effectiveSubmissionType === LabSubmissionType.Code);
+
+    if (isPractice && allowedLanguages.length === 0) {
+      toast.error("Please select at least one allowed language for this Practice lab.");
+      return;
+    }
+
+    if (supportsTestCases) {
+      const invalidCase = testCases.find((tc) => !tc.title.trim());
+      if (invalidCase) {
+        toast.error("Each test case must have a title.");
+        return;
+      }
+    }
+
     const payload: CourseLabPayload = {
       courseSlug: slug,
       labCode: parsed.data.labCode,
@@ -371,8 +436,12 @@ export function AddLabPage({ slug, labId }: Props) {
       shortDescription: shortDescription.trim() || null,
       category,
       labContent: labContent.trim(),
-      submissionType,
-      runtimeLanguage: category === LabCategory.Guided ? null : runtimeLanguage,
+      submissionType: effectiveSubmissionType,
+      runtimeLanguage: null,
+      allowedLanguages: isPractice ? allowedLanguages : [],
+      setupSql: isPractice && allowedLanguages.includes("sql") && setupSql.trim()
+        ? setupSql
+        : null,
       totalPoints: parsedTotalPoints,
       passPoints: parsedPassPoints,
       maxAttempts,
@@ -380,20 +449,32 @@ export function AddLabPage({ slug, labId }: Props) {
       visibility: visibilityOverride ?? visibility,
       availableFrom: isScheduled && availableFrom ? availableFrom.toISOString() : null,
       availableUntil: isScheduled && availableUntil ? availableUntil.toISOString() : null,
-      starterFiles: hasStarterCode
-        ? starterFiles.map((sf, idx) => ({
-          fileName: sf.fileName,
-          content: sf.content,
-          isReadOnly: sf.isReadOnly,
-          orderIndex: idx + 1,
-        }))
-        : [],
+      starterFiles: category === LabCategory.Guided
+        ? (hasStarterCode
+          ? starterFiles.map((sf, idx) => ({
+            fileName: sf.fileName,
+            content: sf.content,
+            isReadOnly: sf.isReadOnly,
+            orderIndex: idx + 1,
+          }))
+          : [])
+        : undefined,
       attachments: attachments.map((att, idx) => ({
         title: att.title,
         type: att.type,
         url: att.url,
         orderIndex: idx + 1,
       })),
+      testCases: supportsTestCases
+        ? testCases.map((tc, idx) => ({
+          title: tc.title.trim(),
+          input: tc.input,
+          expectedOutput: tc.expectedOutput,
+          isHidden: tc.isHidden,
+          pointsWeight: Math.max(0, Number(tc.pointsWeight) || 0),
+          orderIndex: idx + 1,
+        }))
+        : [],
       lectureId: selectedLectureId || null,
     };
 
@@ -641,7 +722,10 @@ export function AddLabPage({ slug, labId }: Props) {
 
                   <button
                     type="button"
-                    onClick={() => setCategory(LabCategory.Practice)}
+                    onClick={() => {
+                      setCategory(LabCategory.Practice);
+                      setSubmissionType(LabSubmissionType.Code);
+                    }}
                     className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Practice
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
@@ -653,7 +737,12 @@ export function AddLabPage({ slug, labId }: Props) {
 
                   <button
                     type="button"
-                    onClick={() => setCategory(LabCategory.Project)}
+                    onClick={() => {
+                      setCategory(LabCategory.Project);
+                      if (submissionType === LabSubmissionType.Code) {
+                        setSubmissionType(LabSubmissionType.File);
+                      }
+                    }}
                     className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Project
                         ? "bg-brand text-white border-brand shadow-2xs"
                         : "bg-card text-muted-foreground border-border hover:bg-muted/60"
@@ -792,57 +881,245 @@ export function AddLabPage({ slug, labId }: Props) {
               </div>
             </div>
           </Card>
+
+          {(category === LabCategory.Practice || (category === LabCategory.Guided && submissionType === LabSubmissionType.Code)) && (
+            <Card className="rounded-2xl border border-border p-5 sm:p-6 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border/60">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <FlaskConical className="size-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-semibold text-foreground">Test Cases</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Add up to 50 test cases for Practice labs. Hidden case outputs stay private from students.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={testCases.length >= 50}
+                  onClick={() =>
+                    setTestCases((prev) => [
+                      ...prev,
+                      {
+                        id: crypto.randomUUID(),
+                        title: `Case ${prev.length + 1}`,
+                        input: "",
+                        expectedOutput: "",
+                        isHidden: false,
+                        pointsWeight: 10,
+                      },
+                    ])
+                  }
+                  className="h-8 gap-1.5 rounded-xl text-xs"
+                >
+                  <Plus className="size-3.5" /> Add Case
+                </Button>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {testCases.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
+                    No test cases configured yet. Add sample or hidden test cases so students can test their code before submitting.
+                  </p>
+                ) : (
+                  testCases.map((tc, index) => (
+                    <div key={tc.id} className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">
+                          Test case {index + 1}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          aria-label={`Remove test case ${index + 1}`}
+                          onClick={() => setTestCases((prev) => prev.filter((item) => item.id !== tc.id))}
+                        >
+                          <Trash2 className="size-3" /> Remove
+                        </Button>
+                      </div>
+                      <Input
+                        value={tc.title}
+                        maxLength={200}
+                        aria-label={`Test case ${index + 1} title`}
+                        onChange={(e) =>
+                          setTestCases((prev) =>
+                            prev.map((item) => (item.id === tc.id ? { ...item, title: e.target.value } : item)),
+                          )
+                        }
+                        placeholder="Case title"
+                        className="h-9 text-xs"
+                      />
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-medium text-foreground">
+                            Input (stdin)
+                          </label>
+                          <Textarea
+                            value={tc.input}
+                            maxLength={4096}
+                            rows={3}
+                            onChange={(e) =>
+                              setTestCases((prev) =>
+                                prev.map((item) => (item.id === tc.id ? { ...item, input: e.target.value } : item)),
+                              )
+                            }
+                            placeholder="Input passed to the program"
+                            className="font-mono text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-medium text-foreground">
+                            Expected output
+                          </label>
+                          <Textarea
+                            value={tc.expectedOutput}
+                            maxLength={4096}
+                            rows={3}
+                            onChange={(e) =>
+                              setTestCases((prev) =>
+                                prev.map((item) =>
+                                  item.id === tc.id ? { ...item, expectedOutput: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="Expected program output"
+                            className="font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="flex items-center gap-2 text-xs font-medium text-foreground">
+                          <Switch
+                            checked={tc.isHidden}
+                            onCheckedChange={(checked) =>
+                              setTestCases((prev) =>
+                                prev.map((item) =>
+                                  item.id === tc.id ? { ...item, isHidden: Boolean(checked) } : item,
+                                ),
+                              )
+                            }
+                          />
+                          Hidden from students
+                        </label>
+                        <label className="flex items-center gap-2 text-xs font-medium text-foreground">
+                          Points weight
+                          <Input
+                            type="number"
+                            min={0}
+                            max={10000}
+                            value={tc.pointsWeight}
+                            onChange={(e) =>
+                              setTestCases((prev) =>
+                                prev.map((item) =>
+                                  item.id === tc.id ? { ...item, pointsWeight: Number(e.target.value) } : item,
+                                ),
+                              )
+                            }
+                            className="h-8 w-24 text-xs"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {allowedLanguages.includes("sql") && (
+                  <div className="space-y-1.5 pt-2 border-t border-border/60">
+                    <label className="text-xs font-semibold text-foreground">
+                      SQL setup script (optional)
+                    </label>
+                    <Textarea
+                      value={setupSql}
+                      maxLength={65536}
+                      rows={4}
+                      onChange={(e) => setSetupSql(e.target.value)}
+                      placeholder="CREATE TABLE ...; INSERT INTO ...;"
+                      className="font-mono text-xs"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Executed before each SQL test case in JudgeBox to initialize schema and seed data.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
         </div>
 
         {/* Right Column (4 cols) */}
         <div className="flex flex-col gap-6 lg:col-span-4">
-          {/* Card 3: Code Workspace (Optional) */}
+          {/* Card 3: Code Workspace (Guided & Practice only) */}
+          {category !== LabCategory.Project && (
           <Card className="rounded-2xl border border-border p-5 shadow-2xs">
-            <div className="flex items-center gap-3 pb-3 border-b border-border/60">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <Code2 className="size-4" />
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/60">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                  <Code2 className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">
+                    {category === LabCategory.Practice ? "Allowed Languages" : "Code Workspace"}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {category === LabCategory.Practice
+                      ? "Select the programming languages students can use."
+                      : "(Optional) Provide starter code or setup for the lab."}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-semibold text-foreground">Code Workspace</h3>
-                <p className="text-xs text-muted-foreground">
-                  (Optional) Provide starter code or setup for the lab.
-                </p>
-              </div>
+              {category === LabCategory.Practice && (
+                <button
+                  type="button"
+                  onClick={() => setAllowedLanguages(ALLOWED_LAB_LANGUAGES.map((l) => l.id))}
+                  className="shrink-0 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                >
+                  Select All
+                </button>
+              )}
             </div>
 
             <div className="mt-4 flex flex-col gap-3">
-              {/* Runtime Language Selector (only for Practice and Project Labs) */}
-              {category !== LabCategory.Guided && (
-                <div className="flex flex-col gap-1.5 pb-3 border-b border-border/60">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-foreground">
-                      Runtime Language
-                    </label>
-                    <span className="text-xs text-brand bg-brand/10 px-2 py-0.5 rounded-full font-semibold">
-                      {category === LabCategory.Practice ? "Practice" : "Project"}
-                    </span>
-                  </div>
-                  <Select
-                    value={String(runtimeLanguage)}
-                    onValueChange={(val) => setRuntimeLanguage(pickEnum(val, RUNTIME_OPTIONS, LabRuntimeLanguage.JavaScript))}
-                  >
-                    <SelectTrigger className="h-10 w-full rounded-xl text-sm font-medium">
-                      <SelectValue>
-                        {RUNTIME_OPTIONS.find((o) => o.value === runtimeLanguage)?.label}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {RUNTIME_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={String(option.value)}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              {/* Allowed Languages (for Practice Labs, mirroring Contest) */}
+              {category === LabCategory.Practice && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {ALLOWED_LAB_LANGUAGES.map((lang) => {
+                    const checked = allowedLanguages.includes(lang.id);
+                    return (
+                      <label
+                        key={lang.id}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-all ${
+                          checked
+                            ? "border-brand/35 bg-brand/5"
+                            : "border-border bg-card hover:bg-muted/30"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-foreground">{lang.name}</div>
+                        </div>
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() =>
+                            setAllowedLanguages((prev) =>
+                              prev.includes(lang.id)
+                                ? prev.filter((item) => item !== lang.id)
+                                : [...prev, lang.id],
+                            )
+                          }
+                        />
+                      </label>
+                    );
+                  })}
                 </div>
               )}
 
-              {/* Toggle Row */}
+              {/* Starter Code Toggle Row (for Guided labs; Practice uses language templates) */}
+              {category === LabCategory.Guided && (
+              <>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-foreground">
                   Include Starter Code
@@ -898,8 +1175,11 @@ export function AddLabPage({ slug, labId }: Props) {
                   </button>
                 </div>
               )}
+              </>
+              )}
             </div>
           </Card>
+          )}
 
           {/* Card 4: Submission & Grading */}
           <Card className="rounded-2xl border border-border p-5 shadow-2xs">
@@ -916,28 +1196,35 @@ export function AddLabPage({ slug, labId }: Props) {
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3.5">
+              {category !== LabCategory.Practice && (
               <div className="col-span-2 flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-foreground">
                   Submission Type
                 </label>
+                {(() => {
+                  const options = category === LabCategory.Project ? PROJECT_SUBMISSION_OPTIONS : SUBMISSION_OPTIONS;
+                  return (
                 <Select
                   value={String(submissionType)}
-                  onValueChange={(val) => setSubmissionType(pickEnum(val, SUBMISSION_OPTIONS, LabSubmissionType.Code))}
+                  onValueChange={(val) => setSubmissionType(pickEnum(val, options, options[0].value))}
                 >
                   <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
                     <SelectValue>
-                      {SUBMISSION_OPTIONS.find((o) => o.value === submissionType)?.label}
+                      {options.find((o) => o.value === submissionType)?.label ?? options[0].label}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {SUBMISSION_OPTIONS.map((option) => (
+                    {options.map((option) => (
                       <SelectItem key={option.value} value={String(option.value)}>
                         {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                  );
+                })()}
               </div>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-foreground">
@@ -998,35 +1285,6 @@ export function AddLabPage({ slug, labId }: Props) {
                 />
                 <span className="text-xs text-muted-foreground">
                   Leave empty for unlimited student submissions.
-                </span>
-              </div>
-
-              {/* Time Allowance (Minutes) */}
-              <div className="col-span-2 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="time-limit" className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                    <Clock className="size-3.5 text-muted-foreground" />
-                    Time Allowance (Minutes)
-                  </label>
-                  <span className="text-xs text-muted-foreground font-normal">
-                    Optional
-                  </span>
-                </div>
-                <Input
-                  id="time-limit"
-                  type="number"
-                  min={1}
-                  max={1440}
-                  value={timeLimitMinutes ?? ""}
-                  placeholder="Untimed (e.g. 60)"
-                  onChange={(e) => {
-                    const val = e.target.value.trim();
-                    setTimeLimitMinutes(val === "" ? null : Math.max(1, parseInt(val, 10) || 1));
-                  }}
-                  className="h-10 rounded-xl text-sm font-medium"
-                />
-                <span className="text-xs text-muted-foreground">
-                  Countdown limit once student opens the lab workspace.
                 </span>
               </div>
             </div>
@@ -1133,87 +1391,124 @@ export function AddLabPage({ slug, labId }: Props) {
           </DialogHeader>
 
           <div className="flex flex-col gap-3 py-1 text-sm">
-            {/* Direct Media Upload Box */}
-            <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-3.5 bg-muted/20">
-              <span className="font-semibold text-foreground flex items-center gap-1.5 text-sm">
-                <UploadCloud className="size-4 text-brand" />
-                Upload Media / Video / Document
-              </span>
-              <p className="text-xs text-muted-foreground">
-                Upload video (.mp4, .webm) or reference documents (.pdf, .zip).
-              </p>
-              <input
-                type="file"
-                disabled={isUploadingMedia}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    setIsUploadingMedia(true);
-                    const res = await uploadMediaMutation.mutateAsync(file);
-                    const data = res.data;
-                    if (data?.url) {
-                      setNewAttUrl(data.url);
-                      if (!newAttTitle) setNewAttTitle(data.fileName || file.name);
-                      if (file.type.startsWith("video/")) {
-                        setNewAttType(AttachmentType.Video);
-                      }
-                      toast.success(`Uploaded ${file.name}`);
-                    }
-                  } catch {
-                    toast.error("Failed to upload media");
-                  } finally {
-                    setIsUploadingMedia(false);
-                  }
-                }}
-                className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand file:text-white hover:file:bg-brand-light cursor-pointer"
-              />
-              {isUploadingMedia && (
-                <div className="flex items-center gap-2 text-xs text-brand font-medium">
-                  <Loader2 className="size-3.5 animate-spin" />
-                  Uploading media to storage...
-                </div>
-              )}
-            </div>
-
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium">Type</label>
               <Select
                 value={String(newAttType)}
-                onValueChange={(val) =>
-                  setNewAttType(val === String(AttachmentType.Video) ? AttachmentType.Video : AttachmentType.ExternalUrl)
-                }
+                onValueChange={(val) => {
+                  const nextType = Number(val) as AttachmentType;
+                  if (nextType !== newAttType) {
+                    const wasExternal = newAttType === AttachmentType.ExternalUrl;
+                    const isExternal = nextType === AttachmentType.ExternalUrl;
+                    if (wasExternal !== isExternal) {
+                      setNewAttUrl("");
+                      setNewAttFileName(null);
+                    }
+                    setNewAttType(nextType);
+                  }
+                }}
               >
                 <SelectTrigger className="h-10 w-full rounded-xl text-sm">
                   <SelectValue>
-                    {newAttType === AttachmentType.Video ? "Video Attachment" : "External Documentation Link"}
+                    {newAttType === AttachmentType.Video
+                      ? "Video Attachment"
+                      : newAttType === AttachmentType.ExternalUrl
+                        ? "External Documentation Link"
+                        : "File / Document"}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={String(AttachmentType.ExternalUrl)}>External Documentation Link</SelectItem>
+                  <SelectItem value={String(AttachmentType.File)}>File / Document</SelectItem>
                   <SelectItem value={String(AttachmentType.Video)}>Video Attachment</SelectItem>
+                  <SelectItem value={String(AttachmentType.ExternalUrl)}>External Documentation Link</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+
+            {newAttType !== AttachmentType.ExternalUrl ? (
+              <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-3.5 bg-muted/20">
+                <span className="font-semibold text-foreground flex items-center gap-1.5 text-sm">
+                  <UploadCloud className="size-4 text-brand" />
+                  {newAttType === AttachmentType.Video ? "Upload Video" : "Upload Document or File"}
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  {newAttType === AttachmentType.Video
+                    ? "Upload a video file (.mp4, .webm, .mov, .mkv, .avi) up to 100 MB."
+                    : "Upload documents, spreadsheets, code files, images, or archives up to 100 MB."}
+                </p>
+                <input
+                  type="file"
+                  accept={newAttType === AttachmentType.Video ? "video/*" : undefined}
+                  disabled={isUploadingMedia}
+                  onChange={async (e) => {
+                    const input = e.currentTarget;
+                    const file = input.files?.[0];
+                    if (!file) return;
+                    try {
+                      setIsUploadingMedia(true);
+                      const res = await uploadMediaMutation.mutateAsync(file);
+                      const data = res.data;
+                      if (data?.url) {
+                        setNewAttUrl(data.url);
+                        setNewAttFileName(data.fileName || file.name);
+                        if (!newAttTitle.trim()) setNewAttTitle(data.fileName || file.name);
+                        if (file.type.startsWith("video/")) {
+                          setNewAttType(AttachmentType.Video);
+                        } else {
+                          setNewAttType(AttachmentType.File);
+                        }
+                        toast.success(`Uploaded ${file.name}`);
+                      }
+                    } catch (err) {
+                      const msg = err instanceof Error ? err.message : "Failed to upload media";
+                      toast.error(msg);
+                    } finally {
+                      setIsUploadingMedia(false);
+                      input.value = "";
+                    }
+                  }}
+                  className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand file:text-white hover:file:bg-brand-light cursor-pointer"
+                />
+                {isUploadingMedia && (
+                  <div className="flex items-center gap-2 text-xs text-brand font-medium">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    Uploading media to storage...
+                  </div>
+                )}
+                {!isUploadingMedia && newAttFileName && newAttUrl && (
+                  <div className="text-xs font-medium text-emerald-700">
+                    Uploaded: {newAttFileName}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium">Link URL</label>
+                <Input
+                  type="url"
+                  value={newAttUrl}
+                  maxLength={2000}
+                  onChange={(e) => setNewAttUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="h-10 rounded-xl text-sm font-mono"
+                />
+              </div>
+            )}
+
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium">Title</label>
               <Input
                 value={newAttTitle}
                 maxLength={300}
                 onChange={(e) => setNewAttTitle(e.target.value)}
-                placeholder="e.g. Lab Introduction Video or MDN Docs"
+                placeholder={
+                  newAttType === AttachmentType.ExternalUrl
+                    ? "e.g. MDN Documentation"
+                    : newAttType === AttachmentType.Video
+                      ? "e.g. Lab Walkthrough Video"
+                      : "e.g. Starter Dataset or Lab Guide"
+                }
                 className="h-10 rounded-xl text-sm"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Media URL or Upload Path</label>
-              <Input
-                type="text"
-                value={newAttUrl}
-                maxLength={2000}
-                onChange={(e) => setNewAttUrl(e.target.value)}
-                placeholder="https://... or uploaded file path"
-                className="h-10 rounded-xl text-sm font-mono"
               />
             </div>
           </div>
@@ -1227,6 +1522,7 @@ export function AddLabPage({ slug, labId }: Props) {
               Cancel
             </Button>
             <Button
+              disabled={isUploadingMedia}
               onClick={handleAddAttachment}
               className="h-9 rounded-xl bg-brand px-4 text-white hover:bg-brand-light text-sm font-semibold"
             >

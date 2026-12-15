@@ -18,6 +18,8 @@ public class UpdateCourseLabCommand : IRequest<ErrorOr<Success>>
     public string LabContent { get; set; } = string.Empty;
     public LabSubmissionType SubmissionType { get; set; } = LabSubmissionType.Code;
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
+    public List<string> AllowedLanguages { get; set; } = [];
+    public string? SetupSql { get; set; }
     public int TotalPoints { get; set; } = 100;
     public int PassPoints { get; set; } = 70;
     public int? MaxAttempts { get; set; }

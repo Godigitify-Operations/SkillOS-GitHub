@@ -10,5 +10,6 @@ public enum LabRuntimeLanguage : byte
     Cpp = 6,
     HtmlCssJs = 7,
     Sql = 8,
+    Go = 9,
     Other = 99
 }

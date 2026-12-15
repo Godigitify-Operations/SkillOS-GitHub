@@ -695,6 +695,15 @@
   <data name="SUB_010" xml:space="preserve">
     <value>स्कोर 0 और इस आइटम के अधिकतम अंकों के बीच होना चाहिए।</value>
   </data>
+  <data name="SUB_011" xml:space="preserve">
+    <value>इस लैब के लिए भाषा '{0}' सक्षम नहीं है।</value>
+  </data>
+  <data name="SUB_012" xml:space="preserve">
+    <value>इस लैब के लिए कोई सार्वजनिक सैंपल टेस्ट केस कॉन्फ़िगर नहीं है।</value>
+  </data>
+  <data name="SUB_013" xml:space="preserve">
+    <value>कोड निष्पादन अस्थायी रूप से अनुपलब्ध है। कृपया पुनः प्रयास करें।</value>
+  </data>
   <data name="LCRS_001" xml:space="preserve">
     <value>अपने पाठ्यक्रम देखने के लिए साइन इन करें।</value>
   </data>
@@ -736,6 +745,15 @@
   </data>
   <data name="COURSE_017" xml:space="preserve">
     <value>विश्वविद्यालय पाठ्यक्रमों के लिए आपके संस्थान के माध्यम से बैच नामांकन आवश्यक है।</value>
+  </data>
+  <data name="COURSE_018" xml:space="preserve">
+    <value>प्रोजेक्ट लैब केवल फ़ाइल या लिंक सबमिशन का समर्थन करते हैं।</value>
+  </data>
+  <data name="COURSE_019" xml:space="preserve">
+    <value>प्रैक्टिस लैब के लिए कम से कम एक अनुमत भाषा चुनें।</value>
+  </data>
+  <data name="COURSE_020" xml:space="preserve">
+    <value>असमर्थित भाषा '{0}'। अनुमत भाषाएँ: {1}।</value>
   </data>
   <data name="INSTITUTE_005" xml:space="preserve">
     <value>यह कोड पहले से किसी अन्य संस्थान द्वारा उपयोग किया जा रहा है।</value>

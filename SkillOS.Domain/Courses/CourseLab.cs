@@ -22,6 +22,8 @@ public class CourseLab : AuditableGuidBase
 
     public LabSubmissionType SubmissionType { get; set; } = LabSubmissionType.Code;
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
+    public List<string> AllowedLanguages { get; set; } = new();
+    public string? SetupSql { get; set; }
     public int TotalPoints { get; set; } = 100;
     public int PassPoints { get; set; } = 70;
     public int? MaxAttempts { get; set; }

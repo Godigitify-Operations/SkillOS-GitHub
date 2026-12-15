@@ -68,6 +68,7 @@ const RUNTIME_LANGUAGE_NAMES: Record<number, string> = {
   [LabRuntimeLanguage.Cpp]: "C++ (GCC)",
   [LabRuntimeLanguage.HtmlCssJs]: "HTML / CSS / JS",
   [LabRuntimeLanguage.Sql]: "SQL (PostgreSQL)",
+  [LabRuntimeLanguage.Go]: "Go",
   [LabRuntimeLanguage.Other]: "Custom Runtime",
 };
 
