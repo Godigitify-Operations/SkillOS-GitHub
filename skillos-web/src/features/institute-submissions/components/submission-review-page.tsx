@@ -172,11 +172,9 @@ function ReviewWorkspace({
   const [isAdvancingNext, setIsAdvancingNext] = useState(false);
 
   const isDirty = score !== baselineScore || feedback !== baselineFeedback;
-  const hasNewerVersion = detail.version !== loadedVersion;
 
   // Keep form synced when server data changes AND the user has no unsaved draft
-  useEffect(() => {
-    if (isDirty || detail.version === loadedVersion) return;
+  if (!isDirty && detail.version !== loadedVersion) {
     setLoadedVersion(detail.version);
     setBaselineScore(initialScore);
     setBaselineFeedback(initialFeedback);
@@ -186,7 +184,9 @@ function ReviewWorkspace({
     if (detail.countedAttemptId) {
       setSelectedAttemptId(detail.countedAttemptId);
     }
-  }, [isDirty, detail.version, detail.countedAttemptId, loadedVersion, initialScore, initialFeedback]);
+  }
+
+  const hasNewerVersion = detail.version !== loadedVersion;
 
   // Warn on tab close/reload when there are unsaved changes
   useEffect(() => {
