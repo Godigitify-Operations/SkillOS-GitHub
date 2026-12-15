@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
@@ -19,29 +21,55 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
     private readonly IUniversityRepository _universityRepository;
     private readonly ILearnerRepository _learnerRepository;
     private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IUserRepository _users;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly UserContext _userContext;
+    private readonly IStringLocalizer _localizer;
 
     public GetInstituteStudentsHandler(
         IUniversityRepository universityRepository,
         ILearnerRepository learnerRepository,
-        IStudentInvitationRepository studentInvitationRepository)
+        IStudentInvitationRepository studentInvitationRepository,
+        IUserRepository users,
+        IUserRoleRepository userRoles,
+        UserContext userContext,
+        IStringLocalizer localizer)
     {
         _universityRepository = universityRepository;
         _learnerRepository = learnerRepository;
         _studentInvitationRepository = studentInvitationRepository;
+        _users = users;
+        _userRoles = userRoles;
+        _userContext = userContext;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<PagedResult<InstituteStudentTableRowDto>>> Handle(
         GetInstituteStudentsQuery request,
         CancellationToken cancellationToken)
     {
-        var universityQuery = _universityRepository.Get().Where(u => !u.IsDeleted);
-        if (request.UniversityId.HasValue)
+        var tenantResult = await InstituteTenantHelper.ResolveTenantContextAsync(
+            _userContext, _users, _userRoles, _localizer, cancellationToken);
+        if (tenantResult.IsError)
         {
-            universityQuery = universityQuery.Where(u => u.Id == request.UniversityId.Value);
+            return tenantResult.Errors;
         }
 
-        var university = await universityQuery.FirstOrDefaultAsync(cancellationToken)
-                         ?? await _universityRepository.Get().FirstOrDefaultAsync(cancellationToken);
+        var tenant = tenantResult.Value;
+        var effectiveUniversityId = tenant.IsSuperAdmin
+            ? (request.UniversityId ?? tenant.UniversityId)
+            : tenant.UniversityId;
+
+        if (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty)
+        {
+            return Error.Validation(
+                ErrorCodes.Validation.Required,
+                _localizer[ErrorCodes.Validation.Required, "universityId"]);
+        }
+
+        var university = await _universityRepository.Get()
+            .Where(u => !u.IsDeleted && u.Id == effectiveUniversityId.Value)
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (university == null)
         {

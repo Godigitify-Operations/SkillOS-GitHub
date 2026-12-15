@@ -41,8 +41,8 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[520px]">
-        <div className="flex flex-col items-center gap-3 text-center">
+      <DialogContent className="max-h-[90vh] w-full grid-cols-1 overflow-x-hidden overflow-y-auto rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-2xl sm:max-w-[540px] sm:p-8">
+        <div className="flex min-w-0 flex-col items-center gap-3 text-center">
           <div className="relative">
             <InstituteLogo name={institute.name} logoUrl={institute.logoUrl} className="size-16" />
             <CheckCircle2 aria-hidden="true" className="absolute -right-2 -bottom-2 size-7 rounded-full bg-card fill-emerald-500 text-white" />
@@ -60,7 +60,7 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
         </div>
 
         {invitations.map((invite) => (
-          <div key={invite.invitationId} className="flex flex-col gap-3 rounded-xl border border-border p-4 text-sm">
+          <div key={invite.invitationId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-muted/20 p-4 text-sm">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
               <dt className="text-muted-foreground">Sent to</dt>
               <dd className="min-w-0 truncate text-right font-medium">{invite.fullName} · {invite.email}</dd>
@@ -80,10 +80,10 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
               </dd>
             </dl>
             {invite.activationUrl && (
-              <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2 rounded-lg bg-muted px-3 py-2">
                 <Link2 aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate font-mono text-xs">{invite.activationUrl}</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => copy(invite.activationUrl!)}>
+                <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => copy(invite.activationUrl!)}>
                   <Copy aria-hidden="true" className="size-3.5" />
                   Copy link
                 </Button>
