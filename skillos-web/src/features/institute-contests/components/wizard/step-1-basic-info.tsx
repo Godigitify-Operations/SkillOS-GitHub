@@ -46,6 +46,7 @@ interface Step1Props {
   institutionsLoading?: boolean;
   globalLearnerCount?: number;
   allowPublicScope?: boolean;
+  contestCodeEditable?: boolean;
 }
 
 const TIERS: CompetencyTier[] = ["Beginner", "Intermediate", "Advanced"];
@@ -63,6 +64,7 @@ export function Step1BasicInfo({
   institutionsLoading = false,
   globalLearnerCount = 0,
   allowPublicScope = false,
+  contestCodeEditable = true,
 }: Step1Props) {
   const [customDomainInput, setCustomDomainInput] = useState("");
 
@@ -141,6 +143,25 @@ export function Step1BasicInfo({
                 className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
               />
             </div>
+
+            {contestCodeEditable && (
+              <div>
+                <Label htmlFor="wiz-contest-code" className="text-xs font-semibold text-foreground">
+                  Contest Code <span className="text-rose-500">*</span>
+                </Label>
+                <Input
+                  id="wiz-contest-code"
+                  maxLength={40}
+                  value={state.contestCode}
+                  onChange={(e) => onChange({ contestCode: e.target.value.toUpperCase() })}
+                  placeholder="e.g., CONTEST-25"
+                  className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] font-mono uppercase"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  This code must be unique. If it is already in use, change it here and try again.
+                </p>
+              </div>
+            )}
 
             <div>
               <div className="flex items-center justify-between">
@@ -370,7 +391,12 @@ export function Step1BasicInfo({
               {isGlobalContest ? "Active learners platform-wide" : "Eligible students targeted"}
             </p>
 
-            <div className="mt-4 rounded-[14px] bg-muted/50 px-3.5 py-2.5 text-slate-800">
+            <div
+              className={cn(
+                "mt-4 bg-muted/50 px-3.5 py-2.5 text-slate-800",
+                isGlobalContest ? "rounded-full" : "rounded-[14px]",
+              )}
+            >
               {isGlobalContest ? (
                 <p className="text-[12px] font-semibold text-foreground">
                   Global scope — open to all learners across SkillOS

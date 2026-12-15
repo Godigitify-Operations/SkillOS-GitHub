@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
+using SkillOS.Api.Shared.Sanitizer;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -93,8 +94,57 @@ public sealed class GetLearnerContestBySlugHandler
 
         var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, DateTime.UtcNow);
         var status = NormalizeLearnerStatus(effectiveStatus);
-        var isJoined = userId != Guid.Empty && contest.Participants.Any(p => p.UserId == userId && !p.IsDeleted);
-        var hasSubmitted = userId != Guid.Empty && contest.Submissions.Any(s => s.UserId == userId && !s.IsDeleted);
+        var currentParticipant = userId != Guid.Empty
+            ? contest.Participants.FirstOrDefault(p => p.UserId == userId && !p.IsDeleted)
+            : null;
+        var isJoined = currentParticipant is not null;
+        var hasSubmitted = currentParticipant?.CompletedAtUtc.HasValue == true;
+        var drafts = currentParticipant is not null
+            ? ContestAutoSubmitHelper.DeserializeDrafts(currentParticipant.DraftsJson)
+            : null;
+        var isTestCancelled = currentParticipant is not null
+            && currentParticipant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled;
+        var cancellationReason = isTestCancelled
+            ? (currentParticipant!.CancellationReason ?? currentParticipant.IntegrityNote)
+            : null;
+        LearnerContestScoreSummaryDto? myScore = null;
+        if (currentParticipant is not null)
+        {
+            var mySubs = contest.Submissions
+                .Where(s => !s.IsDeleted && s.ParticipantId == currentParticipant.Id)
+                .ToList();
+            var solvedCount = mySubs
+                .Where(s => s.Verdict == "Accepted")
+                .Select(s => s.ProblemId)
+                .Distinct()
+                .Count();
+            var subTotal = mySubs.Count;
+            var subAccepted = mySubs.Count(s => s.Verdict == "Accepted");
+            var accuracyPercent = subTotal > 0
+                ? (int)Math.Round((double)subAccepted / subTotal * 100)
+                : (activeProblems.Count > 0
+                    ? Math.Min(100, (int)Math.Round((double)solvedCount / activeProblems.Count * 100))
+                    : 0);
+            var participantStatus = hasSubmitted || status == "completed"
+                ? "completed"
+                : status;
+
+            myScore = new LearnerContestScoreSummaryDto(
+                ParticipantId: currentParticipant.Id,
+                CandidateName: currentParticipant.StudentNameSnapshot,
+                RollNumber: currentParticipant.RollNumberSnapshot,
+                ScorePoints: currentParticipant.TotalScore,
+                SolvedCount: solvedCount,
+                AccuracyPercent: accuracyPercent,
+                Status: participantStatus);
+        }
+        var graceMinutes = ContestStatusRules.GetGraceMinutes(contest.GracePeriodEnabled);
+        var outerEndUtc = contest.EndAtUtc ?? contest.StartAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes);
+        var personalDeadlineUtc = contest.FlexibleStartWindow && currentParticipant is not null
+            ? (currentParticipant.JoinedAtUtc.AddMinutes(contest.DurationMinutes + graceMinutes) is var pEnd && pEnd < outerEndUtc
+                ? pEnd
+                : outerEndUtc)
+            : outerEndUtc;
 
         var categoryLabel = contest.Category.ToLowerInvariant() switch
         {
@@ -152,7 +202,7 @@ public sealed class GetLearnerContestBySlugHandler
                 p.Id,
                 p.Code,
                 p.Title,
-                p.Description,
+                string.IsNullOrWhiteSpace(p.Description) ? null : HtmlContentSanitizer.Sanitize(p.Description),
                 p.Difficulty,
                 p.Points,
                 p.TestCasesCount,
@@ -167,8 +217,25 @@ public sealed class GetLearnerContestBySlugHandler
                         tc.Input,
                         tc.ExpectedOutput,
                         tc.PointsWeight))
-                    .ToList())).ToList(),
-            HasSubmitted: hasSubmitted);
+                    .ToList(),
+                ContestStarterTemplates.ResolveForProblem(
+                    contest.Languages,
+                    p.Code,
+                    p.Title,
+                    contest.Category))).ToList(),
+            HasSubmitted: hasSubmitted,
+            IsTestCancelled: isTestCancelled,
+            CancellationReason: cancellationReason,
+            PersonalDeadlineIso: personalDeadlineUtc.ToString("O", CultureInfo.InvariantCulture),
+            Drafts: drafts is { Count: > 0 } ? drafts : null,
+            MyScore: myScore,
+            Phase: effectiveStatus,
+            RegistrationOpen: ContestStatusRules.IsRegistrationOpen(effectiveStatus),
+            StudentStatus: ContestStatusRules.ResolveStudentStatus(isJoined, hasSubmitted, isTestCancelled),
+            StudentAction: ContestStatusRules.ResolveStudentAction(
+                effectiveStatus,
+                ContestStatusRules.IsRegistrationOpen(effectiveStatus),
+                ContestStatusRules.ResolveStudentStatus(isJoined, hasSubmitted, isTestCancelled)));
     }
 
     private static string NormalizeLearnerStatus(string status)

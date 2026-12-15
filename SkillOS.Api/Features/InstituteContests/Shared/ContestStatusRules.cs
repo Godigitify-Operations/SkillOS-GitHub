@@ -74,6 +74,44 @@ public static class ContestStatusRules
             contest.GracePeriodEnabled,
             nowUtc);
 
+    public static bool IsRegistrationOpen(string phase) =>
+        string.Equals(phase, "upcoming", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(phase, "live", StringComparison.OrdinalIgnoreCase);
+
+    public static string ResolveStudentStatus(
+        bool isJoined,
+        bool hasSubmitted,
+        bool isCancelled) =>
+        isCancelled ? "cancelled"
+        : hasSubmitted ? "submitted"
+        : isJoined ? "enrolled"
+        : "not_enrolled";
+
+    public static string ResolveStudentAction(
+        string phase,
+        bool registrationOpen,
+        string studentStatus)
+    {
+        if (string.Equals(studentStatus, "cancelled", StringComparison.OrdinalIgnoreCase)) return "contact_admin";
+        if (string.Equals(studentStatus, "submitted", StringComparison.OrdinalIgnoreCase)) return "view_results";
+        if (string.Equals(phase, "ended", StringComparison.OrdinalIgnoreCase)) return "contest_ended";
+        if (string.Equals(phase, "upcoming", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Equals(studentStatus, "enrolled", StringComparison.OrdinalIgnoreCase)
+                ? "upcoming"
+                : registrationOpen ? "enroll" : "registration_closed";
+        }
+
+        if (string.Equals(phase, "live", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Equals(studentStatus, "enrolled", StringComparison.OrdinalIgnoreCase)
+                ? "proceed"
+                : registrationOpen ? "enroll" : "registration_closed";
+        }
+
+        return "unavailable";
+    }
+
     public static readonly HashSet<string> ValidStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
         "draft",
@@ -122,8 +160,33 @@ public static class ContestStatusRules
         "public",
     };
 
-    public const int IntegrityEventCooldownSeconds = 10;
+    public const int IntegrityEventCooldownSeconds = 6;
+    public const int AudioIntegrityEventCooldownSeconds = 15;
+
+    public static int GetIntegrityEventCooldownSeconds(string signal) =>
+        string.Equals(signal.Trim(), "speech_detected", StringComparison.OrdinalIgnoreCase)
+            ? AudioIntegrityEventCooldownSeconds
+            : IntegrityEventCooldownSeconds;
     public const int MaxIntegrityAlertsPerParticipant = 100;
+    public const int MaxViolationsBeforeCancellation = 2;
+
+    public static readonly Dictionary<string, string> CancellationSignals =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["tab_switch"] = "Test cancelled: switched away from the test.",
+            ["visibility_hidden"] = "Test cancelled: the test tab was hidden or changed.",
+            ["window_blur"] = "Test cancelled: the test window lost focus.",
+            ["screenshot_attempt"] = "Test cancelled: screenshot attempt detected.",
+            ["phone_detected"] = "Test cancelled: a phone was detected.",
+            ["multiple_faces_detected"] = "Test cancelled: multiple faces detected.",
+            ["speech_detected"] = "Test cancelled: audio or speech detected.",
+        };
+
+    public static string GetCancellationSignalKey(string signal) => signal.Trim().ToLowerInvariant() switch
+    {
+        "tab_switch" or "visibility_hidden" or "window_blur" => "tab_change",
+        _ => signal.Trim().ToLowerInvariant(),
+    };
 
     public static readonly Dictionary<string, (string Severity, bool IncrementTabSwitch)> IntegritySignalPolicies =
         new(StringComparer.OrdinalIgnoreCase)
@@ -133,8 +196,18 @@ public static class ContestStatusRules
             ["visibility_hidden"] = ("warning", true),
             ["fullscreen_exit"] = ("high", false),
             ["clipboard_paste"] = ("high", false),
+            ["screenshot_attempt"] = ("high", false),
+            ["phone_detected"] = ("high", false),
             ["devtools_open"] = ("high", false),
             ["multi_session"] = ("high", false),
+            ["screen_share_stopped"] = ("high", false),
+            ["camera_stopped"] = ("high", false),
+            ["camera_denied"] = ("high", false),
+            ["mic_stopped"] = ("warning", false),
+            ["mic_denied"] = ("warning", false),
+            ["no_face_detected"] = ("warning", false),
+            ["multiple_faces_detected"] = ("high", false),
+            ["speech_detected"] = ("warning", false),
         };
 
     public static (string Severity, bool IncrementTabSwitch) ResolveIntegrityPolicy(string signal) =>

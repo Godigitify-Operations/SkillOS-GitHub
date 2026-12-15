@@ -13,7 +13,8 @@ public sealed record RecordContestIntegrityEventRequest(
     string Signal,
     string Detail,
     Guid? ContestId = null,
-    string? InviteKey = null);
+    string? InviteKey = null,
+    Dictionary<string, string>? Drafts = null);
 
 [SkillOSAuthenticated]
 public sealed class RecordContestIntegrityEventEndpoint : Endpoint<
@@ -44,7 +45,7 @@ public sealed class RecordContestIntegrityEventEndpoint : Endpoint<
     {
         var slug = Route<string>("slug") ?? string.Empty;
         var result = await _mediator.Send(
-            new RecordContestIntegrityEventCommand(slug, req.Signal, req.Detail, req.ContestId, req.InviteKey),
+            new RecordContestIntegrityEventCommand(slug, req.Signal, req.Detail, req.ContestId, req.InviteKey, req.Drafts),
             ct);
         return ResponseHandler.ProcessErrorOrOk(result, "Integrity event recorded");
     }

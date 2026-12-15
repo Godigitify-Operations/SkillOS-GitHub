@@ -40,7 +40,7 @@ const ILLUSTRATION_SRC: Record<
 };
 
 function ContestStatusBadge({ contest }: { contest: StudentContestCardItem }) {
-  if (contest.status === "ongoing") {
+  if (contest.phase === "live") {
     return (
       <span className="inline-flex h-[23px] items-center gap-1.5 rounded-full bg-[#07C04E] px-2.5 text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-white">
         <span className="size-2 rounded-full bg-white" aria-hidden="true" />
@@ -49,7 +49,7 @@ function ContestStatusBadge({ contest }: { contest: StudentContestCardItem }) {
     );
   }
 
-  if (contest.status === "completed") {
+  if (contest.phase === "ended") {
     return (
       <span className="inline-flex h-[23px] items-center gap-1 rounded-full bg-[#CA3535] px-2.5 text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-white">
         <span>Completed</span>
@@ -525,7 +525,6 @@ export function StudentContestsPage() {
           ) : (
             <div className="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
               {filteredContests.map((contest) => {
-                const isLive = contest.status === "ongoing";
                 const illustrationSrc =
                   ILLUSTRATION_SRC[contest.illustration ?? "wireframe"];
 
@@ -592,20 +591,31 @@ export function StudentContestsPage() {
                           View Details
                         </Link>
 
-                        {(isLive || contest.status === "upcoming") &&
-                          (contest.hasSubmitted ? (
-                            <button
-                              type="button"
-                              disabled
-                              className="inline-flex h-[32px] w-[149px] cursor-not-allowed items-center justify-center gap-1.5 rounded-full bg-[#E6F7EF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#11803A] opacity-80"
+                        {(contest.studentAction === "enroll" ||
+                          contest.studentAction === "upcoming" ||
+                          contest.studentAction === "proceed" ||
+                          contest.studentAction === "view_results") &&
+                          (contest.studentAction === "view_results" ? (
+                            <Link
+                              href={`/contests/${encodeURIComponent(contest.slug)}/score`}
+                              className="inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#E6F7EF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#11803A] opacity-80"
                             >
                               <CheckCircle2
                                 className="size-4"
                                 aria-hidden="true"
                               />
-                              Done
+                              View Results
+                            </Link>
+                          ) : contest.studentAction === "upcoming" ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="inline-flex h-[32px] w-[149px] cursor-not-allowed items-center justify-center gap-1.5 rounded-full bg-[#E8EDFF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#3546CA] opacity-80"
+                            >
+                              <CheckCircle2 className="size-4" aria-hidden="true" />
+                              Upcoming
                             </button>
-                          ) : contest.isJoined ? (
+                          ) : contest.studentAction === "proceed" ? (
                             <Link
                               href={`/contests/${encodeURIComponent(contest.slug)}`}
                               className="inline-flex h-[32px] w-[149px] items-center justify-center gap-1.5 rounded-full bg-[#E8EDFF] text-[11px] font-semibold leading-[14px] tracking-[0.0091em] text-[#3546CA] transition-colors hover:bg-[#D6DFFF]"
@@ -614,7 +624,7 @@ export function StudentContestsPage() {
                                 className="size-4"
                                 aria-hidden="true"
                               />
-                              {isLive ? "Join" : "Enrolled"}
+                              Join
                             </Link>
                           ) : (
                             <button

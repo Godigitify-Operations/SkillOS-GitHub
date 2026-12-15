@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Check, ChevronDown, Code2, Loader2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Clock, Code2, Loader2, Mic, Monitor, ShieldAlert, ShieldCheck, Video, X } from "lucide-react";
 import { FaJava } from "react-icons/fa";
 import {
   SiC,
@@ -24,8 +24,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
+import { useSession } from "@/lib/auth/use-session";
 import { api } from "@/api/client";
 import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
+import {
+  MAX_PROCTORING_VIOLATIONS,
+  useAutomatedProctoring,
+  type AutomatedProctoringState,
+} from "../hooks/use-automated-proctoring";
 import type {
   LearnerContestProblem,
   RunContestSampleResult,
@@ -76,24 +82,21 @@ function LanguageIcon({
 
 type QuestionStatus = "unvisited" | "visited" | "answered" | "review";
 
-function getStarterCode(language: string): string {
-  switch (language.toLowerCase()) {
-    case "cpp":
-    case "c++":
-      return `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Write your solution here\n    return 0;\n}`;
-    case "java":
-      return `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // Write your solution here\n    }\n}`;
-    case "javascript":
-    case "js":
-      return `function solve() {\n  // Write your solution here\n}\n\nsolve();`;
-    case "typescript":
-    case "ts":
-      return `function solve(): void {\n  // Write your solution here\n}\n\nsolve();`;
-    case "go":
-      return `package main\n\nfunc main() {\n\t// Write your solution here\n}`;
-    default:
-      return `def solve():\n    # Write your solution here\n    pass\n\nif __name__ == "__main__":\n    solve()`;
-  }
+function draftKey(problemId: string, language: string): string {
+  return `${problemId}::${language.toLowerCase()}`;
+}
+
+function resolveProblemStarterCode(
+  problem: LearnerContestProblem,
+  language: string,
+): string {
+  const fromApi = problem.starterCodeByLanguage;
+  if (!fromApi) return "";
+  const exact = fromApi[language];
+  if (exact !== undefined) return exact;
+  const lower = language.toLowerCase();
+  const matchedKey = Object.keys(fromApi).find((k) => k.toLowerCase() === lower);
+  return matchedKey ? fromApi[matchedKey] : "";
 }
 
 function toMonacoLanguage(language: string): string {
@@ -114,6 +117,8 @@ function toMonacoLanguage(language: string): string {
       return "java";
     case "go":
       return "go";
+    case "sql":
+      return "sql";
     default:
       return "python";
   }
@@ -137,6 +142,8 @@ function formatLanguageDisplay(lang: string): string {
       return "TypeScript";
     case "go":
       return "Go";
+    case "sql":
+      return "SQL";
     default:
       return lang;
   }
@@ -179,9 +186,21 @@ function getNetworkSignal(): { bars: number; label: string } {
   return { bars, label: `Network: ${speedText}${typeText}` };
 }
 
-function ProctorCamPreview() {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [camActive, setCamActive] = useState(false);
+function statusToneClass(ok: boolean, warn = false): string {
+  if (ok) return "bg-[#E6F7EF] text-[#15803D] border-[#16A34A]/20";
+  if (warn) return "bg-[#FFF7E6] text-[#B45309] border-[#FBBF24]/30";
+  return "bg-[#FEF2F2] text-[#B91C1C] border-[#EF4444]/30";
+}
+
+function ProctorStatusPanel({
+  proctoring,
+  videoRef,
+  fullScreenEnforcement,
+}: {
+  proctoring: AutomatedProctoringState;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  fullScreenEnforcement: boolean;
+}) {
   const [networkSignal, setNetworkSignal] = useState<{
     bars: number;
     label: string;
@@ -205,35 +224,6 @@ function ProctorCamPreview() {
     };
   }, []);
 
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    let active = true;
-
-    if (navigator.mediaDevices?.getUserMedia) {
-      navigator.mediaDevices
-        .getUserMedia({ video: true, audio: false })
-        .then((mediaStream) => {
-          if (!active) {
-            mediaStream.getTracks().forEach((t) => t.stop());
-            return;
-          }
-          stream = mediaStream;
-          if (videoRef.current) {
-            videoRef.current.srcObject = mediaStream;
-          }
-          setCamActive(true);
-        })
-        .catch(() => {
-          setCamActive(false);
-        });
-    }
-
-    return () => {
-      active = false;
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-
   const activeColor =
     networkSignal.bars >= 3
       ? "bg-[#16A34A]"
@@ -242,40 +232,168 @@ function ProctorCamPreview() {
         : "bg-[#EF4444]";
 
   const barHeights = ["h-[5px]", "h-[8px]", "h-[11px]", "h-[14px]"] as const;
+  const camActive = proctoring.cameraStatus === "active";
+
+  const faceLabel =
+    proctoring.faceStatus === "ok"
+      ? "1 Face"
+      : proctoring.faceStatus === "no_face"
+        ? "No Face"
+        : proctoring.faceStatus === "multiple_faces"
+          ? `${proctoring.faceCount ?? 2}+ Faces`
+          : proctoring.faceStatus === "initializing"
+            ? "Loading..."
+            : "N/A";
+
+  const speechLabel =
+    proctoring.vadStatus === "active"
+      ? proctoring.speechActive
+        ? "Speech"
+        : "Quiet"
+      : proctoring.vadStatus === "initializing"
+        ? "Loading..."
+        : "N/A";
 
   return (
-    <div className="relative h-[112px] w-full overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#0F1429]">
-      <video
-        ref={videoRef}
-        autoPlay
-        muted
-        playsInline
-        className={`size-full object-cover ${camActive ? "opacity-100" : "opacity-0"}`}
-      />
-
-      <div className="absolute left-[5px] top-[5px] inline-flex items-center gap-1 rounded-full bg-[#0F1429]/80 px-2 py-0.5">
-        <span
-          className={`size-2 rounded-full ${camActive ? "bg-[#16A34A]" : "bg-[#FBBF24]"}`}
-          aria-hidden="true"
+    <div className="flex flex-col gap-2.5">
+      <div className="relative h-[112px] w-full overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#0F1429]">
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className={`size-full object-cover ${camActive ? "opacity-100" : "opacity-0"}`}
         />
-        <span className="text-[11px] font-medium leading-[14px] text-white">
-          Proctor Cam
+
+        <div className="absolute left-[5px] top-[5px] inline-flex items-center gap-1 rounded-full bg-[#0F1429]/80 px-2 py-0.5">
+          <span
+            className={`size-2 rounded-full ${camActive ? "bg-[#16A34A]" : "bg-[#FBBF24]"}`}
+            aria-hidden="true"
+          />
+          <span className="text-[11px] font-medium leading-[14px] text-white">
+            Proctor Cam
+          </span>
+        </div>
+
+        {proctoring.recordingActive && (
+          <div className="absolute right-[5px] top-[5px] inline-flex items-center gap-1 rounded-full bg-[#0F1429]/80 px-2 py-0.5">
+            <span className="size-1.5 animate-pulse rounded-full bg-[#EF4444]" />
+            <span className="text-[10px] font-medium text-white">
+              REC • {proctoring.uploadedChunks}
+            </span>
+          </div>
+        )}
+
+        <div
+          title={networkSignal.label}
+          aria-label={networkSignal.label}
+          className="absolute bottom-[6px] left-[6px] flex items-end gap-[2px] rounded bg-[#0F1429]/70 px-1.5 py-1"
+        >
+          {barHeights.map((heightClass, index) => (
+            <span
+              key={heightClass}
+              className={`w-[4px] rounded-[6px] transition-colors ${heightClass} ${
+                index < networkSignal.bars ? activeColor : "bg-[#475569]/60"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Clear automated proctoring status grid */}
+      <div className="grid grid-cols-2 gap-1.5 text-[11px] font-medium">
+        <span
+          className={`inline-flex items-center gap-1 rounded-[8px] border px-2 py-1 ${statusToneClass(
+            proctoring.cameraStatus === "active",
+            proctoring.cameraStatus === "idle" || proctoring.cameraStatus === "requesting",
+          )}`}
+        >
+          <Video className="size-3 shrink-0" />
+          Cam: {proctoring.cameraStatus === "active" ? "On" : proctoring.cameraStatus}
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1 rounded-[8px] border px-2 py-1 ${statusToneClass(
+            proctoring.micStatus === "active",
+            proctoring.micStatus === "idle" || proctoring.micStatus === "requesting",
+          )}`}
+        >
+          <Mic className="size-3 shrink-0" />
+          Mic: {proctoring.micStatus === "active" ? "On" : proctoring.micStatus}
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1 rounded-[8px] border px-2 py-1 ${statusToneClass(
+            proctoring.screenStatus === "active",
+            proctoring.screenStatus === "idle" || proctoring.screenStatus === "requesting",
+          )}`}
+        >
+          <Monitor className="size-3 shrink-0" />
+          Screen: {proctoring.screenStatus === "active" ? "On" : proctoring.screenStatus}
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1 rounded-[8px] border px-2 py-1 ${statusToneClass(
+            proctoring.faceStatus === "ok",
+            proctoring.faceStatus === "idle" ||
+              proctoring.faceStatus === "initializing" ||
+              proctoring.faceStatus === "unavailable",
+          )}`}
+        >
+          <ShieldCheck className="size-3 shrink-0" />
+          {faceLabel}
         </span>
       </div>
 
-      <div
-        title={networkSignal.label}
-        aria-label={networkSignal.label}
-        className="absolute bottom-[6px] left-[6px] flex items-end gap-[2px] rounded bg-[#0F1429]/70 px-1.5 py-1"
-      >
-        {barHeights.map((heightClass, index) => (
+      <div className="flex items-center justify-between gap-2 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] text-[#475569]">
+        <span>VAD: {speechLabel}</span>
+        {fullScreenEnforcement && (
           <span
-            key={heightClass}
-            className={`w-[4px] rounded-[6px] transition-colors ${heightClass} ${
-              index < networkSignal.bars ? activeColor : "bg-[#475569]/60"
-            }`}
-          />
-        ))}
+            className={
+              proctoring.isFullscreen ? "font-semibold text-[#15803D]" : "font-semibold text-[#B91C1C]"
+            }
+          >
+            {proctoring.isFullscreen ? "Fullscreen" : "FS Exited"}
+          </span>
+        )}
+      </div>
+
+      {proctoring.tabSwitchLimit > 0 && (
+        <div
+          className={`flex items-center justify-between rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold ${statusToneClass(
+            proctoring.violationCount === 0,
+            proctoring.violationCount < proctoring.tabSwitchLimit,
+          )}`}
+        >
+          <span className="inline-flex items-center gap-1">
+            <ShieldAlert className="size-3 shrink-0" />
+            Rule Strikes
+          </span>
+          <span>
+            {proctoring.violationCount} / {proctoring.tabSwitchLimit}
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-1.5 text-[11px] font-medium">
+        <span
+          className={`flex items-center justify-between rounded-[8px] border px-2 py-1 ${statusToneClass(
+            proctoring.audioAlertCount === 0,
+            proctoring.audioAlertCount <= MAX_PROCTORING_VIOLATIONS,
+          )}`}
+        >
+          <span>Audio</span>
+          <span>{proctoring.audioAlertCount}/{MAX_PROCTORING_VIOLATIONS}</span>
+        </span>
+        <span
+          className={`flex items-center justify-between rounded-[8px] border px-2 py-1 ${statusToneClass(
+            proctoring.multiFaceAlertCount === 0,
+            proctoring.multiFaceAlertCount <= MAX_PROCTORING_VIOLATIONS,
+          )}`}
+        >
+          <span>Faces</span>
+          <span>{proctoring.multiFaceAlertCount}/{MAX_PROCTORING_VIOLATIONS}</span>
+        </span>
       </div>
     </div>
   );
@@ -296,6 +414,8 @@ const FALLBACK_PROBLEMS: LearnerContestProblem[] = [
 
 export function ContestWorkspacePage({ slug }: { slug: string }) {
   const router = useRouter();
+  const { user } = useSession();
+  const draftStorageKey = user?.userId ? `contest-drafts:${user.userId}:${slug}` : null;
   const detailQuery = useLearnerContestDetailQuery(slug);
   const contest = detailQuery.data;
 
@@ -310,6 +430,9 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     if (contest?.languages && contest.languages.length > 0) {
       return contest.languages;
     }
+    if (contest?.category?.toLowerCase() === "sql") {
+      return ["sql"];
+    }
     return ["python", "cpp", "java", "javascript"];
   }, [contest]);
 
@@ -317,7 +440,53 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   const [languageByProblem, setLanguageByProblem] = useState<
     Record<string, string>
   >({});
-  const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
+  const [codeByProblemAndLanguage, setCodeByProblemAndLanguage] = useState<
+    Record<string, string>
+  >({});
+  const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(null);
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  const timeoutSubmittedRef = useRef(false);
+  const cachedLocalDrafts = useMemo<Record<string, string>>(() => {
+    if (!draftStorageKey || typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem(draftStorageKey);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }, [draftStorageKey]);
+  const restoredDrafts = useMemo(() => {
+    const code: Record<string, string> = {};
+    const langs: Record<string, string> = {};
+    if (contest?.drafts) {
+      for (const [k, v] of Object.entries(contest.drafts)) {
+        if (k.startsWith("__lang__::")) {
+          langs[k.slice("__lang__::".length)] = v;
+        } else {
+          code[k] = v;
+        }
+      }
+    }
+    return { code, langs };
+  }, [contest]);
+
+  const effectiveCodeByProblemAndLanguage = useMemo(
+    () => ({ ...restoredDrafts.code, ...cachedLocalDrafts, ...codeByProblemAndLanguage }),
+    [restoredDrafts.code, cachedLocalDrafts, codeByProblemAndLanguage],
+  );
+  const effectiveLanguageByProblem = useMemo(
+    () => ({ ...restoredDrafts.langs, ...languageByProblem }),
+    [restoredDrafts.langs, languageByProblem],
+  );
+
+  const draftsRef = useRef<Record<string, string>>({});
+  useEffect(() => {
+    const next: Record<string, string> = { ...effectiveCodeByProblemAndLanguage };
+    for (const [problemId, lang] of Object.entries(effectiveLanguageByProblem)) {
+      if (lang) next[`__lang__::${problemId}`] = lang;
+    }
+    draftsRef.current = next;
+  }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem]);
   const [statusByProblem, setStatusByProblem] = useState<
     Record<string, QuestionStatus>
   >({});
@@ -332,13 +501,103 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     Record<string, string | null>
   >({});
 
+  const proctorVideoRef = useRef<HTMLVideoElement | null>(null);
+  const finishContestRef = useRef<(isServerAutoSubmitted?: boolean) => Promise<void>>(async () => {});
+  const proctoringEnabled = Boolean(
+    contest &&
+      contest.status !== "completed" &&
+      !contest.hasSubmitted &&
+      !contest.isTestCancelled,
+  );
+
+  const proctoring = useAutomatedProctoring({
+    slug,
+    contestId: contest?.id,
+    enabled: proctoringEnabled,
+    fullScreenEnforcement: Boolean(contest?.fullScreenEnforcement),
+    disableClipboard: Boolean(contest?.disableClipboard),
+    tabSwitchLimit: contest?.tabSwitchLimit ?? 0,
+    videoRef: proctorVideoRef,
+    getDraftsSnapshot: () => draftsRef.current,
+    onAutoSubmit: () => {
+      void finishContestRef.current(true);
+    },
+  });
+
+  useEffect(() => {
+    if (!proctoring.isStarted) {
+      return;
+    }
+    const persistDrafts = async () => {
+      const currentDrafts = draftsRef.current;
+      if (draftStorageKey) {
+        try {
+          window.localStorage.setItem(
+            draftStorageKey,
+            JSON.stringify(currentDrafts),
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      try {
+        await api.learnerContests.saveDrafts(slug, {
+          drafts: currentDrafts,
+          contestId: contest?.id,
+        });
+        const now = new Date();
+        setLastAutosavedAt(
+          now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        );
+      } catch {
+        // Keep local draft intact if network sync fails transiently
+      }
+    };
+    const debounceTimer = window.setTimeout(() => {
+      void persistDrafts();
+    }, 2_000);
+    const intervalTimer = window.setInterval(() => {
+      void persistDrafts();
+    }, 15_000);
+    return () => {
+      window.clearTimeout(debounceTimer);
+      window.clearInterval(intervalTimer);
+    };
+    }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem, contest?.id, proctoring.isStarted, slug]);
+
+  useEffect(() => {
+    if (!contest || contest.phase === "ended" || contest.hasSubmitted || contest.isTestCancelled) {
+      return;
+    }
+    const deadlineIso = contest.personalDeadlineIso || contest.endIso;
+    const deadlineMs = deadlineIso
+      ? Date.parse(deadlineIso)
+      : Date.parse(contest.startIso) + contest.durationMinutes * 60_000;
+    if (!Number.isFinite(deadlineMs)) return;
+
+    const tick = () => {
+      const left = Math.max(0, deadlineMs - Date.now());
+      setRemainingMs(left);
+      if (left <= 0 && proctoring.isStarted && !timeoutSubmittedRef.current) {
+        timeoutSubmittedRef.current = true;
+        toast.info("Time expired! Submitting your latest saved code...");
+        void finishContestRef.current(false);
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [contest, proctoring.isStarted]);
+
   const safeIdx = Math.min(currentIdx, Math.max(0, problems.length - 1));
   const currentProblem = problems[safeIdx];
   const defaultLanguage = availableLanguages[0] || "python";
   const selectedLanguage =
-    languageByProblem[currentProblem.id] ?? defaultLanguage;
+    effectiveLanguageByProblem[currentProblem.id] ?? defaultLanguage;
   const currentCode =
-    codeByProblem[currentProblem.id] ?? getStarterCode(selectedLanguage);
+    effectiveCodeByProblemAndLanguage[draftKey(currentProblem.id, selectedLanguage)] ??
+    resolveProblemStarterCode(currentProblem, selectedLanguage);
 
   const legendCounts = useMemo(() => {
     let answered = 0;
@@ -369,18 +628,10 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   };
 
   const handleLanguageChange = (nextLang: string) => {
-    const prevLang = languageByProblem[currentProblem.id] ?? defaultLanguage;
     setLanguageByProblem((prev) => ({
       ...prev,
       [currentProblem.id]: nextLang,
     }));
-    const existingCode = codeByProblem[currentProblem.id];
-    if (!existingCode || existingCode.trim() === getStarterCode(prevLang).trim()) {
-      setCodeByProblem((prev) => ({
-        ...prev,
-        [currentProblem.id]: getStarterCode(nextLang),
-      }));
-    }
   };
 
   const handleRunCode = async () => {
@@ -448,9 +699,12 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   };
 
   const handleClearResponse = () => {
-    setCodeByProblem((prev) => ({
+    setCodeByProblemAndLanguage((prev) => ({
       ...prev,
-      [currentProblem.id]: getStarterCode(selectedLanguage),
+      [draftKey(currentProblem.id, selectedLanguage)]: resolveProblemStarterCode(
+        currentProblem,
+        selectedLanguage,
+      ),
     }));
     setStatusByProblem((prev) => ({
       ...prev,
@@ -466,38 +720,34 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     toast.info(`Question ${safeIdx + 1} marked for review`);
   };
 
-  const handleFinishContest = async () => {
+  const handleFinishContest = async (isServerAutoSubmitted = false) => {
     setIsFinishing(true);
     const unsentProblems = problems.filter((p) => {
       if (statusByProblem[p.id] === "answered") return false;
-      const lang = languageByProblem[p.id] ?? defaultLanguage;
-      const starterCode = getStarterCode(lang).trim();
-      const draft = codeByProblem[p.id]?.trim();
+      const lang = effectiveLanguageByProblem[p.id] ?? defaultLanguage;
+      const starterCode = resolveProblemStarterCode(p, lang).trim();
+      const draft = effectiveCodeByProblemAndLanguage[draftKey(p.id, lang)]?.trim();
       return Boolean(draft && draft !== starterCode);
     });
 
-    let extraSubmitted = 0;
-    for (const p of unsentProblems) {
-      const lang = languageByProblem[p.id] ?? defaultLanguage;
-      const sourceCode = codeByProblem[p.id] ?? "";
+    if (!isServerAutoSubmitted) {
       try {
-        await api.learnerContests.submitSolution(slug, {
-          problemCode: p.code,
-          language: lang,
-          sourceCode,
+        await api.learnerContests.finishAttempt(slug, {
+          drafts: draftsRef.current,
           contestId: contest?.id,
         });
-        extraSubmitted += 1;
       } catch (error) {
         const msg =
           error instanceof Error && error.message
             ? error.message
-            : `Failed to submit solution for ${p.title}.`;
+            : "Failed to finish contest attempt.";
         toast.error(msg);
         setIsFinishing(false);
         return;
       }
     }
+
+    const extraSubmitted = unsentProblems.length;
 
     const totalAnswered = legendCounts.answered + extraSubmitted;
     const totalUnanswered = Math.max(
@@ -514,12 +764,20 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
           review: legendCounts.review,
         }),
       );
+      if (draftStorageKey) {
+        window.localStorage.removeItem(draftStorageKey);
+      }
     } catch {
       // Ignore storage errors
     }
+    proctoring.stopProctoring();
     toast.success("Assessment responses saved!");
     router.push(`/contests/${encodeURIComponent(slug)}/submitted`);
   };
+
+  useEffect(() => {
+    finishContestRef.current = handleFinishContest;
+  });
 
   if (detailQuery.isLoading) {
     return (
@@ -553,7 +811,65 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     );
   }
 
-  if (contest.status === "completed" || contest.hasSubmitted) {
+  if (proctoring.testCancelled || contest.isTestCancelled) {
+    return (
+      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+        <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
+          <div className="max-w-md rounded-[16px] border border-[#EF4444]/30 bg-white p-8 text-center shadow-xs">
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626]">
+              <ShieldAlert className="size-6" />
+            </div>
+            <h1 className="text-[20px] font-semibold text-[#0F172A]">
+              Test Cancelled
+            </h1>
+            <p className="mt-2 text-[14px] text-[#475569]">
+              {proctoring.cancellationReason ||
+                contest.cancellationReason ||
+                "Your contest session was cancelled due to proctoring violations."}
+            </p>
+            <p className="mt-1.5 text-[13px] font-medium text-[#64748B]">
+              Ask admin to approve.
+            </p>
+            <Link
+              href={STUDENT_CONTESTS_PATH}
+              className="mt-6 inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#DC2626] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+            >
+              <ArrowLeft className="size-4" />
+              Back to Contests
+            </Link>
+          </div>
+        </div>
+      </StudentPortalShell>
+    );
+  }
+
+  if (contest.studentAction === "upcoming" || contest.studentAction === "enroll") {
+    return (
+      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+        <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
+          <div className="max-w-md rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
+            <h1 className="text-[20px] font-semibold text-[#0F172A]">
+              {contest.studentAction === "upcoming" ? "Contest Is Upcoming" : "Enrollment Required"}
+            </h1>
+            <p className="mt-2 text-[14px] text-[#475569]">
+              {contest.studentAction === "upcoming"
+                ? "The workspace will be available when the contest starts."
+                : "Enroll in this contest before entering the workspace."}
+            </p>
+            <Link
+              href={`/contests/${encodeURIComponent(contest.slug)}`}
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#3546CA] px-5 text-[13px] font-semibold text-white"
+            >
+              <ArrowLeft className="size-4" />
+              Back to Contest
+            </Link>
+          </div>
+        </div>
+      </StudentPortalShell>
+    );
+  }
+
+  if (contest.phase === "ended" || contest.hasSubmitted) {
     return (
       <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
         <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
@@ -674,11 +990,52 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
               </div>
             </div>
 
-            <ProctorCamPreview />
+            <ProctorStatusPanel
+              proctoring={proctoring}
+              videoRef={proctorVideoRef}
+              fullScreenEnforcement={Boolean(contest.fullScreenEnforcement)}
+            />
           </aside>
 
           {/* Main Problem + Editor Area */}
           <div className="flex flex-col gap-4 p-4 lg:col-span-10 lg:p-6">
+            {/* Automated Proctoring Recovery Banner (no human proctor) */}
+            {proctoring.isStarted &&
+              ((contest.fullScreenEnforcement && !proctoring.isFullscreen) ||
+                proctoring.screenStatus === "stopped" ||
+                proctoring.screenStatus === "denied") && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#EF4444]/30 bg-[#FEF2F2] px-4 py-2.5 text-[13px] text-[#991B1B]">
+                  <div className="flex items-center gap-2 font-medium">
+                    <ShieldAlert className="size-4 shrink-0 text-[#DC2626]" />
+                    <span>
+                      {contest.fullScreenEnforcement && !proctoring.isFullscreen
+                        ? "Fullscreen mode was exited. Re-enter fullscreen to comply with automated proctoring rules."
+                        : "Screen sharing is not active. Restart screen sharing to comply with automated proctoring rules."}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {contest.fullScreenEnforcement && !proctoring.isFullscreen && (
+                      <button
+                        type="button"
+                        onClick={() => void proctoring.reenterFullscreen()}
+                        className="rounded-[8px] bg-[#DC2626] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+                      >
+                        Re-enter Fullscreen
+                      </button>
+                    )}
+                    {(proctoring.screenStatus === "stopped" ||
+                      proctoring.screenStatus === "denied") && (
+                      <button
+                        type="button"
+                        onClick={() => void proctoring.restartScreenShare()}
+                        className="rounded-[8px] border border-[#DC2626]/40 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                      >
+                        Restart Screen Share
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             {/* Sub-header */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -695,7 +1052,33 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {remainingMs !== null && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[12px] font-semibold leading-[16px] ${
+                      remainingMs <= 5 * 60_000
+                        ? "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
+                        : "border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A]"
+                    }`}
+                  >
+                    <Clock className="size-3.5" aria-hidden="true" />
+                    {(() => {
+                      const totalSec = Math.floor(remainingMs / 1000);
+                      const hrs = Math.floor(totalSec / 3600);
+                      const mins = Math.floor((totalSec % 3600) / 60);
+                      const secs = totalSec % 60;
+                      const pad = (n: number) => String(n).padStart(2, "0");
+                      return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+                    })()}
+                  </span>
+                )}
+
+                {lastAutosavedAt && (
+                  <span className="hidden sm:inline-flex items-center rounded-full border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#64748B]">
+                    Saved {lastAutosavedAt}
+                  </span>
+                )}
+
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#16A34A]/20 bg-[#E6F7EF] px-3 py-1 text-[12px] font-medium leading-[16px] text-[#0F1F4B]">
                   <img
                     src="/contests/workspace/icon-points.svg"
@@ -723,13 +1106,18 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                 <h2 className="text-[18px] font-semibold leading-[26px] text-[#0F172A]">
                   {currentProblem.title}
                 </h2>
-                <p className="mt-1.5 whitespace-pre-wrap border-b border-[#E2E8F0] pb-4 text-[14px] font-normal leading-[22px] text-[#475569]">
-                  {currentProblem.description?.trim()
-                    ? currentProblem.description
-                    : currentProblem.tags.length > 0
+                {currentProblem.description?.trim() ? (
+                  <div
+                    className="mt-2 border-b border-[#E2E8F0] pb-4 text-[14px] font-normal leading-[22px] text-[#475569] [&_p]:mb-2 [&_p:last-child]:mb-0 [&_blockquote]:border-l-2 [&_blockquote]:border-[#CBD5E1] [&_blockquote]:pl-3 [&_blockquote]:text-[#475569] [&_strong]:font-semibold [&_strong]:text-[#0F172A] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-[#F1F5F9] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-[#F1F5F9] [&_pre]:p-3"
+                    dangerouslySetInnerHTML={{ __html: currentProblem.description }}
+                  />
+                ) : (
+                  <p className="mt-1.5 whitespace-pre-wrap border-b border-[#E2E8F0] pb-4 text-[14px] font-normal leading-[22px] text-[#475569]">
+                    {currentProblem.tags.length > 0
                       ? `Solve "${currentProblem.title}" (${currentProblem.tags.join(", ")}) passing all public and hidden test cases.`
                       : "Read from standard input and print the required result to standard output."}
-                </p>
+                  </p>
+                )}
 
                 <div className="mt-4 flex flex-col gap-4">
                   {currentProblem.sampleTestCases &&
@@ -886,9 +1274,10 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                       }}
                       value={currentCode}
                       onChange={(value) => {
-                        setCodeByProblem((prev) => ({
+                        setCodeByProblemAndLanguage((prev) => ({
                           ...prev,
-                          [currentProblem.id]: value ?? "",
+                          [draftKey(currentProblem.id, selectedLanguage)]:
+                            value ?? "",
                         }));
                       }}
                       options={{
@@ -1096,6 +1485,82 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
             </button>
           </div>
         </footer>
+
+        {/* Automated Proctoring Setup Gate (user gesture required for screen share & fullscreen) */}
+        {!proctoring.isStarted && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/70 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-lg rounded-[16px] border border-[#E2E8F0] bg-white p-6 shadow-xl">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-[12px] bg-[#EEF2FF] text-[#3546CA]">
+                  <ShieldCheck className="size-5" />
+                </div>
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    Automated Proctoring Setup
+                  </h2>
+                  <p className="text-[13px] text-[#475569]">
+                    No human proctor — rules are enforced automatically during this contest.
+                  </p>
+                </div>
+              </div>
+
+              <ul className="mt-4 space-y-2 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[13px] text-[#334155]">
+                <li className="flex items-center gap-2">
+                  <Video className="size-4 shrink-0 text-[#3546CA]" />
+                  <span>Camera &amp; microphone access with periodic chunked recording</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Monitor className="size-4 shrink-0 text-[#3546CA]" />
+                  <span>Screen sharing &amp; browser tab/focus monitoring</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 shrink-0 text-[#3546CA]" />
+                  <span>Automated face, phone &amp; speech detection</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <ShieldAlert className="size-4 shrink-0 text-[#DC2626]" />
+                  <span>
+                    Copy/paste blocked in browser &amp; screenshot shortcuts flagged
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <ShieldAlert className="size-4 shrink-0 text-[#DC2626]" />
+                  <span>
+                    First 2 alerts warn you; a 3rd repeat of a monitored violation cancels the test
+                  </span>
+                </li>
+                {contest.fullScreenEnforcement && (
+                  <li className="flex items-center gap-2">
+                    <ShieldAlert className="size-4 shrink-0 text-[#B45309]" />
+                    <span>Fullscreen mode required throughout the contest</span>
+                  </li>
+                )}
+              </ul>
+
+              <div className="mt-5 flex items-center justify-end gap-3">
+                <Link
+                  href={STUDENT_CONTESTS_PATH}
+                  className="inline-flex h-10 items-center rounded-[10px] border border-[#E2E8F0] px-4 text-[13px] font-semibold text-[#475569] hover:bg-[#F8FAFC]"
+                >
+                  Exit
+                </Link>
+                <button
+                  type="button"
+                  disabled={proctoring.isStarting}
+                  onClick={() => void proctoring.startProctoring()}
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#3546CA] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#2c3bb0] disabled:opacity-60"
+                >
+                  {proctoring.isStarting && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
+                  {proctoring.isStarting
+                    ? "Starting Proctoring..."
+                    : "Enable Proctoring & Start"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </StudentPortalShell>
   );

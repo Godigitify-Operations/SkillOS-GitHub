@@ -155,3 +155,8 @@ export function contestDetailsPath(basePath: string, slug: string, contestId?: s
   const path = `${basePath}/${encodeURIComponent(slug)}/details`;
   return contestId ? `${path}?contestId=${encodeURIComponent(contestId)}` : path;
 }
+
+export function contestEditPath(basePath: string, slug: string, contestId?: string): string {
+  const path = `${basePath}/${encodeURIComponent(slug)}/edit`;
+  return contestId ? `${path}?contestId=${encodeURIComponent(contestId)}` : path;
+}

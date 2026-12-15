@@ -1,15 +1,17 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type {
   CreateInstituteContestPayload,
   ListInstituteContestsParams,
+  UpdateInstituteContestPayload,
 } from "@/services/institute-contests-api";
 import { CONTEST_STATUS_META } from "./mock-contests";
 import type {
   ContestAnnouncement,
+  ContestCancelledParticipant,
   ContestEnrolledStudent,
   ContestEvaluatedVerdict,
   ContestIntegrityAlert,
@@ -122,6 +124,25 @@ export function useCreateInstituteContestMutation() {
   });
 }
 
+export function useUpdateInstituteContestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      slug,
+      payload,
+      contestId,
+    }: {
+      slug: string;
+      payload: UpdateInstituteContestPayload;
+      contestId?: string;
+    }) => api.instituteContests.update(slug, payload, contestId),
+    onSuccess: (res, vars) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.all() });
+      queryClient.setQueryData(queryKeys.instituteContests.detail(vars.slug, vars.contestId), res);
+    },
+  });
+}
+
 export function useUpdateContestStatusMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -163,6 +184,7 @@ export function useContestMonitorData(slug: string, contestId?: string): {
   leaderboardRows: ContestLeaderboardRow[];
   submissions: ContestSubmissionRow[];
   initialAlerts: ContestIntegrityAlert[];
+  cancelledParticipants: ContestCancelledParticipant[];
   announcements: ContestAnnouncement[];
   enrolledStudents: ContestEnrolledStudent[];
   isLoading: boolean;
@@ -176,8 +198,10 @@ export function useContestMonitorData(slug: string, contestId?: string): {
     select: (res) => res.data,
     enabled: Boolean(slug),
     staleTime: 10_000,
-    refetchInterval: (query) =>
-      query.state.data?.data?.contest?.status === "live" ? 15_000 : false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.contest?.status;
+      return status === "ended" || status === "draft" ? false : 15_000;
+    },
   });
 
   return {
@@ -185,6 +209,7 @@ export function useContestMonitorData(slug: string, contestId?: string): {
     leaderboardRows: data?.leaderboardRows ?? [],
     submissions: data?.submissions ?? [],
     initialAlerts: data?.integrityAlerts ?? [],
+    cancelledParticipants: data?.cancelledParticipants ?? [],
     announcements: data?.announcements ?? [],
     enrolledStudents: data?.enrolledStudents ?? [],
     isLoading,
@@ -202,12 +227,14 @@ export function useResolveContestIntegrityAlertMutation() {
       alertId,
       resolved,
       contestId,
+      approved,
     }: {
       slug: string;
       alertId: string;
       resolved?: boolean;
       contestId?: string;
-    }) => api.instituteContests.resolveIntegrityAlert(slug, alertId, resolved, contestId),
+      approved?: boolean;
+    }) => api.instituteContests.resolveIntegrityAlert(slug, alertId, resolved, contestId, approved),
     onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.monitor(vars.slug, vars.contestId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteContests.detail(vars.slug, vars.contestId) });
@@ -234,6 +261,20 @@ export function useContestSubmissionSource(slug: string, submissionId?: string |
     select: (res) => res.data?.sourceCode ?? "",
     enabled: Boolean(slug && submissionId),
     staleTime: 60_000,
+  });
+}
+
+export function useContestSubmissionSources(slug: string, submissionIds: string[], contestId?: string) {
+  return useQueries({
+    queries: submissionIds.map((submissionId) => ({
+      queryKey: queryKeys.instituteContests.submissionSource(slug, submissionId, contestId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api.instituteContests.getSubmissionSource(slug, submissionId, contestId, signal),
+      select: (res: Awaited<ReturnType<typeof api.instituteContests.getSubmissionSource>>) =>
+        res.data?.sourceCode ?? "",
+      enabled: Boolean(slug && submissionId),
+      staleTime: 60_000,
+    })),
   });
 }
 

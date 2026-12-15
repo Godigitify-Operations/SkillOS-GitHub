@@ -65,6 +65,13 @@ export interface CreateInstituteContestPayload {
   >;
 }
 
+export type UpdateInstituteContestPayload = Omit<
+  CreateInstituteContestPayload,
+  "slug" | "code" | "status"
+> & {
+  status: ContestStatus;
+};
+
 export interface ContestInstitutionCohortOption {
   id: string;
   name: string;
@@ -139,6 +146,15 @@ export function createInstituteContestsApi(http: Http) {
     create: (payload: CreateInstituteContestPayload) =>
       http.post<InstituteContest>(API_PATH.INSTITUTE_CONTESTS.LIST, payload),
 
+    update: (slug: string, payload: UpdateInstituteContestPayload, contestId?: string) =>
+      http.put<InstituteContest>(
+        withContestId(
+          API_PATH.INSTITUTE_CONTESTS.BY_SLUG.replace("{slug}", encodeURIComponent(slug)),
+          contestId,
+        ),
+        payload,
+      ),
+
     updateStatus: (slug: string, status: ContestStatus, contestId?: string) =>
       http.put<InstituteContest>(
         withContestId(
@@ -171,7 +187,13 @@ export function createInstituteContestsApi(http: Http) {
         signal,
       ),
 
-    resolveIntegrityAlert: (slug: string, alertId: string, resolved?: boolean, contestId?: string) =>
+    resolveIntegrityAlert: (
+      slug: string,
+      alertId: string,
+      resolved?: boolean,
+      contestId?: string,
+      approved?: boolean,
+    ) =>
       http.post<ContestIntegrityAlert>(
         withContestId(
           API_PATH.INSTITUTE_CONTESTS.RESOLVE_ALERT
@@ -179,7 +201,10 @@ export function createInstituteContestsApi(http: Http) {
             .replace("{alertId}", encodeURIComponent(alertId)),
           contestId,
         ),
-        resolved === undefined ? {} : { resolved },
+        {
+          ...(resolved !== undefined ? { resolved } : {}),
+          ...(approved !== undefined ? { approved } : {}),
+        },
       ),
 
     sendAnnouncement: (slug: string, message: string, contestId?: string) =>

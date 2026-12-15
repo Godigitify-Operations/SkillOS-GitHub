@@ -259,7 +259,7 @@ export function PerformanceAchievementsRow({
         {/* Right: Achievements (Read-only, system-earned) */}
         <section
           aria-label="Achievements"
-          className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-rose-200 bg-gradient-to-br from-course-peach-bg via-rose-50/70 to-orange-50/60 p-5 sm:p-6 shadow-xs"
+          className="relative flex flex-col overflow-hidden rounded-2xl border border-rose-200 bg-gradient-to-br from-course-peach-bg via-rose-50/70 to-orange-50/60 p-5 sm:p-6 shadow-xs"
         >
           <span
             aria-hidden="true"
@@ -280,14 +280,14 @@ export function PerformanceAchievementsRow({
             </div>
           </div>
 
-          <div className="mt-4 flex items-end justify-between gap-4">
+          <div className="mt-4 flex flex-1 items-stretch justify-between gap-5">
             {visibleAchievements.length > 0 ? (
-              <div className="space-y-3 flex-1 min-w-0">
-                <ul className="space-y-2.5">
+              <div className="flex flex-1 min-w-0 flex-col justify-between gap-4">
+                <ul className="divide-y divide-rose-200/70">
                   {visibleAchievements.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-center gap-2.5 text-xs font-semibold text-foreground sm:text-sm"
+                      className="flex items-center gap-2.5 py-2.5 first:pt-0 text-xs font-semibold text-foreground sm:text-sm"
                     >
                       <CheckCircle2 className="size-4 shrink-0 fill-rose-500 text-white" />
                       <span className="truncate">{item.title}</span>
@@ -295,11 +295,11 @@ export function PerformanceAchievementsRow({
                   ))}
                 </ul>
 
-                <div className="pt-1 pl-6">
+                <div>
                   <button
                     type="button"
                     onClick={() => setAchievementsOpen(true)}
-                    className="text-xs font-bold text-rose-600 transition-colors hover:underline cursor-pointer"
+                    className="inline-flex items-center text-xs font-bold text-rose-600 transition-colors hover:text-rose-700 hover:underline cursor-pointer"
                   >
                     View All
                   </button>
@@ -317,8 +317,8 @@ export function PerformanceAchievementsRow({
             )}
 
             {/* Rosette Ribbon Illustration */}
-            <div className="hidden shrink-0 sm:block" aria-hidden="true">
-              <svg width="88" height="106" viewBox="0 0 88 106" fill="none">
+            <div className="hidden shrink-0 self-start items-center justify-center sm:flex" aria-hidden="true">
+              <svg width="124" height="150" viewBox="0 0 88 106" fill="none">
                 <path d="M31 58L22 100L34 92L42 102L45 60Z" className="fill-rose-600" />
                 <path d="M57 58L66 100L54 92L46 102L43 60Z" className="fill-rose-500" />
                 <circle cx="44" cy="38" r="28" className="fill-rose-500" />

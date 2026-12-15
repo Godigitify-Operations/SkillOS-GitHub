@@ -3,6 +3,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.InstituteContests.DTOs;
+using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 
@@ -72,6 +73,9 @@ public sealed class GetLearnerContestAnalyticsHandler
                 c.CompetencyTier,
                 c.Domains,
                 c.StartAtUtc,
+                c.EndAtUtc,
+                c.DurationMinutes,
+                c.GracePeriodEnabled,
                 Problems = c.Problems
                     .Where(p => !p.IsDeleted)
                     .Select(p => new { p.Id, p.Points, p.Tags })
@@ -79,7 +83,7 @@ public sealed class GetLearnerContestAnalyticsHandler
                 ParticipantsCount = c.Participants.Count(p => !p.IsDeleted),
                 MyParticipant = c.Participants
                     .Where(p => p.UserId == userId && !p.IsDeleted)
-                    .Select(p => new { p.Id, p.TotalScore })
+                    .Select(p => new { p.Id, p.TotalScore, p.StudentNameSnapshot, p.RollNumberSnapshot })
                     .FirstOrDefault(),
                 Rank = 1 + c.Participants.Count(other =>
                     !other.IsDeleted
@@ -148,8 +152,15 @@ public sealed class GetLearnerContestAnalyticsHandler
 
             totalXp += myParticipant.TotalScore;
 
-            var isLive = string.Equals(contest.Status, "live", StringComparison.OrdinalIgnoreCase);
-            var isUpcoming = string.Equals(contest.Status, "upcoming", StringComparison.OrdinalIgnoreCase);
+            var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(
+                contest.Status,
+                contest.StartAtUtc,
+                contest.EndAtUtc,
+                contest.DurationMinutes,
+                contest.GracePeriodEnabled,
+                DateTime.UtcNow);
+            var isLive = string.Equals(effectiveStatus, "live", StringComparison.OrdinalIgnoreCase);
+            var isUpcoming = string.Equals(effectiveStatus, "upcoming", StringComparison.OrdinalIgnoreCase);
             var normalizedStatus = isLive ? "ongoing" : isUpcoming ? "upcoming" : "completed";
 
             if (isLive) inProgressCount++;
@@ -166,16 +177,20 @@ public sealed class GetLearnerContestAnalyticsHandler
                 ? (int)Math.Round((double)subAccepted / subTotal * 100)
                 : (problemsCount > 0 ? Math.Min(100, (int)Math.Round((double)solvedCount / problemsCount * 100)) : 0);
 
+            int? effectiveRank = normalizedStatus == "completed" && myParticipant.TotalScore > 0
+                ? rank
+                : null;
+
             if (normalizedStatus == "completed")
             {
-                if (rank == 1) winsCount++;
-                if (rank <= 3) top3Count++;
+                if (effectiveRank == 1) winsCount++;
+                if (effectiveRank is <= 3) top3Count++;
                 totalSolved += solvedCount;
                 totalProblems += problemsCount;
 
-                if (!bestRank.HasValue || rank < bestRank.Value)
+                if (effectiveRank.HasValue && (!bestRank.HasValue || effectiveRank.Value < bestRank.Value))
                 {
-                    bestRank = rank;
+                    bestRank = effectiveRank.Value;
                     bestRankContest = contest.Title;
                     bestRankParticipants = contest.ParticipantsCount;
                 }
@@ -183,12 +198,17 @@ public sealed class GetLearnerContestAnalyticsHandler
 
             reportRows.Add(new LearnerContestReportRowDto(
                 contest.Id,
+                myParticipant.Id,
+                myParticipant.StudentNameSnapshot,
+                myParticipant.RollNumberSnapshot,
+                myParticipant.TotalScore,
+                maxPoints,
                 contest.Slug,
                 contest.Title,
                 string.IsNullOrWhiteSpace(contest.Category) ? "General" : contest.Category,
                 string.IsNullOrWhiteSpace(contest.CompetencyTier) ? "Intermediate" : contest.CompetencyTier,
                 contest.StartAtUtc.ToString("O", CultureInfo.InvariantCulture),
-                normalizedStatus == "completed" ? rank : null,
+                effectiveRank,
                 contest.ParticipantsCount,
                 solvedCount,
                 problemsCount,

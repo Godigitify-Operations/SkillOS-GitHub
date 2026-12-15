@@ -201,7 +201,11 @@ public sealed class GetLearnerContestsHandler
                 c.EndAtUtc,
                 c.Domains,
                 IsJoined = userId != Guid.Empty && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted),
-                HasSubmitted = userId != Guid.Empty && c.Submissions.Any(s => s.UserId == userId && !s.IsDeleted),
+                HasSubmitted = userId != Guid.Empty
+                    && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted && p.CompletedAtUtc != null),
+                IsCancelled = userId != Guid.Empty
+                    && c.Participants.Any(p => p.UserId == userId && !p.IsDeleted
+                        && p.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled),
             })
             .ToListAsync(cancellationToken);
 
@@ -212,31 +216,40 @@ public sealed class GetLearnerContestsHandler
             return "completed";
         }
 
-        var items = projected.Select(c => new LearnerContestCardDto(
-            c.Id,
-            c.Slug,
-            c.Code,
-            c.Title,
-            c.Subtitle,
-            NormalizeLearnerStatus(
-                SkillOS.Api.Features.InstituteContests.Shared.ContestStatusRules.ResolveEffectiveStatus(
+        var items = projected.Select(c =>
+        {
+            var phase = ContestStatusRules.ResolveEffectiveStatus(
                     c.Status,
                     c.StartAtUtc,
                     c.EndAtUtc,
                     c.DurationMinutes,
                     c.GracePeriodEnabled,
-                    nowUtc)),
-            c.Scope,
-            c.Category,
-            string.IsNullOrWhiteSpace(c.CompetencyTier) ? "Intermediate" : c.CompetencyTier,
-            c.DurationMinutes,
-            c.ProblemsCount,
-            c.ParticipantsCount,
-            c.StartAtUtc.ToString("O", CultureInfo.InvariantCulture),
-            c.EndAtUtc?.ToString("O", CultureInfo.InvariantCulture),
-            c.Domains,
-            c.IsJoined,
-            c.HasSubmitted)).ToList();
+                    nowUtc);
+            var studentStatus = ContestStatusRules.ResolveStudentStatus(c.IsJoined, c.HasSubmitted, c.IsCancelled);
+            var registrationOpen = ContestStatusRules.IsRegistrationOpen(phase);
+            return new LearnerContestCardDto(
+                c.Id,
+                c.Slug,
+                c.Code,
+                c.Title,
+                c.Subtitle,
+                NormalizeLearnerStatus(phase),
+                c.Scope,
+                c.Category,
+                string.IsNullOrWhiteSpace(c.CompetencyTier) ? "Intermediate" : c.CompetencyTier,
+                c.DurationMinutes,
+                c.ProblemsCount,
+                c.ParticipantsCount,
+                c.StartAtUtc.ToString("O", CultureInfo.InvariantCulture),
+                c.EndAtUtc?.ToString("O", CultureInfo.InvariantCulture),
+                c.Domains,
+                c.IsJoined,
+                c.HasSubmitted,
+                phase,
+                registrationOpen,
+                studentStatus,
+                ContestStatusRules.ResolveStudentAction(phase, registrationOpen, studentStatus));
+        }).ToList();
 
         return new LearnerContestsPageDto(
             Items: items,

@@ -231,6 +231,7 @@ export function createInitialWizardState(
 export const contestStep1Schema = z
   .object({
     title: z.string().trim().min(1, "Please enter a Contest Title.").max(100, "Contest Title must be 100 characters or fewer."),
+    contestCode: z.string().trim().min(1, "Please enter a Contest Code.").max(40, "Contest Code must be 40 characters or fewer."),
     guidelines: z.string().trim().min(1, "Please enter Participant Guidelines.").max(500, "Participant Guidelines must be 500 characters or fewer."),
     scope: z.enum(["private", "public"]),
     selectedCohortIds: z.array(z.string()),

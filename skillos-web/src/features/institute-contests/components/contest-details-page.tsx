@@ -15,6 +15,7 @@ import {
   FileText,
   Loader2,
   Megaphone,
+  Pencil,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -24,7 +25,9 @@ import {
 import { DotPill } from "@/components/shared/status-pill";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestEditPath, contestMonitorPath } from "@/lib/routes";
+import { useSession } from "@/lib/auth/use-session";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { getErrorMessage, isApiError } from "@/services/errors";
 import { cn } from "@/lib/utils";
@@ -430,6 +433,7 @@ export function ContestStudentsRosterSection({
                   <td className="py-2.5 pr-4">
                     <DotPill
                       tone={s.status === "Active" ? "positive" : "warning"}
+                      dot={false}
                       label={s.status}
                       className="py-0.5"
                     />
@@ -458,6 +462,8 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
   const contestId = searchParams.get("contestId") ?? undefined;
   const contestsBasePath = useContestsBasePath();
+  const { can } = useSession();
+  const canEditContest = can(MenuType.InstituteContests, PermissionType.Edit);
   const consoleLabel = contestsBasePath === ADMIN_CONTESTS_PATH ? "Contests" : "Institute Contests";
   const {
     contest,
@@ -546,6 +552,31 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
         </Link>
 
         <div className="flex items-center gap-2">
+          {canEditContest &&
+            (contest.status === "draft" || contest.status === "upcoming" ? (
+              <Link
+                href={contestEditPath(contestsBasePath, contest.slug, contest.id)}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-9 gap-1.5 rounded-lg text-xs font-semibold cursor-pointer",
+                )}
+              >
+                <Pencil className="size-3.5" />
+                Edit Contest
+              </Link>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled
+                title="Only draft or upcoming contests can be edited"
+                className="h-9 gap-1.5 rounded-lg text-xs font-semibold cursor-not-allowed opacity-50"
+              >
+                <Pencil className="size-3.5" />
+                Edit Contest
+              </Button>
+            ))}
           <Link
             href={contestMonitorPath(contestsBasePath, contest.slug, contest.id)}
             className={cn(
@@ -570,7 +601,7 @@ export function ContestDetailsPage({ slug }: { slug: string }) {
               <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
                 {contest.code}
               </span>
-              <DotPill tone={statusMeta.tone} label={statusMeta.label} />
+              <DotPill tone={statusMeta.tone} dot={false} label={statusMeta.label} />
             </div>
             {contest.subtitle && (
               <p className="text-sm text-muted-foreground">{contest.subtitle}</p>

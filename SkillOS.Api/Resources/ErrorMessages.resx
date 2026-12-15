@@ -485,6 +485,24 @@
   <data name="CONTEST_040" xml:space="preserve">
     <value>Every contest problem must have at least one test case before publishing.</value>
   </data>
+  <data name="CONTEST_041" xml:space="preserve">
+    <value>A contest with code '{0}' already exists.</value>
+  </data>
+  <data name="CONTEST_042" xml:space="preserve">
+    <value>Recording chunk index is out of range for this contest.</value>
+  </data>
+  <data name="CONTEST_043" xml:space="preserve">
+    <value>Recording chunk file is required.</value>
+  </data>
+  <data name="CONTEST_044" xml:space="preserve">
+    <value>Only video/webm recording chunks are supported.</value>
+  </data>
+  <data name="CONTEST_045" xml:space="preserve">
+    <value>Test cancelled: {0} triggered more than {1} times.</value>
+  </data>
+  <data name="CONTEST_046" xml:space="preserve">
+    <value>Test cancelled: tab switch limit ({0}) exceeded.</value>
+  </data>
   <data name="CODESTUDIO_001" xml:space="preserve">
     <value>The selected programming language is not supported.</value>
   </data>

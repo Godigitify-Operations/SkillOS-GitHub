@@ -8,10 +8,7 @@ import { ContestNavButton } from "./contest-nav-button";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
-import {
-  useJoinContestMutation,
-  useLearnerContestDetailQuery,
-} from "../hooks/use-learner-contests";
+import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
 
 function CornerWavesBackground() {
   return (
@@ -122,7 +119,6 @@ const INSTRUCTIONS = [
 export function ContestWaitingRoomPage({ slug }: { slug: string }) {
   const router = useRouter();
   const detailQuery = useLearnerContestDetailQuery(slug);
-  const joinMutation = useJoinContestMutation();
   const contest = detailQuery.data;
 
   const [isNavigating, setIsNavigating] = useState(false);
@@ -139,32 +135,16 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
   }, [contest?.startIso]);
 
   const effectiveCountdown =
-    contest?.status === "ongoing"
+    contest?.phase === "live"
       ? { totalSeconds: 0, hours: "00", minutes: "00", seconds: "00" }
       : countdown;
 
-  const hasStarted =
-    contest?.status === "ongoing" ||
-    (Boolean(contest?.startIso) && effectiveCountdown.totalSeconds === 0);
+  const hasStarted = contest?.phase === "live";
 
   const handleContinue = () => {
-    if (!contest) return;
+    if (!contest || contest.studentAction !== "proceed") return;
     setIsNavigating(true);
     const workspaceUrl = `/contests/${encodeURIComponent(contest.slug)}/workspace`;
-    if (contest.status === "ongoing" && !contest.isJoined) {
-      joinMutation.mutate(
-        { slug: contest.slug, contestId: contest.id, title: contest.title },
-        {
-          onSuccess: () => {
-            router.push(workspaceUrl);
-          },
-          onError: () => {
-            setIsNavigating(false);
-          },
-        },
-      );
-      return;
-    }
     router.push(workspaceUrl);
   };
 
@@ -464,33 +444,41 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
                 <button
                   type="button"
                   disabled={
-                    joinMutation.isPending ||
                     isNavigating ||
-                    contest.status === "completed" ||
-                    contest.hasSubmitted
+                    !hasStarted ||
+                    contest.studentAction !== "proceed" ||
+                    contest.phase === "ended" ||
+                    contest.hasSubmitted ||
+                    contest.isTestCancelled
                   }
                   onClick={handleContinue}
                   className="group inline-flex h-[42px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-8 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {(joinMutation.isPending || isNavigating) && (
+                  {isNavigating && (
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   )}
                   <span>
-                    {contest.hasSubmitted
-                      ? "Already Submitted"
-                      : contest.status === "completed"
-                        ? "Contest Ended"
-                        : joinMutation.isPending
-                          ? "Starting..."
-                          : isNavigating
-                            ? "Entering..."
-                            : "Continue"}
+                    {contest.isTestCancelled
+                      ? "Ask admin to approve"
+                      : contest.hasSubmitted
+                        ? "Already Submitted"
+                        : contest.phase === "ended"
+                          ? "Contest Ended"
+                          : !hasStarted || contest.studentAction === "upcoming"
+                            ? "Upcoming"
+                            : contest.studentAction === "enroll"
+                              ? "Enroll from Contest Page"
+                              : isNavigating
+                                ? "Entering..."
+                                : "Continue"}
                   </span>
                   {!(
-                    joinMutation.isPending ||
                     isNavigating ||
-                    contest.status === "completed" ||
-                    contest.hasSubmitted
+                    !hasStarted ||
+                    contest.studentAction !== "proceed" ||
+                    contest.phase === "ended" ||
+                    contest.hasSubmitted ||
+                    contest.isTestCancelled
                   ) && <FluidArrowRight className="size-4" />}
                 </button>
               </div>

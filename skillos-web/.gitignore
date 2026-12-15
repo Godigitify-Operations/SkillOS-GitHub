@@ -43,3 +43,8 @@ next-env.d.ts
 
 # bun is the package manager for skillos-web
 package-lock.json
+
+# copied from node_modules at predev/prebuild by scripts/copy-proctoring-assets.mjs
+/public/proctoring/wasm/
+/public/proctoring/vad/
+/public/proctoring/onnx/

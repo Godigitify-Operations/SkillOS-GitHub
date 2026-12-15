@@ -132,7 +132,7 @@ public sealed class GetLearnerContestLeaderboardHandler
                 .OrderByDescending(p => p.TotalScore)
                 .ThenBy(p => p.PenaltySeconds)
                 .ThenBy(p => p.JoinedAtUtc)
-                .Select((p, idx) => new { p.Id, Rank = idx + 1 }))
+                .Select((p, idx) => new { p.Id, Rank = p.TotalScore > 0 ? idx + 1 : 0 }))
             .ToDictionary(x => x.Id, x => x.Rank);
 
         var ordered = filteredParticipants

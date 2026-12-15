@@ -2,6 +2,17 @@ import type { Http } from "@/api/core/http";
 import { API_PATH } from "./apipath";
 
 export type LearnerContestStatus = "ongoing" | "upcoming" | "completed";
+export type ContestPhase = "upcoming" | "live" | "ended";
+export type ContestStudentStatus = "not_enrolled" | "enrolled" | "submitted" | "cancelled";
+export type ContestStudentAction =
+  | "enroll"
+  | "upcoming"
+  | "proceed"
+  | "view_results"
+  | "contest_ended"
+  | "registration_closed"
+  | "contact_admin"
+  | "unavailable";
 
 export interface LearnerContestCard {
   id: string;
@@ -21,6 +32,10 @@ export interface LearnerContestCard {
   tags: string[];
   isJoined: boolean;
   hasSubmitted?: boolean;
+  phase: ContestPhase;
+  registrationOpen: boolean;
+  studentStatus: ContestStudentStatus;
+  studentAction: ContestStudentAction;
 }
 
 export interface LearnerContestsSummary {
@@ -108,6 +123,11 @@ export interface LearnerSkillMastery {
 
 export interface LearnerContestReportRow {
   contestId: string;
+  participantId: string;
+  candidateName: string;
+  rollNumber: string;
+  scorePoints: number;
+  maximumPoints: number;
   slug: string;
   title: string;
   category: string;
@@ -162,6 +182,7 @@ export interface LearnerContestProblem {
   hiddenCasesCount: number;
   tags: string[];
   sampleTestCases?: LearnerContestSampleTestCase[];
+  starterCodeByLanguage?: Record<string, string>;
 }
 
 export interface SubmitContestSolutionPayload {
@@ -189,6 +210,16 @@ export interface RunContestSampleResult {
   totalCount: number;
   maxRuntimeMs: number;
   cases: RunContestSampleCaseResult[];
+}
+
+export interface LearnerContestScoreSummary {
+  participantId: string;
+  candidateName: string;
+  rollNumber: string;
+  scorePoints: number;
+  solvedCount: number;
+  accuracyPercent: number;
+  status: string;
 }
 
 export interface LearnerContestDetail {
@@ -224,6 +255,15 @@ export interface LearnerContestDetail {
   gracePeriodEnabled: boolean;
   problems?: LearnerContestProblem[];
   hasSubmitted?: boolean;
+  isTestCancelled?: boolean;
+  cancellationReason?: string | null;
+  personalDeadlineIso?: string | null;
+  drafts?: Record<string, string> | null;
+  myScore?: LearnerContestScoreSummary | null;
+  phase: ContestPhase;
+  registrationOpen: boolean;
+  studentStatus: ContestStudentStatus;
+  studentAction: ContestStudentAction;
 }
 
 export interface GetLearnerContestAnalyticsParams {
@@ -250,6 +290,48 @@ export interface LearnerContestProblemDetail {
   testCasesCount: number;
   hiddenCasesCount: number;
   sampleTestCases: LearnerContestSampleTestCase[];
+}
+
+export interface RecordIntegrityEventPayload {
+  signal: string;
+  detail: string;
+  contestId?: string;
+  inviteKey?: string;
+  drafts?: Record<string, string>;
+}
+
+export interface ContestIntegrityAlertResponse {
+  id: string;
+  detectedAt: string;
+  studentName: string;
+  rollNumber: string;
+  severity: string;
+  signal: string;
+  detail: string;
+  resolved: boolean;
+  tabSwitches: number;
+  tabSwitchLimit: number;
+  autoSubmitTriggered: boolean;
+  audioAlertsCount: number;
+  multiFaceAlertsCount: number;
+  testCancelled: boolean;
+  cancellationReason?: string | null;
+}
+
+export interface UploadProctoringChunkPayload {
+  chunkIndex: number;
+  mediaType: "camera" | "screen" | "combined";
+  file: Blob;
+  contestId?: string;
+  inviteKey?: string;
+}
+
+export interface UploadProctoringChunkResponse {
+  chunkIndex: number;
+  mediaType: string;
+  blobKey: string;
+  sizeBytes: number;
+  stored: boolean;
 }
 
 export function createLearnerContestsApi(http: Http) {
@@ -290,6 +372,54 @@ export function createLearnerContestsApi(http: Http) {
     submitSolution: (slug: string, payload: SubmitContestSolutionPayload) => {
       const basePath = API_PATH.CONTESTS.SUBMIT.replace("{slug}", encodeURIComponent(slug));
       return http.post<unknown>(basePath, payload);
+    },
+
+    saveDrafts: (
+      slug: string,
+      payload: { drafts: Record<string, string>; contestId?: string },
+    ) => {
+      const basePath = API_PATH.CONTESTS.SAVE_DRAFTS.replace("{slug}", encodeURIComponent(slug));
+      return http.put<boolean>(basePath, payload);
+    },
+
+    finishAttempt: (
+      slug: string,
+      payload: { drafts?: Record<string, string>; contestId?: string },
+    ) => {
+      const basePath = API_PATH.CONTESTS.FINISH.replace("{slug}", encodeURIComponent(slug));
+      return http.post<boolean>(basePath, payload);
+    },
+
+    recordIntegrityEvent: (slug: string, payload: RecordIntegrityEventPayload) => {
+      const basePath = API_PATH.CONTESTS.INTEGRITY_EVENT.replace(
+        "{slug}",
+        encodeURIComponent(slug),
+      );
+      return http.post<ContestIntegrityAlertResponse>(basePath, payload);
+    },
+
+    uploadProctoringChunk: (slug: string, payload: UploadProctoringChunkPayload) => {
+      const basePath = API_PATH.CONTESTS.PROCTORING_CHUNK.replace(
+        "{slug}",
+        encodeURIComponent(slug),
+      );
+      const params = new URLSearchParams({
+        chunkIndex: String(payload.chunkIndex),
+        mediaType: payload.mediaType,
+      });
+      if (payload.contestId) params.set("contestId", payload.contestId);
+      if (payload.inviteKey) params.set("inviteKey", payload.inviteKey);
+
+      const form = new FormData();
+      form.append(
+        "file",
+        payload.file,
+        `chunk-${String(payload.chunkIndex).padStart(6, "0")}.webm`,
+      );
+      return http.postForm<UploadProctoringChunkResponse>(
+        `${basePath}?${params.toString()}`,
+        form,
+      );
     },
 
     leaderboard: (params: ListLearnerLeaderboardParams = {}, signal?: AbortSignal) =>

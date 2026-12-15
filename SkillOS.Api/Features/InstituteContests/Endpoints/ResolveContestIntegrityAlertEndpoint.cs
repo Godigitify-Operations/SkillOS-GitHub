@@ -10,7 +10,7 @@ using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.InstituteContests.Endpoints;
 
-public sealed record ResolveContestIntegrityAlertRequest(bool? Resolved = null);
+public sealed record ResolveContestIntegrityAlertRequest(bool? Resolved = null, bool? Approved = null);
 
 [SkillOSAccess(MenuTypes.InstituteContests, PermissionType.Edit)]
 public sealed class ResolveContestIntegrityAlertEndpoint : Endpoint<
@@ -42,7 +42,7 @@ public sealed class ResolveContestIntegrityAlertEndpoint : Endpoint<
         var slug = Route<string>("slug") ?? string.Empty;
         var alertId = Route<Guid>("alertId");
         var contestId = Query<Guid?>("contestId", isRequired: false);
-        var result = await _mediator.Send(new ResolveContestIntegrityAlertCommand(slug, alertId, req.Resolved, contestId), ct);
+        var result = await _mediator.Send(new ResolveContestIntegrityAlertCommand(slug, alertId, req.Resolved, contestId, req.Approved), ct);
         return ResponseHandler.ProcessErrorOrOk(result, "Integrity alert updated");
     }
 }

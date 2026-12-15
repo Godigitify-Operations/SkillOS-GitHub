@@ -58,7 +58,11 @@ export function mapLearnerContestsToCards(
   return contests.map((c) => {
     const myRow = myRankByContest.get(c.id);
     const placement =
-      c.status === "completed" && myRow && myRow.rank <= 3
+      c.phase === "ended" &&
+      myRow &&
+      myRow.totalScore > 0 &&
+      myRow.rank > 0 &&
+      myRow.rank <= 3
         ? formatOrdinal(myRow.rank)
         : undefined;
 
@@ -88,15 +92,15 @@ export function mapContestsToMyContestRows(
     .map((c) => {
       const myRow = myRowByContest.get(c.id);
       const status: MyContestStatus =
-        c.status === "ongoing"
+        c.phase === "live"
           ? "in-progress"
-          : c.status === "upcoming"
+          : c.phase === "upcoming"
             ? "upcoming"
             : "completed";
 
       const statusLabel =
         status === "in-progress"
-          ? c.hasSubmitted
+          ? c.studentStatus === "submitted"
             ? "Submitted"
             : "Active"
           : status === "upcoming"
@@ -104,15 +108,18 @@ export function mapContestsToMyContestRows(
             : "Completed";
 
       const actionLabel: MyContestRowItem["actionLabel"] =
-        status === "in-progress"
-          ? c.hasSubmitted
-            ? "Done"
-            : "Join"
-          : status === "upcoming"
-            ? "View Brief"
-            : "View Report";
+        c.studentAction === "view_results"
+          ? "View Report"
+          : c.studentAction === "proceed"
+            ? "Join"
+            : c.studentAction === "upcoming"
+              ? "View Brief"
+              : c.studentAction === "enroll"
+                ? "Join"
+                : "View Report";
 
-      const rank = myRow?.rank;
+      const rank =
+        myRow && myRow.totalScore > 0 && myRow.rank > 0 ? myRow.rank : undefined;
       const rankTone: MyContestRowItem["rankTone"] =
         status !== "completed"
           ? "muted"
@@ -194,11 +201,12 @@ export function mapContestsToRecentActivity(
   }
 
   return contests
-    .filter((c) => c.isJoined && c.status === "completed")
+    .filter((c) => c.isJoined && c.phase === "ended")
     .slice(0, 5)
     .map((c) => {
       const myRow = myRowByContest.get(c.id);
-      const rank = myRow?.rank;
+      const rank =
+        myRow && myRow.totalScore > 0 && myRow.rank > 0 ? myRow.rank : undefined;
       const resultTone: RecentContestActivityItem["resultTone"] =
         rank === 1 || rank === 3
           ? "amber"
@@ -246,10 +254,11 @@ export function mapContestsToReportsHistory(
   }
 
   return contests
-    .filter((c) => c.isJoined && c.status === "completed")
+    .filter((c) => c.isJoined && c.phase === "ended")
     .map((c) => {
       const myRow = myRowByContest.get(c.id);
-      const rank = myRow?.rank;
+      const rank =
+        myRow && myRow.totalScore > 0 && myRow.rank > 0 ? myRow.rank : undefined;
       const positionTone: ReportsHistoryRow["positionTone"] =
         rank === 1 || rank === 3
           ? "amber"

@@ -7,15 +7,20 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Award,
   BarChart3,
+  Check,
   CheckCircle2,
   Clock,
+  Code2,
+  Copy,
   Download,
   FileText,
   Flag,
   Loader2,
   Megaphone,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -54,7 +59,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ADMIN_CONTESTS_PATH, contestDetailsPath } from "@/lib/routes";
+import { ADMIN_CONTESTS_PATH, contestDetailsPath, contestEditPath } from "@/lib/routes";
 import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import {
@@ -67,6 +72,7 @@ import { useSession } from "@/lib/auth/use-session";
 import { MenuType, PermissionType } from "@/services/types/enums";
 import {
   useContestSubmissionSource,
+  useContestSubmissionSources,
   useCreateContestAnnouncementMutation,
   useEvaluateContestSubmissionMutation,
   useExtendContestDurationMutation,
@@ -144,7 +150,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const {
     leaderboardRows,
     submissions,
-    initialAlerts: alerts,
+    cancelledParticipants,
     announcements,
     enrolledStudents,
     isLoading: isMonitorLoading,
@@ -155,6 +161,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const updateStatusMutation = useUpdateContestStatusMutation();
   const extendDurationMutation = useExtendContestDurationMutation();
   const resolveAlertMutation = useResolveContestIntegrityAlertMutation();
+  const [resolvingAction, setResolvingAction] = useState<string | null>(null);
   const createAnnouncementMutation = useCreateContestAnnouncementMutation();
   const evaluateSubmissionMutation = useEvaluateContestSubmissionMutation();
 
@@ -174,6 +181,95 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     error: sourceError,
     refetch: refetchSource,
   } = useContestSubmissionSource(slug, evalTarget?.id, contestId ?? contest?.id);
+  const [codeTarget, setCodeTarget] = useState<ContestSubmissionRow | null>(null);
+  const [copiedAttemptId, setCopiedAttemptId] = useState<string | null>(null);
+  const {
+    data: viewerSourceCode,
+    isLoading: isViewerSourceLoading,
+    isError: isViewerSourceError,
+    error: viewerSourceError,
+    refetch: refetchViewerSource,
+  } = useContestSubmissionSource(slug, codeTarget?.id, contestId ?? contest?.id);
+
+  const studentProblemTabs = useMemo(() => {
+    if (!codeTarget) return [];
+    const studentSubs = submissions.filter(
+      (s) => s.rollNumber === codeTarget.rollNumber && s.studentName === codeTarget.studentName,
+    );
+    const byProblem = new Map<string, ContestSubmissionRow[]>();
+    for (const sub of studentSubs) {
+      const key = sub.problemCode.toUpperCase();
+      const list = byProblem.get(key) ?? [];
+      list.push(sub);
+      byProblem.set(key, list);
+    }
+
+    const orderedProblems = contest?.problems ?? [];
+    const tabs: Array<{
+      problemCode: string;
+      problemTitle: string;
+      attempts: ContestSubmissionRow[];
+      primary: ContestSubmissionRow | null;
+    }> = orderedProblems.map((p) => {
+      const code = p.code.toUpperCase();
+      const attempts = byProblem.get(code) ?? [];
+      const primary =
+        attempts.find((a) => a.verdict === "Accepted") ?? attempts[0] ?? null;
+      byProblem.delete(code);
+      return {
+        problemCode: p.code,
+        problemTitle: p.title,
+        attempts,
+        primary,
+      };
+    });
+
+    for (const [, attempts] of byProblem) {
+      const first = attempts[0];
+      if (!first) continue;
+      tabs.push({
+        problemCode: first.problemCode,
+        problemTitle: first.problemTitle,
+        attempts,
+        primary: attempts.find((a) => a.verdict === "Accepted") ?? first,
+      });
+    }
+
+    return tabs;
+  }, [codeTarget, submissions, contest?.problems]);
+
+  const activeProblemTab = useMemo(
+    () =>
+      studentProblemTabs.find(
+        (t) => t.problemCode.toUpperCase() === codeTarget?.problemCode.toUpperCase(),
+      ) ?? null,
+    [studentProblemTabs, codeTarget?.problemCode],
+  );
+
+  const viewerAttempts = useMemo(
+    () => (activeProblemTab?.attempts.length ? activeProblemTab.attempts : codeTarget ? [codeTarget] : []),
+    [activeProblemTab, codeTarget],
+  );
+
+  const viewerSourceQueries = useContestSubmissionSources(
+    slug,
+    viewerAttempts.map((attempt) => attempt.id),
+    contestId ?? contest?.id,
+  );
+
+  const submittedProblemTabs = useMemo(
+    () => studentProblemTabs.filter((t) => t.primary !== null),
+    [studentProblemTabs],
+  );
+
+  const activeSubmittedIdx = useMemo(
+    () =>
+      submittedProblemTabs.findIndex(
+        (t) => t.problemCode.toUpperCase() === codeTarget?.problemCode.toUpperCase(),
+      ),
+    [submittedProblemTabs, codeTarget?.problemCode],
+  );
+
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
@@ -188,10 +284,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     };
   }, [contest?.status]);
 
-  const unresolvedAlertsCount = useMemo(
-    () => alerts.filter((a) => !a.resolved).length,
-    [alerts],
-  );
+  const flaggedStudentsCount = cancelledParticipants.length;
 
   const filteredLeaderboard = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -322,20 +415,51 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
         cell: ({ row }) => {
           const s = row.original;
           return s.tabSwitches === 0 ? (
-            <DotPill tone="positive" label="Clean" className="py-0.5 whitespace-nowrap" />
+            <DotPill tone="positive" dot={false} label="Clean" className="py-0.5 whitespace-nowrap" />
           ) : (
             <DotPill
               tone={s.tabSwitches >= 3 ? "destructive" : "warning"}
+              dot={false}
               label={s.integrityNote}
               className="py-0.5 whitespace-nowrap"
             />
           );
         },
       },
+      {
+        id: "codes",
+        header: "Codes",
+        meta: { label: "Codes" },
+        cell: ({ row }) => {
+          const student = row.original;
+          const firstSub = submissions.find(
+            (sub) =>
+              sub.rollNumber === student.rollNumber &&
+              sub.studentName === student.studentName,
+          );
+          return (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!firstSub}
+              className="h-7 gap-1.5 rounded-md px-2.5 text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => {
+                if (!firstSub) return;
+                setCopiedAttemptId(null);
+                setCodeTarget(firstSub);
+              }}
+            >
+              <Code2 className="size-3.5 text-brand" />
+              View Codes
+            </Button>
+          );
+        },
+      },
     ];
 
     return [...baseCols, ...problemCols, ...trailingCols];
-  }, [contest?.problems]);
+  }, [contest?.problems, submissions]);
 
   const submissionColumns: ColumnDef<ContestSubmissionRow>[] = useMemo(
     () => [
@@ -390,7 +514,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               : v === "Partial" || v === "Pending"
                 ? "warning"
                 : "destructive";
-          return <DotPill tone={tone} label={`${v} (${row.original.score} pts)`} className="py-0.5" />;
+          return <DotPill tone={tone} dot={false} label={`${v} (${row.original.score} pts)`} className="py-0.5" />;
         },
       },
       {
@@ -400,6 +524,25 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {row.original.runtimeMs} ms
           </span>
+        ),
+      },
+      {
+        id: "code",
+        header: "Code",
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1.5 rounded-md px-2.5 text-xs font-semibold cursor-pointer"
+            onClick={() => {
+              setCopiedAttemptId(null);
+              setCodeTarget(row.original);
+            }}
+          >
+            <Code2 className="size-3.5 text-brand" />
+            View Code
+          </Button>
         ),
       },
       ...(canEditContest
@@ -495,12 +638,27 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       ? Math.min(100, Math.round((contest.activeCount / contest.enrolledCount) * 100))
       : 0;
 
-  const toggleAlertResolved = async (alertId: string) => {
+  const handleAlertDecision = async (alertId: string, approved?: boolean) => {
+    const actionKey = `${alertId}:${approved ?? "toggle"}`;
+    setResolvingAction(actionKey);
     try {
-      await resolveAlertMutation.mutateAsync({ slug, alertId, contestId: contestId ?? contest.id });
-      toast.success("Integrity alert updated");
+      await resolveAlertMutation.mutateAsync({
+        slug,
+        alertId,
+        contestId: contestId ?? contest.id,
+        ...(approved !== undefined ? { resolved: true, approved } : {}),
+      });
+      toast.success(
+        approved === true
+          ? "Student allowed to rejoin"
+          : approved === false
+            ? "Student re-entry rejected"
+            : "Integrity alert updated",
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to update integrity alert."));
+    } finally {
+      setResolvingAction(null);
     }
   };
 
@@ -532,8 +690,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           {consoleLabel} / {contest.code} / Live Monitor
         </Link>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-          <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+        <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
           Proctoring Engine Online
         </span>
       </div>
@@ -549,7 +706,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
                 {contest.code}
               </span>
-              <DotPill tone={statusMeta.tone} label={statusMeta.label} />
+              <DotPill tone={statusMeta.tone} dot={false} label={statusMeta.label} />
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
@@ -623,6 +780,32 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               <FileText className="size-3.5" />
               Details &amp; Roster
             </Link>
+
+            {canEditContest &&
+              (contest.status === "draft" || contest.status === "upcoming" ? (
+                <Link
+                  href={contestEditPath(contestsBasePath, contest.slug, contest.id)}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer",
+                  )}
+                >
+                  <Pencil className="size-3.5" />
+                  Edit Contest
+                </Link>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled
+                  title="Only draft or upcoming contests can be edited"
+                  className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-not-allowed opacity-50"
+                >
+                  <Pencil className="size-3.5" />
+                  Edit Contest
+                </Button>
+              ))}
 
             {canEditContest && (
               <Button
@@ -733,7 +916,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             <ShieldAlert className="size-4 text-amber-600" />
           </div>
           <p className="mt-2.5 text-2xl font-bold tabular-nums text-amber-600">
-            {unresolvedAlertsCount} Flagged
+            {flaggedStudentsCount} Flagged
           </p>
           <p className="mt-2 text-xs font-medium text-brand">Click to review incidents →</p>
         </button>
@@ -766,7 +949,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 },
                 {
                   id: "integrity",
-                  label: `Integrity (${unresolvedAlertsCount})`,
+                  label: `Integrity (${flaggedStudentsCount})`,
                   icon: ShieldCheck,
                 },
                 {
@@ -957,10 +1140,10 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
-                Proctoring &amp; Integrity Event Log
+                Cancelled Tests
               </h2>
               <p className="text-xs text-muted-foreground">
-                Review window-focus transitions, clipboard events, and similarity flags.
+                Students appear here only after the contest state marks their test as cancelled. Individual proctoring flags are not listed as cases here.
               </p>
             </div>
             <Button
@@ -975,65 +1158,96 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             </Button>
           </div>
 
-          {alerts.map((alert) => (
-            <div
-              key={alert.id}
-              className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4",
-                alert.resolved
-                  ? "border-border/70 bg-muted/20 opacity-75"
-                  : alert.severity === "high"
-                    ? "border-rose-200 bg-rose-50/40"
-                    : "border-amber-200 bg-amber-50/40",
-              )}
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-3">
+          {cancelledParticipants.length === 0 ? (
+            <p className="py-8 text-center text-xs text-muted-foreground">
+              No tests have been cancelled for this contest.
+            </p>
+          ) : (
+            cancelledParticipants.map((participant) => {
+              const isPending = participant.reviewStatus === "pending";
+              const alertId = participant.alertId;
+              return (
                 <div
-                  className={cn(
-                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
-                    alert.severity === "high"
-                      ? "bg-rose-100 text-rose-600"
-                      : "bg-amber-100 text-amber-600",
-                  )}
+                  key={participant.participantId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/40 p-4"
                 >
-                  {alert.severity === "high" ? (
-                    <Flag className="size-4" />
-                  ) : (
-                    <AlertTriangle className="size-4" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">
-                      {alert.studentName}
-                    </span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {alert.rollNumber}
-                    </span>
-                    <span className="text-xs text-muted-foreground">• {alert.detectedAt}</span>
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+                      <Flag className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          {participant.studentName}
+                        </span>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {participant.rollNumber}
+                        </span>
+                        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                          Test Cancelled
+                        </span>
+                        {!isPending && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            Rejected
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {participant.cancellationReason} • {participant.cancelledAt}
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-xs font-medium text-foreground">{alert.signal}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{alert.detail}</p>
-                </div>
-              </div>
 
-              {canEditContest ? (
-                <Button
-                  type="button"
-                  variant={alert.resolved ? "ghost" : "outline"}
-                  size="sm"
-                  className="h-8 rounded-lg text-xs font-semibold cursor-pointer"
-                  onClick={() => toggleAlertResolved(alert.id)}
-                >
-                  {alert.resolved ? "Reviewed" : "Mark Reviewed"}
-                </Button>
-              ) : (
-                <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                  {alert.resolved ? "Reviewed" : "Pending Review"}
-                </span>
-              )}
-            </div>
-          ))}
+                  {canEditContest ? (
+                    !isPending || !alertId ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled
+                        className="h-9 gap-1.5 rounded-full px-4 text-sm font-semibold"
+                      >
+                        {participant.reviewStatus === "rejected" ? "Rejected" : "Review unavailable"}
+                      </Button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={resolveAlertMutation.isPending}
+                          className="h-9 gap-1.5 rounded-full border-emerald-300 px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
+                          onClick={() => void handleAlertDecision(alertId, true)}
+                        >
+                          {resolvingAction === `${alertId}:true` && (
+                            <Loader2 className="size-4 animate-spin" />
+                          )}
+                          Allow
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={resolveAlertMutation.isPending}
+                          className="h-9 gap-1.5 rounded-full border-rose-300 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800 cursor-pointer"
+                          onClick={() => void handleAlertDecision(alertId, false)}
+                        >
+                          {resolvingAction === `${alertId}:false` && (
+                            <Loader2 className="size-4 animate-spin" />
+                          )}
+                          Reject
+                        </Button>
+                      </div>
+                    )
+                  ) : (
+                    <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                      {isPending ? "Pending Review" : "Rejected"}
+                    </span>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
 
@@ -1091,6 +1305,250 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             >
               <Send className="size-3.5" />
               Send Broadcast
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Submitted Code Dialog */}
+      <Dialog open={Boolean(codeTarget)} onOpenChange={(open) => !open && setCodeTarget(null)}>
+        <DialogContent className="sm:max-w-[740px] rounded-[24px] border border-border bg-white p-6">
+          <DialogHeader className="gap-1.5 border-b border-border pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <div>
+                <DialogTitle className="text-[15px] font-bold text-foreground">
+                  {codeTarget?.studentName} — {codeTarget?.problemCode}: {codeTarget?.problemTitle}
+                </DialogTitle>
+                <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                  {codeTarget?.rollNumber} • Submitted at {codeTarget?.submittedAt} • {codeTarget?.runtimeMs ?? 0} ms
+                </DialogDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                  {codeTarget?.language}
+                </span>
+                {codeTarget && (
+                  <DotPill
+                    tone={
+                      codeTarget.verdict === "Accepted"
+                        ? "positive"
+                        : codeTarget.verdict === "Partial" || codeTarget.verdict === "Pending"
+                          ? "warning"
+                          : "destructive"
+                    }
+                    dot={false}
+                    label={`${codeTarget.verdict} (${codeTarget.score} pts)`}
+                    className="py-0.5"
+                  />
+                )}
+              </div>
+            </div>
+
+            {studentProblemTabs.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                {studentProblemTabs.map((tab) => {
+                  const isActive =
+                    tab.problemCode.toUpperCase() === codeTarget?.problemCode.toUpperCase();
+                  const hasSub = Boolean(tab.primary);
+                  return (
+                    <button
+                      key={tab.problemCode}
+                      type="button"
+                      disabled={!hasSub}
+                      title={hasSub ? `${tab.problemCode}: ${tab.problemTitle}` : `${tab.problemCode}: No submission`}
+                      onClick={() => {
+                        if (!tab.primary) return;
+                        setCopiedAttemptId(null);
+                        setCodeTarget(tab.primary);
+                      }}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                        isActive
+                          ? "border-brand bg-brand text-white"
+                          : hasSub
+                            ? "border-border bg-muted/40 text-foreground hover:border-brand/50 hover:bg-brand-tint/60 cursor-pointer"
+                            : "border-border/60 bg-muted/20 text-muted-foreground/50 cursor-not-allowed",
+                      )}
+                    >
+                      <span className="font-mono">{tab.problemCode}</span>
+                      {tab.primary && (
+                        <span
+                          className={cn(
+                            "text-[10px] font-medium",
+                            isActive
+                              ? "text-white/90"
+                              : tab.primary.verdict === "Accepted"
+                                ? "text-emerald-600"
+                                : tab.primary.verdict === "Pending" || tab.primary.verdict === "Partial"
+                                  ? "text-amber-600"
+                                  : "text-rose-600",
+                          )}
+                        >
+                          {tab.primary.score}p
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </DialogHeader>
+
+          <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+            {viewerAttempts.map((attempt, idx) => {
+              const query = viewerSourceQueries[idx];
+              const sourceCode = query?.data ?? "";
+              const isCopied = copiedAttemptId === attempt.id;
+              const verdictTone =
+                attempt.verdict === "Accepted"
+                  ? "positive"
+                  : attempt.verdict === "Partial" || attempt.verdict === "Pending"
+                    ? "warning"
+                    : "destructive";
+
+              return (
+                <div
+                  key={attempt.id}
+                  className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2 text-[11px] text-slate-300">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-white">
+                        Attempt #{idx + 1}
+                      </span>
+                      <DotPill
+                        tone={verdictTone}
+                        dot={false}
+                        label={`${attempt.verdict} (${attempt.score} pts)`}
+                        className="py-0.5"
+                      />
+                      <span className="font-mono text-slate-400">
+                        {attempt.submittedAt} • {attempt.runtimeMs} ms • {attempt.language}
+                        {sourceCode ? ` • ${sourceCode.split("\n").length} lines` : ""}
+                      </span>
+                    </div>
+                    {sourceCode && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        className="h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white cursor-pointer"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(sourceCode).then(() => {
+                            setCopiedAttemptId(attempt.id);
+                            window.setTimeout(() => setCopiedAttemptId(null), 1800);
+                          });
+                        }}
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="size-3.5 text-emerald-400" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" />
+                            Copy Code
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+
+                  {query?.isLoading ? (
+                    <div className="flex items-center justify-center gap-2 p-6 text-xs text-slate-400">
+                      <Loader2 className="size-4 animate-spin text-brand" />
+                      <span>Loading attempt #{idx + 1}...</span>
+                    </div>
+                  ) : query?.isError ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-rose-950/40 p-3.5 text-xs text-rose-200">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="size-4 shrink-0 text-rose-400" />
+                        <span>
+                          {getErrorMessage(query.error, "Failed to load submitted source code.")}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => query.refetch()}
+                        className="h-7 gap-1 rounded-lg border-rose-400/40 bg-transparent px-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/40 cursor-pointer"
+                      >
+                        <RefreshCw className="size-3" />
+                        Retry
+                      </Button>
+                    </div>
+                  ) : sourceCode ? (
+                    <div className="max-h-[38vh] overflow-auto p-3.5 font-mono text-xs leading-relaxed text-slate-100">
+                      {sourceCode.split("\n").map((line, lineIndex) => (
+                        <div key={lineIndex} className="flex gap-4 hover:bg-slate-900/60">
+                          <span className="w-8 shrink-0 select-none text-right text-slate-500">
+                            {lineIndex + 1}
+                          </span>
+                          <span className="whitespace-pre">{line || " "}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-5 text-center text-xs text-slate-400">
+                      No source code available for this attempt.
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <DialogFooter className="flex items-center justify-between gap-2 pt-1 sm:justify-between">
+            <div className="flex items-center gap-2">
+              {submittedProblemTabs.length > 1 && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={activeSubmittedIdx <= 0}
+                    onClick={() => {
+                      const prev = submittedProblemTabs[activeSubmittedIdx - 1]?.primary;
+                      if (!prev) return;
+                      setCopiedAttemptId(null);
+                      setCodeTarget(prev);
+                    }}
+                    className="h-9 gap-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <ArrowLeft className="size-3.5" />
+                    Prev Problem
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      activeSubmittedIdx < 0 ||
+                      activeSubmittedIdx >= submittedProblemTabs.length - 1
+                    }
+                    onClick={() => {
+                      const next = submittedProblemTabs[activeSubmittedIdx + 1]?.primary;
+                      if (!next) return;
+                      setCopiedAttemptId(null);
+                      setCodeTarget(next);
+                    }}
+                    className="h-9 gap-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Next Problem
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                </>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCodeTarget(null)}
+              className="h-9 rounded-lg text-xs font-semibold cursor-pointer"
+            >
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1221,30 +1679,33 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       </Dialog>
 
       <AlertDialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
-        <AlertDialogContent className="w-[calc(100%-2rem)]! max-w-[520px]! rounded-2xl p-5">
-          <div className="flex items-start gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
-              <AlertTriangle className="size-5" />
+        <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[16px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
+          <AlertDialogHeader className="items-start gap-3 text-left">
+            <div className="flex items-start gap-3.5">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#3546CA] ring-1 ring-[#3546CA]/20">
+                <AlertTriangle className="size-5" />
+              </div>
+              <div className="space-y-1.5">
+                <AlertDialogTitle className="text-[17px] font-bold text-foreground">
+                  End {contest.title}?
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                  This will immediately close submissions for{" "}
+                  <span className="font-semibold text-foreground">{contest.enrolledCount}</span>{" "}
+                  enrolled participants in{" "}
+                  <span className="font-mono font-semibold text-foreground">{contest.code}</span>{" "}
+                  and move the contest to Ended status. This action cannot be undone.
+                </AlertDialogDescription>
+              </div>
             </div>
-            <AlertDialogHeader className="text-left">
-              <AlertDialogTitle className="text-base font-bold text-foreground">
-                End {contest.title}?
-              </AlertDialogTitle>
-              <AlertDialogDescription className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                This will immediately close submissions for{" "}
-                <span className="font-semibold text-foreground">{contest.enrolledCount}</span>{" "}
-                enrolled participants in{" "}
-                <span className="font-mono font-semibold text-foreground">{contest.code}</span>{" "}
-                and move the contest to Ended status. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-          </div>
-          <AlertDialogFooter className="mt-2 gap-2 sm:justify-end">
-            <AlertDialogCancel className="h-9 rounded-md! px-4 text-xs font-semibold cursor-pointer">
+          </AlertDialogHeader>
+          <AlertDialogFooter className="-mx-6 -mb-6 mt-1 gap-2 border-t border-border bg-muted/30 px-6 py-3.5 sm:justify-end">
+            <AlertDialogCancel className="h-10 rounded-full border-[#E2E8F0] px-4 text-sm font-semibold text-[#3546CA] hover:bg-[#EEF2FF]/60 hover:text-[#2c3bb0] cursor-pointer">
               Keep Running
             </AlertDialogCancel>
             <AlertDialogAction
-              className="h-9 rounded-md! bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+              className="h-10 gap-2 rounded-full bg-[#3546CA] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2c3bb0] cursor-pointer"
+              disabled={updateStatusMutation.isPending}
               onClick={() => {
                 void updateStatusMutation
                   .mutateAsync({ slug: contest.slug, status: "ended", contestId: contest.id })
@@ -1255,7 +1716,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   .catch((err) => toast.error(getErrorMessage(err, "Failed to end contest.")));
               }}
             >
-              End Contest Now
+              {updateStatusMutation.isPending ? "Ending..." : "End Contest Now"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

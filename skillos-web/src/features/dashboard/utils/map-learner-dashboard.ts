@@ -132,17 +132,17 @@ function deriveFocusTasks(
 ): FocusTask[] {
   const tasks: FocusTask[] = [];
 
-  for (const contest of contests.filter((c) => c.status === "ongoing" || c.status === "upcoming").slice(0, 2)) {
+  for (const contest of contests.filter((c) => c.phase === "live" || c.phase === "upcoming").slice(0, 2)) {
     tasks.push({
       id: `contest-${contest.id}`,
       title: contest.title,
       subtitle: `${contest.problemsCount} problems · ${contest.durationMinutes} mins`,
       type: "challenge",
       badge: {
-        label: contest.status === "ongoing" ? "Live" : "Upcoming",
-        variant: contest.status === "ongoing" ? "emerald" : "blue",
+        label: contest.phase === "live" ? "Live" : "Upcoming",
+        variant: contest.phase === "live" ? "emerald" : "blue",
       },
-      ctaLabel: contest.isJoined ? "Continue" : "View Contest",
+      ctaLabel: contest.studentAction === "proceed" ? "Continue" : "View Contest",
       ctaHref: STUDENT_CONTESTS_PATH,
     });
   }
@@ -251,7 +251,7 @@ export function buildProfessionalDashboardData(params: {
   }));
 
   const upcomingEvents: ScheduledEvent[] = contests
-    .filter((c) => c.status === "upcoming" || c.status === "ongoing")
+    .filter((c) => c.phase === "upcoming" || c.phase === "live")
     .slice(0, 3)
     .map((c) => {
       const { badge, timeLabel } = formatEventDateBadge(c.startIso);
@@ -260,13 +260,13 @@ export function buildProfessionalDashboardData(params: {
         dateBadge: badge,
         title: c.title,
         typeLabel: c.scope === "public" ? "Public Contest" : "Institute Contest",
-        timeLabel: c.status === "ongoing" ? "Live Now" : timeLabel,
+        timeLabel: c.phase === "live" ? "Live Now" : timeLabel,
         href: STUDENT_CONTESTS_PATH,
       };
     });
 
   const liveOrUpcomingContest = contests.find(
-    (c) => c.status === "ongoing" || c.status === "upcoming",
+    (c) => c.phase === "live" || c.phase === "upcoming",
   );
 
   const hour = new Date().getHours();
