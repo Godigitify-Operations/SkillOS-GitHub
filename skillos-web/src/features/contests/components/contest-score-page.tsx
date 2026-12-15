@@ -12,35 +12,6 @@ import {
   useLearnerContestDetailQuery,
 } from "../hooks/use-learner-contests";
 
-interface StoredAttemptSummary {
-  answered: number;
-  unanswered: number;
-  review: number;
-}
-
-function readStoredSummary(slug: string): StoredAttemptSummary | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(`contest-attempt-summary:${slug}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredAttemptSummary>;
-    if (
-      typeof parsed.answered === "number" &&
-      typeof parsed.unanswered === "number" &&
-      typeof parsed.review === "number"
-    ) {
-      return {
-        answered: parsed.answered,
-        unanswered: parsed.unanswered,
-        review: parsed.review,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export function ContestScorePage({ slug }: { slug: string }) {
   const { user } = useSession();
   const { data: profile } = useMyProfile();
@@ -53,37 +24,39 @@ export function ContestScorePage({ slug }: { slug: string }) {
     return reports.find((r) => r.slug === slug) ?? null;
   }, [analyticsQuery.data, slug]);
 
-  const storedSummary = useMemo(() => readStoredSummary(slug), [slug]);
+  const nonEmail = (value?: string | null) => {
+    const trimmed = value?.trim();
+    return trimmed && !trimmed.includes("@") ? trimmed : null;
+  };
+  const emailSource =
+    profile?.email ||
+    (user?.userName?.includes("@") ? user.userName : undefined) ||
+    (profile?.userName?.includes("@") ? profile.userName : undefined);
+  const rawFallback = emailSource?.split("@")[0] ?? "";
+  const firstFallbackPart = rawFallback.split(/[._-]/)[0];
+  const parsedFallback = firstFallbackPart
+    ? firstFallbackPart.charAt(0).toUpperCase() + firstFallbackPart.slice(1)
+    : "";
 
-  const totalPoints = contest?.totalPoints || 370;
-  const totalProblems = contest?.problemsCount || report?.problemsCount || 1;
-
-  const answeredCount =
-    report?.solvedCount ?? storedSummary?.answered ?? 0;
-  const reviewCount = storedSummary?.review ?? 0;
-  const unansweredCount =
-    storedSummary?.unanswered ?? Math.max(0, totalProblems - answeredCount);
-
-  const accuracyPercent =
-    report?.accuracyPercent ??
-    (totalProblems > 0 ? Math.round((answeredCount / totalProblems) * 100) : 0);
-
-  const earnedPoints = report
-    ? Math.round((report.scorePercent / 100) * totalPoints)
-    : totalProblems > 0
-      ? Math.round((answeredCount / totalProblems) * totalPoints)
-      : 0;
-
-  const candidateName = user?.userName || profile?.userName || "Candidate";
-  const candidateEmail = profile?.email || user?.userName || "candidate@techlearns.in";
-  const candidateRoll = (user?.userId || contest?.id || "2026CAND")
-    .replace(/-/g, "")
-    .slice(0, 10)
-    .toUpperCase();
-  const submissionRef = `SKL-${(contest?.code || "CONTEST").toUpperCase()}-${slug
-    .replace(/[^a-z0-9]/gi, "")
-    .slice(-6)
-    .toUpperCase()}`;
+  const myScore = contest?.myScore;
+  const totalPoints = report?.maximumPoints ?? contest?.totalPoints;
+  const earnedPoints = report?.scorePoints ?? myScore?.scorePoints;
+  const totalProblems = report?.problemsCount ?? contest?.problemsCount;
+  const answeredCount = report?.solvedCount ?? myScore?.solvedCount;
+  const accuracyPercent = report?.accuracyPercent ?? myScore?.accuracyPercent;
+  const submissionStatus = report?.status ?? myScore?.status;
+  const candidateName =
+    nonEmail(report?.candidateName) ||
+    nonEmail(myScore?.candidateName) ||
+    nonEmail(profile?.fullName) ||
+    nonEmail(profile?.userName) ||
+    nonEmail(user?.userName) ||
+    parsedFallback;
+  const candidateEmail = emailSource;
+  const candidateRoll = report?.rollNumber || myScore?.rollNumber;
+  const submissionRef = report?.participantId || myScore?.participantId;
+  const scoreUnavailable =
+    detailQuery.isLoading || (!myScore && analyticsQuery.isLoading);
 
   return (
     <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
@@ -94,7 +67,9 @@ export function ContestScorePage({ slug }: { slug: string }) {
           </h1>
 
           <p className="mt-1.5 max-w-[540px] text-center text-[13.5px] font-normal leading-[20px] text-[#475569]">
-            Thank you for taking the proctored evaluation. Your answers, code solutions, and score diagnostics have been securely recorded.
+            {submissionStatus === "completed"
+              ? "Your contest result and submission record are shown below."
+              : "Your submission has been recorded. The evaluated result will appear here when available."}
           </p>
 
           {/* Section - Evaluated Score Banner */}
@@ -106,10 +81,10 @@ export function ContestScorePage({ slug }: { slug: string }) {
 
               <div className="flex items-baseline justify-center gap-2">
                 <span className="text-[36px] font-bold leading-[42px] tracking-[-0.0208em] text-[#3546CA]">
-                  {earnedPoints}
+                  {scoreUnavailable ? "…" : earnedPoints ?? "—"}
                 </span>
                 <span className="text-[22px] font-semibold leading-[28px] tracking-[-0.0104em] text-[#475569]">
-                  / {totalPoints} Pts
+                  / {totalPoints ?? "—"} Pts
                 </span>
               </div>
 
@@ -119,7 +94,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                   alt=""
                   className="size-4 object-contain"
                 />
-                {accuracyPercent}% Accuracy
+                {accuracyPercent ?? "—"}% Accuracy
               </span>
             </div>
           </section>
@@ -149,7 +124,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                     Candidate Name
                   </span>
                   <span className="truncate text-[13.5px] font-semibold leading-[20px] text-[#0F172A]">
-                    {candidateName}
+                    {candidateName || "—"}
                   </span>
                 </div>
               </div>
@@ -165,7 +140,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                     Email
                   </span>
                   <span className="truncate text-[13.5px] font-semibold leading-[20px] text-[#0F172A]">
-                    {candidateEmail}
+                    {candidateEmail || "—"}
                   </span>
                 </div>
               </div>
@@ -181,7 +156,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                     Candidate ID / Roll
                   </span>
                   <span className="truncate font-mono text-[13.5px] font-medium leading-[20px] text-[#0F172A]">
-                    {candidateRoll}
+                    {candidateRoll || "—"}
                   </span>
                 </div>
               </div>
@@ -197,7 +172,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                     Submission Ref
                   </span>
                   <span className="truncate font-mono text-[13.5px] font-medium leading-[20px] text-[#0F172A]">
-                    {submissionRef}
+                    {submissionRef || "—"}
                   </span>
                 </div>
               </div>
@@ -215,7 +190,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                     className="size-2.5 object-contain"
                   />
                 </span>
-                Answered: {answeredCount} / {totalProblems}
+                Solved: {answeredCount ?? "—"} / {totalProblems ?? "—"}
               </span>
 
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7E6] px-3 py-1 text-[12.5px] font-medium leading-[18px] text-[#0F172A]">
@@ -226,7 +201,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                     className="size-2 object-contain"
                   />
                 </span>
-                Unanswered: {unansweredCount}
+                Unsolved: {totalProblems !== undefined && answeredCount !== undefined ? Math.max(0, totalProblems - answeredCount) : "—"}
               </span>
 
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF0FF] px-3 py-1 text-[12.5px] font-medium leading-[18px] text-[#0F1F4B]">
@@ -235,7 +210,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                   alt=""
                   className="size-4 object-contain"
                 />
-                Marked for Review: {reviewCount}
+                Submission status: {submissionStatus ?? (scoreUnavailable ? "Loading…" : "Unavailable")}
               </span>
             </div>
 
@@ -244,7 +219,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
                 Total Marks
               </span>
               <span className="text-[13.5px] font-semibold leading-[20px] text-[#0F172A]">
-                {earnedPoints} / {totalPoints} Pts
+                {earnedPoints ?? "—"} / {totalPoints ?? "—"} Pts
               </span>
             </div>
           </section>

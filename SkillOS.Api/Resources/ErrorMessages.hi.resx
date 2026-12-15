@@ -488,6 +488,21 @@
   <data name="CONTEST_041" xml:space="preserve">
     <value>कोड '{0}' वाली प्रतियोगिता पहले से मौजूद है।</value>
   </data>
+  <data name="CONTEST_042" xml:space="preserve">
+    <value>इस प्रतियोगिता के लिए रिकॉर्डिंग चंक इंडेक्स मान्य सीमा से बाहर है।</value>
+  </data>
+  <data name="CONTEST_043" xml:space="preserve">
+    <value>रिकॉर्डिंग चंक फ़ाइल आवश्यक है।</value>
+  </data>
+  <data name="CONTEST_044" xml:space="preserve">
+    <value>केवल video/webm रिकॉर्डिंग चंक समर्थित हैं।</value>
+  </data>
+  <data name="CONTEST_045" xml:space="preserve">
+    <value>परीक्षा रद्द: {0} को {1} से अधिक बार ट्रिगर किया गया।</value>
+  </data>
+  <data name="CONTEST_046" xml:space="preserve">
+    <value>परीक्षा रद्द: टैब स्विच सीमा ({0}) पार हो गई।</value>
+  </data>
   <data name="CODESTUDIO_001" xml:space="preserve">
     <value>चयनित प्रोग्रामिंग भाषा समर्थित नहीं है।</value>
   </data>

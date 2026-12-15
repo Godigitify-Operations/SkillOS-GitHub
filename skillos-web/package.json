@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "copy:proctoring": "node scripts/copy-proctoring-assets.mjs",
+    "predev": "npm run copy:proctoring",
+    "prebuild": "npm run copy:proctoring",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

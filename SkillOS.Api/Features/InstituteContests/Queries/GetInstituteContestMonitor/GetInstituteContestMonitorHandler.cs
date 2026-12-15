@@ -295,6 +295,30 @@ public sealed class GetInstituteContestMonitorHandler
                 Resolved: a.IsResolved))
             .ToList();
 
+        var cancelledParticipants = orderedParticipants
+            .Where(p => p.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
+            .Select(participant =>
+            {
+                var participantAlerts = contest.IntegrityAlerts
+                    .Where(a => !a.IsDeleted && a.ParticipantId == participant.Id)
+                    .ToList();
+                var reasonText = participant.CancellationReason ?? participant.IntegrityNote;
+                var cancellationAlert = participantAlerts
+                    .OrderByDescending(a => a.DetectedAtUtc)
+                    .FirstOrDefault();
+                var hasPendingDecision = participantAlerts.Any(a => !a.IsResolved);
+
+                return new ContestCancelledParticipantDto(
+                    participant.Id,
+                    cancellationAlert?.Id,
+                    participant.StudentNameSnapshot,
+                    participant.RollNumberSnapshot,
+                    reasonText,
+                    cancellationAlert?.DetectedAtUtc.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? "—",
+                    hasPendingDecision ? "pending" : "rejected");
+            })
+            .ToList();
+
         var announcements = contest.Announcements
             .Where(a => !a.IsDeleted)
             .OrderByDescending(a => a.SentAtUtc)
@@ -395,6 +419,7 @@ public sealed class GetInstituteContestMonitorHandler
             submissions,
             alerts,
             announcements,
-            enrolledStudents);
+            enrolledStudents,
+            cancelledParticipants);
     }
 }

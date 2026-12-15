@@ -83,7 +83,7 @@ public sealed class GetLearnerContestAnalyticsHandler
                 ParticipantsCount = c.Participants.Count(p => !p.IsDeleted),
                 MyParticipant = c.Participants
                     .Where(p => p.UserId == userId && !p.IsDeleted)
-                    .Select(p => new { p.Id, p.TotalScore })
+                    .Select(p => new { p.Id, p.TotalScore, p.StudentNameSnapshot, p.RollNumberSnapshot })
                     .FirstOrDefault(),
                 Rank = 1 + c.Participants.Count(other =>
                     !other.IsDeleted
@@ -198,6 +198,11 @@ public sealed class GetLearnerContestAnalyticsHandler
 
             reportRows.Add(new LearnerContestReportRowDto(
                 contest.Id,
+                myParticipant.Id,
+                myParticipant.StudentNameSnapshot,
+                myParticipant.RollNumberSnapshot,
+                myParticipant.TotalScore,
+                maxPoints,
                 contest.Slug,
                 contest.Title,
                 string.IsNullOrWhiteSpace(contest.Category) ? "General" : contest.Category,

@@ -15,6 +15,8 @@ public class InstituteContestParticipantConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.RollNumberSnapshot).IsRequired().HasMaxLength(60);
         builder.Property(x => x.SectionSnapshot).HasMaxLength(80);
         builder.Property(x => x.IntegrityNote).HasMaxLength(200);
+        builder.Property(x => x.State).HasDefaultValue(ContestParticipantState.Active);
+        builder.Property(x => x.CancellationReason).HasMaxLength(300);
         builder.Property(x => x.DraftsJson).HasColumnType("text");
         builder.Property<uint>("Version").IsRowVersion();
 

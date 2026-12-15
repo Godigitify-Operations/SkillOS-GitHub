@@ -263,6 +263,11 @@ public static class ErrorCodes
         public const string IntegrityEventLimitReached = "CONTEST_039";
         public const string TestCasesRequiredForLive = "CONTEST_040";
         public const string CodeAlreadyExists = "CONTEST_041";
+        public const string InvalidChunkIndex = "CONTEST_042";
+        public const string ProctoringChunkRequired = "CONTEST_043";
+        public const string InvalidProctoringMediaContentType = "CONTEST_044";
+        public const string ContestCancelledIntegrityLimit = "CONTEST_045";
+        public const string ContestCancelledTabLimit = "CONTEST_046";
     }
 
     // Code Studio errors (CODESTUDIO_xxx)

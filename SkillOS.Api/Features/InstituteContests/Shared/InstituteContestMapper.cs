@@ -87,9 +87,12 @@ public static class InstituteContestMapper
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
         var isGlobal = !contest.UniversityId.HasValue;
 
-        var enrolledCount = cohorts.Count > 0
+        var eligibleLearnerCount = cohorts.Count > 0
             ? (cohortEnrolledCounts is null ? 0 : cohorts.Sum(c => cohortEnrolledCounts.GetValueOrDefault(c.Id, 0)))
             : (instituteTotalLearners ?? activeCount);
+        // Never render a participant total whose denominator is smaller than actual registrations.
+        // This can happen for public/global contests where the institute learner pool is zero.
+        var enrolledCount = Math.Max(eligibleLearnerCount, activeCount);
 
         var cohortName = cohorts.Count > 0
             ? string.Join(" • ", cohorts.Select(c => c.Name))

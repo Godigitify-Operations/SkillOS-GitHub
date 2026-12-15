@@ -1,5 +1,6 @@
 using ErrorOr;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
@@ -71,12 +72,16 @@ public sealed class FinishContestAttemptHandler(
                 localizer[ErrorCodes.Contest.SubmissionWindowEnded]);
         }
 
-        if (!string.IsNullOrEmpty(participant.IntegrityNote) &&
-            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        if (participant.CompletedAtUtc.HasValue)
+        {
+            return true;
+        }
+
+        if (participant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
         {
             return Error.Validation(
                 ErrorCodes.Contest.NotAcceptingLiveActivity,
-                participant.IntegrityNote);
+                participant.CancellationReason ?? participant.IntegrityNote);
         }
 
         if (contest.TabSwitchLimit > 0 && participant.TabSwitches >= contest.TabSwitchLimit)
@@ -86,8 +91,19 @@ public sealed class FinishContestAttemptHandler(
                 "Tab switch limit exceeded. Submissions are locked until an administrator approves re-entry.");
         }
 
-        if (participant.CompletedAtUtc.HasValue)
+        var claimed = await participants.TryClaimCompletionAsync(participant.Id, nowUtc, cancellationToken);
+        if (!claimed)
         {
+            var latest = await participants.Get()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == participant.Id && !p.IsDeleted, cancellationToken);
+            if (latest?.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
+            {
+                return Error.Validation(
+                    ErrorCodes.Contest.NotAcceptingLiveActivity,
+                    latest.CancellationReason ?? latest.IntegrityNote);
+            }
+
             return true;
         }
 
@@ -108,14 +124,6 @@ public sealed class FinishContestAttemptHandler(
             nowUtc,
             cancellationToken);
 
-        participant.CompletedAtUtc = nowUtc;
-        participant.LastActiveAtUtc = nowUtc;
-        if (string.Equals(participant.IntegrityNote, "Approved by admin", StringComparison.OrdinalIgnoreCase))
-        {
-            participant.IntegrityNote = "Clean";
-        }
-
-        await participants.UpdateAsync(participant, cancellationToken);
         return true;
     }
 }

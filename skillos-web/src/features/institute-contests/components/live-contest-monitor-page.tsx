@@ -150,7 +150,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const {
     leaderboardRows,
     submissions,
-    initialAlerts: alerts,
+    cancelledParticipants,
     announcements,
     enrolledStudents,
     isLoading: isMonitorLoading,
@@ -284,70 +284,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     };
   }, [contest?.status]);
 
-  const groupedAlerts = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        key: string;
-        studentName: string;
-        rollNumber: string;
-        totalCount: number;
-        unresolvedCount: number;
-        hasHighSeverity: boolean;
-        latestSignal: string;
-        latestDetail: string;
-        latestDetectedAt: string;
-        actionableAlertId: string;
-        integrityNote?: string;
-      }
-    >();
-
-    const noteByStudent = new Map<string, string>();
-    for (const row of leaderboardRows) {
-      noteByStudent.set(
-        `${row.rollNumber}::${row.studentName}`.toLowerCase(),
-        row.integrityNote,
-      );
-    }
-
-    for (const alert of alerts) {
-      const key = `${alert.rollNumber}::${alert.studentName}`.toLowerCase();
-      const existing = map.get(key);
-      if (!existing) {
-        map.set(key, {
-          key,
-          studentName: alert.studentName,
-          rollNumber: alert.rollNumber,
-          totalCount: 1,
-          unresolvedCount: alert.resolved ? 0 : 1,
-          hasHighSeverity: alert.severity === "high",
-          latestSignal: alert.signal,
-          latestDetail: alert.detail,
-          latestDetectedAt: alert.detectedAt,
-          actionableAlertId: alert.id,
-          integrityNote: noteByStudent.get(key),
-        });
-      } else {
-        existing.totalCount += 1;
-        if (!alert.resolved) {
-          existing.unresolvedCount += 1;
-          existing.actionableAlertId = alert.id;
-        }
-        if (alert.severity === "high") {
-          existing.hasHighSeverity = true;
-        }
-      }
-    }
-
-    return Array.from(map.values()).sort(
-      (a, b) => Number(b.unresolvedCount > 0) - Number(a.unresolvedCount > 0),
-    );
-  }, [alerts, leaderboardRows]);
-
-  const flaggedStudentsCount = useMemo(
-    () => groupedAlerts.filter((g) => g.unresolvedCount > 0).length,
-    [groupedAlerts],
-  );
+  const flaggedStudentsCount = cancelledParticipants.length;
 
   const filteredLeaderboard = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1203,10 +1140,10 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
-                Proctoring &amp; Integrity Event Log
+                Cancelled Tests
               </h2>
               <p className="text-xs text-muted-foreground">
-                Review window-focus transitions, clipboard events, and similarity flags.
+                Students appear here only after the contest state marks their test as cancelled. Individual proctoring flags are not listed as cases here.
               </p>
             </div>
             <Button
@@ -1221,78 +1158,56 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             </Button>
           </div>
 
-          {groupedAlerts.length === 0 ? (
+          {cancelledParticipants.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted-foreground">
-              No integrity flags recorded for this contest.
+              No tests have been cancelled for this contest.
             </p>
           ) : (
-            groupedAlerts.map((group) => {
-              const allResolved = group.unresolvedCount === 0;
-              const isCancelled = group.integrityNote?.toLowerCase().startsWith("test cancelled");
+            cancelledParticipants.map((participant) => {
+              const isPending = participant.reviewStatus === "pending";
+              const alertId = participant.alertId;
               return (
                 <div
-                  key={group.key}
-                  className={cn(
-                    "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4",
-                    allResolved
-                      ? "border-border/70 bg-muted/20 opacity-75"
-                      : group.hasHighSeverity || isCancelled
-                        ? "border-rose-200 bg-rose-50/40"
-                        : "border-amber-200 bg-amber-50/40",
-                  )}
+                  key={participant.participantId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/40 p-4"
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <div
-                      className={cn(
-                        "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
-                        group.hasHighSeverity || isCancelled
-                          ? "bg-rose-100 text-rose-600"
-                          : "bg-amber-100 text-amber-600",
-                      )}
-                    >
-                      {group.hasHighSeverity || isCancelled ? (
-                        <Flag className="size-4" />
-                      ) : (
-                        <AlertTriangle className="size-4" />
-                      )}
+                    <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+                      <Flag className="size-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">
-                          {group.studentName}
+                          {participant.studentName}
                         </span>
                         <span className="font-mono text-xs text-muted-foreground">
-                          {group.rollNumber}
+                          {participant.rollNumber}
                         </span>
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                          {group.totalCount} {group.totalCount === 1 ? "flag" : "flags"}
+                        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                          Test Cancelled
                         </span>
-                        {isCancelled && (
-                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                            Test Cancelled
+                        {!isPending && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            Rejected
                           </span>
                         )}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Latest: {group.latestSignal} • {group.latestDetectedAt}
+                        {participant.cancellationReason} • {participant.cancelledAt}
                       </p>
                     </div>
                   </div>
 
                   {canEditContest ? (
-                    allResolved ? (
+                    !isPending || !alertId ? (
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        disabled={resolveAlertMutation.isPending}
-                        className="h-9 gap-1.5 rounded-full px-4 text-sm font-semibold cursor-pointer"
-                        onClick={() => void handleAlertDecision(group.actionableAlertId)}
+                        disabled
+                        className="h-9 gap-1.5 rounded-full px-4 text-sm font-semibold"
                       >
-                        {resolvingAction === `${group.actionableAlertId}:toggle` && (
-                          <Loader2 className="size-4 animate-spin" />
-                        )}
-                        Reviewed
+                        {participant.reviewStatus === "rejected" ? "Rejected" : "Review unavailable"}
                       </Button>
                     ) : (
                       <div className="flex items-center gap-2">
@@ -1302,9 +1217,9 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                           size="sm"
                           disabled={resolveAlertMutation.isPending}
                           className="h-9 gap-1.5 rounded-full border-emerald-300 px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
-                          onClick={() => void handleAlertDecision(group.actionableAlertId, true)}
+                          onClick={() => void handleAlertDecision(alertId, true)}
                         >
-                          {resolvingAction === `${group.actionableAlertId}:true` && (
+                          {resolvingAction === `${alertId}:true` && (
                             <Loader2 className="size-4 animate-spin" />
                           )}
                           Allow
@@ -1315,9 +1230,9 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                           size="sm"
                           disabled={resolveAlertMutation.isPending}
                           className="h-9 gap-1.5 rounded-full border-rose-300 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800 cursor-pointer"
-                          onClick={() => void handleAlertDecision(group.actionableAlertId, false)}
+                          onClick={() => void handleAlertDecision(alertId, false)}
                         >
-                          {resolvingAction === `${group.actionableAlertId}:false` && (
+                          {resolvingAction === `${alertId}:false` && (
                             <Loader2 className="size-4 animate-spin" />
                           )}
                           Reject
@@ -1326,7 +1241,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                     )
                   ) : (
                     <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                      {allResolved ? "Reviewed" : "Pending Review"}
+                      {isPending ? "Pending Review" : "Rejected"}
                     </span>
                   )}
                 </div>

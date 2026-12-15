@@ -12,6 +12,7 @@ import {
   Clock,
   GraduationCap,
   Layers,
+  Loader2,
   Pencil,
   Plus,
   RotateCcw,
@@ -830,7 +831,7 @@ export function InstituteContestsCatalogPage() {
       <AlertDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (!open && !deleteContestMutation.isPending) setDeleteTarget(null);
         }}
       >
         <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[16px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
@@ -851,14 +852,19 @@ export function InstituteContestsCatalogPage() {
           </AlertDialogHeader>
 
           <AlertDialogFooter className="-mx-6 -mb-6 mt-1 gap-2 border-t border-border bg-muted/30 px-6 py-3.5 sm:justify-end">
-            <AlertDialogCancel className="h-10 rounded-full border-[#E2E8F0] px-4 text-sm font-semibold text-[#3546CA] hover:bg-[#EEF2FF]/60 hover:text-[#2c3bb0] cursor-pointer">
+            <AlertDialogCancel
+              disabled={deleteContestMutation.isPending}
+              className="h-10 rounded-full border-[#E2E8F0] px-4 text-sm font-semibold text-[#3546CA] hover:bg-[#EEF2FF]/60 hover:text-[#2c3bb0] cursor-pointer disabled:cursor-not-allowed"
+            >
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="h-10 gap-2 rounded-full bg-[#3546CA] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2c3bb0] cursor-pointer"
+              className="h-10 gap-2 rounded-full bg-[#3546CA] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2c3bb0] cursor-pointer disabled:cursor-wait"
               disabled={deleteContestMutation.isPending}
-              onClick={() => {
-                if (!deleteTarget) return;
+              aria-busy={deleteContestMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (!deleteTarget || deleteContestMutation.isPending) return;
                 const target = deleteTarget;
                 void deleteContestMutation
                   .mutateAsync({ slug: target.slug, contestId: target.id })
@@ -871,8 +877,12 @@ export function InstituteContestsCatalogPage() {
                   });
               }}
             >
-              <Trash2 className="size-3.5" />
-              {deleteContestMutation.isPending ? "Deleting..." : "Delete Contest"}
+              {deleteContestMutation.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="size-3.5" aria-hidden="true" />
+              )}
+              {deleteContestMutation.isPending ? "Deleting…" : "Delete Contest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

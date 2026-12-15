@@ -71,10 +71,12 @@ export interface AutomatedProctoringState {
 }
 
 const CHUNK_TIMESLICE_MS = 10_000;
-const FACE_CHECK_INTERVAL_MS = 2_500;
-const CLIENT_SIGNAL_COOLDOWN_MS = 10_000;
-const MAX_AUDIO_OR_MULTIFACE_ALERTS = 2;
-
+const FACE_CHECK_INTERVAL_MS = 2_000;
+const CLIENT_SIGNAL_COOLDOWN_MS = 6_000;
+const AUDIO_SIGNAL_COOLDOWN_MS = 15_000;
+export const MAX_PROCTORING_VIOLATIONS = 2;
+const MIN_SPEECH_RMS = 0.033;
+const MIN_CLEAR_SPEECH_DURATION_MS = 750;
 function pickSupportedMimeType(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
   const candidates = [
@@ -127,10 +129,14 @@ export function useAutomatedProctoring({
   const screenChunkIdxRef = useRef(0);
   const faceTimerRef = useRef<number | null>(null);
   const faceDetectorRef = useRef<{ detectForVideo: (v: HTMLVideoElement, t: number) => { detections?: unknown[] }; close?: () => void } | null>(null);
+  const objectDetectorRef = useRef<{ detectForVideo: (v: HTMLVideoElement, t: number) => { detections?: Array<{ categories?: Array<{ categoryName?: string; score?: number }> }> }; close?: () => void } | null>(null);
   const vadRef = useRef<{ destroy?: () => void; pause?: () => Promise<void> } | null>(null);
   const lastSignalAtRef = useRef<Record<string, number>>({});
   const missingFaceStreakRef = useRef(0);
+  const multipleFaceStreakRef = useRef(0);
+  const phoneStreakRef = useRef(0);
   const audioCountRef = useRef(0);
+  const clearSpeechDurationRef = useRef(0);
   const multiFaceCountRef = useRef(0);
   const autoSubmittedRef = useRef(false);
   const cancelledRef = useRef(false);
@@ -177,7 +183,10 @@ export function useAutomatedProctoring({
           : signal;
       const now = Date.now();
       const lastSent = lastSignalAtRef.current[cooldownKey] ?? 0;
-      if (now - lastSent < CLIENT_SIGNAL_COOLDOWN_MS) {
+      const cooldownMs = signal === "speech_detected"
+        ? AUDIO_SIGNAL_COOLDOWN_MS
+        : CLIENT_SIGNAL_COOLDOWN_MS;
+      if (now - lastSent < cooldownMs) {
         return;
       }
       lastSignalAtRef.current[cooldownKey] = now;
@@ -192,12 +201,6 @@ export function useAutomatedProctoring({
 
       if (showToast) {
         toast.warning(`Proctoring rule: ${detail}`);
-      }
-
-      if (audioCountRef.current > MAX_AUDIO_OR_MULTIFACE_ALERTS) {
-        triggerCancellation("Test cancelled: audio/speech detected more than 2 times.");
-      } else if (multiFaceCountRef.current > MAX_AUDIO_OR_MULTIFACE_ALERTS) {
-        triggerCancellation("Test cancelled: multiple faces detected more than 2 times.");
       }
 
       try {
@@ -260,7 +263,7 @@ export function useAutomatedProctoring({
         // Keep local tracking if API is temporarily unreachable (e.g. preview mode)
       }
     },
-    [contestId, enabled, slug, triggerCancellation],
+    [contestId, enabled, slug, tabSwitchLimit, triggerCancellation],
   );
 
   const uploadChunk = useCallback(
@@ -325,16 +328,15 @@ export function useAutomatedProctoring({
     try {
       const vision = await import("@mediapipe/tasks-vision");
       const fileset = await vision.FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm",
+        "/proctoring/wasm",
       );
       const detector = await vision.FaceDetector.createFromOptions(fileset, {
         baseOptions: {
-          modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+          modelAssetPath: "/proctoring/models/blaze_face_short_range.tflite",
           delegate: "GPU",
         },
         runningMode: "VIDEO",
-        minDetectionConfidence: 0.5,
+        minDetectionConfidence: 0.58,
       });
 
       if (!isMountedRef.current) {
@@ -343,6 +345,19 @@ export function useAutomatedProctoring({
       }
 
       faceDetectorRef.current = detector;
+      try {
+        objectDetectorRef.current = await vision.ObjectDetector.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: "/proctoring/models/efficientdet_lite0.tflite",
+            delegate: "GPU",
+          },
+          runningMode: "VIDEO",
+          scoreThreshold: 0.65,
+          maxResults: 10,
+        });
+      } catch {
+        // Phone detection is unavailable in this browser; face detection remains active.
+      }
       setFaceStatus("ok");
 
       if (faceTimerRef.current !== null) {
@@ -360,8 +375,9 @@ export function useAutomatedProctoring({
 
           if (count === 0) {
             missingFaceStreakRef.current += 1;
+            multipleFaceStreakRef.current = 0;
             setFaceStatus("no_face");
-            if (missingFaceStreakRef.current >= 2) {
+            if (missingFaceStreakRef.current >= 3) {
               void reportIntegritySignal(
                 "no_face_detected",
                 "No face detected in camera frame",
@@ -369,14 +385,32 @@ export function useAutomatedProctoring({
             }
           } else if (count > 1) {
             missingFaceStreakRef.current = 0;
+            multipleFaceStreakRef.current += 1;
             setFaceStatus("multiple_faces");
-            void reportIntegritySignal(
-              "multiple_faces_detected",
-              `Multiple people detected in camera frame (${count})`,
-            );
+            if (multipleFaceStreakRef.current >= 2) {
+              void reportIntegritySignal(
+                "multiple_faces_detected",
+                `Multiple people detected in camera frame (${count})`,
+              );
+            }
           } else {
             missingFaceStreakRef.current = 0;
+            multipleFaceStreakRef.current = 0;
             setFaceStatus("ok");
+          }
+          const objectResult = objectDetectorRef.current?.detectForVideo(video, performance.now());
+          const phoneDetected = objectResult?.detections?.some((detection) =>
+            detection.categories?.some((category) =>
+              category.categoryName?.toLowerCase() === "cell phone" && (category.score ?? 0) >= 0.62,
+            ),
+          );
+          if (phoneDetected) {
+            phoneStreakRef.current += 1;
+            if (phoneStreakRef.current >= 2) {
+              void reportIntegritySignal("phone_detected", "A phone was detected in camera frame");
+            }
+          } else {
+            phoneStreakRef.current = 0;
           }
         } catch {
           // Ignore transient frame decode errors
@@ -396,16 +430,31 @@ export function useAutomatedProctoring({
         const { MicVAD } = await import("@ricky0123/vad-web");
         const vad = await MicVAD.new({
           model: "legacy",
-          baseAssetPath:
-            "https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/",
-          onnxWASMBasePath:
-            "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/",
+          // Keep requiring sustained speech while allowing slightly quieter voice activity through.
+          positiveSpeechThreshold: 0.73,
+          negativeSpeechThreshold: 0.6,
+          minSpeechMs: 1_400,
+          baseAssetPath: "/proctoring/vad/",
+          onnxWASMBasePath: "/proctoring/onnx/",
           getStream: async () => micStream,
           pauseStream: async () => {},
           resumeStream: async () => micStream,
           startOnLoad: true,
+          onFrameProcessed: (probabilities, frame) => {
+            let sumSquares = 0;
+            for (let i = 0; i < frame.length; i++) {
+              sumSquares += frame[i] * frame[i];
+            }
+            const rms = Math.sqrt(sumSquares / frame.length);
+            if (probabilities.isSpeech >= 0.73 && rms >= MIN_SPEECH_RMS) {
+              clearSpeechDurationRef.current += (frame.length / 16_000) * 1_000;
+            } else {
+              clearSpeechDurationRef.current = 0;
+            }
+          },
           onSpeechRealStart: () => {
             if (!isMountedRef.current) return;
+            if (clearSpeechDurationRef.current < MIN_CLEAR_SPEECH_DURATION_MS) return;
             setSpeechActive(true);
             void reportIntegritySignal(
               "speech_detected",
@@ -413,11 +462,13 @@ export function useAutomatedProctoring({
             );
           },
           onSpeechEnd: () => {
+            clearSpeechDurationRef.current = 0;
             if (isMountedRef.current) {
               setSpeechActive(false);
             }
           },
           onVADMisfire: () => {
+            clearSpeechDurationRef.current = 0;
             if (isMountedRef.current) {
               setSpeechActive(false);
             }
@@ -479,11 +530,13 @@ export function useAutomatedProctoring({
     }
   }, [reportIntegritySignal, startChunkedRecorder]);
 
-  const reenterFullscreen = useCallback(async (): Promise<boolean> => {
+  const reenterFullscreen = useCallback(async (showToast = true): Promise<boolean> => {
     if (typeof document === "undefined") return false;
     if (document.fullscreenElement) return true;
-    if (!document.documentElement.requestFullscreen) {
-      toast.error("Fullscreen mode is not supported in this browser.");
+    if (document.fullscreenEnabled === false || !document.documentElement.requestFullscreen) {
+      if (showToast) {
+        toast.error("Fullscreen is unavailable here. Open the contest in a supported browser tab.");
+      }
       return false;
     }
     try {
@@ -491,7 +544,9 @@ export function useAutomatedProctoring({
       setIsFullscreen(true);
       return true;
     } catch {
-      toast.error("Please allow fullscreen mode to continue the contest.");
+      if (showToast) {
+        toast.error("Fullscreen was blocked. Allow fullscreen for this site, then try again.");
+      }
       return false;
     }
   }, []);
@@ -503,6 +558,8 @@ export function useAutomatedProctoring({
     }
     faceDetectorRef.current?.close?.();
     faceDetectorRef.current = null;
+    objectDetectorRef.current?.close?.();
+    objectDetectorRef.current = null;
 
     vadRef.current?.destroy?.();
     vadRef.current = null;
@@ -531,26 +588,47 @@ export function useAutomatedProctoring({
     setIsStarting(true);
 
     try {
+      const wasAlreadyFullscreen =
+        typeof document !== "undefined" && Boolean(document.fullscreenElement);
       setCameraStatus("requesting");
       setMicStatus("requesting");
 
-      let mediaStream: MediaStream | null = null;
-      if (navigator.mediaDevices?.getUserMedia) {
-        try {
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-            audio: true,
-          });
-        } catch {
-          mediaStream = null;
+      const resetFailedStart = () => {
+        stopProctoring();
+        setCameraStatus("idle");
+        setMicStatus("idle");
+        setScreenStatus("idle");
+        if (!wasAlreadyFullscreen && typeof document !== "undefined" && document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
         }
+      };
+
+      // Request fullscreen first while the start-button gesture is still active. Opening the
+      // screen picker first can consume or suspend that activation in some browsers.
+      const fullscreenPromise = fullScreenEnforcement
+        ? reenterFullscreen(false)
+        : Promise.resolve(true);
+      const screenSharePromise = requestScreenShare();
+      let mediaRequest: Promise<MediaStream | null> = Promise.resolve(null);
+      if (navigator.mediaDevices?.getUserMedia) {
+        mediaRequest = navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: true,
+        }).catch(() => null);
       }
+
+      const [screenOk, fsOk, mediaStream] = await Promise.all([
+        screenSharePromise,
+        fullscreenPromise,
+        mediaRequest,
+      ]);
 
       const hasVideo = Boolean(mediaStream && mediaStream.getVideoTracks().length > 0);
       const hasAudio = Boolean(mediaStream && mediaStream.getAudioTracks().length > 0);
 
       if (!mediaStream || !hasVideo || !hasAudio) {
         mediaStream?.getTracks().forEach((t) => t.stop());
+        resetFailedStart();
         setCameraStatus(hasVideo ? "idle" : "denied");
         setMicStatus(hasAudio ? "idle" : "denied");
         if (!hasVideo) {
@@ -593,18 +671,17 @@ export function useAutomatedProctoring({
         };
       });
 
-      const screenOk = await requestScreenShare();
       if (!screenOk) {
-        stopProctoring();
+        resetFailedStart();
         toast.error("Screen sharing is required to start the contest.");
         return;
       }
 
-      if (fullScreenEnforcement) {
-        const fsOk = await reenterFullscreen();
-        if (!fsOk) {
-          stopProctoring();
-          toast.error("Fullscreen mode is required to start the contest.");
+      if (fullScreenEnforcement && !fsOk && !document.fullscreenElement) {
+        const fullscreenAfterScreenPick = await reenterFullscreen(false);
+        if (!fullscreenAfterScreenPick) {
+          resetFailedStart();
+          toast.error("Fullscreen could not start automatically. Please allow fullscreen and try again.");
           return;
         }
       }
@@ -685,9 +762,13 @@ export function useAutomatedProctoring({
 
     const handleKeyGuard = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      const isPrintScreen = key === "printscreen";
+      const isPrintScreen =
+        key === "printscreen" || key === "print screen" || e.code === "PrintScreen";
       const isMacScreenshot =
-        e.metaKey && e.shiftKey && (key === "3" || key === "4" || key === "5");
+        e.metaKey &&
+        e.shiftKey &&
+        (["3", "4", "5", "6"].includes(key) ||
+          ["Digit3", "Digit4", "Digit5", "Digit6"].includes(e.code));
       const isWinSnip = (e.metaKey || e.ctrlKey) && e.shiftKey && key === "s";
 
       if (isPrintScreen || isMacScreenshot || isWinSnip) {

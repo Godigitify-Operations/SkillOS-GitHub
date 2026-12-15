@@ -2,6 +2,17 @@ import type { Http } from "@/api/core/http";
 import { API_PATH } from "./apipath";
 
 export type LearnerContestStatus = "ongoing" | "upcoming" | "completed";
+export type ContestPhase = "upcoming" | "live" | "ended";
+export type ContestStudentStatus = "not_enrolled" | "enrolled" | "submitted" | "cancelled";
+export type ContestStudentAction =
+  | "enroll"
+  | "upcoming"
+  | "proceed"
+  | "view_results"
+  | "contest_ended"
+  | "registration_closed"
+  | "contact_admin"
+  | "unavailable";
 
 export interface LearnerContestCard {
   id: string;
@@ -21,6 +32,10 @@ export interface LearnerContestCard {
   tags: string[];
   isJoined: boolean;
   hasSubmitted?: boolean;
+  phase: ContestPhase;
+  registrationOpen: boolean;
+  studentStatus: ContestStudentStatus;
+  studentAction: ContestStudentAction;
 }
 
 export interface LearnerContestsSummary {
@@ -108,6 +123,11 @@ export interface LearnerSkillMastery {
 
 export interface LearnerContestReportRow {
   contestId: string;
+  participantId: string;
+  candidateName: string;
+  rollNumber: string;
+  scorePoints: number;
+  maximumPoints: number;
   slug: string;
   title: string;
   category: string;
@@ -192,6 +212,16 @@ export interface RunContestSampleResult {
   cases: RunContestSampleCaseResult[];
 }
 
+export interface LearnerContestScoreSummary {
+  participantId: string;
+  candidateName: string;
+  rollNumber: string;
+  scorePoints: number;
+  solvedCount: number;
+  accuracyPercent: number;
+  status: string;
+}
+
 export interface LearnerContestDetail {
   id: string;
   slug: string;
@@ -229,6 +259,11 @@ export interface LearnerContestDetail {
   cancellationReason?: string | null;
   personalDeadlineIso?: string | null;
   drafts?: Record<string, string> | null;
+  myScore?: LearnerContestScoreSummary | null;
+  phase: ContestPhase;
+  registrationOpen: boolean;
+  studentStatus: ContestStudentStatus;
+  studentAction: ContestStudentAction;
 }
 
 export interface GetLearnerContestAnalyticsParams {

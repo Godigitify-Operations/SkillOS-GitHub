@@ -94,12 +94,12 @@ public sealed class JoinContestHandler : IRequestHandler<JoinContestCommand, Err
 
         var (contest, participant) = result.Value;
 
-        if (!string.IsNullOrEmpty(participant.IntegrityNote) &&
-            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        if (participant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
         {
+            var reason = participant.CancellationReason ?? participant.IntegrityNote;
             return Error.Validation(
                 SkillOS.Services.Errors.ErrorCodes.Contest.NotAcceptingLiveActivity,
-                $"{participant.IntegrityNote} Please ask an administrator to approve your re-entry.");
+                $"{reason} Please ask an administrator to approve your re-entry.");
         }
 
         if (participant.CompletedAtUtc.HasValue)

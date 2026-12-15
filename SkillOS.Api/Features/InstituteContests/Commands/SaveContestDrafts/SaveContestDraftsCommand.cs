@@ -54,12 +54,11 @@ public sealed class SaveContestDraftsHandler(
                 "This contest attempt has already been completed.");
         }
 
-        if (!string.IsNullOrEmpty(participant.IntegrityNote) &&
-            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        if (participant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
         {
             return Error.Validation(
                 ErrorCodes.Contest.NotAcceptingLiveActivity,
-                participant.IntegrityNote);
+                participant.CancellationReason ?? participant.IntegrityNote);
         }
 
         if (contest.TabSwitchLimit > 0 && participant.TabSwitches >= contest.TabSwitchLimit)
@@ -79,7 +78,44 @@ public sealed class SaveContestDraftsHandler(
 
         participant.DraftsJson = serialized;
         participant.LastActiveAtUtc = DateTime.UtcNow;
-        await participants.UpdateAsync(participant, cancellationToken);
+
+        var updatedParticipant = await participants.UpdateWithConcurrencyRetryAsync(
+            participant.Id,
+            current =>
+            {
+                if (current.CompletedAtUtc.HasValue ||
+                    current.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled ||
+                    (contest.TabSwitchLimit > 0 && current.TabSwitches >= contest.TabSwitchLimit))
+                {
+                    return;
+                }
+
+                current.DraftsJson = serialized;
+                current.LastActiveAtUtc = DateTime.UtcNow;
+            },
+            cancellationToken);
+
+        if (updatedParticipant.CompletedAtUtc.HasValue)
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                "This contest attempt has already been completed.");
+        }
+
+        if (updatedParticipant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                updatedParticipant.CancellationReason ?? updatedParticipant.IntegrityNote);
+        }
+
+        if (contest.TabSwitchLimit > 0 && updatedParticipant.TabSwitches >= contest.TabSwitchLimit)
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                "Tab switch limit exceeded. Draft saving is locked until an administrator approves re-entry.");
+        }
+
         return true;
     }
 }

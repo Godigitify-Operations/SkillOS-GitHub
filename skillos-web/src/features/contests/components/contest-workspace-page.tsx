@@ -24,9 +24,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
+import { useSession } from "@/lib/auth/use-session";
 import { api } from "@/api/client";
 import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
 import {
+  MAX_PROCTORING_VIOLATIONS,
   useAutomatedProctoring,
   type AutomatedProctoringState,
 } from "../hooks/use-automated-proctoring";
@@ -377,20 +379,20 @@ function ProctorStatusPanel({
         <span
           className={`flex items-center justify-between rounded-[8px] border px-2 py-1 ${statusToneClass(
             proctoring.audioAlertCount === 0,
-            proctoring.audioAlertCount <= 2,
+            proctoring.audioAlertCount <= MAX_PROCTORING_VIOLATIONS,
           )}`}
         >
           <span>Audio</span>
-          <span>{proctoring.audioAlertCount}/2</span>
+          <span>{proctoring.audioAlertCount}/{MAX_PROCTORING_VIOLATIONS}</span>
         </span>
         <span
           className={`flex items-center justify-between rounded-[8px] border px-2 py-1 ${statusToneClass(
             proctoring.multiFaceAlertCount === 0,
-            proctoring.multiFaceAlertCount <= 2,
+            proctoring.multiFaceAlertCount <= MAX_PROCTORING_VIOLATIONS,
           )}`}
         >
           <span>Faces</span>
-          <span>{proctoring.multiFaceAlertCount}/2</span>
+          <span>{proctoring.multiFaceAlertCount}/{MAX_PROCTORING_VIOLATIONS}</span>
         </span>
       </div>
     </div>
@@ -412,6 +414,8 @@ const FALLBACK_PROBLEMS: LearnerContestProblem[] = [
 
 export function ContestWorkspacePage({ slug }: { slug: string }) {
   const router = useRouter();
+  const { user } = useSession();
+  const draftStorageKey = user?.userId ? `contest-drafts:${user.userId}:${slug}` : null;
   const detailQuery = useLearnerContestDetailQuery(slug);
   const contest = detailQuery.data;
 
@@ -438,18 +442,19 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   >({});
   const [codeByProblemAndLanguage, setCodeByProblemAndLanguage] = useState<
     Record<string, string>
-  >(() => {
-    if (typeof window === "undefined") return {};
+  >({});
+  const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(null);
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  const timeoutSubmittedRef = useRef(false);
+  const cachedLocalDrafts = useMemo<Record<string, string>>(() => {
+    if (!draftStorageKey || typeof window === "undefined") return {};
     try {
-      const raw = window.localStorage.getItem(`contest-drafts:${slug}`);
+      const raw = window.localStorage.getItem(draftStorageKey);
       return raw ? (JSON.parse(raw) as Record<string, string>) : {};
     } catch {
       return {};
     }
-  });
-  const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(null);
-  const [remainingMs, setRemainingMs] = useState<number | null>(null);
-  const timeoutSubmittedRef = useRef(false);
+  }, [draftStorageKey]);
   const restoredDrafts = useMemo(() => {
     const code: Record<string, string> = {};
     const langs: Record<string, string> = {};
@@ -466,8 +471,8 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   }, [contest]);
 
   const effectiveCodeByProblemAndLanguage = useMemo(
-    () => ({ ...restoredDrafts.code, ...codeByProblemAndLanguage }),
-    [restoredDrafts.code, codeByProblemAndLanguage],
+    () => ({ ...restoredDrafts.code, ...cachedLocalDrafts, ...codeByProblemAndLanguage }),
+    [restoredDrafts.code, cachedLocalDrafts, codeByProblemAndLanguage],
   );
   const effectiveLanguageByProblem = useMemo(
     () => ({ ...restoredDrafts.langs, ...languageByProblem }),
@@ -525,13 +530,15 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     }
     const persistDrafts = async () => {
       const currentDrafts = draftsRef.current;
-      try {
-        window.localStorage.setItem(
-          `contest-drafts:${slug}`,
-          JSON.stringify(currentDrafts),
-        );
-      } catch {
-        // Ignore storage quota errors
+      if (draftStorageKey) {
+        try {
+          window.localStorage.setItem(
+            draftStorageKey,
+            JSON.stringify(currentDrafts),
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
       }
       try {
         await api.learnerContests.saveDrafts(slug, {
@@ -559,7 +566,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem, contest?.id, proctoring.isStarted, slug]);
 
   useEffect(() => {
-    if (!contest || contest.status === "completed" || contest.hasSubmitted || contest.isTestCancelled) {
+    if (!contest || contest.phase === "ended" || contest.hasSubmitted || contest.isTestCancelled) {
       return;
     }
     const deadlineIso = contest.personalDeadlineIso || contest.endIso;
@@ -757,7 +764,9 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
           review: legendCounts.review,
         }),
       );
-      window.localStorage.removeItem(`contest-drafts:${slug}`);
+      if (draftStorageKey) {
+        window.localStorage.removeItem(draftStorageKey);
+      }
     } catch {
       // Ignore storage errors
     }
@@ -834,7 +843,33 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     );
   }
 
-  if (contest.status === "completed" || contest.hasSubmitted) {
+  if (contest.studentAction === "upcoming" || contest.studentAction === "enroll") {
+    return (
+      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+        <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
+          <div className="max-w-md rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
+            <h1 className="text-[20px] font-semibold text-[#0F172A]">
+              {contest.studentAction === "upcoming" ? "Contest Is Upcoming" : "Enrollment Required"}
+            </h1>
+            <p className="mt-2 text-[14px] text-[#475569]">
+              {contest.studentAction === "upcoming"
+                ? "The workspace will be available when the contest starts."
+                : "Enroll in this contest before entering the workspace."}
+            </p>
+            <Link
+              href={`/contests/${encodeURIComponent(contest.slug)}`}
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#3546CA] px-5 text-[13px] font-semibold text-white"
+            >
+              <ArrowLeft className="size-4" />
+              Back to Contest
+            </Link>
+          </div>
+        </div>
+      </StudentPortalShell>
+    );
+  }
+
+  if (contest.phase === "ended" || contest.hasSubmitted) {
     return (
       <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
         <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
@@ -1480,7 +1515,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="size-4 shrink-0 text-[#3546CA]" />
-                  <span>Automated face-in-frame &amp; speech activity detection</span>
+                  <span>Automated face, phone &amp; speech detection</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldAlert className="size-4 shrink-0 text-[#DC2626]" />
@@ -1491,21 +1526,13 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
                 <li className="flex items-center gap-2">
                   <ShieldAlert className="size-4 shrink-0 text-[#DC2626]" />
                   <span>
-                    More than 2 audio or multiple-face detections cancels the test
+                    First 2 alerts warn you; a 3rd repeat of a monitored violation cancels the test
                   </span>
                 </li>
                 {contest.fullScreenEnforcement && (
                   <li className="flex items-center gap-2">
                     <ShieldAlert className="size-4 shrink-0 text-[#B45309]" />
                     <span>Fullscreen mode required throughout the contest</span>
-                  </li>
-                )}
-                {contest.tabSwitchLimit > 0 && (
-                  <li className="flex items-center gap-2">
-                    <ShieldAlert className="size-4 shrink-0 text-[#B45309]" />
-                    <span>
-                      Auto-submit triggered after {contest.tabSwitchLimit} rule strikes
-                    </span>
                   </li>
                 )}
               </ul>

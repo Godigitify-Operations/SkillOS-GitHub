@@ -112,6 +112,13 @@ public sealed class SubmitContestSolutionHandler
                 "This contest attempt has already been completed.");
         }
 
+        if (participant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                participant.CancellationReason ?? participant.IntegrityNote);
+        }
+
         if (contest.TabSwitchLimit > 0 && participant.TabSwitches >= contest.TabSwitchLimit)
         {
             return Error.Validation(

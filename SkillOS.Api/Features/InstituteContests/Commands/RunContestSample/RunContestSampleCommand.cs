@@ -103,12 +103,11 @@ public sealed class RunContestSampleHandler
         }
 
         var (contest, participant) = accessResult.Value;
-        if (!string.IsNullOrEmpty(participant.IntegrityNote) &&
-            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase))
+        if (participant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
         {
             return Error.Validation(
                 ErrorCodes.Contest.NotAcceptingLiveActivity,
-                participant.IntegrityNote);
+                participant.CancellationReason ?? participant.IntegrityNote);
         }
         var problemCode = request.ProblemCode.Trim().ToUpperInvariant();
         var problem = contest.Problems.FirstOrDefault(

@@ -11,6 +11,7 @@ import type {
 import { CONTEST_STATUS_META } from "./mock-contests";
 import type {
   ContestAnnouncement,
+  ContestCancelledParticipant,
   ContestEnrolledStudent,
   ContestEvaluatedVerdict,
   ContestIntegrityAlert,
@@ -183,6 +184,7 @@ export function useContestMonitorData(slug: string, contestId?: string): {
   leaderboardRows: ContestLeaderboardRow[];
   submissions: ContestSubmissionRow[];
   initialAlerts: ContestIntegrityAlert[];
+  cancelledParticipants: ContestCancelledParticipant[];
   announcements: ContestAnnouncement[];
   enrolledStudents: ContestEnrolledStudent[];
   isLoading: boolean;
@@ -196,8 +198,10 @@ export function useContestMonitorData(slug: string, contestId?: string): {
     select: (res) => res.data,
     enabled: Boolean(slug),
     staleTime: 10_000,
-    refetchInterval: (query) =>
-      query.state.data?.data?.contest?.status === "live" ? 15_000 : false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.contest?.status;
+      return status === "ended" || status === "draft" ? false : 15_000;
+    },
   });
 
   return {
@@ -205,6 +209,7 @@ export function useContestMonitorData(slug: string, contestId?: string): {
     leaderboardRows: data?.leaderboardRows ?? [],
     submissions: data?.submissions ?? [],
     initialAlerts: data?.integrityAlerts ?? [],
+    cancelledParticipants: data?.cancelledParticipants ?? [],
     announcements: data?.announcements ?? [],
     enrolledStudents: data?.enrolledStudents ?? [],
     isLoading,

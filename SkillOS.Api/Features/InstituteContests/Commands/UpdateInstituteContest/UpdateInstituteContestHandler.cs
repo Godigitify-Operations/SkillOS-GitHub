@@ -70,10 +70,7 @@ public sealed class UpdateInstituteContestHandler
                 .AsSplitQuery()
                 .Include(c => c.Problems)
                     .ThenInclude(p => p.TestCases)
-                .Include(c => c.Cohorts)
-                .Include(c => c.Participants)
-                .Include(c => c.Submissions)
-                .Include(c => c.IntegrityAlerts),
+                .Include(c => c.Cohorts),
             tenant,
             request.Slug,
             request.ContestId,
@@ -92,6 +89,15 @@ public sealed class UpdateInstituteContestHandler
             return Error.Validation(
                 ErrorCodes.Contest.InvalidStatusTransition,
                 "Only draft or upcoming contests can be edited.");
+        }
+
+        var targetStatus = request.Status.Trim().ToLowerInvariant();
+        if (!string.Equals(targetStatus, contest.Status, StringComparison.OrdinalIgnoreCase)
+            && !ContestStatusRules.CanTransition(effectiveStatus, targetStatus))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.InvalidStatusTransition,
+                _localizer[ErrorCodes.Contest.InvalidStatusTransition, effectiveStatus, targetStatus]);
         }
 
         Guid? targetUniversityId = tenant.IsSuperAdmin
@@ -208,8 +214,12 @@ public sealed class UpdateInstituteContestHandler
         contest.Environments = (request.Environments ?? []).Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList();
         contest.ProgrammeCourseId = resolvedProgrammeCourseId;
         contest.LinkedCourseLabel = string.IsNullOrWhiteSpace(request.LinkedCourseLabel) ? null : request.LinkedCourseLabel.Trim();
-        contest.Status = request.Status.Trim().ToLowerInvariant();
+        contest.Status = targetStatus;
         contest.StartAtUtc = request.StartAtUtc == default ? contest.StartAtUtc : ContestStatusRules.NormalizeUtc(request.StartAtUtc);
+        if (targetStatus == "live" && contest.StartAtUtc > DateTime.UtcNow)
+        {
+            contest.StartAtUtc = DateTime.UtcNow;
+        }
         contest.EndAtUtc = request.EndAtUtc.HasValue ? ContestStatusRules.NormalizeUtc(request.EndAtUtc.Value) : null;
         contest.FlexibleStartWindow = request.FlexibleStartWindow;
         contest.DurationMinutes = request.DurationMinutes;
@@ -353,6 +363,21 @@ public sealed class UpdateInstituteContestHandler
             {
                 existingProblem.IsDeleted = true;
             }
+        }
+
+        if (targetStatus == "live" && contest.Problems.All(p => p.IsDeleted))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.ProblemsRequiredForLive,
+                _localizer[ErrorCodes.Contest.ProblemsRequiredForLive]);
+        }
+
+        if (targetStatus is "upcoming" or "live"
+            && contest.Problems.Any(p => !p.IsDeleted && p.TestCases.All(tc => tc.IsDeleted)))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.TestCasesRequiredForLive,
+                _localizer[ErrorCodes.Contest.TestCasesRequiredForLive]);
         }
 
         await _contests.SaveChangesAsync(cancellationToken);

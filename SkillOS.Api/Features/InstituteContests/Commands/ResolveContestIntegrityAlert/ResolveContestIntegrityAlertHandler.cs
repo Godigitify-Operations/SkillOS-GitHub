@@ -98,8 +98,7 @@ public sealed class ResolveContestIntegrityAlertHandler
                     cancellationToken);
 
             var isCancelled = participant is not null
-                && !string.IsNullOrEmpty(participant.IntegrityNote)
-                && participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase);
+                && participant.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled;
             var hitTabLimit = participant is not null
                 && contest.TabSwitchLimit > 0
                 && participant.TabSwitches >= contest.TabSwitchLimit;
@@ -123,14 +122,13 @@ public sealed class ResolveContestIntegrityAlertHandler
                     other.ResolvedByUserId = _userContext.UserId;
                 }
 
-                if (request.Approved == false)
-                {
-                    participant.IntegrityNote = "Test cancelled: rejected by admin.";
-                }
-                else if (isBlocked)
+                if (request.Approved != false && isBlocked)
                 {
                     participant.TabSwitches = 0;
                     participant.CompletedAtUtc = null;
+                    participant.State = SkillOS.Domain.InstituteContests.ContestParticipantState.Approved;
+                    participant.CancelledAtUtc = null;
+                    participant.CancellationReason = null;
                     participant.IntegrityNote = "Approved by admin";
                 }
             }

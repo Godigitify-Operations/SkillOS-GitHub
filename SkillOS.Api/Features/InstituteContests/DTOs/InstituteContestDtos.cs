@@ -146,13 +146,23 @@ public sealed record ContestEnrolledStudentDto(
     string Status,
     bool HasCheckedIn);
 
+public sealed record ContestCancelledParticipantDto(
+    Guid ParticipantId,
+    Guid? AlertId,
+    string StudentName,
+    string RollNumber,
+    string CancellationReason,
+    string CancelledAt,
+    string ReviewStatus);
+
 public sealed record ContestMonitorDto(
     InstituteContestDto Contest,
     IReadOnlyList<ContestLeaderboardRowDto> LeaderboardRows,
     IReadOnlyList<ContestSubmissionRowDto> Submissions,
     IReadOnlyList<ContestIntegrityAlertDto> IntegrityAlerts,
     IReadOnlyList<ContestAnnouncementDto> Announcements,
-    IReadOnlyList<ContestEnrolledStudentDto> EnrolledStudents);
+    IReadOnlyList<ContestEnrolledStudentDto> EnrolledStudents,
+    IReadOnlyList<ContestCancelledParticipantDto> CancelledParticipants);
 
 public sealed record InstituteContestsSummaryDto(
     int TotalAll,
@@ -212,7 +222,11 @@ public sealed record LearnerContestCardDto(
     string? EndIso,
     IReadOnlyList<string> Tags,
     bool IsJoined,
-    bool HasSubmitted = false);
+    bool HasSubmitted = false,
+    string Phase = "upcoming",
+    bool RegistrationOpen = true,
+    string StudentStatus = "not_enrolled",
+    string StudentAction = "enroll");
 
 public sealed record LearnerContestSampleTestCaseDto(
     Guid Id,
@@ -285,6 +299,11 @@ public sealed record LearnerSkillMasteryDto(
 
 public sealed record LearnerContestReportRowDto(
     Guid ContestId,
+    Guid ParticipantId,
+    string CandidateName,
+    string RollNumber,
+    int ScorePoints,
+    int MaximumPoints,
     string Slug,
     string Title,
     string Category,
@@ -338,6 +357,15 @@ public sealed record LearnerContestProblemDto(
     IReadOnlyList<LearnerContestSampleTestCaseDto> SampleTestCases,
     IReadOnlyDictionary<string, string>? StarterCodeByLanguage = null);
 
+public sealed record LearnerContestScoreSummaryDto(
+    Guid ParticipantId,
+    string CandidateName,
+    string RollNumber,
+    int ScorePoints,
+    int SolvedCount,
+    int AccuracyPercent,
+    string Status);
+
 public sealed record LearnerContestDetailDto(
     Guid Id,
     string Slug,
@@ -374,7 +402,12 @@ public sealed record LearnerContestDetailDto(
     bool IsTestCancelled = false,
     string? CancellationReason = null,
     string? PersonalDeadlineIso = null,
-    IReadOnlyDictionary<string, string>? Drafts = null);
+    IReadOnlyDictionary<string, string>? Drafts = null,
+    LearnerContestScoreSummaryDto? MyScore = null,
+    string Phase = "upcoming",
+    bool RegistrationOpen = true,
+    string StudentStatus = "not_enrolled",
+    string StudentAction = "enroll");
 
 public sealed record RunContestSampleCaseResultDto(
     string TestCaseId,

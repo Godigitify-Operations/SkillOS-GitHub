@@ -18,6 +18,7 @@ export function useLearnerContestsQuery(params: ListLearnerContestsParams = {}) 
       return res.data;
     },
     staleTime: 30_000,
+    refetchInterval: 15_000,
   });
 }
 
@@ -31,6 +32,8 @@ export function useLearnerContestDetailQuery(slug: string) {
     enabled: Boolean(slug),
     staleTime: 0,
     refetchOnMount: "always",
+    refetchInterval: (query) =>
+      query.state.data?.phase === "ended" ? false : 15_000,
   });
 }
 

@@ -150,6 +150,16 @@ export interface ContestIntegrityAlert {
   resolved: boolean;
 }
 
+export interface ContestCancelledParticipant {
+  participantId: string;
+  alertId: string | null;
+  studentName: string;
+  rollNumber: string;
+  cancellationReason: string;
+  cancelledAt: string;
+  reviewStatus: "pending" | "rejected" | string;
+}
+
 export interface ContestAnnouncement {
   id: string;
   message: string;
@@ -171,6 +181,7 @@ export interface ContestMonitorData {
   leaderboardRows: ContestLeaderboardRow[];
   submissions: ContestSubmissionRow[];
   integrityAlerts: ContestIntegrityAlert[];
+  cancelledParticipants: ContestCancelledParticipant[];
   announcements: ContestAnnouncement[];
   enrolledStudents: ContestEnrolledStudent[];
 }

@@ -407,7 +407,7 @@ export function CreateContestPage({
 
     const existingCodes = new Set(existingContests.map((c) => c.code.toUpperCase()));
     let uniqueCode = state.contestCode.trim().toUpperCase();
-    if (!uniqueCode || existingCodes.has(uniqueCode)) {
+    if (!uniqueCode) {
       let seq = 25 + existingContests.length + 1;
       while (existingCodes.has(`CONTEST-${seq}`)) {
         seq += 1;
@@ -527,12 +527,14 @@ export function CreateContestPage({
         targetStatus === "draft" ? contestsBasePath : contestMonitorPath(contestsBasePath, createdSlug, createdId),
       );
     } catch (error) {
-      toast.error(
-        getErrorMessage(
-          error,
-          isEditMode ? "Failed to update contest. Please try again." : "Failed to create contest. Please try again.",
-        ),
+      const message = getErrorMessage(
+        error,
+        isEditMode ? "Failed to update contest. Please try again." : "Failed to create contest. Please try again.",
       );
+      if (message.toLowerCase().includes("code") && message.toLowerCase().includes("already exists")) {
+        setCurrentStep(1);
+      }
+      toast.error(message);
       setSavingTarget(null);
     }
   };
@@ -721,6 +723,7 @@ export function CreateContestPage({
           institutions={institutions}
           institutionsLoading={institutionsLoading}
           globalLearnerCount={globalLearnerCount}
+          contestCodeEditable={!isEditMode}
         />
       )}
       {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} />}

@@ -2,10 +2,13 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { StudentPortalShell } from "@/components/layout/student-portal-shell";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
-import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
+import {
+  useJoinContestMutation,
+  useLearnerContestDetailQuery,
+} from "../hooks/use-learner-contests";
 import { ContestNavButton } from "./contest-nav-button";
 
 const SYLLABUS_ICONS = [
@@ -134,6 +137,7 @@ function CornerWavesBackground() {
 
 export function ContestDetailsEntryPage({ slug }: { slug: string }) {
   const detailQuery = useLearnerContestDetailQuery(slug);
+  const joinMutation = useJoinContestMutation();
 
   const contest = detailQuery.data;
 
@@ -227,19 +231,19 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     {categoryPillText}
                   </span>
 
-                  {contest.isTestCancelled ? (
+                  {contest.studentStatus === "cancelled" ? (
                     <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#DC2626]">
                       Test Cancelled
                     </span>
-                  ) : contest.hasSubmitted ? (
+                  ) : contest.studentStatus === "submitted" ? (
                     <span className="inline-flex items-center rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
                       Submitted
                     </span>
-                  ) : contest.status === "completed" ? (
+                  ) : contest.phase === "ended" ? (
                     <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#DC2626]">
                       Registration Closed
                     </span>
-                  ) : contest.isJoined ? (
+                  ) : contest.studentStatus === "enrolled" ? (
                     <span className="inline-flex items-center rounded-full border border-[rgba(22,163,74,0.2)] bg-[#E6F7EF] px-3 py-0.5 text-[11px] font-medium leading-[16px] text-[#16A34A]">
                       Registration Confirmed
                     </span>
@@ -418,11 +422,27 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                   </span>
 
                   <h2 className="mb-1 text-center text-[18px] font-semibold leading-[24px] tracking-[-0.0075em] text-[#0F172A]">
-                    Ready to enter the lobby?
+                    {contest.studentAction === "upcoming"
+                      ? "You’re enrolled — contest upcoming"
+                      : contest.studentAction === "enroll"
+                        ? "Enroll to enter the lobby"
+                        : contest.studentAction === "view_results"
+                          ? "Your result is ready"
+                          : contest.studentAction === "contest_ended"
+                            ? "Contest has ended"
+                            : "Ready to enter the lobby?"}
                   </h2>
 
                   <p className="mb-3 max-w-[360px] text-center text-[12.5px] font-normal leading-[18px] text-[#475569]">
-                    Before entering the waiting room, we will run a quick compatibility check for your browser, camera, microphone, and network.
+                    {contest.studentAction === "upcoming"
+                      ? "You can enter the system check and contest workspace when the contest starts."
+                      : contest.studentAction === "enroll"
+                        ? "Join this contest first. After enrollment, you can continue to the system check and lobby."
+                        : contest.studentAction === "view_results"
+                          ? "Your submitted contest result is available in your SkillOS reports."
+                    : contest.studentAction === "proceed"
+                      ? "Before entering the waiting room, we will run a quick compatibility check for your browser, camera, microphone, and network."
+                      : "Check your contest status and available actions below."}
                   </p>
                 </div>
 
@@ -454,31 +474,64 @@ export function ContestDetailsEntryPage({ slug }: { slug: string }) {
                     </div>
                   </div>
 
-                  {contest.isTestCancelled ||
-                  contest.hasSubmitted ||
-                  contest.status === "completed" ||
-                  contest.status === "upcoming" ? (
+                  {contest.studentAction === "upcoming" ||
+                  contest.studentAction === "contact_admin" ||
+                  contest.studentAction === "contest_ended" ||
+                  contest.studentAction === "registration_closed" ||
+                  contest.studentAction === "unavailable" ? (
                     <button
                       type="button"
                       disabled
                       className="inline-flex h-[44px] w-full cursor-not-allowed items-center justify-center rounded-[10px] bg-[#E2E8F0] px-6 text-[14px] font-semibold leading-[20px] text-[#64748B]"
                     >
-                      {contest.isTestCancelled
+                      {contest.studentAction === "contact_admin"
                         ? "Ask admin to approve"
-                        : contest.status === "upcoming"
+                        : contest.studentAction === "upcoming"
                           ? "Upcoming"
-                          : contest.hasSubmitted
-                            ? "Done"
+                          : contest.studentAction === "registration_closed"
+                            ? "Registration Closed"
                             : "Contest Ended"}
                     </button>
-                  ) : (
+                  ) : contest.studentAction === "view_results" ? (
+                    <ContestNavButton
+                      href={`/contests/${encodeURIComponent(contest.slug)}/score`}
+                      className="inline-flex h-[44px] w-full items-center justify-center rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0]"
+                    >
+                      View Results
+                    </ContestNavButton>
+                  ) : contest.studentAction === "enroll" ? (
+                    (() => {
+                      const isEnrolling =
+                        joinMutation.isPending ||
+                        (joinMutation.isSuccess && detailQuery.isFetching);
+                      return (
+                        <button
+                          type="button"
+                          disabled={isEnrolling}
+                          aria-busy={isEnrolling}
+                          onClick={() =>
+                            joinMutation.mutate(
+                              { slug: contest.slug, contestId: contest.id, title: contest.title },
+                              { onSuccess: () => void detailQuery.refetch() },
+                            )
+                          }
+                          className="inline-flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0] disabled:cursor-wait disabled:opacity-80"
+                        >
+                          {isEnrolling && (
+                            <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+                          )}
+                          {isEnrolling ? "Enrolling…" : "Enroll to Continue"}
+                        </button>
+                      );
+                    })()
+                  ) : contest.studentAction === "proceed" ? (
                     <ContestNavButton
                       href={`/contests/${encodeURIComponent(contest.slug)}/system-check`}
                       className="inline-flex h-[44px] w-full items-center justify-center rounded-[10px] bg-[#3546CA] px-6 text-[14px] font-semibold leading-[20px] text-white transition-colors hover:bg-[#2c3bb0]"
                     >
                       Proceed to System Check
                     </ContestNavButton>
-                  )}
+                  ) : null}
                 </div>
               </article>
             </div>

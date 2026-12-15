@@ -78,6 +78,19 @@ export function useLogout() {
       queryClient.clear();
       clearAccessToken();
 
+      if (typeof window !== "undefined") {
+        try {
+          for (let i = window.localStorage.length - 1; i >= 0; i--) {
+            const key = window.localStorage.key(i);
+            if (key?.startsWith("contest-drafts:")) {
+              window.localStorage.removeItem(key);
+            }
+          }
+        } catch {
+          // Ignore storage errors on sign-out
+        }
+      }
+
       // Full document navigation wipes Next.js's Client-side Router Cache so a subsequent login
       // as a different role cannot reuse a cached /dashboard redirect from the previous session.
       window.location.replace(SIGN_IN_PATH);
