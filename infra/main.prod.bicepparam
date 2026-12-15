@@ -18,9 +18,9 @@ param location = 'centralindia'
 // SkillOS resources inside it keep their own names: app-skillos-prod-cin, psql-skillos-prod-cin, …
 param resourceGroupName = 'rg-techlearns-lms-prod01'
 
-// Its own plan. B1 rather than the template's F1 default:
+// Its own plan. B2 rather than the template's F1 default:
 // Always On (Hangfire keeps running), and no 15-restarts-a-day quota for deploys to trip.
-param appServicePlanSku = 'B1'
+param appServicePlanSku = 'B2'
 
 // TEMPORARY: Postgres lives in South India (psql-skillos-prod-sin) while the apps stay in Central
 // India. Central India refused new Standard_B1ms servers for this subscription in every zone
