@@ -117,6 +117,10 @@ export const INSTITUTE_NEW_COURSE_PATH = "/institute-admin/courses/new";
 export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
 export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
 export const INSTITUTE_REPORTS_PATH = "/institute-admin/reports";
+export const INSTITUTE_SUBMISSIONS_PATH = "/institute-admin/submissions";
+export function instituteSubmissionPath(id: string): string {
+  return `${INSTITUTE_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
+}
 
 export function instituteReportPath(reportId: string): string {
   return `${INSTITUTE_REPORTS_PATH}/${encodeURIComponent(reportId)}`;

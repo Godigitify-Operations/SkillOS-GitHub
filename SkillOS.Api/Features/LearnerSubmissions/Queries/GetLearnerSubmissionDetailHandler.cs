@@ -211,18 +211,7 @@ public sealed class GetLearnerSubmissionDetailHandler(
                 };
             }
 
-            if (submission?.Status == LearnerSubmissionStatus.Graded && submission.GradedAt.HasValue)
-            {
-                var graderName = submission.GradedByUser?.UserName ?? courseDto.Instructor;
-                detail.Feedback = new SubmissionFeedbackDto
-                {
-                    By = graderName,
-                    Initials = SubmissionMapper.Initials(graderName),
-                    GradedAt = submission.GradedAt.Value,
-                    AttemptLabel = $"Attempt {submission.LatestAttemptNumber}",
-                    Text = submission.FeedbackText ?? string.Empty,
-                };
-            }
+            detail.Feedback = BuildFeedback(submission, courseDto.Instructor);
 
             return detail;
         }
@@ -279,10 +268,19 @@ public sealed class GetLearnerSubmissionDetailHandler(
             };
         }
 
-        if (submission?.Status == LearnerSubmissionStatus.Graded && submission.GradedAt.HasValue)
+        asgDetail.Feedback = BuildFeedback(submission, courseDto.Instructor);
+
+        return asgDetail;
+    }
+
+    private static SubmissionFeedbackDto? BuildFeedback(LearnerSubmission? submission, string fallbackInstructor)
+    {
+        if (submission == null) return null;
+
+        if (submission.Status == LearnerSubmissionStatus.Graded && submission.GradedAt.HasValue)
         {
-            var graderName = submission.GradedByUser?.UserName ?? courseDto.Instructor;
-            asgDetail.Feedback = new SubmissionFeedbackDto
+            var graderName = submission.GradedByUser?.UserName ?? fallbackInstructor;
+            return new SubmissionFeedbackDto
             {
                 By = graderName,
                 Initials = SubmissionMapper.Initials(graderName),
@@ -292,7 +290,7 @@ public sealed class GetLearnerSubmissionDetailHandler(
             };
         }
 
-        return asgDetail;
+        return null;
     }
 
     private static List<SubmissionProgressStepDto> BuildProgressSteps(SubmissionItemDto item, LearnerSubmission? sub, bool isLocked = false)
@@ -321,7 +319,9 @@ public sealed class GetLearnerSubmissionDetailHandler(
             new()
             {
                 Label = "Graded",
-                Detail = isGraded && sub!.Score.HasValue ? $"{sub.Score.Value}/{item.Points}" : "Pending",
+                Detail = isGraded && sub!.Score.HasValue
+                    ? $"{sub.Score.Value}/{item.Points}"
+                    : "Pending",
                 State = isGraded ? "done" : "pending",
             },
         ];

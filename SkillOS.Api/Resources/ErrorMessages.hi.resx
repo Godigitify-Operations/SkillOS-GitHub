@@ -704,6 +704,18 @@
   <data name="SUB_013" xml:space="preserve">
     <value>कोड निष्पादन अस्थायी रूप से अनुपलब्ध है। कृपया पुनः प्रयास करें।</value>
   </data>
+  <data name="SUB_014" xml:space="preserve">
+    <value>आपके खोलने के बाद से यह सबमिशन अपडेट हो गया है। कृपया नवीनतम स्थिति पुनः लोड करें और फिर से प्रयास करें।</value>
+  </data>
+  <data name="SUB_015" xml:space="preserve">
+    <value>एक नए प्रयास ने उस प्रयास को प्रतिस्थापित कर दिया है जिसकी आप समीक्षा कर रहे थे।</value>
+  </data>
+  <data name="SUB_016" xml:space="preserve">
+    <value>फ़ीडबैक 10,000 अक्षरों से अधिक नहीं हो सकता।</value>
+  </data>
+  <data name="SUB_017" xml:space="preserve">
+    <value>सबमिशन की गणना किए गए प्रयास की स्थिति अमान्य है और इसके मिलान की आवश्यकता है।</value>
+  </data>
   <data name="LCRS_001" xml:space="preserve">
     <value>अपने पाठ्यक्रम देखने के लिए साइन इन करें।</value>
   </data>

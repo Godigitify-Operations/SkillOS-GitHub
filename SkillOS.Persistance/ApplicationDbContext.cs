@@ -293,6 +293,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<CourseAnnouncement> CourseAnnouncements { get; set; } = null!;
     public DbSet<LearnerSubmission> LearnerSubmissions { get; set; } = null!;
     public DbSet<LearnerSubmissionAttempt> LearnerSubmissionAttempts { get; set; } = null!;
+    public DbSet<LearnerSubmissionReview> LearnerSubmissionReviews { get; set; } = null!;
 
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<Learner> Learners { get; set; } = null!;

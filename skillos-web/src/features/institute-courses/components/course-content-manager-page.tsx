@@ -28,7 +28,6 @@ import {
   Sparkles,
   Trash2,
   Video,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -422,7 +421,6 @@ export function CourseContentManagerPage({ slug }: Props) {
   const totalSubmissions = course?.totalSubmissions ?? 0;
   const gradedSubmissions = course?.gradedSubmissions ?? 0;
   const pendingReview = course?.pendingReviewSubmissions ?? 0;
-  const needsAttention = course?.needsAttentionSubmissions ?? 0;
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -1011,7 +1009,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 Lab Submission Overview
               </h4>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Box 1: Total Submissions */}
                 <div className="flex items-center gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
@@ -1053,21 +1051,6 @@ export function CourseContentManagerPage({ slug }: Props) {
                     </div>
                     <div className="text-xs text-amber-700/80 dark:text-amber-400 font-medium">
                       Pending Review
-                    </div>
-                  </div>
-                </div>
-
-                {/* Box 4: Needs Attention */}
-                <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-800 dark:bg-rose-950/30">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
-                    <X className="size-4" />
-                  </div>
-                  <div>
-                    <div className="text-lg font-bold text-rose-800 dark:text-rose-300 leading-tight">
-                      {needsAttention}
-                    </div>
-                    <div className="text-xs text-rose-700/80 dark:text-rose-400 font-medium">
-                      Needs Attention
                     </div>
                   </div>
                 </div>

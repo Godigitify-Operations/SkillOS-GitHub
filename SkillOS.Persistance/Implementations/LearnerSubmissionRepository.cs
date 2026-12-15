@@ -44,6 +44,13 @@ public class LearnerSubmissionRepository : BaseRepository<LearnerSubmission>, IL
         return context.LearnerSubmissions.FirstOrDefaultAsync(x => x.Id == submissionId && x.IsActive, ct);
     }
 
+    public Task<LearnerSubmission?> GetTrackedWithAttemptsByIdAsync(Guid submissionId, CancellationToken ct = default)
+    {
+        return context.LearnerSubmissions
+            .Include(x => x.Attempts.Where(a => a.IsActive))
+            .FirstOrDefaultAsync(x => x.Id == submissionId && x.IsActive, ct);
+    }
+
     public void TrackNewSubmission(LearnerSubmission submission)
     {
         context.LearnerSubmissions.Add(submission);
@@ -52,5 +59,10 @@ public class LearnerSubmissionRepository : BaseRepository<LearnerSubmission>, IL
     public void TrackNewAttempt(LearnerSubmissionAttempt attempt)
     {
         context.LearnerSubmissionAttempts.Add(attempt);
+    }
+
+    public void TrackNewReview(LearnerSubmissionReview review)
+    {
+        context.LearnerSubmissionReviews.Add(review);
     }
 }

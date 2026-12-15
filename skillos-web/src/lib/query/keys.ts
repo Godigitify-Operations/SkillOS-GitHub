@@ -23,6 +23,12 @@ import type { ListQueryParams } from "@/services/types/common-types";
 import type { UniversityCoursesQueryParams } from "@/services/courses-api";
 import type { InstituteCoursesQueryParams } from "@/services/institute-courses-api";
 import type { ProgrammesQueryParams } from "@/services/programmes-api";
+import type {
+  GetInstituteSubmissionFiltersParams,
+  GetInstituteSubmissionsParams,
+  GetInstituteSubmissionsSummaryParams,
+  GetNextInstituteSubmissionParams,
+} from "@/services/types/institute-submissions";
 
 export const queryKeys = {
   me: {
@@ -161,6 +167,21 @@ export const queryKeys = {
   instituteDashboard: {
     all: () => ["institute-dashboard"] as const,
     overview: () => [...queryKeys.instituteDashboard.all(), "overview"] as const,
+  },
+  instituteSubmissions: {
+    all: () => ["institute-submissions"] as const,
+    lists: () => [...queryKeys.instituteSubmissions.all(), "list"] as const,
+    list: (params: GetInstituteSubmissionsParams = {}) =>
+      [...queryKeys.instituteSubmissions.lists(), params] as const,
+    summaries: () => [...queryKeys.instituteSubmissions.all(), "summary"] as const,
+    summary: (params: GetInstituteSubmissionsSummaryParams = {}) =>
+      [...queryKeys.instituteSubmissions.summaries(), params] as const,
+    filters: (kind: GetInstituteSubmissionFiltersParams["kind"], params: Omit<GetInstituteSubmissionFiltersParams, "kind"> = {}) =>
+      [...queryKeys.instituteSubmissions.all(), "filters", kind, params] as const,
+    next: (params: GetNextInstituteSubmissionParams = {}) =>
+      [...queryKeys.instituteSubmissions.all(), "next", params] as const,
+    details: () => [...queryKeys.instituteSubmissions.all(), "detail"] as const,
+    detail: (id: string) => [...queryKeys.instituteSubmissions.details(), id] as const,
   },
   adminInstitutes: {
     all: () => ["admin-institutes"] as const,

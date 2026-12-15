@@ -9,8 +9,7 @@ public enum SubmissionWorkItemType : byte
 public enum LearnerSubmissionStatus : byte
 {
     Submitted = 1,
-    Graded = 2,
-    Returned = 3
+    Graded = 2
 }
 
 public enum SubmissionAttemptKind : byte
@@ -19,4 +18,9 @@ public enum SubmissionAttemptKind : byte
     File = 2,
     Link = 3,
     FileAndLink = 4
+}
+
+public enum SubmissionReviewAction : byte
+{
+    Graded = 1
 }

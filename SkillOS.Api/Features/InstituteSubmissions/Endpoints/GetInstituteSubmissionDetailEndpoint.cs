@@ -15,7 +15,7 @@ public sealed class GetInstituteSubmissionDetailRequest
 
 [SkillOSAccess(MenuTypes.InstituteSubmissions, PermissionType.View)]
 public sealed class GetInstituteSubmissionDetailEndpoint(IMediator mediator)
-    : Endpoint<GetInstituteSubmissionDetailRequest, Results<Ok<ApiResponse<InstituteSubmissionDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
+    : Endpoint<GetInstituteSubmissionDetailRequest, Results<Ok<ApiResponse<InstituteSubmissionDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>
 {
     public override void Configure()
     {
@@ -23,8 +23,8 @@ public sealed class GetInstituteSubmissionDetailEndpoint(IMediator mediator)
         Group<InstituteSubmissionsGroup>();
     }
 
-    public override async Task<Results<Ok<ApiResponse<InstituteSubmissionDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(GetInstituteSubmissionDetailRequest req, CancellationToken ct)
+    public override async Task<Results<Ok<ApiResponse<InstituteSubmissionDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(GetInstituteSubmissionDetailRequest req, CancellationToken ct)
     {
-        return ResponseHandler.ProcessErrorOrOk(await mediator.Send(new GetInstituteSubmissionDetailQuery(req.SubmissionId), ct));
+        return ResponseHandler.ProcessErrorOrOkWithConflict(await mediator.Send(new GetInstituteSubmissionDetailQuery(req.SubmissionId), ct));
     }
 }

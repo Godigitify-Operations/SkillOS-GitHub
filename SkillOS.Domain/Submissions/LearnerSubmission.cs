@@ -38,7 +38,12 @@ public class LearnerSubmission : AuditableGuidBase
     public DateTime? GradedAt { get; set; }
     public string? FeedbackText { get; set; }
 
+    public long ReviewVersion { get; set; } = 1;
+    public Guid? ReviewedAttemptId { get; set; }
+    public LearnerSubmissionAttempt? ReviewedAttempt { get; set; }
+
     public ICollection<LearnerSubmissionAttempt> Attempts { get; set; } = new List<LearnerSubmissionAttempt>();
+    public ICollection<LearnerSubmissionReview> Reviews { get; set; } = new List<LearnerSubmissionReview>();
 
     public override string? GetEntityName() => $"{WorkItemType}:{(CourseLabId ?? CourseAssignmentId)}";
 }

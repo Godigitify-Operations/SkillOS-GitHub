@@ -21,6 +21,9 @@ public class LearnerSubmissionConfiguration : IEntityTypeConfiguration<LearnerSu
 
         builder.Property(x => x.Score).HasPrecision(10, 2);
         builder.Property(x => x.FeedbackText).HasMaxLength(10000);
+        builder.Property(x => x.ReviewVersion)
+            .IsConcurrencyToken()
+            .HasDefaultValue(1L);
 
         builder.HasIndex(x => new { x.LearnerId, x.ProgrammeCourseId, x.CourseLabId })
             .IsUnique()
@@ -64,6 +67,11 @@ public class LearnerSubmissionConfiguration : IEntityTypeConfiguration<LearnerSu
             .WithMany()
             .HasForeignKey(x => x.GradedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.ReviewedAttempt)
+            .WithMany()
+            .HasForeignKey(x => x.ReviewedAttemptId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -84,9 +92,41 @@ public class LearnerSubmissionAttemptConfiguration : IEntityTypeConfiguration<Le
             .IsUnique()
             .HasFilter("is_deleted = false");
 
+        builder.HasIndex(x => x.SubmissionId)
+            .IsUnique()
+            .HasFilter("is_counted_for_grade = true AND is_deleted = false");
+
         builder.HasOne(x => x.Submission)
             .WithMany(s => s.Attempts)
             .HasForeignKey(x => x.SubmissionId)
             .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class LearnerSubmissionReviewConfiguration : IEntityTypeConfiguration<LearnerSubmissionReview>
+{
+    public void Configure(EntityTypeBuilder<LearnerSubmissionReview> builder)
+    {
+        builder.ToTable("tbl_learner_submission_reviews");
+
+        builder.Property(x => x.Score).HasPrecision(10, 2);
+        builder.Property(x => x.FeedbackText).HasMaxLength(10000);
+
+        builder.HasIndex(x => new { x.SubmissionId, x.ReviewedAt });
+
+        builder.HasOne(x => x.Submission)
+            .WithMany(s => s.Reviews)
+            .HasForeignKey(x => x.SubmissionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Attempt)
+            .WithMany()
+            .HasForeignKey(x => x.AttemptId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.ActorUser)
+            .WithMany()
+            .HasForeignKey(x => x.ActorUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
