@@ -77,7 +77,7 @@ export interface CourseDetailsDto {
   slug: string;
   subtitle: string;
   category: string;
-  categoryCode: number;
+  categoryCode: number | null;
   difficultyLevel: string;
   badgeText: string | null;
   durationWeeks: number;
@@ -217,7 +217,7 @@ export interface AdminCourseDetailDto {
   title: string;
   slug: string;
   subtitle: string;
-  category: number;
+  category: number | null;
   difficultyLevel: number;
   language: number;
   badgeText: string | null;
@@ -244,7 +244,7 @@ export interface AdminCourseDetailDto {
 export interface CreateCourseRequest {
   title: string;
   subtitle: string;
-  category: number;
+  category: number | null;
   difficultyLevel: number;
   language: number;
   badgeText?: string | null;

@@ -168,6 +168,7 @@ public sealed class SubmitAssignmentCommandHandler(
     IBlobStorageService storage,
     AppConfiguration config,
     UserContext user,
+    ILogger<SubmitAssignmentCommandHandler> logger,
     IMediator mediator)
     : IRequestHandler<SubmitAssignmentCommand, ErrorOr<SubmissionDetailDto>>
 {
@@ -283,8 +284,19 @@ public sealed class SubmitAssignmentCommandHandler(
 
         if (!courseAccess.ProgrammeCourseId.HasValue)
         {
-            await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
-                courseAccess.LearnerId, courseAccess.CourseId, ct);
+            try
+            {
+                await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                    courseAccess.LearnerId, courseAccess.CourseId, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to sync Skill Graph after assignment {AssignmentId} submission for learner {LearnerId}",
+                    assignment.Id,
+                    courseAccess.LearnerId);
+            }
         }
 
         return await mediator.Send(new GetLearnerSubmissionDetail(assignment.Id), ct);
@@ -511,8 +523,19 @@ public sealed class SubmitLabCommandHandler(
 
         if (!courseAccess.ProgrammeCourseId.HasValue)
         {
-            await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
-                courseAccess.LearnerId, courseAccess.CourseId, ct);
+            try
+            {
+                await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                    courseAccess.LearnerId, courseAccess.CourseId, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to sync Skill Graph after lab {LabId} submission for learner {LearnerId}",
+                    lab.Id,
+                    courseAccess.LearnerId);
+            }
         }
 
         return await mediator.Send(new GetLearnerSubmissionDetail(lab.Id), ct);

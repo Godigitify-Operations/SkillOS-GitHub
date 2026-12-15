@@ -2,6 +2,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Domain.Common;
@@ -93,7 +94,8 @@ public sealed class SaveLectureProgressHandler(
     IBlobStorageService storage,
     AppConfiguration config,
     UserContext user,
-    IStringLocalizer localizer)
+    IStringLocalizer localizer,
+    ILogger<SaveLectureProgressHandler> logger)
     : IRequestHandler<SaveLectureProgress, ErrorOr<ProgressDto>>
 {
     public async Task<ErrorOr<ProgressDto>> Handle(SaveLectureProgress request, CancellationToken ct)
@@ -120,8 +122,19 @@ public sealed class SaveLectureProgressHandler(
             clampedPosition, request.Completed, DateTime.UtcNow, ct);
         if (!courseAccess.ProgrammeCourseId.HasValue && request.Completed)
         {
-            await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
-                courseAccess.LearnerId, lecture.Module!.CourseId, ct);
+            try
+            {
+                await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                    courseAccess.LearnerId, lecture.Module!.CourseId, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to sync Skill Graph after lecture {LectureId} completion for learner {LearnerId}",
+                    lecture.Id,
+                    courseAccess.LearnerId);
+            }
         }
         return new ProgressDto(progress.Status == LectureProgressStatus.Completed ? "watched" : "in-progress", progress.LastPositionSeconds);
     }
@@ -132,7 +145,8 @@ public sealed class SaveCourseAnnouncementHandler(
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IStringLocalizer localizer)
+    IStringLocalizer localizer,
+    ILogger<SaveLectureProgressHandler> logger)
     : IRequestHandler<SaveCourseAnnouncement, ErrorOr<Guid>>
 {
     public async Task<ErrorOr<Guid>> Handle(SaveCourseAnnouncement request, CancellationToken ct)
@@ -190,7 +204,8 @@ public sealed class SetCoursePublicationHandler(
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IStringLocalizer localizer) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
+    IStringLocalizer localizer,
+    ILogger<SaveLectureProgressHandler> logger) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
 {
     public async Task<ErrorOr<bool>> Handle(SetCoursePublication request, CancellationToken ct)
     {
@@ -219,7 +234,8 @@ public sealed class GetManagedCourseAnnouncementsHandler(
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IStringLocalizer localizer)
+    IStringLocalizer localizer,
+    ILogger<SaveLectureProgressHandler> logger)
     : IRequestHandler<GetManagedCourseAnnouncements, ErrorOr<List<ManagedAnnouncementDto>>>
 {
     public async Task<ErrorOr<List<ManagedAnnouncementDto>>> Handle(GetManagedCourseAnnouncements request, CancellationToken ct)
@@ -239,7 +255,8 @@ public sealed class EnrollLearnerCourseHandler(
     ICourseDetailRepository courses,
     ILearnerCourseEnrollmentRepository enrollments,
     UserContext user,
-    IStringLocalizer localizer)
+    IStringLocalizer localizer,
+    ILogger<SaveLectureProgressHandler> logger)
     : IRequestHandler<EnrollLearnerCourse, ErrorOr<EnrollCourseResultDto>>
 {
     public async Task<ErrorOr<EnrollCourseResultDto>> Handle(EnrollLearnerCourse request, CancellationToken ct)

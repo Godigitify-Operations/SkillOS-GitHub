@@ -53,6 +53,7 @@ public static class CourseMediaHelper
         [".png"] = "image/png",
         [".jpg"] = "image/jpeg",
         [".jpeg"] = "image/jpeg",
+        [".webp"] = "image/webp",
         [".gif"] = "image/gif",
         [".webp"] = "image/webp"
     };
@@ -64,7 +65,8 @@ public static class CourseMediaHelper
         [".mov"] = "video/quicktime",
         [".png"] = "image/png",
         [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg"
+        [".jpeg"] = "image/jpeg",
+        [".webp"] = "image/webp"
     };
 
     public static bool TryGetAllowedContentType(string fileName, out string contentType)

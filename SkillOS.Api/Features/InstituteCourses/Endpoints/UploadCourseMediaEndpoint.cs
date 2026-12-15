@@ -122,8 +122,9 @@ public class UploadCourseMediaEndpoint : Endpoint<
                 [new SkillOSError(ErrorCodes.Course.InvalidFileType, "file", msg)]));
         }
 
+        var isPublicRasterImage = safeContentType is "image/png" or "image/jpeg" or "image/webp";
         if (req.IsPublic
-            && !safeContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+            && !isPublicRasterImage
             && !await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, ct))
         {
             var msg = _localizer[ErrorCodes.User.Forbidden].Value;

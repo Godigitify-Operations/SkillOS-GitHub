@@ -65,26 +65,37 @@ public sealed class SkillGraphCourseCompletionService(
         }
 
         var enrollment = await enrollments.Get()
-            .FirstOrDefaultAsync(
-                e => e.LearnerId == learnerId && e.CourseId == courseId && e.IsActive && !e.IsDeleted,
-                ct);
+            .AsNoTracking()
+            .Where(e => e.LearnerId == learnerId && e.CourseId == courseId && e.IsActive && !e.IsDeleted)
+            .Select(e => new { e.Id, e.CompletedAt })
+            .FirstOrDefaultAsync(ct);
 
         if (enrollment is null)
         {
             return;
         }
 
-        if (!enrollment.CompletedAt.HasValue)
+        if (enrollment.CompletedAt.HasValue)
         {
-            var isCompleted = await IsCourseCompletedAsync(learnerId, courseId, ct);
-            if (!isCompleted)
-            {
-                return;
-            }
+            return;
+        }
 
-            enrollment.CompletedAt = DateTime.UtcNow;
-            enrollment.UpdatedAt = DateTime.UtcNow;
-            await enrollments.SaveChangesAsync(ct);
+        var isCompleted = await IsCourseCompletedAsync(learnerId, courseId, ct);
+        if (!isCompleted)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var updatedRows = await enrollments.Get()
+            .Where(e => e.Id == enrollment.Id && e.CompletedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.CompletedAt, now)
+                .SetProperty(e => e.UpdatedAt, now), ct);
+
+        if (updatedRows == 0)
+        {
+            return;
         }
 
         await SyncSkillGraphForLearnerAsync(learnerId, ct);
@@ -299,9 +310,10 @@ public sealed class SkillGraphCourseCompletionService(
 
             if (existing is not null)
             {
-                if (existing.Percentage != targetPercentage)
+                var updatedPercentage = Math.Max(existing.Percentage, targetPercentage);
+                if (updatedPercentage > existing.Percentage)
                 {
-                    existing.UpdatePercentage(targetPercentage);
+                    existing.UpdatePercentage(updatedPercentage);
                     existing.UpdatedAt = DateTime.UtcNow;
                     hasChanges = true;
                 }

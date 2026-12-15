@@ -7,7 +7,7 @@ public class CourseDetailsDto
     public string Slug { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
-    public int CategoryCode { get; set; }
+    public int? CategoryCode { get; set; }
     public string DifficultyLevel { get; set; } = string.Empty;
     public string? BadgeText { get; set; }
     public int DurationWeeks { get; set; }

@@ -200,7 +200,7 @@ export function AddCoursePage({
         difficultyLevel: Number(difficulty),
         durationWeeks: parsed.data.durationWeeks,
         totalHours: parsed.data.totalHours,
-        thumbnailBlob: thumbnailBlob.trim() || thumbnailPreviewUrl.trim() || null,
+        thumbnailBlob: thumbnailBlob.trim() || null,
         initialModuleName: initialModule.trim() || undefined,
       });
 

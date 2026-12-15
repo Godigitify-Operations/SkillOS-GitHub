@@ -321,7 +321,7 @@ function EditCourseForm({
         difficultyLevel: Number(difficulty),
         durationWeeks: parsed.data.durationWeeks,
         totalHours: parsed.data.totalHours,
-        thumbnailBlob: thumbnailBlob.trim() || thumbnailPreviewUrl.trim() || "",
+        thumbnailBlob: thumbnailBlob.trim(),
         isSkillOsCourse,
       });
 
