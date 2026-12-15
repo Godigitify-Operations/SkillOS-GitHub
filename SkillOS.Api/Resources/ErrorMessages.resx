@@ -695,6 +695,15 @@
   <data name="SUB_010" xml:space="preserve">
     <value>Score must be between 0 and the maximum points for this item.</value>
   </data>
+  <data name="SUB_011" xml:space="preserve">
+    <value>Language '{0}' is not enabled for this lab.</value>
+  </data>
+  <data name="SUB_012" xml:space="preserve">
+    <value>No public sample test cases are configured for this lab.</value>
+  </data>
+  <data name="SUB_013" xml:space="preserve">
+    <value>Code execution is temporarily unavailable. Please try again.</value>
+  </data>
   <data name="LCRS_001" xml:space="preserve">
     <value>Sign in to view your courses.</value>
   </data>
@@ -736,6 +745,15 @@
   </data>
   <data name="COURSE_017" xml:space="preserve">
     <value>University courses require batch enrollment through your institute.</value>
+  </data>
+  <data name="COURSE_018" xml:space="preserve">
+    <value>Project labs only support File or Link submission.</value>
+  </data>
+  <data name="COURSE_019" xml:space="preserve">
+    <value>Select at least one allowed language for Practice labs.</value>
+  </data>
+  <data name="COURSE_020" xml:space="preserve">
+    <value>Unsupported language '{0}'. Allowed languages: {1}.</value>
   </data>
   <data name="INSTITUTE_005" xml:space="preserve">
     <value>Another institute already uses this code.</value>

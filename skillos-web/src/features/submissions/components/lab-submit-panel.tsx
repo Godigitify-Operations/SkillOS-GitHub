@@ -530,6 +530,7 @@ export function LabSubmitPanel({
                 value={sourceCode}
                 onChange={(value) => setSourceCode(value ?? "")}
                 options={{
+                  ariaLabel: "Solution code",
                   minimap: { enabled: false },
                   fontSize: 13.5,
                   lineHeight: 22,

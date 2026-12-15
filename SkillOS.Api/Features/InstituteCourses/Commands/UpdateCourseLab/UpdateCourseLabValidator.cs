@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Domain.Enum;
@@ -12,7 +13,7 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
     public const int MaxAttachments = 20;
     public const int MaxTestCases = 50;
 
-    public UpdateCourseLabValidator()
+    public UpdateCourseLabValidator(IStringLocalizer localizer)
     {
         NotEmpty(x => x.LabId);
 
@@ -34,21 +35,24 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
         RuleFor(x => x.SubmissionType)
             .NotEqual(LabSubmissionType.Code)
             .When(x => x.Category == LabCategory.Project)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage("Project labs only support File or Link submission.");
+            .WithErrorCode(ErrorCodes.Course.ProjectLabCodeNotSupported)
+            .WithMessage(_ => localizer[ErrorCodes.Course.ProjectLabCodeNotSupported]);
 
         RuleFor(x => x.AllowedLanguages)
             .NotEmpty()
-            .When(x => x.Category == LabCategory.Practice && !x.RuntimeLanguage.HasValue)
-            .WithErrorCode(ErrorCodes.Validation.Required)
-            .WithMessage("Select at least one allowed language for Practice labs.");
+            .When(x => x.Category == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Course.PracticeLabLanguageRequired)
+            .WithMessage(_ => localizer[ErrorCodes.Course.PracticeLabLanguageRequired]);
 
         RuleForEach(x => x.AllowedLanguages)
             .NotEmpty()
             .WithErrorCode(ErrorCodes.Validation.Required)
             .Must(lang => lang != null && CourseLabHelper.SupportedAllowedLanguages.Contains(lang.Trim()))
-            .WithErrorCode(ErrorCodes.Validation.InvalidRequest)
-            .WithMessage($"Unsupported language '{{PropertyValue}}'. Allowed languages: {string.Join(", ", CourseLabHelper.SupportedAllowedLanguages)}.");
+            .WithErrorCode(ErrorCodes.Course.UnsupportedLabLanguage)
+            .WithMessage((_, lang) => localizer[
+                ErrorCodes.Course.UnsupportedLabLanguage,
+                lang ?? string.Empty,
+                string.Join(", ", CourseLabHelper.SupportedAllowedLanguages)]);
 
         RuleFor(x => x.RuntimeLanguage)
             .IsInEnum()

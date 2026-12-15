@@ -1,4 +1,5 @@
 using ErrorOr;
+using Microsoft.Extensions.Localization;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
 using SkillOS.Services.Errors;
@@ -30,15 +31,15 @@ internal static class LabJudgeHelper
         };
     }
 
-    public static Error? ValidateLanguage(string language, CourseLab lab)
+    public static Error? ValidateLanguage(string language, CourseLab lab, IStringLocalizer localizer)
     {
         if (lab.AllowedLanguages.Count > 0)
         {
             if (!lab.AllowedLanguages.Any(l => string.Equals(l, language, StringComparison.OrdinalIgnoreCase)))
             {
                 return Error.Validation(
-                    ErrorCodes.Submission.PayloadRequired,
-                    $"Language '{language}' is not enabled for this lab.");
+                    ErrorCodes.Submission.LanguageNotAllowed,
+                    localizer[ErrorCodes.Submission.LanguageNotAllowed, language]);
             }
 
             return null;
@@ -50,8 +51,8 @@ internal static class LabJudgeHelper
             if (!string.Equals(expected, language, StringComparison.OrdinalIgnoreCase))
             {
                 return Error.Validation(
-                    ErrorCodes.Submission.PayloadRequired,
-                    $"Language '{language}' is not enabled for this lab.");
+                    ErrorCodes.Submission.LanguageNotAllowed,
+                    localizer[ErrorCodes.Submission.LanguageNotAllowed, language]);
             }
         }
 

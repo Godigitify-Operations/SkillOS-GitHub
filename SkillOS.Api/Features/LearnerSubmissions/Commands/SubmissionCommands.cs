@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.LearnerCourses;
@@ -284,6 +285,7 @@ public sealed class SubmitLabCommandHandler(
     IJudgeBoxClient judgeBox,
     AppConfiguration config,
     UserContext user,
+    IStringLocalizer localizer,
     ILogger<SubmitLabCommandHandler> logger,
     IMediator mediator)
     : IRequestHandler<SubmitLabCommand, ErrorOr<SubmissionDetailDto>>
@@ -379,7 +381,7 @@ public sealed class SubmitLabCommandHandler(
             ? LabJudgeHelper.NormalizeLanguage(request.Language, lab.RuntimeLanguage)
             : null;
 
-        if (kind == SubmissionAttemptKind.Code && LabJudgeHelper.ValidateLanguage(judgeLang!, lab) is { } langError)
+        if (kind == SubmissionAttemptKind.Code && LabJudgeHelper.ValidateLanguage(judgeLang!, lab, localizer) is { } langError)
             return langError;
 
         if ((lab.Category == LabCategory.Practice || lab.Category == LabCategory.Guided)
@@ -415,11 +417,8 @@ public sealed class SubmitLabCommandHandler(
             catch (JudgeBoxException ex)
             {
                 logger.LogWarning(ex, "JudgeBox evaluation failed during submit for lab {LabId}.", lab.Id);
-                return Error.Failure(
-                    "Submission.JudgeFailed",
-                    ex.IsTimeout
-                        ? "Code execution timed out. Please try again."
-                        : "Code execution is temporarily unavailable. Please try again.");
+                var code = ex.IsTimeout ? ErrorCodes.CodeStudio.JudgeTimedOut : ErrorCodes.Submission.JudgeFailed;
+                return Error.Failure(code, localizer[code]);
             }
         }
 

@@ -117,15 +117,15 @@ const PROJECT_SUBMISSION_OPTIONS: readonly { value: LabSubmissionType; label: st
   { value: LabSubmissionType.Link, label: "External Link" },
 ];
 
-const ALLOWED_LAB_LANGUAGES: readonly { id: string; name: string; version: string }[] = [
-  { id: "python", name: "Python", version: "v3.11.8 (CPython)" },
-  { id: "cpp", name: "C++", version: "ISO 20 (g++ 13.2)" },
-  { id: "java", name: "Java", version: "JDK 17 LTS" },
-  { id: "go", name: "Go", version: "v1.21.6" },
-  { id: "javascript", name: "JavaScript", version: "Node.js 20 LTS" },
-  { id: "typescript", name: "TypeScript", version: "TS 5.3" },
-  { id: "csharp", name: "C#", version: ".NET 8" },
-  { id: "sql", name: "SQL", version: "SQLite / ANSI SQL" },
+const ALLOWED_LAB_LANGUAGES: readonly { id: string; name: string }[] = [
+  { id: "python", name: "Python" },
+  { id: "cpp", name: "C++" },
+  { id: "java", name: "Java" },
+  { id: "go", name: "Go" },
+  { id: "javascript", name: "JavaScript" },
+  { id: "typescript", name: "TypeScript" },
+  { id: "csharp", name: "C#" },
+  { id: "sql", name: "SQL" },
 ];
 
 const VISIBILITY_OPTIONS: readonly { value: ContentVisibility; label: string }[] = [
@@ -437,7 +437,7 @@ export function AddLabPage({ slug, labId }: Props) {
       category,
       labContent: labContent.trim(),
       submissionType: effectiveSubmissionType,
-      runtimeLanguage: category === LabCategory.Guided || category === LabCategory.Project ? null : runtimeLanguage,
+      runtimeLanguage: null,
       allowedLanguages: isPractice ? allowedLanguages : [],
       setupSql: isPractice && allowedLanguages.includes("sql") && setupSql.trim()
         ? setupSql
@@ -1100,7 +1100,6 @@ export function AddLabPage({ slug, labId }: Props) {
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-foreground">{lang.name}</div>
-                          <div className="text-[11px] text-muted-foreground truncate">{lang.version}</div>
                         </div>
                         <Checkbox
                           checked={checked}

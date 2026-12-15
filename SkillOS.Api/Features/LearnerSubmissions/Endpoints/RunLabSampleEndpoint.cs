@@ -2,6 +2,7 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
+using SkillOS.Api.Extensions;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
 
@@ -22,6 +23,7 @@ public sealed class RunLabSampleEndpoint(IMediator mediator)
     {
         Post("{WorkItemId:guid}/lab/run-sample");
         Group<LearnerSubmissionsGroup>();
+        Options(x => x.RequireRateLimiting(HttpPolicyExtensions.CodeExecutionRateLimitPolicy));
         Summary(s =>
         {
             s.Summary = "Run practice lab code against sample test cases via JudgeBox";

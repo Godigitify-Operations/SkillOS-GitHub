@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.LearnerCourses;
 using SkillOS.Api.Features.LearnerSubmissions.Shared;
@@ -15,6 +16,7 @@ public sealed class RunLabSampleCommandHandler(
     ICourseLabRepository labs,
     LearnerCourseAccessService access,
     IJudgeBoxClient judgeBox,
+    IStringLocalizer localizer,
     ILogger<RunLabSampleCommandHandler> logger)
     : IRequestHandler<RunLabSampleCommand, ErrorOr<RunLabSampleResultDto>>
 {
@@ -27,7 +29,7 @@ public sealed class RunLabSampleCommandHandler(
             return Error.Validation(ErrorCodes.Submission.PayloadRequired, "Source code exceeds the maximum allowed length.");
 
         if (!judgeBox.IsConfigured)
-            return Error.Failure("Submission.JudgeUnavailable", "Code execution service (JudgeBox) is not configured.");
+            return Error.Failure(ErrorCodes.CodeStudio.JudgeUnavailable, localizer[ErrorCodes.CodeStudio.JudgeUnavailable]);
 
         var lab = await labs.Get()
             .AsNoTracking()
@@ -58,10 +60,10 @@ public sealed class RunLabSampleCommandHandler(
             .ToList();
 
         if (sampleCases.Count == 0)
-            return Error.Validation("Submission.NoSampleTestCases", "No public sample test cases are configured for this lab.");
+            return Error.Validation(ErrorCodes.Submission.NoSampleTestCases, localizer[ErrorCodes.Submission.NoSampleTestCases]);
 
         var language = LabJudgeHelper.NormalizeLanguage(request.Language, lab.RuntimeLanguage);
-        if (LabJudgeHelper.ValidateLanguage(language, lab) is { } langError)
+        if (LabJudgeHelper.ValidateLanguage(language, lab, localizer) is { } langError)
             return langError;
 
         JudgeBoxEvaluateResponse response;
@@ -79,11 +81,8 @@ public sealed class RunLabSampleCommandHandler(
         catch (JudgeBoxException ex)
         {
             logger.LogWarning(ex, "JudgeBox sample evaluation failed for lab {LabId}.", lab.Id);
-            return Error.Failure(
-                "Submission.JudgeFailed",
-                ex.IsTimeout
-                    ? "Code execution timed out. Please try again."
-                    : "Code execution is temporarily unavailable. Please try again.");
+            var code = ex.IsTimeout ? ErrorCodes.CodeStudio.JudgeTimedOut : ErrorCodes.Submission.JudgeFailed;
+            return Error.Failure(code, localizer[code]);
         }
 
         var sampleMap = sampleCases.ToDictionary(tc => tc.Id.ToString(), StringComparer.OrdinalIgnoreCase);

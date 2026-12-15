@@ -176,6 +176,9 @@ public static class ErrorCodes
         public const string DepartmentNotFound = "COURSE_015";
         public const string InstructorNotFound = "COURSE_016";
         public const string UniversityOnly = "COURSE_017";
+        public const string ProjectLabCodeNotSupported = "COURSE_018";
+        public const string PracticeLabLanguageRequired = "COURSE_019";
+        public const string UnsupportedLabLanguage = "COURSE_020";
     }
 
     // Institute and Student Invitation errors
@@ -345,6 +348,9 @@ public static class ErrorCodes
         public const string BlobNotFound = "SUB_008";
         public const string StorageUnavailable = "SUB_009";
         public const string InvalidScore = "SUB_010";
+        public const string LanguageNotAllowed = "SUB_011";
+        public const string NoSampleTestCases = "SUB_012";
+        public const string JudgeFailed = "SUB_013";
     }
 
     public static class LearnerCourse
