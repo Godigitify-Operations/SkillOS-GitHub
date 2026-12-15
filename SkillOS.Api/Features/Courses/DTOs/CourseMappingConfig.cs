@@ -18,7 +18,10 @@ public class CourseMappingConfig : IRegister
                 src.Category == CourseCategory.CloudAndDevOps ? "Cloud & DevOps" :
                 src.Category == CourseCategory.CyberSecurity ? "Cyber Security" :
                 src.Category == CourseCategory.SystemDesign ? "System Design" :
-                "Other")
+                src.Category == CourseCategory.Dsa ? "DSA" :
+                src.Category == CourseCategory.Databases ? "Databases" :
+                src.Category == CourseCategory.WebAndApis ? "Web & APIs" :
+                "")
             .Map(dest => dest.DifficultyLevel, src =>
                 src.DifficultyLevel == CourseDifficulty.AllLevels ? "All Levels" :
                 src.DifficultyLevel == CourseDifficulty.Beginner ? "Beginner" :
@@ -64,7 +67,10 @@ public class CourseMappingConfig : IRegister
                 src.Course!.Category == CourseCategory.CloudAndDevOps ? "Cloud & DevOps" :
                 src.Course!.Category == CourseCategory.CyberSecurity ? "Cyber Security" :
                 src.Course!.Category == CourseCategory.SystemDesign ? "System Design" :
-                "Other")
+                src.Course!.Category == CourseCategory.Dsa ? "DSA" :
+                src.Course!.Category == CourseCategory.Databases ? "Databases" :
+                src.Course!.Category == CourseCategory.WebAndApis ? "Web & APIs" :
+                "")
             .Map(dest => dest.DifficultyLevel, src =>
                 src.Course!.DifficultyLevel == CourseDifficulty.AllLevels ? "All Levels" :
                 src.Course!.DifficultyLevel == CourseDifficulty.Beginner ? "Beginner" :
@@ -106,7 +112,7 @@ public class CourseMappingConfig : IRegister
 
         config.NewConfig<CourseDetail, CourseDetailsDto>()
             .Map(dest => dest.Category, src => CourseMediaHelper.FormatCategory(src.Category))
-            .Map(dest => dest.CategoryCode, src => (int)src.Category)
+            .Map(dest => dest.CategoryCode, src => src.Category.HasValue ? (int)src.Category.Value : 0)
             .Map(dest => dest.DifficultyLevel, src => CourseMediaHelper.FormatDifficulty(src.DifficultyLevel))
             .Map(dest => dest.DiscountPercentage, src =>
                 src.BasePrice > 0 && src.DiscountedPrice < src.BasePrice

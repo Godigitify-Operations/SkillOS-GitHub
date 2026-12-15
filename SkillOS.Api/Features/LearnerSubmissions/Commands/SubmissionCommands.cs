@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.LearnerCourses;
+using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Api.Features.LearnerSubmissions.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
@@ -163,6 +164,7 @@ public sealed class SubmitAssignmentCommandHandler(
     ICourseAssignmentRepository assignments,
     ILearnerSubmissionRepository submissions,
     LearnerCourseAccessService access,
+    SkillGraphCourseCompletionService skillGraphCompletion,
     IBlobStorageService storage,
     AppConfiguration config,
     UserContext user,
@@ -279,6 +281,12 @@ public sealed class SubmitAssignmentCommandHandler(
         await submissions.SaveChangesAsync(ct);
         await submissions.CommitTransactionAsync(tx, ct);
 
+        if (!courseAccess.ProgrammeCourseId.HasValue)
+        {
+            await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                courseAccess.LearnerId, courseAccess.CourseId, ct);
+        }
+
         return await mediator.Send(new GetLearnerSubmissionDetail(assignment.Id), ct);
     }
 }
@@ -287,6 +295,7 @@ public sealed class SubmitLabCommandHandler(
     ICourseLabRepository labs,
     ILearnerSubmissionRepository submissions,
     LearnerCourseAccessService access,
+    SkillGraphCourseCompletionService skillGraphCompletion,
     IBlobStorageService storage,
     IJudgeBoxClient judgeBox,
     AppConfiguration config,
@@ -499,6 +508,12 @@ public sealed class SubmitLabCommandHandler(
 
         await submissions.SaveChangesAsync(ct);
         await submissions.CommitTransactionAsync(tx, ct);
+
+        if (!courseAccess.ProgrammeCourseId.HasValue)
+        {
+            await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                courseAccess.LearnerId, courseAccess.CourseId, ct);
+        }
 
         return await mediator.Send(new GetLearnerSubmissionDetail(lab.Id), ct);
     }

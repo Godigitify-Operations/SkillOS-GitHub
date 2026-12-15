@@ -220,6 +220,8 @@ export interface InstituteCourseDetailDto {
   difficultyLevel?: number;
   durationWeeks?: number;
   totalHours?: number;
+  thumbnailBlob?: string | null;
+  thumbnailUrl?: string | null;
   isActive: boolean;
   totalModules: number;
   totalLabs: number;
@@ -376,6 +378,7 @@ export interface CreateInstituteCourseRequest {
   difficultyLevel?: number;
   durationWeeks?: number;
   totalHours?: number;
+  thumbnailBlob?: string | null;
   initialModuleName?: string;
   isSkillOsCourse?: boolean;
 }
@@ -392,6 +395,7 @@ export interface UpdateInstituteCourseRequest {
   difficultyLevel?: number;
   durationWeeks?: number;
   totalHours?: number;
+  thumbnailBlob?: string | null;
   isSkillOsCourse?: boolean;
 }
 

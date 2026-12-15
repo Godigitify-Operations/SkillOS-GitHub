@@ -75,6 +75,7 @@ export function useSubmitAssignmentMutation(workItemId: string) {
       queryClient.setQueryData(queryKeys.learnerSubmissions.detail(workItemId), updated);
       void queryClient.invalidateQueries({ queryKey: queryKeys.learnerSubmissions.all() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.courseLearning.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.skillPassports.all() });
     },
   });
 }
@@ -110,6 +111,7 @@ export function useSubmitLabMutation(workItemId: string) {
       queryClient.setQueryData(queryKeys.learnerSubmissions.detail(workItemId), updated);
       void queryClient.invalidateQueries({ queryKey: queryKeys.learnerSubmissions.all() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.courseLearning.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.skillPassports.all() });
     },
   });
 }

@@ -30,9 +30,11 @@ public class CreateInstituteCourseValidator : LocalizedValidatorBase<CreateInsti
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         MaximumLength(x => x.Subtitle, 1000);
+        MaximumLength(x => x.ThumbnailBlob, 500);
 
         RuleFor(x => x.Category)
             .IsInEnum()
+            .When(x => x.Category.HasValue)
             .WithErrorCode(ErrorCodes.Validation.InvalidRequest);
 
         RuleFor(x => x.DifficultyLevel)

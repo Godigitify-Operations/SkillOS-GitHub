@@ -14,4 +14,5 @@ public class LearnerCourseEnrollment : AuditableGuidBase
     public CourseDetail? Course { get; set; }
 
     public DateTime EnrolledAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
 }

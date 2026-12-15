@@ -14,11 +14,12 @@ public class CreateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public int Semester { get; set; }
     public decimal Credits { get; set; }
     public string? Subtitle { get; set; }
-    public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;
+    public CourseCategory? Category { get; set; }
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;
     public CourseLanguage Language { get; set; } = CourseLanguage.English;
     public int DurationWeeks { get; set; }
     public int TotalHours { get; set; }
+    public string? ThumbnailBlob { get; set; }
     public string? InitialModuleName { get; set; }
     public bool IsSkillOsCourse { get; set; }
 }

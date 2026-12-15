@@ -8,6 +8,7 @@ import {
   BookOpen,
   Check,
   GraduationCap,
+  Image as ImageIcon,
   Layers,
   Loader2,
 } from "lucide-react";
@@ -27,6 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/api/client";
+import { ImageDropZone } from "@/components/shared/image-drop-zone";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { SkillOsCourseForm } from "@/features/courses/components/admin/skillos-course-form";
 import { useSession } from "@/lib/auth/use-session";
@@ -76,20 +79,6 @@ export function AddCoursePage({
   const { data: metadata } = useCourseMetadata();
   const createMutation = useCreateInstituteCourse();
 
-  const categories = useMemo(() => {
-    if (metadata?.categories && metadata.categories.length > 0) {
-      return metadata.categories;
-    }
-    return [
-      { id: 1, name: "Artificial Intelligence" },
-      { id: 2, name: "Data Science" },
-      { id: 3, name: "Full Stack Development" },
-      { id: 4, name: "Cloud & DevOps" },
-      { id: 5, name: "Cyber Security" },
-      { id: 6, name: "System Design & Architecture" },
-    ];
-  }, [metadata]);
-
   const difficulties = useMemo(() => {
     if (metadata?.difficulties && metadata.difficulties.length > 0) {
       return metadata.difficulties;
@@ -112,10 +101,11 @@ export function AddCoursePage({
   const [semester, setSemester] = useState<string>("");
   const [credits, setCredits] = useState<string>("");
   const [subtitle, setSubtitle] = useState("");
-  const [category, setCategory] = useState<string>("1");
   const [difficulty, setDifficulty] = useState<string>("2");
   const [durationWeeks, setDurationWeeks] = useState<string>("");
   const [totalHours, setTotalHours] = useState<string>("");
+  const [thumbnailBlob, setThumbnailBlob] = useState<string>("");
+  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string>("");
   const [initialModule, setInitialModule] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -207,10 +197,10 @@ export function AddCoursePage({
         semester: Number(semester),
         credits: Number(credits),
         subtitle: subtitle.trim() || undefined,
-        category: Number(category),
         difficultyLevel: Number(difficulty),
         durationWeeks: parsed.data.durationWeeks,
         totalHours: parsed.data.totalHours,
+        thumbnailBlob: thumbnailBlob.trim() || thumbnailPreviewUrl.trim() || null,
         initialModuleName: initialModule.trim() || undefined,
       });
 
@@ -478,32 +468,6 @@ export function AddCoursePage({
                   />
                   {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
                 </div>
-
-            {/* Discipline Category */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-foreground">
-                  Discipline Category
-                </Label>
-                <span className="text-[11px] text-muted-foreground font-normal">
-                  Subject domain
-                </span>
-              </div>
-              <Select value={category} onValueChange={(val) => setCategory(val || "1")}>
-                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
-                  <SelectValue placeholder="Select Category">
-                    {categories.find((c) => String(c.id) === category)?.name ?? "Select Category"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
         </Card>
 
@@ -533,6 +497,38 @@ export function AddCoursePage({
                 placeholder="Provide a comprehensive summary of what students will master in this course, key competencies, and prerequisites..."
                 className="text-sm rounded-xl bg-background border border-border/80 p-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs min-h-[96px]"
               />
+            </div>
+
+            {/* Banner Image */}
+            <div className="md:col-span-12 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <ImageIcon className="size-3.5 text-muted-foreground" />
+                  Course Banner Image <span className="font-normal text-muted-foreground">(optional)</span>
+                </Label>
+                <span className="text-[11px] text-muted-foreground font-normal">
+                  Displayed on course cards &amp; overview
+                </span>
+              </div>
+              <div className="max-w-md">
+                <ImageDropZone
+                  value={thumbnailPreviewUrl}
+                  ariaLabel="Course Banner Image"
+                  cropAspect={16 / 9}
+                  hint="Recommended size: 1280 × 720 px (16:9)"
+                  upload={async (file) => {
+                    const res = await api.instituteCourses.uploadMedia(file, { isPublic: true });
+                    if (!res.data?.url) throw new Error("Upload failed");
+                    setThumbnailBlob(res.data.blobKey);
+                    setThumbnailPreviewUrl(res.data.url);
+                    return res.data.url;
+                  }}
+                  onChange={(url) => {
+                    setThumbnailPreviewUrl(url);
+                    if (!url) setThumbnailBlob("");
+                  }}
+                />
+              </div>
             </div>
 
             {/* Difficulty */}

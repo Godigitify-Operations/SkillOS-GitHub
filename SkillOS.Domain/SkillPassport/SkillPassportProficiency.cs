@@ -31,5 +31,8 @@ public class SkillPassportProficiency : AuditableGuidBase
         };
     }
 
+    public void UpdatePercentage(int percentage) =>
+        Percentage = Math.Clamp(percentage, 0, 100);
+
     public override string? GetEntityName() => $"{DomainName} ({Percentage}%)";
 }

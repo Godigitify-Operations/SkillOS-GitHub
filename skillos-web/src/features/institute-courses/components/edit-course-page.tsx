@@ -8,6 +8,7 @@ import {
   BookOpen,
   Check,
   GraduationCap,
+  Image as ImageIcon,
   Loader2,
   Save,
 } from "lucide-react";
@@ -28,6 +29,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { api } from "@/api/client";
+import { ImageDropZone } from "@/components/shared/image-drop-zone";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { SkillOsCourseForm } from "@/features/courses/components/admin/skillos-course-form";
 import { useAdminCourseDetail } from "@/features/courses/hooks/use-courses";
@@ -198,6 +201,10 @@ function EditCourseForm({
   const [difficulty, setDifficulty] = useState<string>(String(course.difficultyLevel ?? 2));
   const [durationWeeks, setDurationWeeks] = useState<string>((course.durationWeeks ?? 0) > 0 ? String(course.durationWeeks) : "");
   const [totalHours, setTotalHours] = useState<string>((course.totalHours ?? 0) > 0 ? String(course.totalHours) : "");
+  const [thumbnailBlob, setThumbnailBlob] = useState<string>(course.thumbnailBlob ?? "");
+  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string>(
+    course.thumbnailUrl ?? course.thumbnailBlob ?? "",
+  );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -314,6 +321,7 @@ function EditCourseForm({
         difficultyLevel: Number(difficulty),
         durationWeeks: parsed.data.durationWeeks,
         totalHours: parsed.data.totalHours,
+        thumbnailBlob: thumbnailBlob.trim() || thumbnailPreviewUrl.trim() || "",
         isSkillOsCourse,
       });
 
@@ -525,31 +533,32 @@ function EditCourseForm({
               </>
             )}
 
-            {/* Discipline Category */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-foreground">
-                  Discipline Category
-                </Label>
-                <span className="text-[11px] text-muted-foreground font-normal">
-                  Subject domain
-                </span>
+            {isSkillOsCourse && (
+              <div className="md:col-span-6 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold text-foreground">
+                    Discipline Category
+                  </Label>
+                  <span className="text-[11px] text-muted-foreground font-normal">
+                    Subject domain
+                  </span>
+                </div>
+                <Select value={category} onValueChange={(val) => setCategory(val || "1")}>
+                  <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+                    <SelectValue placeholder="Select Category">
+                      {categories.find((c) => String(c.id) === category)?.name ?? "Select Category"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Select value={category} onValueChange={(val) => setCategory(val || "1")}>
-                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
-                  <SelectValue placeholder="Select Category">
-                    {categories.find((c) => String(c.id) === category)?.name ?? "Select Category"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            )}
           </div>
         </Card>
 
@@ -579,6 +588,38 @@ function EditCourseForm({
                 placeholder="Provide a comprehensive summary of what students will master in this course, key competencies, and prerequisites..."
                 className="text-sm rounded-xl bg-background border border-border/80 p-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs min-h-[96px]"
               />
+            </div>
+
+            {/* Banner Image */}
+            <div className="md:col-span-12 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <ImageIcon className="size-3.5 text-muted-foreground" />
+                  Course Banner Image <span className="font-normal text-muted-foreground">(optional)</span>
+                </Label>
+                <span className="text-[11px] text-muted-foreground font-normal">
+                  Displayed on course cards &amp; overview
+                </span>
+              </div>
+              <div className="max-w-md">
+                <ImageDropZone
+                  value={thumbnailPreviewUrl}
+                  ariaLabel="Course Banner Image"
+                  cropAspect={16 / 9}
+                  hint="Recommended size: 1280 × 720 px (16:9)"
+                  upload={async (file) => {
+                    const res = await api.instituteCourses.uploadMedia(file, { isPublic: true });
+                    if (!res.data?.url) throw new Error("Upload failed");
+                    setThumbnailBlob(res.data.blobKey);
+                    setThumbnailPreviewUrl(res.data.url);
+                    return res.data.url;
+                  }}
+                  onChange={(url) => {
+                    setThumbnailPreviewUrl(url);
+                    if (!url) setThumbnailBlob("");
+                  }}
+                />
+              </div>
             </div>
 
             {/* Difficulty */}

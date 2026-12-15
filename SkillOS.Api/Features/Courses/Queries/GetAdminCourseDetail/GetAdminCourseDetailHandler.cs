@@ -74,7 +74,7 @@ public class GetAdminCourseDetailHandler : IRequestHandler<GetAdminCourseDetailQ
             Title = course.Title,
             Slug = course.Slug,
             Subtitle = course.Subtitle,
-            Category = course.Category,
+            Category = course.Category ?? CourseCategory.ArtificialIntelligence,
             DifficultyLevel = course.DifficultyLevel,
             Language = course.Language,
             BadgeText = course.BadgeText,

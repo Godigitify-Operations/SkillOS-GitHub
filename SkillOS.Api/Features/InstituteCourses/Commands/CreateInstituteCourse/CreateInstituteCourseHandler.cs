@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
+using SkillOS.Domain.Enum;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -159,10 +160,11 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             Slug = slug,
             Subtitle = request.Subtitle?.Trim() ?? string.Empty,
             Language = request.Language,
-            Category = request.Category,
+            Category = request.IsSkillOsCourse ? (request.Category ?? CourseCategory.ArtificialIntelligence) : null,
             DifficultyLevel = request.DifficultyLevel,
             DurationWeeks = request.DurationWeeks,
             TotalHours = request.TotalHours,
+            ThumbnailBlob = request.ThumbnailBlob?.Trim() ?? string.Empty,
             InstructorId = instructor.Id,
             BasePrice = 0,
             DiscountedPrice = 0,

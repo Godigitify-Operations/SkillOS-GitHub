@@ -63,7 +63,7 @@ internal static class CourseMediaHelper
         }
     }
 
-    public static string FormatCategory(CourseCategory category) => category switch
+    public static string FormatCategory(CourseCategory? category) => category switch
     {
         CourseCategory.ArtificialIntelligence => "Artificial Intelligence",
         CourseCategory.DataScience => "Data Science",
@@ -71,7 +71,10 @@ internal static class CourseMediaHelper
         CourseCategory.CloudAndDevOps => "Cloud & DevOps",
         CourseCategory.CyberSecurity => "Cyber Security",
         CourseCategory.SystemDesign => "System Design",
-        _ => "Other"
+        CourseCategory.Dsa => "DSA",
+        CourseCategory.Databases => "Databases",
+        CourseCategory.WebAndApis => "Web & APIs",
+        _ => string.Empty
     };
 
     public static string FormatDifficulty(CourseDifficulty difficulty) => difficulty switch

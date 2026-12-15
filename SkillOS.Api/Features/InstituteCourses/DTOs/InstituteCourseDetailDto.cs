@@ -17,10 +17,12 @@ public class InstituteCourseDetailDto
     public int Semester { get; set; }
     public decimal Credits { get; set; }
     public string? Subtitle { get; set; }
-    public int Category { get; set; }
+    public int? Category { get; set; }
     public int DifficultyLevel { get; set; }
     public int DurationWeeks { get; set; }
     public int TotalHours { get; set; }
+    public string? ThumbnailBlob { get; set; }
+    public string? ThumbnailUrl { get; set; }
     public bool IsActive { get; set; }
 
     public int TotalModules { get; set; }

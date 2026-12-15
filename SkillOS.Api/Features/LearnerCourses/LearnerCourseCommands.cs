@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.Shared;
+using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
@@ -88,6 +89,7 @@ public sealed class SaveLectureProgressHandler(
     ICourseCurriculumLectureRepository lectures,
     ILearnerLectureProgressRepository lectureProgress,
     LearnerCourseAccessService access,
+    SkillGraphCourseCompletionService skillGraphCompletion,
     IBlobStorageService storage,
     AppConfiguration config,
     UserContext user,
@@ -116,6 +118,11 @@ public sealed class SaveLectureProgressHandler(
         var progress = await lectureProgress.UpsertProgressAsync(
             courseAccess.LearnerId, courseAccess.ProgrammeCourseId, lecture.Id, user.UserId,
             clampedPosition, request.Completed, DateTime.UtcNow, ct);
+        if (!courseAccess.ProgrammeCourseId.HasValue && request.Completed)
+        {
+            await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                courseAccess.LearnerId, lecture.Module!.CourseId, ct);
+        }
         return new ProgressDto(progress.Status == LectureProgressStatus.Completed ? "watched" : "in-progress", progress.LastPositionSeconds);
     }
 }

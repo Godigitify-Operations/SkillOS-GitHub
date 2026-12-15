@@ -15,9 +15,10 @@ public class UpdateInstituteCourseCommand : IRequest<ErrorOr<CreatedInstituteCou
     public int Semester { get; set; }
     public decimal Credits { get; set; }
     public string? Subtitle { get; set; }
-    public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;
+    public CourseCategory? Category { get; set; }
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;
     public int DurationWeeks { get; set; }
     public int TotalHours { get; set; }
+    public string? ThumbnailBlob { get; set; }
     public bool IsSkillOsCourse { get; set; }
 }
