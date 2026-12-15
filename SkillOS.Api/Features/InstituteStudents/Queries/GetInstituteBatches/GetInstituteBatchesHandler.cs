@@ -62,14 +62,17 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
             ? (request.UniversityId ?? tenant.UniversityId)
             : tenant.UniversityId;
 
-        // 1. Resolve target University
-        var universityQuery = _universityRepository.Get().Where(u => !u.IsDeleted);
-        if (effectiveUniversityId.HasValue)
+        if (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty)
         {
-            universityQuery = universityQuery.Where(u => u.Id == effectiveUniversityId.Value);
+            return Error.Validation(
+                ErrorCodes.Validation.Required,
+                _localizer[ErrorCodes.Validation.Required, "universityId"]);
         }
 
-        var university = await universityQuery.FirstOrDefaultAsync(cancellationToken);
+        // 1. Resolve target University
+        var university = await _universityRepository.Get()
+            .Where(u => !u.IsDeleted && u.Id == effectiveUniversityId.Value)
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (university == null)
         {

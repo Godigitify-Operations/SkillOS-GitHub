@@ -41,7 +41,7 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full overflow-x-hidden overflow-y-auto rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-2xl sm:max-w-[540px] sm:p-8">
+      <DialogContent className="max-h-[90vh] w-full grid-cols-1 overflow-x-hidden overflow-y-auto rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-2xl sm:max-w-[540px] sm:p-8">
         <div className="flex min-w-0 flex-col items-center gap-3 text-center">
           <div className="relative">
             <InstituteLogo name={institute.name} logoUrl={institute.logoUrl} className="size-16" />

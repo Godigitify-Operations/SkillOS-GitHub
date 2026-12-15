@@ -60,13 +60,16 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
             ? (request.UniversityId ?? tenant.UniversityId)
             : tenant.UniversityId;
 
-        var universityQuery = _universityRepository.Get().Where(u => !u.IsDeleted);
-        if (effectiveUniversityId.HasValue)
+        if (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty)
         {
-            universityQuery = universityQuery.Where(u => u.Id == effectiveUniversityId.Value);
+            return Error.Validation(
+                ErrorCodes.Validation.Required,
+                _localizer[ErrorCodes.Validation.Required, "universityId"]);
         }
 
-        var university = await universityQuery.FirstOrDefaultAsync(cancellationToken);
+        var university = await _universityRepository.Get()
+            .Where(u => !u.IsDeleted && u.Id == effectiveUniversityId.Value)
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (university == null)
         {
