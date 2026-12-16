@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { createElement, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
+  Calendar,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -18,18 +19,20 @@ import {
   FileText,
   Folder,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Timer,
   Trash2,
   Trophy,
+  Upload,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ProgressRing } from "@/components/shared/progress-ring";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getErrorMessage } from "@/services/errors";
@@ -53,6 +56,174 @@ import {
   useCourseContentManagerDetail,
   useDeleteCourseLab,
 } from "../hooks/use-institute-courses";
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+const SAFE_HTML_TAGS = new Set([
+  "p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li",
+  "h1", "h2", "h3", "blockquote", "pre", "code", "a", "table", "thead",
+  "tbody", "tr", "th", "td",
+]);
+const BLOCKED_HTML_TAGS = new Set(["script", "style", "iframe", "object", "embed", "svg", "math", "template"]);
+
+function safeLabHtmlNodes(html: string): React.ReactNode[] {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const visit = (node: Node, key: string): React.ReactNode => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+    if (!(node instanceof Element)) return null;
+
+    const tag = node.tagName.toLowerCase();
+    if (BLOCKED_HTML_TAGS.has(tag)) return null;
+    const children = Array.from(node.childNodes).map((child, index) => visit(child, `${key}-${index}`));
+    if (!SAFE_HTML_TAGS.has(tag)) return <>{children}</>;
+
+    if (tag === "a") {
+      const href = node.getAttribute("href")?.trim();
+      let safeHref: string | undefined;
+      if (href) {
+        try {
+          const parsedHref = new URL(href, window.location.origin);
+          if (["http:", "https:", "mailto:", "tel:"].includes(parsedHref.protocol)) safeHref = href;
+        } catch {
+          safeHref = undefined;
+        }
+      }
+      return createElement("a", {
+        key,
+        href: safeHref,
+        title: node.getAttribute("title") ?? undefined,
+        target: node.getAttribute("target") === "_blank" ? "_blank" : undefined,
+        rel: node.getAttribute("target") === "_blank" ? "noopener noreferrer" : undefined,
+        className: "text-brand underline underline-offset-2",
+      }, children);
+    }
+
+    return createElement(tag, { key }, children);
+  };
+
+  return Array.from(parsed.body.childNodes).map((node, index) => visit(node, `html-${index}`));
+}
+
+function LabMarkdownContent({ content }: { content: string }) {
+  const trimmed = content.trim();
+  const containsHtml = /^<[a-z][\s\S]*>/i.test(trimmed);
+  const isClient = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const safeHtml = useMemo(
+    () => (containsHtml && isClient ? safeLabHtmlNodes(trimmed) : null),
+    [containsHtml, isClient, trimmed],
+  );
+
+  if (containsHtml) {
+    return (
+      <div className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed font-sans [&_p]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_h1]:mb-2 [&_h2]:mb-2 [&_h3]:mb-1 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-xl">
+        {safeHtml ?? trimmed.replace(/<[^>]*>/g, "")}
+      </div>
+    );
+  }
+
+  // Normalize single-line markdown strings where headings or list items are separated by spaces
+  const normalized = trimmed
+    .replace(/\s+(#{1,3}\s+)/g, "\n\n$1")
+    .replace(/\s+-\s+(?=[A-Z0-9*`])/g, "\n- ");
+
+  const lines = normalized.split(/\r?\n/);
+  const blocks: React.ReactNode[] = [];
+  let listItems: { ordered: boolean; text: string }[] = [];
+
+  const flushList = (keyPrefix: number) => {
+    if (listItems.length === 0) return;
+    const isOrdered = listItems[0].ordered;
+    const Tag = isOrdered ? "ol" : "ul";
+    blocks.push(
+      <Tag
+        key={`list-${keyPrefix}`}
+        className={isOrdered ? "mb-3 list-decimal space-y-1 pl-5 text-sm text-foreground/90" : "mb-3 list-disc space-y-1 pl-5 text-sm text-foreground/90"}
+      >
+        {listItems.map((item, i) => (
+          <li key={i} className="leading-relaxed">
+            {renderInlineMarkdown(item.text)}
+          </li>
+        ))}
+      </Tag>,
+    );
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList(idx);
+      return;
+    }
+    if (line.startsWith("### ")) {
+      flushList(idx);
+      blocks.push(
+        <h3 key={idx} className="mt-4 mb-1.5 text-sm font-semibold text-foreground first:mt-0">
+          {renderInlineMarkdown(line.slice(4))}
+        </h3>,
+      );
+      return;
+    }
+    if (line.startsWith("## ")) {
+      flushList(idx);
+      blocks.push(
+        <h2 key={idx} className="mt-4 mb-1.5 text-sm font-bold text-foreground first:mt-0">
+          {renderInlineMarkdown(line.slice(3))}
+        </h2>,
+      );
+      return;
+    }
+    if (line.startsWith("# ")) {
+      flushList(idx);
+      blocks.push(
+        <h1 key={idx} className="mb-2 text-base font-bold text-foreground">
+          {renderInlineMarkdown(line.slice(2))}
+        </h1>,
+      );
+      return;
+    }
+    const ulMatch = line.match(/^[-*]\s+(.+)$/);
+    if (ulMatch) {
+      if (listItems.length > 0 && listItems[0].ordered) flushList(idx);
+      listItems.push({ ordered: false, text: ulMatch[1] });
+      return;
+    }
+    const olMatch = line.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (listItems.length > 0 && !listItems[0].ordered) flushList(idx);
+      listItems.push({ ordered: true, text: olMatch[1] });
+      return;
+    }
+    flushList(idx);
+    blocks.push(
+      <p key={idx} className="mb-2.5 text-sm leading-relaxed text-foreground/90 last:mb-0">
+        {renderInlineMarkdown(line)}
+      </p>,
+    );
+  });
+  flushList(lines.length);
+
+  return <div className="max-w-none">{blocks}</div>;
+}
 
 interface Props {
   slug: string;
@@ -166,11 +337,9 @@ export function LabDetailPage({ slug, labId }: Props) {
           <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested coding lab could not be found in this course curriculum. It may have been relocated or removed.
           </p>
-          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`}>
-            <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
-              Return to Manage Course
-            </Button>
-          </Link>
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`} />} variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
+            Return to Manage Course
+          </Button>
         </Card>
       </div>
     );
@@ -208,7 +377,7 @@ export function LabDetailPage({ slug, labId }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div className="flex flex-col gap-6">
       {/* Top Breadcrumb & Quick Controls */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -230,32 +399,32 @@ export function LabDetailPage({ slug, labId }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           {/* Sibling navigation */}
           {prevLab ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(prevLab.labId || prevLab.lessonId || "")}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(prevLab.labId || prevLab.lessonId || "")}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
                 Previous
-              </Button>
-            </Link>
+            </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               <ChevronLeft className="size-3.5" />
               Previous
             </Button>
           )}
 
           {nextLab ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(nextLab.labId || nextLab.lessonId || "")}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(nextLab.labId || nextLab.lessonId || "")}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
                 <ChevronRight className="size-3.5" />
-              </Button>
-            </Link>
+            </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               Next
               <ChevronRight className="size-3.5" />
             </Button>
@@ -264,10 +433,10 @@ export function LabDetailPage({ slug, labId }: Props) {
       </div>
 
       {/* Hero Header Card */}
-      <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
+      <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
           <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand mt-0.5">
+            <div className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand">
               <Code2 className="size-6 text-brand" />
             </div>
 
@@ -313,7 +482,7 @@ export function LabDetailPage({ slug, labId }: Props) {
                 )}
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 {currentLab.title}
               </h1>
 
@@ -358,23 +527,21 @@ export function LabDetailPage({ slug, labId }: Props) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start">
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
-            >
-              <Button
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`} />}
                 variant="outline"
-                className="h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold border-border bg-card hover:bg-brand-tint/30 hover:text-brand hover:border-brand/40 cursor-pointer shadow-2xs"
-              >
+                className="h-10 gap-2 rounded-full border-border bg-card px-5 text-[15px] font-semibold hover:border-brand/40 hover:bg-brand-soft hover:text-brand cursor-pointer"
+            >
                 <Edit3 className="size-4" />
                 Edit Lab
-              </Button>
-            </Link>
+            </Button>
 
             <Button
               variant="destructive"
               disabled={deleteLabMutation.isPending}
               onClick={() => setIsDeleteDialogOpen(true)}
-              className="h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold cursor-pointer"
+              className="h-10 gap-2 rounded-full px-5 text-[15px] font-semibold cursor-pointer"
             >
               <Trash2 className="size-4" />
               Delete Lab
@@ -388,19 +555,18 @@ export function LabDetailPage({ slug, labId }: Props) {
         {/* Left Column (8 cols): Instructions, Starter Files, Tests */}
         <div className="flex flex-col gap-6 lg:col-span-8">
           {/* Section 1: Lab Problem Statement & Instructions */}
-          <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-            <div className="flex items-center gap-2 pb-4 border-b border-border/80 mb-5">
-              <BookOpen className="size-4 text-brand" />
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-6 shadow-xs">
+            <div className="mb-4 flex items-center gap-3 border-b border-border/80 pb-3.5">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <BookOpen className="size-4.5" />
+              </div>
               <h3 className="text-base font-semibold text-foreground">
                 Lab Instructions &amp; Problem Statement
               </h3>
             </div>
 
             {currentLab.labContent ? (
-              <div
-                className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed font-sans [&_p]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_h1]:mb-2 [&_h2]:mb-2 [&_h3]:mb-1 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-xl"
-                dangerouslySetInnerHTML={{ __html: currentLab.labContent }}
-              />
+              <LabMarkdownContent content={currentLab.labContent} />
             ) : (
               <div className="py-6 text-center text-sm text-muted-foreground">
                 No formal written instructions provided for this lab. Students solve according to the starter code and test specifications.
@@ -409,7 +575,7 @@ export function LabDetailPage({ slug, labId }: Props) {
           </Card>
 
           {/* Section 2: Starter Code Files */}
-          <Card className="rounded-2xl border border-border overflow-hidden shadow-2xs bg-card">
+          <Card className="gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
             <div className="border-b border-border/80 px-5 py-3.5 flex items-center justify-between bg-muted/20">
               <div className="flex items-center gap-2">
                 <Code2 className="size-4 text-brand" />
@@ -474,19 +640,19 @@ export function LabDetailPage({ slug, labId }: Props) {
                 <p className="text-sm text-muted-foreground max-w-md">
                   No starter code files configured. Students begin with a blank workspace in the target runtime.
                 </p>
-                <Link
-                  href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
+                <Button
+                  nativeButton={false}
+                  render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`} />}
+                  variant="outline" className="h-10 rounded-full px-5 text-[15px] font-semibold"
                 >
-                  <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-semibold">
                     Add Starter Files
-                  </Button>
-                </Link>
+                </Button>
               </div>
             )}
           </Card>
 
           {/* Section 3: Test Cases & Auto-Grading Rules */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-4">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="size-4 text-brand" />
@@ -578,7 +744,7 @@ export function LabDetailPage({ slug, labId }: Props) {
 
           {/* Section 4: Attached Datasets & Handouts */}
           {attachments.length > 0 && (
-            <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+            <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
               <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-3">
                 <div className="flex items-center gap-2">
                   <FileText className="size-4 text-brand" />
@@ -596,7 +762,7 @@ export function LabDetailPage({ slug, labId }: Props) {
                     className="flex items-center justify-between py-3 px-2 rounded-xl hover:bg-muted/20 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
                         <FileText className="size-4" />
                       </div>
                       <div className="flex flex-col min-w-0">
@@ -611,7 +777,7 @@ export function LabDetailPage({ slug, labId }: Props) {
                       href={resolveMediaUrl(att.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:border-brand hover:text-brand transition-colors"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
                     >
                       <Download className="size-3.5" />
                       Download
@@ -626,30 +792,39 @@ export function LabDetailPage({ slug, labId }: Props) {
         {/* Right Column (4 cols): Submissions, Settings, Sibling Labs */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           {/* Submission Analytics Card */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
-            <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-4">
-              <div className="flex items-center gap-2">
-                <Users className="size-4 text-brand" />
-                <h4 className="text-base font-semibold text-foreground">Submissions Progress</h4>
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
+            <div className="mb-4 flex items-center gap-3 border-b border-border/80 pb-3.5">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <Users className="size-4.5" />
               </div>
-              <Badge variant="secondary" className="text-xs font-semibold">
-                {submissionRate}%
-              </Badge>
+              <h4 className="text-base font-semibold text-foreground">Submissions Progress</h4>
             </div>
 
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-medium">Completed Submissions</span>
-                <span className="font-bold text-foreground">
-                  {currentLab.submittedCount} / {currentLab.totalStudentsCount || 0} Students
-                </span>
+            <div className="flex flex-col gap-3.5">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-xs font-medium text-muted-foreground">Completed Submissions</span>
+                  <span className="text-sm font-bold tabular-nums text-foreground">
+                    {currentLab.submittedCount} / {currentLab.totalStudentsCount || 0} Students
+                  </span>
+                </div>
+                <ProgressRing
+                  value={submissionRate}
+                  size={56}
+                  strokeWidth={5.5}
+                  color="var(--brand)"
+                  trackColor="color-mix(in srgb, var(--brand) 14%, transparent)"
+                  label="Submissions Progress"
+                >
+                  <span className="text-xs font-extrabold tabular-nums text-brand">
+                    {submissionRate}%
+                  </span>
+                </ProgressRing>
               </div>
 
-              <Progress value={submissionRate} className="h-2 rounded-full" />
-
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <div className="rounded-xl border border-border bg-muted/20 p-3 text-center">
-                  <span className="text-lg font-bold text-foreground">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-border/70 bg-muted/25 p-3 text-center">
+                  <span className="text-lg font-extrabold tabular-nums text-foreground">
                     {currentLab.submittedCount}
                   </span>
                   <span className="block text-xs text-muted-foreground mt-0.5">
@@ -657,8 +832,8 @@ export function LabDetailPage({ slug, labId }: Props) {
                   </span>
                 </div>
 
-                <div className="rounded-xl border border-border bg-muted/20 p-3 text-center">
-                  <span className="text-lg font-bold text-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/25 p-3 text-center">
+                  <span className="text-lg font-extrabold tabular-nums text-foreground">
                     {Math.max(0, (currentLab.totalStudentsCount || 0) - currentLab.submittedCount)}
                   </span>
                   <span className="block text-xs text-muted-foreground mt-0.5">
@@ -671,7 +846,7 @@ export function LabDetailPage({ slug, labId }: Props) {
                 type="button"
                 variant="outline"
                 onClick={() => comingSoon("Student submissions")}
-                className="mt-2 w-full h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold"
+                className="mt-1 w-full h-10 gap-1.5 rounded-full px-5 text-sm font-semibold"
               >
                 <span>Review Student Submissions</span>
               </Button>
@@ -679,18 +854,29 @@ export function LabDetailPage({ slug, labId }: Props) {
           </Card>
 
           {/* Lab Configuration Specifications */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
-            <h4 className="text-base font-semibold text-foreground pb-3 border-b border-border/80 mb-3">
-              Lab Specifications
-            </h4>
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
+            <div className="flex items-center gap-3 border-b border-border/80 pb-3.5">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <SlidersHorizontal className="size-4.5" />
+              </div>
+              <h4 className="text-base font-semibold text-foreground">
+                Lab Specifications
+              </h4>
+            </div>
 
-            <div className="flex flex-col gap-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Execution Runtime</span>
+            <div className="divide-y divide-border/60 text-sm">
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <FileCode className="size-3.5 text-brand" />
+                  Execution Runtime
+                </span>
                 <span className="font-semibold text-foreground">{runtimeLanguageName}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Submission Type</span>
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <Upload className="size-3.5 text-brand" />
+                  Submission Type
+                </span>
                 <span className="font-semibold text-foreground">
                   {submissionTypeId === LabSubmissionType.Code
                     ? "Interactive Code"
@@ -699,26 +885,38 @@ export function LabDetailPage({ slug, labId }: Props) {
                       : "Repository Link"}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Pass Score</span>
-                <span className="font-semibold text-foreground">
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <Trophy className="size-3.5 text-amber-500" />
+                  Pass Score
+                </span>
+                <span className="font-semibold tabular-nums text-foreground">
                   {currentLab.passPoints ? `${currentLab.passPoints} Points` : "None"}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Allowed Attempts</span>
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <RotateCcw className="size-3.5 text-muted-foreground" />
+                  Allowed Attempts
+                </span>
                 <span className="font-semibold text-foreground">
                   {currentLab.maxAttempts ? `${currentLab.maxAttempts} Attempts` : "Unlimited"}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Time Allowance</span>
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <Timer className="size-3.5 text-muted-foreground" />
+                  Time Allowance
+                </span>
                 <span className="font-semibold text-foreground">
                   {currentLab.timeLimitMinutes ? `${currentLab.timeLimitMinutes} minutes` : "Untimed"}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Availability</span>
+              <div className="flex items-center justify-between gap-3 pt-3">
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <Calendar className="size-3.5 text-muted-foreground" />
+                  Availability
+                </span>
                 <span className="font-semibold text-foreground">
                   {currentLab.availableFrom
                     ? `From ${new Date(currentLab.availableFrom).toLocaleDateString()}`

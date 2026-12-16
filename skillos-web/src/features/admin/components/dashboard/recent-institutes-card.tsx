@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { Building2 } from "lucide-react";
-import { InitialsAvatar } from "@/components/shared/initials-avatar";
 import { StatusPill, type StatusTone } from "@/components/shared/status-pill";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { InstituteLogo } from "@/features/admin-institutes/components/institute-logo";
 import { useAdminInstitutesSummary } from "@/features/admin-institutes/data/queries";
 import { formatDisplayDate } from "@/lib/date-format";
 import { ADMIN_INSTITUTES_PATH } from "@/lib/routes";
@@ -33,7 +33,7 @@ export function RecentInstitutesCard() {
       action={
         total > 0 && (
           <Link href={ADMIN_INSTITUTES_PATH} className={CARD_LINK_CLASS}>
-            View all {total.toLocaleString()}
+            View all
           </Link>
         )
       }
@@ -62,8 +62,8 @@ export function RecentInstitutesCard() {
             <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead className="pl-6">Institute</TableHead>
-                <TableHead className="text-right">Students</TableHead>
-                <TableHead className="text-right">Programmes</TableHead>
+                <TableHead className="text-center">Students</TableHead>
+                <TableHead className="text-center">Programmes</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="pr-6">Joined</TableHead>
               </TableRow>
@@ -75,10 +75,10 @@ export function RecentInstitutesCard() {
                   <TableRow key={institute.id}>
                     <TableCell className="py-3 pl-6">
                       <div className="flex items-center gap-3">
-                        <InitialsAvatar
+                        <InstituteLogo
                           name={institute.name}
+                          logoUrl={institute.logoUrl}
                           className="size-8 rounded-[10px]"
-                          textClassName="rounded-[10px] bg-brand-soft text-xs font-bold text-brand"
                         />
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-foreground">{institute.name}</p>
@@ -86,8 +86,8 @@ export function RecentInstitutesCard() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{institute.studentsCount.toLocaleString()}</TableCell>
-                    <TableCell className="text-right tabular-nums">{institute.programmesCount.toLocaleString()}</TableCell>
+                    <TableCell className="text-center tabular-nums">{institute.studentsCount.toLocaleString()}</TableCell>
+                    <TableCell className="text-center tabular-nums">{institute.programmesCount.toLocaleString()}</TableCell>
                     <TableCell>
                       <StatusPill tone={status.tone} label={status.label} />
                     </TableCell>

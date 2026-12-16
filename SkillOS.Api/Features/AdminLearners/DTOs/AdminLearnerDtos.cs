@@ -19,6 +19,7 @@ public class AdminLearnerTableRowDto
     public string? UniversityName { get; set; }
     public Guid? CohortId { get; set; }
     public string? CohortName { get; set; }
+    public string? ProfileImageUrl { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime? ActivatedAt { get; set; }

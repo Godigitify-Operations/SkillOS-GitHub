@@ -9,12 +9,10 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
-  CalendarClock,
   CheckCircle2,
   Code2,
   FileText,
   Loader2,
-  Megaphone,
   Pencil,
   RefreshCw,
   Search,
@@ -22,6 +20,8 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { FaJava } from "react-icons/fa6";
+import { SiCplusplus, SiGo, SiJavascript, SiPython, SiTypescript } from "react-icons/si";
 import { DotPill } from "@/components/shared/status-pill";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,42 +67,60 @@ export function ContestOverviewSections({
   announcements: ReturnType<typeof useContestMonitorData>["announcements"];
 }) {
   return (
-    <div className="space-y-5">
-      {/* Grid: Basic Info / Schedule / Proctoring / Scoring */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Basic Info & Scope */}
-        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center gap-2 border-b border-border pb-3">
-            <BookOpen className="size-4 text-brand" />
-            <h2 className="text-sm font-bold text-foreground">Basic Info, Scope & Guidelines</h2>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Left 7 cols: Scope, Guidelines, Cohorts & Configured Problems */}
+      <div className="flex flex-col gap-6 lg:col-span-7">
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="flex items-center gap-3 border-b border-border/60 pb-3.5">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <BookOpen className="size-4" />
+            </div>
+            <h2 className="text-base font-bold text-foreground">Overview, Scope &amp; Guidelines</h2>
           </div>
 
-          <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">Visibility Scope</dt>
-              <dd className="mt-0.5 font-semibold capitalize text-foreground">{contest.scope || "private"}</dd>
+          <div className="divide-y divide-border/60 text-sm">
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-xs font-medium text-muted-foreground">Visibility Scope</span>
+              <span className="font-semibold capitalize text-foreground">{contest.scope || "private"}</span>
             </div>
-            <div>
-              <dt className="text-muted-foreground">Linked Course</dt>
-              <dd className="mt-0.5 font-semibold text-foreground">{contest.linkedCourseLabel || "—"}</dd>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-xs font-medium text-muted-foreground">Linked Course</span>
+              <span className="font-semibold text-foreground">{contest.linkedCourseLabel || "—"}</span>
             </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">Domains</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
+            <div className="flex items-start justify-between gap-4 py-3">
+              <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">
+                Target Cohorts ({contest.batchDetail})
+              </span>
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {contest.cohorts && contest.cohorts.length > 0 ? (
+                  contest.cohorts.map((c) => (
+                    <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                      <Users className="size-3" />
+                      {c.name}
+                    </span>
+                  ))
+                ) : (
+                  <span className="font-medium text-foreground">{contest.cohortName}</span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-start justify-between gap-4 py-3">
+              <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Domains</span>
+              <div className="flex flex-wrap justify-end gap-1.5">
                 {contest.domains && contest.domains.length > 0 ? (
                   contest.domains.map((d) => (
-                    <span key={d} className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">
+                    <span key={d} className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
                       {d}
                     </span>
                   ))
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
-              </dd>
+              </div>
             </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">Environments</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
+            <div className="flex items-start justify-between gap-4 py-3">
+              <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Environments</span>
+              <div className="flex flex-wrap justify-end gap-1.5">
                 {contest.environments && contest.environments.length > 0 ? (
                   contest.environments.map((env) => (
                     <span key={env} className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground">
@@ -112,213 +130,199 @@ export function ContestOverviewSections({
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">Guidelines</dt>
-              <dd className="mt-1 whitespace-pre-line rounded-xl border border-border/70 bg-muted/30 p-3 text-xs leading-relaxed text-foreground">
-                {contest.guidelines || "No guidelines provided."}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        {/* Schedule & Proctoring */}
-        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center gap-2 border-b border-border pb-3">
-            <CalendarClock className="size-4 text-brand" />
-            <h2 className="text-sm font-bold text-foreground">Schedule & Proctoring Rules</h2>
-          </div>
-
-          <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">Start Time</dt>
-              <dd className="mt-0.5 font-semibold text-foreground">{formatIso(contest.startIso)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">End Time</dt>
-              <dd className="mt-0.5 font-semibold text-foreground">{formatIso(contest.endIso)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Session Type</dt>
-              <dd className="mt-0.5 font-semibold capitalize text-foreground">{contest.sessionType || "timed"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Flexible Start Window</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.flexibleStartWindow} trueLabel="Yes" falseLabel="No" /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Grace Period</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.gracePeriodEnabled} /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Fullscreen Enforcement</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.fullScreenEnforcement} /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Tab Switch Limit</dt>
-              <dd className="mt-0.5 font-semibold text-foreground">
-                {contest.tabSwitchLimit > 0 ? `${contest.tabSwitchLimit} switches` : "Disabled"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Clipboard Lock</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.disableClipboard} /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">AI Plagiarism Scan</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.winnowingScan} /></dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">Allowed Languages</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
-                {contest.languages.map((lang) => (
-                  <span key={lang} className="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold uppercase text-foreground">
-                    {lang}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        {/* Scoring & Rewards */}
-        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center gap-2 border-b border-border pb-3">
-            <ShieldCheck className="size-4 text-brand" />
-            <h2 className="text-sm font-bold text-foreground">Scoring, Leaderboard & Rewards</h2>
-          </div>
-
-          <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">Scoring Style</dt>
-              <dd className="mt-0.5 font-semibold uppercase text-foreground">{contest.scoringStyle || "icpc"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Scoring Model</dt>
-              <dd className="mt-0.5 font-semibold uppercase text-foreground">{contest.scoringModel}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Partial Credit</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.partialCreditEvaluation} /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Real-Time Leaderboard</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.realTimeLeaderboard ?? true} /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Freeze Leaderboard</dt>
-              <dd className="mt-0.5 font-semibold text-foreground">
-                {contest.freezeLeaderboardMinutes > 0
-                  ? `Last ${contest.freezeLeaderboardMinutes} mins`
-                  : "No freeze"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Anonymous Handles</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.anonymousHandles} trueLabel="Anonymous" falseLabel="Visible" /></dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Auto-Issue Certificate</dt>
-              <dd className="mt-0.5">
-                <BoolBadge enabled={contest.autoIssueCertificate} />
-                {contest.autoIssueCertificate && contest.completionBenchmark !== undefined && (
-                  <span className="ml-2 text-muted-foreground">({contest.completionBenchmark}% benchmark)</span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Virtual Replay</dt>
-              <dd className="mt-0.5"><BoolBadge enabled={contest.virtualReplay} /></dd>
-            </div>
-          </dl>
-        </section>
-
-        {/* Cohorts & Announcements */}
-        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center gap-2 border-b border-border pb-3">
-            <Megaphone className="size-4 text-brand" />
-            <h2 className="text-sm font-bold text-foreground">Assigned Cohorts & Announcements</h2>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <div>
-              <p className="text-muted-foreground">Target Cohorts ({contest.batchDetail})</p>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {contest.cohorts && contest.cohorts.length > 0 ? (
-                  contest.cohorts.map((c) => (
-                    <span key={c.id} className="inline-flex items-center gap-1.5 rounded-lg border border-brand/25 bg-brand/5 px-3 py-1 font-semibold text-brand">
-                      <Users className="size-3.5" />
-                      {c.name}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-muted-foreground">{contest.cohortName}</span>
-                )}
               </div>
             </div>
-
-            <div>
-              <p className="text-muted-foreground">Recent Announcements ({announcements.length})</p>
+            <div className="py-3">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Guidelines</p>
+              <p className="whitespace-pre-line rounded-xl border border-border/70 bg-muted/25 p-3.5 text-xs leading-relaxed text-foreground">
+                {contest.guidelines || "No guidelines provided."}
+              </p>
+            </div>
+            <div className="pt-3">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+                Recent Announcements ({announcements.length})
+              </p>
               {announcements.length > 0 ? (
-                <div className="mt-1.5 space-y-2 max-h-40 overflow-y-auto">
+                <div className="max-h-36 space-y-2 overflow-y-auto">
                   {announcements.map((a) => (
-                    <div key={a.id} className="rounded-xl border border-border/70 bg-muted/30 p-2.5">
+                    <div key={a.id} className="rounded-xl border border-border/70 bg-muted/25 p-3">
                       <p className="text-xs text-foreground">{a.message}</p>
                       <p className="mt-1 text-[11px] text-muted-foreground">{a.sentAt}</p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="mt-1 text-muted-foreground">No announcements broadcast yet.</p>
+                <p className="text-xs text-muted-foreground">No announcements broadcast yet.</p>
               )}
             </div>
+          </div>
+
+          {/* Configured Problems inline list */}
+          <div className="mt-5 border-t border-border/60 pt-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Code2 className="size-4 text-brand" />
+                <h3 className="text-sm font-bold text-foreground">
+                  Configured Problems ({contest.problems.length})
+                </h3>
+              </div>
+              <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand">
+                Total: {contest.totalPoints} pts
+              </span>
+            </div>
+
+            {contest.problems.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border/70 bg-muted/25 px-4 py-6 text-center text-sm text-muted-foreground">
+                No problems configured for this contest.
+              </p>
+            ) : (
+            <div className="divide-y divide-border/60 rounded-xl border border-border/70 bg-muted/25 px-4">
+              {contest.problems.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold text-brand">
+                        {p.code}
+                      </span>
+                      <span className="truncate text-sm font-semibold text-foreground">{p.title}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {p.difficulty} • {p.testCasesCount} test cases ({p.hiddenCasesCount} hidden) • Solved: {p.solvedCount} • Attempts: {p.attemptsCount}
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs font-bold tabular-nums text-brand">
+                    {p.points} pts
+                  </span>
+                </div>
+              ))}
+            </div>
+            )}
           </div>
         </section>
       </div>
 
-      {/* Configured Problems */}
-      <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2">
-            <Code2 className="size-4 text-brand" />
-            <h2 className="text-sm font-bold text-foreground">
-              Configured Problems ({contest.problems.length})
-            </h2>
+      {/* Right 5 cols: Unified Schedule, Proctoring & Scoring Specification Sheet */}
+      <div className="lg:col-span-5">
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="flex items-center gap-3 border-b border-border/60 pb-3.5">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+              <ShieldCheck className="size-4" />
+            </div>
+            <h2 className="text-base font-bold text-foreground">Schedule, Proctoring &amp; Scoring</h2>
           </div>
-          <span className="text-xs text-muted-foreground">Total: {contest.totalPoints} pts</span>
-        </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {contest.problems.map((p) => (
-            <div key={p.id} className="rounded-xl border border-border/80 bg-muted/20 p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
-                  {p.code}
-                </span>
-                <span className="text-xs font-semibold text-brand">{p.points} pts</span>
-              </div>
-              <h3 className="text-sm font-semibold text-foreground">{p.title}</h3>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{p.difficulty}</span>
-                <span>•</span>
-                <span>{p.testCasesCount} test cases ({p.hiddenCasesCount} hidden)</span>
-              </div>
-              <div className="flex flex-wrap gap-1 pt-1">
-                {p.tags.map((tag) => (
-                  <span key={tag} className="rounded-full border border-border bg-white px-2 py-0.5 text-[11px] text-muted-foreground">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div className="pt-1 text-[11px] text-muted-foreground">
-                Solved: <strong className="text-foreground">{p.solvedCount}</strong> • Attempts:{" "}
-                <strong className="text-foreground">{p.attemptsCount}</strong>
+          <div className="divide-y divide-border/60 text-xs">
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Start Time</span>
+              <span className="font-semibold text-foreground">{formatIso(contest.startIso)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">End Time</span>
+              <span className="font-semibold text-foreground">{formatIso(contest.endIso)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Session Type</span>
+              <span className="font-semibold capitalize text-foreground">{contest.sessionType || "timed"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Flexible Start Window</span>
+              <BoolBadge enabled={contest.flexibleStartWindow} trueLabel="Yes" falseLabel="No" />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Grace Period</span>
+              <BoolBadge enabled={contest.gracePeriodEnabled} />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Fullscreen Enforcement</span>
+              <BoolBadge enabled={contest.fullScreenEnforcement} />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Tab Switch Limit</span>
+              <span className="font-semibold text-foreground">
+                {contest.tabSwitchLimit > 0 ? `${contest.tabSwitchLimit} switches` : "Disabled"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Clipboard Lock</span>
+              <BoolBadge enabled={contest.disableClipboard} />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">AI Plagiarism Scan</span>
+              <BoolBadge enabled={contest.winnowingScan} />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Scoring Style / Model</span>
+              <span className="font-semibold uppercase text-foreground">
+                {contest.scoringStyle || "icpc"} ({contest.scoringModel})
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Partial Credit</span>
+              <BoolBadge enabled={contest.partialCreditEvaluation} />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Real-Time Leaderboard</span>
+              <BoolBadge enabled={contest.realTimeLeaderboard ?? true} />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Freeze Leaderboard</span>
+              <span className="font-semibold text-foreground">
+                {contest.freezeLeaderboardMinutes > 0
+                  ? `Last ${contest.freezeLeaderboardMinutes} mins`
+                  : "No freeze"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Anonymous Handles</span>
+              <BoolBadge enabled={contest.anonymousHandles} trueLabel="Anonymous" falseLabel="Visible" />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Auto-Issue Certificate</span>
+              <div className="flex items-center gap-2">
+                <BoolBadge enabled={contest.autoIssueCertificate} />
+                {contest.autoIssueCertificate && contest.completionBenchmark !== undefined && (
+                  <span className="text-muted-foreground">({contest.completionBenchmark}%)</span>
+                )}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-muted-foreground">Virtual Replay</span>
+              <BoolBadge enabled={contest.virtualReplay} />
+            </div>
+            <div className="pt-3">
+              <p className="mb-2 text-muted-foreground">Allowed Languages</p>
+              <div className="flex flex-wrap gap-2">
+                {contest.languages.map((lang) => {
+                  const key = lang.toLowerCase();
+                  const meta =
+                    key.includes("python")
+                      ? { icon: <SiPython className="size-3.5 text-lang-python" />, label: "Python" }
+                      : key.includes("cpp") || key.includes("c++")
+                        ? { icon: <SiCplusplus className="size-3.5 text-lang-cpp" />, label: "C++" }
+                        : key.includes("java") && !key.includes("script")
+                          ? { icon: <FaJava className="size-3.5 text-lang-java" />, label: "Java" }
+                          : key === "go" || key.includes("golang")
+                            ? { icon: <SiGo className="size-3.5 text-lang-go" />, label: "Go" }
+                            : key.includes("typescript") || key === "ts"
+                              ? { icon: <SiTypescript className="size-3.5 text-lang-ts" />, label: "TypeScript" }
+                              : key.includes("javascript") || key === "js"
+                                ? { icon: <SiJavascript className="size-3.5 rounded-[2px] bg-lang-js-bg text-lang-js" />, label: "JavaScript" }
+                                : { icon: <Code2 className="size-3.5 text-brand" />, label: lang };
+                  return (
+                    <span
+                      key={lang}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-semibold text-foreground"
+                    >
+                      {meta.icon}
+                      {meta.label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

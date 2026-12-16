@@ -130,7 +130,14 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
       accessorKey: "code",
       header: "Code",
       enableColumnFilter: true,
-      cell: ({ row }) => <span className="font-mono text-sm">{row.original.code ?? "—"}</span>,
+      cell: ({ row }) =>
+        row.original.code ? (
+          <span className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold text-brand">
+            {row.original.code}
+          </span>
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        ),
     },
     {
       id: "location",
@@ -153,9 +160,13 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
     {
       id: "students",
       accessorKey: "studentsCount",
-      header: "Students",
+      header: () => <div className="text-center">Students</div>,
       enableColumnFilter: true,
-      cell: ({ row }) => <span className="text-sm tabular-nums">{row.original.studentsCount.toLocaleString()}</span>,
+      cell: ({ row }) => (
+        <div className="text-center text-sm font-medium tabular-nums">
+          {row.original.studentsCount.toLocaleString()}
+        </div>
+      ),
     },
     {
       id: "actions",
@@ -165,10 +176,19 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
         const i = row.original;
         const noAdmin = i.activeAdmins === 0 && i.pendingInvites === 0;
         return (
-          <Link href={adminInstitutePath(i.id)} className="text-sm font-semibold text-brand hover:underline"
-            aria-label={`${noAdmin ? "Invite an admin for" : "View"} ${i.name}`}>
-            {noAdmin ? "Invite" : "View"}
-          </Link>
+          <div className="flex justify-end">
+            <Link
+              href={adminInstitutePath(i.id)}
+              aria-label={`${noAdmin ? "Invite an admin for" : "View"} ${i.name}`}
+              className={
+                noAdmin
+                  ? "inline-flex h-8 items-center rounded-full border border-brand/25 bg-brand-soft px-3.5 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-white"
+                  : "inline-flex h-8 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+              }
+            >
+              {noAdmin ? "Invite" : "View"}
+            </Link>
+          </div>
         );
       },
     },
@@ -213,9 +233,9 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
     <div className="flex flex-col gap-6 pt-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Institutes</h1>
-            <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+          <div className="flex flex-wrap items-end gap-2.5">
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">Institutes</h1>
+            <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
               Partner network
             </span>
           </div>
@@ -224,7 +244,11 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
           </p>
         </div>
         {canAdd && (
-          <Button nativeButton={false} render={<Link href={ADMIN_NEW_INSTITUTE_PATH} />}>
+          <Button
+            nativeButton={false}
+            render={<Link href={ADMIN_NEW_INSTITUTE_PATH} />}
+            className="h-10 rounded-full px-5 text-[15px] font-semibold"
+          >
             <Plus aria-hidden="true" className="size-4" />
             Add institute
           </Button>

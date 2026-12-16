@@ -9,13 +9,12 @@ import {
   Pin,
   Plus,
   Save,
-  Send,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill, DotPill } from "@/components/shared/status-pill";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,7 +39,7 @@ export function CoursePublishingPanel({
   const publication = useSetCoursePublication(course.courseId, course.slug);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xs">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3.5">
           <div
@@ -71,7 +70,10 @@ export function CoursePublishingPanel({
         <Button
           disabled={publication.isPending}
           variant={course.isPublished ? "outline" : "default"}
-          className="shrink-0 self-start sm:self-center"
+          className={cn(
+            "h-10 shrink-0 self-start rounded-full px-5 text-[15px] font-semibold sm:self-center",
+            !course.isPublished && "bg-brand text-white hover:bg-brand-hover",
+          )}
           onClick={() =>
             publication.mutate(!course.isPublished, {
               onSuccess: () =>
@@ -158,7 +160,7 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
         className="flex w-full items-center justify-between gap-4 bg-muted/25 px-5 py-3.5 text-left transition-colors hover:bg-muted/45"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
             <Megaphone className="size-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -167,11 +169,11 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                 Batch Course Announcements
               </span>
               {!posts.isPending && (
-                <Badge variant="secondary" className="h-5 px-2 text-[11px] font-medium">
+                <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
                   {announcements.length}{" "}
                   {announcements.length === 1 ? "post" : "posts"}
                   {publishedCount > 0 ? ` · ${publishedCount} live` : ""}
-                </Badge>
+                </span>
               )}
             </div>
             <p className="truncate text-xs text-muted-foreground">
@@ -189,22 +191,24 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
       </button>
 
       {open && (
-        <div className="grid gap-6 border-t border-border bg-muted/10 p-5 lg:grid-cols-12">
+        <div className="grid gap-6 border-t border-border bg-muted/15 p-5 lg:grid-cols-12">
           {/* Composer Form */}
           <form
-            className="flex flex-col gap-4 rounded-xl border border-border bg-background p-5 shadow-2xs lg:col-span-7"
+            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs lg:col-span-7"
             onSubmit={(e) => {
               e.preventDefault();
               save.mutate(true);
             }}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                {isEditing ? (
-                  <Pencil className="size-4 text-primary" aria-hidden="true" />
-                ) : (
-                  <Plus className="size-4 text-primary" aria-hidden="true" />
-                )}
+            <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  {isEditing ? (
+                    <Pencil className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Plus className="size-4" aria-hidden="true" />
+                  )}
+                </div>
                 <h3 className="text-sm font-semibold text-foreground">
                   {isEditing ? "Edit Announcement" : "New Announcement"}
                 </h3>
@@ -214,7 +218,7 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="h-7 gap-1 px-2 text-xs text-muted-foreground"
+                  className="h-8 gap-1 rounded-full px-3 text-xs font-semibold text-muted-foreground"
                   onClick={resetForm}
                 >
                   <X className="size-3.5" aria-hidden="true" />
@@ -223,12 +227,12 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="announcement-title" className="text-xs font-medium text-foreground">
+            <div className="flex flex-col gap-2">
+              <div className="flex min-h-5 items-center justify-between gap-2">
+                <Label htmlFor="announcement-title" className="leading-5 text-foreground">
                   Title
                 </Label>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="text-xs leading-5 tabular-nums text-muted-foreground">
                   {title.length}/200
                 </span>
               </div>
@@ -242,12 +246,12 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="announcement-body" className="text-xs font-medium text-foreground">
+            <div className="flex flex-col gap-2">
+              <div className="flex min-h-5 items-center justify-between gap-2">
+                <Label htmlFor="announcement-body" className="leading-5 text-foreground">
                   Message
                 </Label>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="text-xs leading-5 tabular-nums text-muted-foreground">
                   {body.length}/20000
                 </span>
               </div>
@@ -258,24 +262,23 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                 required
                 placeholder="Write a clear message for students in this batch..."
                 onChange={(e) => setBody(e.target.value)}
-                className="min-h-32 resize-y"
+                className="min-h-32 resize-y rounded-md text-base md:text-sm"
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5">
-              <div className="flex items-start gap-2.5">
-                <Pin
-                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  <Pin className="size-4" aria-hidden="true" />
+                </div>
                 <div>
                   <Label
                     htmlFor="announcement-pinned"
-                    className="cursor-pointer text-xs font-medium text-foreground"
+                    className="cursor-pointer text-xs font-semibold text-foreground"
                   >
                     Pin announcement
                   </Label>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Keep this notice highlighted at the top of the student feed.
                   </p>
                 </div>
@@ -287,34 +290,44 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
               <Button
                 type="button"
                 variant="outline"
                 disabled={!canSaveDraft}
                 onClick={() => save.mutate(false)}
+                className="h-10 rounded-full px-5 text-[15px] font-semibold"
               >
-                <Save className="size-3.5" aria-hidden="true" />
+                <Save className="size-4" aria-hidden="true" />
                 Save as draft
               </Button>
-              <Button type="submit" disabled={save.isPending}>
-                <Send className="size-3.5" aria-hidden="true" />
-                {save.isPending
-                  ? "Saving…"
-                  : isEditing
-                    ? "Update & publish"
-                    : "Publish announcement"}
+              <Button
+                type="submit"
+                disabled={save.isPending}
+                className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover"
+              >
+                {save.isPending ? (
+                  "Saving…"
+                ) : (
+                  <>
+                    {isEditing ? "Update & publish" : "Publish announcement"}
+                    <FluidArrowRight
+                      size={17}
+                      className="transition-transform duration-200 group-hover:translate-x-1"
+                    />
+                  </>
+                )}
               </Button>
             </div>
           </form>
 
           {/* Existing Announcements List */}
-          <div className="flex flex-col gap-3 lg:col-span-5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs lg:col-span-5">
+            <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3.5">
+              <h3 className="text-sm font-semibold text-foreground">
                 Posted Announcements
               </h3>
-              <span className="text-xs tabular-nums text-muted-foreground">
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
                 {announcements.length} total
               </span>
             </div>
@@ -332,11 +345,11 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                 {posts.error.message}
               </div>
             ) : announcements.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background/60 p-6 text-center">
-                <div className="mb-2 flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <Megaphone className="size-4" aria-hidden="true" />
+              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-border/70 bg-muted/25 p-6 text-center">
+                <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+                  <Megaphone className="size-5" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-sm font-semibold text-foreground">
                   No announcements yet
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -351,10 +364,10 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                     <div
                       key={post.id}
                       className={cn(
-                        "rounded-xl border bg-background p-3.5 transition-colors",
+                        "rounded-xl border p-3.5 transition-colors",
                         selected
-                          ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
-                          : "border-border hover:border-border/80",
+                          ? "border-brand/50 bg-brand-soft/30 ring-1 ring-brand/20"
+                          : "border-border/70 bg-muted/25 hover:border-border",
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -374,9 +387,8 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                         </div>
                         <Button
                           type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 shrink-0 gap-1 px-2 text-xs"
+                          variant="outline"
+                          className="h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs font-semibold"
                           onClick={() => edit(post)}
                         >
                           <Pencil className="size-3" aria-hidden="true" />

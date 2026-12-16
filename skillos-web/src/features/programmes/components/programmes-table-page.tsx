@@ -22,7 +22,6 @@ import {
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { StatusPill } from "@/components/shared/status-pill";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/lib/auth/use-session";
@@ -165,18 +164,20 @@ export function ProgrammesTablePage() {
         cell: ({ row }) => {
           const p = row.original;
           return (
-            <div className="min-w-[200px]">
-              <div className="flex items-center gap-2 font-medium text-foreground">
-                <GraduationCap className="size-4 shrink-0 text-brand" />
-                <span>{p.name}</span>
+            <div className="flex min-w-[240px] items-center gap-3 py-1">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <GraduationCap aria-hidden="true" className="size-4" />
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {p.code && (
-                  <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
-                    {p.code}
-                  </Badge>
-                )}
-                {p.degreeAwarded && <span>{p.degreeAwarded}</span>}
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-foreground">{p.name}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  {p.code && (
+                    <span className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">
+                      {p.code}
+                    </span>
+                  )}
+                  {p.degreeAwarded && <span className="truncate">{p.degreeAwarded}</span>}
+                </div>
               </div>
             </div>
           );
@@ -192,7 +193,7 @@ export function ProgrammesTablePage() {
             enableSorting: false,
             enableColumnFilter: true,
             cell: ({ row }) => (
-              <span className="text-sm text-foreground">
+              <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/50 px-2.5 py-1 text-xs font-medium text-foreground">
                 {row.original.universityName || "—"}
               </span>
             ),
@@ -236,11 +237,9 @@ export function ProgrammesTablePage() {
         header: "Courses",
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            <BookOpen className="size-3.5 text-brand" />
-            <span className="font-medium text-foreground">
-              {row.original.coursesCount}
-            </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft/60 px-2.5 py-1 text-xs font-semibold text-brand tabular-nums">
+            <BookOpen aria-hidden="true" className="size-3.5" />
+            {row.original.coursesCount}
           </span>
         ),
       },
@@ -326,7 +325,7 @@ export function ProgrammesTablePage() {
 
   const toolbarActions = (
     <div className="flex flex-wrap items-center gap-2.5">
-      <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+      <div className="relative min-w-[260px] flex-1 sm:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
@@ -335,7 +334,7 @@ export function ProgrammesTablePage() {
             setPage(1);
           }}
           placeholder="Search by name, code, or degree..."
-          className="h-9 rounded-xl pl-9"
+          className="h-9 rounded-md pl-9"
         />
       </div>
 
@@ -357,7 +356,7 @@ export function ProgrammesTablePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             Programmes
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -369,7 +368,7 @@ export function ProgrammesTablePage() {
           <Button
             type="button"
             onClick={openAddModal}
-            className="h-9 gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light"
+            className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover"
           >
             <Plus className="size-4" />
             Add Programme

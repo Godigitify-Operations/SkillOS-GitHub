@@ -78,9 +78,9 @@ export function RecentActivityCard() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col divide-y divide-border/60">
             {items.map((item) => (
-              <li key={item.id} className="flex items-start gap-3">
+              <li key={item.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                 <InitialsAvatar
                   name={item.actorName}
                   className="size-8"

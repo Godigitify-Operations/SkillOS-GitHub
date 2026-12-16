@@ -67,4 +67,4 @@ export function CardQueryState({
 
 /** The quiet "View all" style link in a card header. */
 export const CARD_LINK_CLASS =
-  "cursor-pointer text-[13px] font-semibold text-brand hover:text-brand-hover hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "cursor-pointer text-[13px] font-semibold text-brand underline underline-offset-4 hover:text-brand-hover focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none";

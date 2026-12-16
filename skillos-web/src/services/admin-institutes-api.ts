@@ -9,6 +9,7 @@ export interface AdminInstituteRowDto {
   id: string;
   name: string;
   city: string;
+  logoUrl: string | null;
   status: AdminInstituteStatus;
   studentsCount: number;
   programmesCount: number;

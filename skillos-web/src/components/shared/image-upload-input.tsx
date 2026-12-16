@@ -95,7 +95,7 @@ export function ImageUploadInput({
             aria-describedby={describedBy}
             placeholder={placeholder}
             className={cn(
-              "h-11 w-full rounded-xl border border-input bg-card px-3 pr-24 text-sm text-foreground outline-none transition-colors",
+              "h-11 w-full rounded-md border border-input bg-card px-3 pr-24 text-sm text-foreground outline-none transition-colors",
               "placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
               invalid && "border-destructive focus-visible:ring-destructive/30",
             )}
@@ -105,7 +105,7 @@ export function ImageUploadInput({
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={isBusy}
-            className="absolute right-2 top-2 h-7 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center gap-1 transition-colors cursor-pointer"
+            className="absolute right-2 top-2 h-7 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center gap-1 transition-colors cursor-pointer"
           >
             {isUploading ? (
               <Loader2 className="size-3 animate-spin" />
@@ -126,7 +126,7 @@ export function ImageUploadInput({
         {/* Thumbnail Preview Box */}
         <div
           className={cn(
-            "relative rounded-xl border border-border shrink-0 overflow-hidden shadow-2xs group flex items-center justify-center",
+            "relative rounded-md border border-border shrink-0 overflow-hidden shadow-2xs group flex items-center justify-center",
             isSquare
               ? "size-14 sm:size-16 bg-white p-1.5"
               : "w-28 sm:w-32 aspect-[16/9] bg-muted",

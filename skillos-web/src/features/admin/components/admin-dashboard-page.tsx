@@ -60,8 +60,10 @@ export function AdminDashboardPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-[30px]">Dashboard</h1>
-          <p className="mt-1 text-[15px] text-muted-foreground">
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-[36px] sm:leading-tight">
+            Super Admin dashboard
+          </h1>
+          <p className="mt-1.5 text-base text-muted-foreground">
             Every institute, learner and contest on SkillOS, at a glance.
           </p>
         </div>
@@ -70,14 +72,20 @@ export function AdminDashboardPage() {
             {canScheduleContest && (
               <Link
                 href={ADMIN_NEW_CONTEST_PATH}
-                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-xl border-brand text-brand hover:bg-brand-soft")}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "h-10 rounded-full border-brand px-6 text-[15px] font-semibold text-brand hover:bg-brand-soft",
+                )}
               >
                 Schedule contest
               </Link>
             )}
             {canAddInstitute && (
-              <Link href={ADMIN_NEW_INSTITUTE_PATH} className={cn(buttonVariants({ size: "lg" }), "rounded-xl")}>
-                <Plus aria-hidden="true" />
+              <Link
+                href={ADMIN_NEW_INSTITUTE_PATH}
+                className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-full px-6 text-[15px] font-semibold")}
+              >
+                <Plus aria-hidden="true" className="size-4" />
                 Add institute
               </Link>
             )}

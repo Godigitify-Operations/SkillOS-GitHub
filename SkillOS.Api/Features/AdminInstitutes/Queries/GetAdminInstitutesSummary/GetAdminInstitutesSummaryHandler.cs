@@ -44,6 +44,7 @@ public sealed class GetAdminInstitutesSummaryHandler
                 u.Id,
                 u.Name,
                 u.City,
+                u.LogoUrl,
                 u.Status,
                 StudentsCount = learners.Count(l => l.UniversityId == u.Id),
                 ProgrammesCount = u.Programmes.Count(p => !p.IsDeleted),
@@ -56,7 +57,7 @@ public sealed class GetAdminInstitutesSummaryHandler
             AddedThisMonth: addedThisMonth,
             Recent: recent
                 .Select(u => new AdminInstituteRowDto(
-                    u.Id, u.Name, u.City, u.Status.ToString(), u.StudentsCount, u.ProgrammesCount, u.CreatedAt))
+                    u.Id, u.Name, u.City, u.LogoUrl, u.Status.ToString(), u.StudentsCount, u.ProgrammesCount, u.CreatedAt))
                 .ToList());
     }
 }

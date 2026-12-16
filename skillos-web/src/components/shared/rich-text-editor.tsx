@@ -326,11 +326,18 @@ export function RichTextEditor({
             if (next === "paragraph") chain().setParagraph().run();
             else chain().setHeading({ level: next === "h2" ? 2 : 3 }).run();
           }}
+          modal={false}
         >
-          <SelectTrigger aria-label="Block type" className="h-8 w-28 border-border bg-card text-xs font-semibold">
-            <SelectValue />
+          <SelectTrigger aria-label="Block type" className="h-8 data-[size=default]:h-8 w-32 rounded-md border-border bg-card px-2.5 text-xs font-semibold shadow-none">
+            <SelectValue>
+              {blockType(editor) === "h2"
+                ? "Heading 2"
+                : blockType(editor) === "h3"
+                  ? "Heading 3"
+                  : "Paragraph"}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent align="start" className="w-32">
+          <SelectContent align="start" className="w-32" style={{ maxHeight: "200px" }}>
             <SelectItem value="paragraph">Paragraph</SelectItem>
             <SelectItem value="h2">Heading 2</SelectItem>
             <SelectItem value="h3">Heading 3</SelectItem>

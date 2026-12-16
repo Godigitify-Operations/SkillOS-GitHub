@@ -5,14 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
-  AlertTriangle,
   BarChart3,
   CalendarClock,
   CheckCircle2,
   Clock,
   GraduationCap,
   Layers,
-  Loader2,
   Pencil,
   Plus,
   RotateCcw,
@@ -25,16 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { DotPill } from "@/components/shared/status-pill";
@@ -195,7 +184,7 @@ export function InstituteContestsCatalogPage() {
           return (
             <div className="flex min-w-[195px] max-w-[235px] flex-col gap-1">
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                <span className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold text-brand">
                   {contest.code}
                 </span>
                 <span
@@ -293,8 +282,8 @@ export function InstituteContestsCatalogPage() {
                 <ProgressRing
                   label="Participation"
                   value={pct}
-                  color={contest.status === "live" ? "#10B981" : "#3346C9"}
-                  trackColor={contest.status === "live" ? "#D1FAE5" : "#E0E7FF"}
+                  color={contest.status === "live" ? "var(--color-ring-live)" : "var(--color-ring-brand)"}
+                  trackColor={contest.status === "live" ? "var(--color-ring-live-track)" : "var(--color-ring-brand-track)"}
                 />
               )}
             </div>
@@ -346,7 +335,7 @@ export function InstituteContestsCatalogPage() {
                   <Link href={monitorUrl}>
                     <Button
                       size="xs"
-                      className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-emerald-500 px-2.5 text-xs font-semibold text-white hover:bg-emerald-600 cursor-pointer"
+                      className="h-8 w-[108px] justify-center gap-1.5 rounded-full bg-emerald-500 px-3 text-xs font-semibold text-white hover:bg-emerald-600 cursor-pointer"
                     >
                       <Activity className="size-3.5" />
                       Live Monitor
@@ -356,7 +345,7 @@ export function InstituteContestsCatalogPage() {
                   <Button
                     type="button"
                     size="xs"
-                    className="h-8 w-[108px] justify-center gap-1.5 rounded-md bg-brand px-2.5 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
+                    className="h-8 w-[108px] justify-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
                     onClick={() => {
                       void updateStatusMutation
                         .mutateAsync({ slug: contest.slug, status: "upcoming", contestId: contest.id })
@@ -374,10 +363,10 @@ export function InstituteContestsCatalogPage() {
                       variant="outline"
                       size="xs"
                       className={cn(
-                        "h-8 w-[108px] justify-center gap-1.5 rounded-md px-2.5 text-xs font-semibold cursor-pointer",
+                        "h-8 w-[108px] justify-center gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer",
                         contest.status === "ended"
                           ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                          : "border-brand/25 bg-brand-tint/75 text-brand hover:bg-brand-soft",
+                          : "border-brand/25 bg-brand-soft text-brand hover:bg-brand/15",
                       )}
                     >
                       <BarChart3 className="size-3.5" />
@@ -394,14 +383,14 @@ export function InstituteContestsCatalogPage() {
                           <Link
                             href={contestEditPath(contestsBasePath, contest.slug, contest.id)}
                             aria-label={`Edit ${contest.title}`}
-                            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-brand/50 hover:bg-brand-tint hover:text-brand"
+                            className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
                           />
                         ) : (
                           <button
                             type="button"
                             disabled
                             aria-label={`Edit ${contest.title} (locked)`}
-                            className="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-md border border-border bg-muted/30 text-muted-foreground/50"
+                            className="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-full border border-border bg-muted/30 text-muted-foreground/50"
                           />
                         )
                       }
@@ -424,7 +413,7 @@ export function InstituteContestsCatalogPage() {
                           type="button"
                           onClick={() => setDeleteTarget(contest)}
                           aria-label={`Delete ${contest.title}`}
-                          className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                          className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-destructive transition-colors hover:border-destructive/30 hover:bg-destructive/10 cursor-pointer"
                         />
                       }
                     >
@@ -447,9 +436,9 @@ export function InstituteContestsCatalogPage() {
 
   const tableHeader = (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5">
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-          <Trophy className="size-4" />
+      <div className="flex items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+          <Trophy className="size-4.5" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-[15px] font-semibold text-foreground">Contest Catalog</h2>
@@ -477,8 +466,8 @@ export function InstituteContestsCatalogPage() {
 
   const toolbarFilters = (
     <div className="flex flex-1 flex-wrap items-center gap-2.5">
-      <div className="relative min-w-[205px] flex-1 sm:max-w-[235px]">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => {
@@ -486,7 +475,7 @@ export function InstituteContestsCatalogPage() {
             setPage(1);
           }}
           placeholder="Search contests or codes..."
-          className="h-9 rounded-lg bg-background pl-8.5 pr-8 text-xs sm:text-sm"
+          className="h-9 rounded-full bg-background pl-9 pr-8 text-sm"
         />
         {search && (
           <button
@@ -496,7 +485,7 @@ export function InstituteContestsCatalogPage() {
               setPage(1);
             }}
             aria-label="Clear search"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
           >
             <X className="size-3.5" />
           </button>
@@ -541,12 +530,13 @@ export function InstituteContestsCatalogPage() {
           setCohortFilter(val || "all");
           setPage(1);
         }}
+        modal={false}
       >
         <SelectTrigger
           className={cn(
-            "h-9 min-w-[175px] max-w-[230px] rounded-xl text-xs font-medium justify-between bg-background transition-colors",
+            "h-9 min-w-[175px] max-w-[230px] rounded-full px-4 text-sm font-medium justify-between bg-card transition-colors",
             cohortFilter !== "all"
-              ? "border-brand/60 bg-brand/5 font-semibold text-brand"
+              ? "border-brand/60 bg-brand-tint/30 font-semibold text-brand"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -554,7 +544,7 @@ export function InstituteContestsCatalogPage() {
             {cohortFilter === "all" ? "All Cohorts" : cohortFilter}
           </SelectValue>
         </SelectTrigger>
-        <SelectContent align="start" className="min-w-[max(var(--anchor-width),16rem)] w-auto max-w-sm">
+        <SelectContent align="start" className="min-w-[max(var(--anchor-width),16rem)] w-auto max-w-sm" style={{ maxHeight: "200px" }}>
           <SelectItem value="all">All Cohorts</SelectItem>
           {cohortOptions.map((cohort) => (
             <SelectItem key={cohort} value={cohort}>
@@ -570,7 +560,7 @@ export function InstituteContestsCatalogPage() {
           variant="ghost"
           size="sm"
           onClick={resetFilters}
-          className="h-9 gap-1.5 rounded-xl px-2.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+          className="h-9 gap-1.5 rounded-full px-3.5 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <RotateCcw className="size-3.5" />
           Reset
@@ -580,15 +570,15 @@ export function InstituteContestsCatalogPage() {
   );
 
   return (
-    <div className="flex flex-col gap-5 pt-2">
+    <div className="flex flex-col gap-6 pt-2">
       {/* Header Row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold leading-none tracking-tight text-foreground sm:text-[28px]">
+          <div className="flex flex-wrap items-end gap-2.5">
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
               {isAdminConsole ? "Contests" : "Institute Contests"}
             </h1>
-            <span className="inline-flex translate-y-[1px] items-center rounded-full border border-brand/20 bg-brand/10 px-2.5 py-1 text-xs font-semibold leading-none text-brand">
+            <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
               {isAdminConsole ? "Admin Portal" : "College Portal"}
             </span>
           </div>
@@ -598,18 +588,18 @@ export function InstituteContestsCatalogPage() {
         </div>
 
         {canAddContest && (
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2.5 self-start sm:self-auto">
             <Button
               type="button"
               variant="outline"
-              className="h-10 gap-2 rounded-md border-brand/25 bg-muted/40 px-3.5 text-sm font-medium text-foreground hover:bg-brand-tint cursor-pointer"
+              className="h-10 gap-2 rounded-full px-5 text-[15px] font-semibold cursor-pointer"
               onClick={() => toast.info("Preset templates (DSA Sprint, Lab Exam, Hackathon) are available in Create Contest.")}
             >
               <Sparkles className="size-4 text-brand" />
               Templates
             </Button>
             <Link href={`${contestsBasePath}/new`}>
-              <Button className="h-10 gap-2 rounded-md bg-brand px-4.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer">
+              <Button className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-hover cursor-pointer">
                 <Plus className="size-4" />
                 Create Contest
               </Button>
@@ -619,98 +609,71 @@ export function InstituteContestsCatalogPage() {
       </div>
 
       {/* 4 KPI Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col justify-between rounded-[18px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(16,185,129,0.08)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              Live Contests
-            </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
-              <Activity className="size-4" />
-            </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+            <Activity className="size-5" />
           </div>
-          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
-            <span className="text-2xl font-bold tabular-nums text-foreground">
+          <div className="min-w-0">
+            <div className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
               {metrics.liveCount}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-200">
-              {metrics.liveParticipants} active
-            </span>
-          </div>
-          <p className="mt-1.5 text-xs text-emerald-700/80">Proctoring engine active</p>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand-tint via-muted/30 to-white p-5 shadow-[0px_4px_16px_0px_rgba(51,70,201,0.08)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand">
-              Upcoming Scheduled
-            </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-xs">
-              <CalendarClock className="size-4" />
+            </div>
+            <div className="mt-1 text-sm font-medium text-muted-foreground">
+              Live Contests
             </div>
           </div>
-          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
-            <span className="text-2xl font-bold tabular-nums text-foreground">
+        </div>
+
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+            <CalendarClock className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
               {metrics.upcomingCount}
-            </span>
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-brand ring-1 ring-brand/25">
-              On schedule
-            </span>
-          </div>
-          <p className="mt-1.5 truncate text-xs text-muted-foreground" title={metrics.nextUpcomingTitle}>
-            Next: {metrics.nextUpcomingTitle}
-          </p>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-[18px] border border-purple-200 bg-gradient-to-br from-purple-50 via-purple-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(109,40,217,0.08)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-purple-700">
-              Total Enrolled
-            </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-purple-600 text-white shadow-xs">
-              <GraduationCap className="size-4" />
+            </div>
+            <div className="mt-1 text-sm font-medium text-muted-foreground">
+              Upcoming Scheduled
             </div>
           </div>
-          <div className="mt-3 flex min-h-[38px] items-center gap-2.5">
-            <span className="text-2xl font-bold tabular-nums text-foreground">
+        </div>
+
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white">
+            <GraduationCap className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
               {metrics.totalEnrolled.toLocaleString()}
-            </span>
+            </div>
+            <div className="mt-1 text-sm font-medium text-muted-foreground">
+              Total Enrolled
+            </div>
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Across {metrics.cohortCount} institute cohorts
-          </p>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50 via-amber-50/40 to-white p-5 shadow-[0px_4px_16px_0px_rgba(245,158,11,0.08)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-              Avg Integrity Score
-            </span>
-            <div className="flex size-9 items-center justify-center rounded-[10px] bg-amber-500 text-white shadow-xs">
-              <ShieldCheck className="size-4" />
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+              <ShieldCheck className="size-5" />
             </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold tabular-nums text-foreground">
+            <div className="min-w-0">
+              <div className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
                 {metrics.avgIntegrity}%
-              </span>
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-600">
-                High Integrity
-              </span>
+              </div>
+              <div className="mt-1 text-sm font-medium text-muted-foreground">
+                Avg Integrity Score
+              </div>
             </div>
-            <ProgressRing
-              label="Average integrity"
-              value={Number(metrics.avgIntegrity)}
-              size={38}
-              strokeWidth={4}
-              color="#F59E0B"
-              trackColor="#FEF3C7"
-            />
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Automated plagiarism &amp; tab checks
-          </p>
+          <ProgressRing
+            label="Average integrity"
+            value={Number(metrics.avgIntegrity)}
+            size={40}
+            strokeWidth={4}
+            color="var(--color-ring-amber)"
+            trackColor="var(--color-ring-amber-track)"
+          />
         </div>
       </div>
 
@@ -731,7 +694,7 @@ export function InstituteContestsCatalogPage() {
         exportVisibleOnly={true}
         exportFilename="institute-contests.csv"
         pageSize={pageSize}
-        className="rounded-[18px] border-border shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
+        className="rounded-2xl border-border shadow-xs [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_th]:!h-11 [&_th]:!text-[11px] [&_th]:!font-semibold [&_th]:!uppercase [&_th]:!tracking-wider [&_th]:!text-muted-foreground"
         headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
         emptyStateEntityName="contests"
         emptyStateHeading={
@@ -828,65 +791,31 @@ export function InstituteContestsCatalogPage() {
         />
       )}
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
           if (!open && !deleteContestMutation.isPending) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[16px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
-          <AlertDialogHeader className="items-start gap-3 text-left">
-            <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#3546CA] ring-1 ring-[#3546CA]/20">
-                <AlertTriangle className="size-5" />
-              </div>
-              <div className="space-y-1.5">
-                <AlertDialogTitle className="text-[17px] font-bold text-foreground">
-                  {deleteTarget ? `Delete "${deleteTarget.title}"?` : "Delete contest?"}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
-                  This will remove the contest from your institute catalog. Participants will no longer see it.
-                </AlertDialogDescription>
-              </div>
-            </div>
-          </AlertDialogHeader>
-
-          <AlertDialogFooter className="-mx-6 -mb-6 mt-1 gap-2 border-t border-border bg-muted/30 px-6 py-3.5 sm:justify-end">
-            <AlertDialogCancel
-              disabled={deleteContestMutation.isPending}
-              className="h-10 rounded-full border-[#E2E8F0] px-4 text-sm font-semibold text-[#3546CA] hover:bg-[#EEF2FF]/60 hover:text-[#2c3bb0] cursor-pointer disabled:cursor-not-allowed"
-            >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="h-10 gap-2 rounded-full bg-[#3546CA] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2c3bb0] cursor-pointer disabled:cursor-wait"
-              disabled={deleteContestMutation.isPending}
-              aria-busy={deleteContestMutation.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                if (!deleteTarget || deleteContestMutation.isPending) return;
-                const target = deleteTarget;
-                void deleteContestMutation
-                  .mutateAsync({ slug: target.slug, contestId: target.id })
-                  .then(() => {
-                    setDeleteTarget(null);
-                    toast.success(`Deleted ${target.code} (${target.title}).`);
-                  })
-                  .catch((err) => {
-                    toast.error(getErrorMessage(err, "Failed to delete contest."));
-                  });
-              }}
-            >
-              {deleteContestMutation.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Trash2 className="size-3.5" aria-hidden="true" />
-              )}
-              {deleteContestMutation.isPending ? "Deleting…" : "Delete Contest"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        variant="danger"
+        title={deleteTarget ? `Delete "${deleteTarget.title}"?` : "Delete contest?"}
+        description="This will remove the contest from your institute catalog. Participants will no longer see it."
+        confirmText="Delete Contest"
+        loading={deleteContestMutation.isPending}
+        closeOnConfirm={false}
+        onConfirm={() => {
+          if (!deleteTarget || deleteContestMutation.isPending) return;
+          const target = deleteTarget;
+          void deleteContestMutation
+            .mutateAsync({ slug: target.slug, contestId: target.id })
+            .then(() => {
+              setDeleteTarget(null);
+              toast.success(`Deleted ${target.code} (${target.title}).`);
+            })
+            .catch((err) => {
+              toast.error(getErrorMessage(err, "Failed to delete contest."));
+            });
+        }}
+      />
     </div>
   );
 }

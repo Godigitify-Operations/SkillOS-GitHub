@@ -30,6 +30,26 @@
   --color-status-success-soft: var(--status-success-soft, #E6F7EF);
   --color-status-warning: var(--status-warning, #FBBF24);
   --color-status-warning-soft: var(--status-warning-soft, #FFF7E6);
+  --color-status-warning-foreground: var(--status-warning-foreground, #422006);
+  --color-danger: var(--danger, #ca0019);
+  --color-danger-hover: var(--danger-hover, #a60014);
+
+  /* Programming Language Brand Tokens */
+  --color-lang-python: #3776AB;
+  --color-lang-cpp: #00599C;
+  --color-lang-java: #E76F00;
+  --color-lang-go: #00ADD8;
+  --color-lang-ts: #3178C6;
+  --color-lang-js: #F7DF1E;
+  --color-lang-js-bg: #16163A;
+
+  /* Progress Ring Palette Tokens */
+  --color-ring-live: #10B981;
+  --color-ring-live-track: #D1FAE5;
+  --color-ring-brand: #3346C9;
+  --color-ring-brand-track: #E0E7FF;
+  --color-ring-amber: #F59E0B;
+  --color-ring-amber-track: #FEF3C7;
 
   --color-tint-lavender: var(--tint-lavender, #F3E8FF);
 
@@ -289,6 +309,7 @@
   --status-success-soft: #E6F7EF;
   --status-warning: #FBBF24;
   --status-warning-soft: #FFF7E6;
+  --status-warning-foreground: #422006;
 
   --tint-lavender: #F3E8FF;
 
@@ -442,6 +463,7 @@
   --status-success-soft: #132F21;
   --status-warning: #FBBF24;
   --status-warning-soft: #2D2310;
+  --status-warning-foreground: #422006;
 
   --tint-lavender: #2A1D3D;
 

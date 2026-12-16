@@ -317,11 +317,9 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested lecture could not be found in this course curriculum. It may have been relocated or removed.
           </p>
-          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`}>
-            <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
-              Return to Course
-            </Button>
-          </Link>
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`} />} variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
+            Return to Course
+          </Button>
         </Card>
       </div>
     );
@@ -350,32 +348,32 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         {/* Prev / Next controls */}
         <div className="flex flex-wrap items-center gap-2">
           {prevLecture ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 <ChevronLeft className="size-3.5" />
                 Previous
-              </Button>
-            </Link>
+            </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               <ChevronLeft className="size-3.5" />
               Previous
             </Button>
           )}
 
           {nextLecture ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-3 text-xs font-medium">
                 Next
                 <ChevronRight className="size-3.5" />
-              </Button>
-            </Link>
+            </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-lg px-3 text-xs font-medium opacity-50">
+            <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               Next
               <ChevronRight className="size-3.5" />
             </Button>
@@ -384,21 +382,21 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
       </div>
 
       {/* Hero Header Card */}
-      <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
+      <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand mt-0.5">
+            <div className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand">
               <Video className="size-6 text-brand" />
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="secondary" className="font-mono text-xs font-bold px-2.5 py-0.5 bg-brand-tint/60 text-brand border border-brand/20">
+                <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-brand">
                   Lecture {currentLecture.lectureNumber || currentLecture.lessonNumber || "1.1"}
-                </Badge>
+                </span>
                 {currentLecture.isFreePreview && (
-                  <Badge variant="outline" className="text-xs px-2 py-0 text-emerald-600 border-emerald-300 bg-emerald-50">
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     Free Preview Available
-                  </Badge>
+                  </span>
                 )}
                 {currentModule && (
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -407,7 +405,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   </span>
                 )}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 {currentLecture.title}
               </h1>
               {currentLecture.durationFormatted && (
@@ -424,17 +422,15 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start md:self-center">
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`}
-            >
-              <Button
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`} />}
                 variant="outline"
-                className="h-9 gap-1.5 rounded-xl px-4 text-sm font-semibold border-border hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer shadow-2xs"
-              >
+                className="h-10 gap-2 rounded-full border-border px-5 text-[15px] font-semibold hover:border-brand/40 hover:bg-brand-soft hover:text-brand cursor-pointer"
+            >
                 <Pencil className="size-4" />
                 Edit Lecture
-              </Button>
-            </Link>
+            </Button>
           </div>
         </div>
       </Card>
@@ -444,7 +440,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         {/* Left Column (8 cols): Media Player & Attached Materials */}
         <div className="flex flex-col gap-6 lg:col-span-8">
           {/* Video Player Card */}
-          <Card className="rounded-2xl border border-border overflow-hidden shadow-2xs bg-card">
+          <Card className="gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
             <div className="border-b border-border/80 px-5 py-3.5 flex items-center justify-between bg-muted/20">
               <span className="text-base font-semibold text-foreground flex items-center gap-2">
                 <PlayCircle className="size-4 text-brand" />
@@ -544,8 +540,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   </a>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-border p-8 bg-muted/10 flex flex-col items-center justify-center text-center gap-3">
-                  <div className="flex size-11 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/25 p-8 text-center">
+                  <div className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
                     <Video className="size-5" />
                   </div>
                   <h4 className="text-base font-semibold text-foreground">No Video Uploaded Yet</h4>
@@ -554,7 +550,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   </p>
                   <Button
                     onClick={handleOpenAttachModal}
-                    className="mt-1 h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light cursor-pointer"
+                    className="mt-1 h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-hover cursor-pointer"
                   >
                     <Plus className="size-4" />
                     Attach Video to Lecture
@@ -565,7 +561,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           </Card>
 
           {/* Lecture Resources & Study Materials */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div className="flex items-center gap-2">
                 <FileText className="size-4 text-brand" />
@@ -626,7 +622,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                             target={isLink ? "_blank" : undefined}
                             rel={isLink ? "noopener noreferrer" : undefined}
                             download={!isLink ? (res.title || true) : undefined}
-                            className="inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:border-brand hover:text-brand transition-colors"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
                           >
                             {isLink ? <ExternalLink className="size-3.5" /> : <Download className="size-3.5" />}
                             {isLink ? "Open Link" : "Download"}
@@ -641,8 +637,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   <Link
                     href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
                   >
-                    <Button variant="outline" className="h-9 gap-1.5 px-4 text-sm font-semibold rounded-xl text-brand hover:bg-brand-tint">
-                      <Plus className="size-4" />
+                    <Button variant="outline" className="h-9 gap-1.5 rounded-full border-brand/25 bg-brand-soft px-4 text-xs font-semibold text-brand hover:bg-brand/15">
+                      <Plus className="size-3.5" />
                       Add Another Resource
                     </Button>
                   </Link>
@@ -652,7 +648,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           </Card>
 
           {/* Lecture Labs */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div className="flex items-center gap-2">
                 <Code2 className="size-4 text-brand" />
@@ -664,7 +660,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
               <Link
                 href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
               >
-                <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-xl text-brand hover:bg-brand-tint">
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-brand/25 bg-brand-soft px-3 text-xs font-semibold text-brand hover:bg-brand/15">
                   <Plus className="size-3.5" />
                   Add Lab
                 </Button>
@@ -725,7 +721,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           </Card>
 
           {/* Lecture Assignments */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div className="flex items-center gap-2">
                 <BookOpen className="size-4 text-amber-600" />
@@ -737,7 +733,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
               <Link
                 href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new?moduleId=${encodeURIComponent(currentModule?.moduleId || "")}&lectureId=${encodeURIComponent(String(currentLecture.lectureId || currentLecture.lessonId || ""))}`}
               >
-                <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-xl text-brand hover:bg-brand-tint">
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-brand/25 bg-brand-soft px-3 text-xs font-semibold text-brand hover:bg-brand/15">
                   <Plus className="size-3.5" />
                   Add Assignment
                 </Button>
@@ -800,7 +796,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         {/* Right Column (4 cols): Unit Curriculum Navigation & Unit Labs */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           {/* Unit Lectures Checklist / Navigation Card */}
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+          <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div className="flex flex-col">
                 <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
@@ -810,8 +806,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                   {currentModule?.title || "Lectures in Unit"}
                 </h4>
               </div>
-              <Badge variant="outline" className="text-xs font-mono font-medium">
-                {allLecturesInModule.length} Lectures
+              <Badge variant="outline" className="rounded-full text-xs font-mono font-semibold">
+                {allLecturesInModule.length} {allLecturesInModule.length === 1 ? "Lecture" : "Lectures"}
               </Badge>
             </div>
 
@@ -859,34 +855,34 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
           {/* Unit Associated Labs */}
           {currentModule?.labs && currentModule.labs.length > 0 && (
-            <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+            <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
               <div className="flex items-center justify-between pb-3 border-b border-border/80">
                 <div className="flex items-center gap-2">
                   <Code2 className="size-4 text-brand" />
                   <h4 className="text-base font-semibold text-foreground">Unit Practice Labs</h4>
                 </div>
-                <Badge variant="secondary" className="text-xs font-mono font-medium">
+                <Badge variant="secondary" className="rounded-full text-xs font-mono font-semibold">
                   {currentModule.labs.length}
                 </Badge>
               </div>
 
-              <div className="flex flex-col gap-2 mt-3">
+              <div className="flex flex-col gap-2.5 mt-3">
                 {currentModule.labs.map((lab) => (
                   <Link
                     key={lab.labId}
                     href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId || "")}`}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 hover:border-brand/60 hover:bg-brand-tint/20 transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 p-3 transition-colors hover:border-brand/40 hover:bg-brand-soft/30"
                   >
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-brand">{lab.labNumber}</span>
-                        <span className="text-sm font-semibold text-foreground truncate">{lab.title}</span>
-                      </div>
-                      <span className="text-xs text-muted-foreground mt-0.5">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <span className="w-fit rounded-md bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">
+                        {lab.labNumber}
+                      </span>
+                      <span className="text-sm font-semibold text-foreground truncate">{lab.title}</span>
+                      <span className="text-xs text-muted-foreground">
                         {lab.points} Points • {lab.type}
                       </span>
                     </div>
-                    <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
+                    <ChevronRight className="size-4 text-muted-foreground shrink-0" />
                   </Link>
                 ))}
               </div>
@@ -895,34 +891,34 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
           {/* Unit Associated Problem Sets / Assignments */}
           {currentModule?.assignments && currentModule.assignments.length > 0 && (
-            <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
+            <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
               <div className="flex items-center justify-between pb-3 border-b border-border/80">
                 <div className="flex items-center gap-2">
                   <BookOpen className="size-4 text-brand" />
                   <h4 className="text-base font-semibold text-foreground">Unit Assignments</h4>
                 </div>
-                <Badge variant="secondary" className="text-xs font-mono font-medium">
+                <Badge variant="secondary" className="rounded-full text-xs font-mono font-semibold">
                   {currentModule.assignments.length}
                 </Badge>
               </div>
 
-              <div className="flex flex-col gap-2 mt-3">
+              <div className="flex flex-col gap-2.5 mt-3">
                 {currentModule.assignments.map((assign) => (
                   <Link
                     key={assign.id}
                     href={`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 hover:border-brand/60 hover:bg-brand-tint/20 transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 p-3 transition-colors hover:border-brand/40 hover:bg-brand-soft/30"
                   >
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-brand">{assign.assignmentCode}</span>
-                        <span className="text-sm font-semibold text-foreground truncate">{assign.title}</span>
-                      </div>
-                      <span className="text-xs text-muted-foreground mt-0.5">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <span className="w-fit rounded-md bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">
+                        {assign.assignmentCode}
+                      </span>
+                      <span className="text-sm font-semibold text-foreground truncate">{assign.title}</span>
+                      <span className="text-xs text-muted-foreground">
                         {assign.totalPoints} Points {assign.dueDate ? `• Due ${assign.dueDate}` : ""}
                       </span>
                     </div>
-                    <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
+                    <ChevronRight className="size-4 text-muted-foreground shrink-0" />
                   </Link>
                 ))}
               </div>

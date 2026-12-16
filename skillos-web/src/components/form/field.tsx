@@ -58,12 +58,12 @@ export function Field({
 }: FieldProps) {
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div className="flex items-center justify-between gap-3">
-        <Label htmlFor={htmlFor} className={labelClassName}>
+      <div className="flex min-h-5 items-center justify-between gap-3">
+        <Label htmlFor={htmlFor} className={cn("leading-5", labelClassName)}>
           {label}
           {required && <span aria-hidden="true">*</span>}
           {optional && (
-            <span className="ml-1 text-xs font-normal text-muted-foreground">(optional)</span>
+            <span className="ml-1 text-xs leading-5 font-normal text-muted-foreground">(optional)</span>
           )}
         </Label>
         {labelAction}

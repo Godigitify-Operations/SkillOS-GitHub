@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { Column, ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
 import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { PaginationBar } from "@/components/shared/pagination-bar";
+import { StatusPill } from "@/components/shared/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,10 +43,6 @@ export function InstituteCoursesTablePage() {
   const router = useRouter();
   const coursesBasePath = useCoursesBasePath();
   const isAdminView = coursesBasePath === ADMIN_COURSES_PATH;
-  const hrefForPage = useCallback(
-    (p: number) => `${coursesBasePath}?page=${p}`,
-    [coursesBasePath],
-  );
 
   const [search, setSearch] = useState("");
   const [courseType, setCourseType] = useState<"all" | "skillos" | "university">("all");
@@ -74,7 +70,7 @@ export function InstituteCoursesTablePage() {
     pageSize,
   }), [effectiveSearch, departmentId, semester, isAdminView, courseType, activeSort, page, pageSize]);
 
-  const { data, isLoading, isError, isFetching, error } = useInstituteCoursesTable(queryParams);
+  const { data, isLoading, isError, error } = useInstituteCoursesTable(queryParams);
   const { data: departments = [] } = useInstituteDepartments();
 
   // A filter change starts again from page 1 — page 4 of the old result may not exist in the new one.
@@ -125,7 +121,7 @@ export function InstituteCoursesTablePage() {
           <DataTableColumnHeader column={column} title="Code" />
         ),
         cell: ({ row }) => (
-          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-brand/5 text-brand border border-brand/20">
+          <span className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold text-brand">
             {row.original.courseCode || "N/A"}
           </span>
         ),
@@ -236,9 +232,13 @@ export function InstituteCoursesTablePage() {
           const c = row.original;
           return (
             <div className="text-xs text-muted-foreground">
-              <span>{c.totalAssignments} Assignments</span>
+              <span>
+                {c.totalAssignments} {c.totalAssignments === 1 ? "Assignment" : "Assignments"}
+              </span>
               <span className="mx-1">•</span>
-              <span>{c.totalResources} Resources</span>
+              <span>
+                {c.totalResources} {c.totalResources === 1 ? "Resource" : "Resources"}
+              </span>
             </div>
           );
         },
@@ -250,19 +250,7 @@ export function InstituteCoursesTablePage() {
         ),
         cell: ({ row }) => {
           const active = row.original.isActive;
-          return (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${active
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                : "bg-muted text-muted-foreground border-border"
-                }`}
-            >
-              <span
-                className={`size-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-slate-400"}`}
-              />
-              {active ? "Active" : "Inactive"}
-            </span>
-          );
+          return <StatusPill tone={active ? "positive" : "neutral"} label={active ? "Active" : "Inactive"} />;
         },
       },
       {
@@ -278,7 +266,7 @@ export function InstituteCoursesTablePage() {
                 href={`${coursesBasePath}/${encodeURIComponent(course.slug)}`}
                 aria-label="View course content"
                 title="View curriculum & labs"
-                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
               >
                 <Eye className="size-4" />
               </Link>
@@ -286,7 +274,7 @@ export function InstituteCoursesTablePage() {
                 href={`${coursesBasePath}/${encodeURIComponent(course.slug)}/edit`}
                 aria-label="Edit course"
                 title="Edit course details"
-                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
               >
                 <Pencil className="size-4" />
               </Link>
@@ -300,23 +288,23 @@ export function InstituteCoursesTablePage() {
 
   const toolbarActions = (
     <div className="flex flex-1 flex-wrap items-center gap-2.5">
-      <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
+        <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => changeSearch(e.target.value)}
           placeholder="Search by course name or code..."
-          className="h-9 pl-9 pr-3 rounded-xl text-sm"
+          className="h-9 pl-9 pr-4 rounded-full text-sm"
         />
       </div>
 
       {(!isAdminView || courseType !== "skillos") && (
         <>
           <div className="shrink-0">
-            <Select value={departmentId} onValueChange={(val) => changeDepartment(val || "all")}>
+            <Select value={departmentId} onValueChange={(val) => changeDepartment(val || "all")} modal={false}>
               <SelectTrigger
                 className={cn(
-                  "h-9 min-w-[190px] rounded-xl text-sm font-medium justify-between bg-card transition-colors",
+                  "h-9 min-w-[190px] rounded-full px-4 text-sm font-medium justify-between bg-card transition-colors",
                   departmentId !== "all"
                     ? "border-brand/60 text-brand font-semibold bg-brand-tint/30"
                     : "text-muted-foreground hover:text-foreground"
@@ -326,7 +314,7 @@ export function InstituteCoursesTablePage() {
                   {departmentLabel}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent align="start" className="min-w-[max(var(--anchor-width),16rem)] w-auto max-w-sm">
+              <SelectContent align="start" className="min-w-[max(var(--anchor-width),16rem)] w-auto max-w-sm" style={{ maxHeight: "200px" }}>
                 <SelectItem value="all">All Departments</SelectItem>
                 {departments.map((dept) => (
                   <SelectItem key={dept.id} value={String(dept.id)}>
@@ -338,10 +326,10 @@ export function InstituteCoursesTablePage() {
           </div>
 
           <div className="shrink-0">
-            <Select value={semester} onValueChange={(val) => changeSemester(val || "all")}>
+            <Select value={semester} onValueChange={(val) => changeSemester(val || "all")} modal={false}>
               <SelectTrigger
                 className={cn(
-                  "h-9 min-w-[140px] rounded-xl text-sm font-medium justify-between bg-card transition-colors",
+                  "h-9 min-w-[140px] rounded-full px-4 text-sm font-medium justify-between bg-card transition-colors",
                   semester !== "all"
                     ? "border-brand/60 text-brand font-semibold bg-brand-tint/30"
                     : "text-muted-foreground hover:text-foreground"
@@ -351,7 +339,7 @@ export function InstituteCoursesTablePage() {
                   {semesterLabel}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent align="start" className="min-w-[max(var(--anchor-width),11rem)] w-auto max-w-xs">
+              <SelectContent align="start" className="min-w-[max(var(--anchor-width),11rem)] w-auto max-w-xs" style={{ maxHeight: "200px" }}>
                 <SelectItem value="all">All Semesters</SelectItem>
                 {SEMESTERS.map((sem) => (
                   <SelectItem key={sem} value={String(sem)}>
@@ -368,7 +356,7 @@ export function InstituteCoursesTablePage() {
         <Button
           variant="ghost"
           onClick={resetFilters}
-          className="h-9 gap-1.5 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+          className="h-9 gap-1.5 rounded-full px-3.5 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <RotateCcw className="size-3.5" />
           Reset
@@ -382,13 +370,13 @@ export function InstituteCoursesTablePage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <div className="flex flex-wrap items-end gap-2.5">
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
               {isAdminView ? "Courses" : "Institute Courses"}
             </h1>
-            <Badge variant="secondary" className="font-semibold text-brand">
+            <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
               {isAdminView ? "Admin Portal" : "College Portal"}
-            </Badge>
+            </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {isAdminView
@@ -397,47 +385,53 @@ export function InstituteCoursesTablePage() {
           </p>
         </div>
 
-        <Link href={`${coursesBasePath}/new`}>
-          <Button className="h-9 gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer">
-            <Plus className="size-4" />
-            Add Course
+        {!isAdminView && (
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/new`} />} className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
+              <Plus className="size-4" />
+              Add Course
           </Button>
-        </Link>
+        )}
       </div>
 
       {/* Category Switcher (Admin Portal) */}
       {isAdminView && (
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "all", label: "All Courses" },
-              { id: "skillos", label: "SkillOS Courses" },
-              { id: "university", label: "University Courses" },
-            ] as const
-          ).map((tab) => {
-            const active = courseType === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => changeCourseType(tab.id)}
-                className={cn(
-                  "rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
-                  active
-                    ? "bg-brand text-white shadow-2xs"
-                    : "border border-border bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: "all", label: "All Courses" },
+                { id: "skillos", label: "SkillOS Courses" },
+                { id: "university", label: "University Courses" },
+              ] as const
+            ).map((tab) => {
+              const active = courseType === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => changeCourseType(tab.id)}
+                  className={cn(
+                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
+                    active
+                      ? "bg-brand text-white shadow-xs"
+                      : "border border-border bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/new`} />} className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
+              <Plus className="size-4" />
+              Add Course
+          </Button>
         </div>
       )}
 
       {/* Main DataTable */}
       {isError ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center shadow-2xs">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center shadow-xs">
           <div className="size-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-3">
             <Filter className="size-6" />
           </div>
@@ -445,7 +439,7 @@ export function InstituteCoursesTablePage() {
           <p className="mt-1 text-sm text-muted-foreground max-w-sm">
             {error instanceof Error ? error.message : "An error occurred while loading the courses table."}
           </p>
-          <Button variant="outline" onClick={resetFilters} className="mt-4 h-9 rounded-xl px-4 text-sm font-medium">
+          <Button variant="outline" onClick={resetFilters} className="mt-4 h-10 rounded-full px-5 text-[15px] font-semibold">
             Try Again
           </Button>
         </div>
@@ -458,10 +452,23 @@ export function InstituteCoursesTablePage() {
           showToolbar={true}
           showToolbarSearch={false}
           toolbarActions={toolbarActions}
-          showPagination={false}
+          showPagination={true}
+          manualPagination={true}
+          rowCount={data?.totalCount ?? 0}
+          pageCount={Math.max(1, data?.totalPages ?? 1)}
           pageSize={pageSize}
+          pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
+          showPageSizeSelect={true}
           manualSorting={true}
-          state={{ sorting }}
+          state={{ sorting, pagination: { pageIndex: page - 1, pageSize } }}
+          onPaginationChange={(updater) => {
+            const next = typeof updater === "function" ? updater({ pageIndex: page - 1, pageSize }) : updater;
+            if (next.pageSize !== pageSize) {
+              changePageSize(next.pageSize);
+            } else if (next.pageIndex + 1 !== page) {
+              setPage(next.pageIndex + 1);
+            }
+          }}
           onSortingChange={handleSortingChange}
           enableDensity={true}
           defaultDensity="comfortable"
@@ -479,21 +486,7 @@ export function InstituteCoursesTablePage() {
             hasActiveFilters ? resetFilters : () => router.push(`${coursesBasePath}/new`)
           }
           onRowClick={(row) => router.push(`${coursesBasePath}/${encodeURIComponent(row.slug)}`)}
-          className="rounded-2xl shadow-2xs"
-        />
-      )}
-
-      {data && data.totalPages > 1 && (
-        <PaginationBar
-          page={data.page}
-          totalPages={data.totalPages}
-          pageSize={pageSize}
-          pageSizeOptions={PAGE_SIZE_OPTIONS}
-          hrefForPage={hrefForPage}
-          onPageChange={setPage}
-          onPageSizeChange={changePageSize}
-          busy={isFetching}
-          ariaLabel="Courses pages"
+          className="rounded-2xl border-border shadow-xs"
         />
       )}
     </div>
