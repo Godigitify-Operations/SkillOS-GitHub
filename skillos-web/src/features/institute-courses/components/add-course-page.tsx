@@ -423,7 +423,7 @@ export function AddCoursePage({
             {isSuperAdmin && (
               <div className="md:col-span-12 flex flex-col gap-1.5">
                 <Label className="text-xs font-semibold text-foreground">
-                  University / Institute <span className="text-rose-500">*</span>
+                  University / Institute <span className="text-danger">*</span>
                 </Label>
                 <Select value={universityId} onValueChange={handleUniversityChange}>
                   <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.universityId ? "border-destructive" : ""}`}>
@@ -470,7 +470,7 @@ export function AddCoursePage({
                     {selectedDepartmentLabel}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent style={{ maxHeight: "200px" }}>
+                <SelectContent className="max-h-[200px]">
                   {isDepartmentsLoading ? (
                     <SelectItem value="loading" disabled>Loading programmes...</SelectItem>
                   ) : departments.length === 0 ? (
@@ -506,7 +506,7 @@ export function AddCoursePage({
                 >
                   <SelectValue placeholder="Select Batch / Cohort">{selectedBatchLabel}</SelectValue>
                 </SelectTrigger>
-                <SelectContent style={{ maxHeight: "200px" }}>
+                <SelectContent className="max-h-[200px]">
                   {isBatchesLoading ? (
                     <SelectItem value="loading" disabled>Loading batches...</SelectItem>
                   ) : availableBatches.length === 0 ? (
@@ -544,7 +544,7 @@ export function AddCoursePage({
                     {semester ? `Semester ${semester}` : !batchId ? "Select a batch first" : "Select Semester"}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent style={{ maxHeight: "200px" }}>
+                <SelectContent className="max-h-[200px]">
                   {availableSemesters.length === 0 ? (
                     <SelectItem value="empty" disabled>No semesters configured for this batch</SelectItem>
                   ) : (
@@ -657,7 +657,7 @@ export function AddCoursePage({
                     {difficulties.find((d) => String(d.id) === difficulty)?.name ?? "Intermediate"}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent style={{ maxHeight: "200px" }}>
+                <SelectContent className="max-h-[200px]">
                   {difficulties.map((d) => (
                     <SelectItem key={d.id} value={String(d.id)}>
                       {d.name}

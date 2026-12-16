@@ -30,19 +30,18 @@ function RegistrationBars({ points, range }: { points: AdminLearnerRegistrationP
   const total = points.reduce((sum, p) => sum + p.count, 0);
 
   return (
-    <figure
-      role="img"
-      aria-label={`${total.toLocaleString()} new students in the last ${range} months: ${points
-        .map((p) => `${p.label} ${p.count}`)
-        .join(", ")}`}
-      className="m-0 flex h-[220px] gap-3"
-    >
+    <figure className="m-0 flex h-[220px] gap-3">
+      <figcaption className="sr-only">
+        {`${total.toLocaleString()} new students in the last ${range} months: ${points
+          .map((p) => `${p.label} ${p.count}`)
+          .join(", ")}`}
+      </figcaption>
       <div aria-hidden="true" className="flex w-8 flex-col justify-between pb-6 text-right text-[11px] text-muted-foreground">
         {ticks.map((t) => (
           <span key={t}>{t.toLocaleString()}</span>
         ))}
       </div>
-      <div aria-hidden="true" className="flex flex-1 flex-col gap-2">
+      <div className="flex flex-1 flex-col gap-2">
         <TooltipProvider delay={0}>
           <div className="flex flex-1 items-end gap-2 border-b border-border bg-[linear-gradient(var(--color-border)_1px,transparent_1px)] bg-size-[100%_25%] sm:gap-2.5">
             {points.map((p, i) => {
@@ -55,9 +54,11 @@ function RegistrationBars({ points, range }: { points: AdminLearnerRegistrationP
                   <Tooltip>
                     <TooltipTrigger
                       render={
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`${p.label} ${p.year}: ${p.count} ${studentLabel}`}
                           className={cn(
-                            "w-full rounded-t-md transition-opacity duration-150 group-hover:opacity-85",
+                            "w-full rounded-t-md transition-opacity duration-150 group-hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
                             p.count > 0 ? (isLast ? "bg-brand" : "bg-brand-soft-50") : "h-4 bg-transparent",
                           )}
                           style={p.count > 0 ? { height: `${heightPct}%` } : undefined}

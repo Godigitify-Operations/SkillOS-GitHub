@@ -317,11 +317,9 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested lecture could not be found in this course curriculum. It may have been relocated or removed.
           </p>
-          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`}>
-            <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
-              Return to Course
-            </Button>
-          </Link>
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}`} />} variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
+            Return to Course
+          </Button>
         </Card>
       </div>
     );
@@ -350,14 +348,14 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         {/* Prev / Next controls */}
         <div className="flex flex-wrap items-center gap-2">
           {prevLecture ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(prevLecture.lectureId || prevLecture.lessonId || ""))}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold">
                 <ChevronLeft className="size-3.5" />
                 Previous
-              </Button>
-            </Link>
+            </Button>
           ) : (
             <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               <ChevronLeft className="size-3.5" />
@@ -366,14 +364,14 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           )}
 
           {nextLecture ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(String(nextLecture.lectureId || nextLecture.lessonId || ""))}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold">
                 Next
                 <ChevronRight className="size-3.5" />
-              </Button>
-            </Link>
+            </Button>
           ) : (
             <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               Next
@@ -424,17 +422,15 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start md:self-center">
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`}
-            >
-              <Button
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/${encodeURIComponent(targetLectureId)}/edit`} />}
                 variant="outline"
                 className="h-10 gap-2 rounded-full border-border px-5 text-[15px] font-semibold hover:border-brand/40 hover:bg-brand-soft hover:text-brand cursor-pointer"
-              >
+            >
                 <Pencil className="size-4" />
                 Edit Lecture
-              </Button>
-            </Link>
+            </Button>
           </div>
         </div>
       </Card>

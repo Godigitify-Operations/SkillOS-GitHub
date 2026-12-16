@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { StatusPill } from "@/components/shared/status-pill";
 import { useInstituteContests } from "@/features/institute-contests/hooks/use-institute-contests";
@@ -27,13 +26,11 @@ const SEGMENTS = [
   { key: "endedCount", label: "Ended", dot: "bg-muted-foreground", strokeColor: "var(--muted-foreground)" },
 ] as const;
 
-type SegmentKey = (typeof SEGMENTS)[number]["key"];
-
 const DONUT_SIZE = 152;
 const DONUT_STROKE = 14;
 const DONUT_RADIUS = (DONUT_SIZE - DONUT_STROKE) / 2;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
-/** Arc-length gap between rounded caps when more than one segment is non-zero. */
+/** Arc-length gap between segments. Flat caps keep short segments from overlapping. */
 const DONUT_GAP = DONUT_STROKE + 6;
 
 function contestWhen(contest: InstituteContest): string {
@@ -58,8 +55,6 @@ interface ContestsSummary {
 }
 
 function ContestsDonut({ summary, centered }: { summary: ContestsSummary; centered: boolean }) {
-  const [hoveredKey, setHoveredKey] = useState<SegmentKey | null>(null);
-
   const total = summary.liveCount + summary.upcomingCount + summary.endedCount;
   const nonZeroSegments = SEGMENTS.filter((s) => summary[s.key] > 0);
   const hasMultipleSegments = nonZeroSegments.length > 1;
@@ -72,13 +67,10 @@ function ContestsDonut({ summary, centered }: { summary: ContestsSummary; center
           const value = summary[s.key];
           const fraction = value / total;
           const dash = hasMultipleSegments
-            ? Math.max(2, fraction * DONUT_CIRCUMFERENCE - DONUT_GAP)
+            ? Math.max(0, fraction * DONUT_CIRCUMFERENCE - DONUT_GAP)
             : DONUT_CIRCUMFERENCE;
           const offset = hasMultipleSegments ? -(cumulativeFraction * DONUT_CIRCUMFERENCE + DONUT_GAP / 2) : 0;
           cumulativeFraction += fraction;
-
-          const isHovered = hoveredKey === s.key;
-          const isDimmed = hoveredKey !== null && !isHovered;
 
           return (
             <circle
@@ -88,22 +80,15 @@ function ContestsDonut({ summary, centered }: { summary: ContestsSummary; center
               r={DONUT_RADIUS}
               fill="none"
               stroke={s.strokeColor}
-              strokeWidth={isHovered ? DONUT_STROKE + 3 : DONUT_STROKE}
-              strokeLinecap={hasMultipleSegments ? "round" : "butt"}
+              strokeWidth={DONUT_STROKE}
+              strokeLinecap="butt"
               strokeDasharray={`${dash} ${DONUT_CIRCUMFERENCE}`}
               strokeDashoffset={offset}
-              opacity={isDimmed ? 0.35 : 1}
-              className="cursor-pointer transition-all duration-200"
-              onMouseEnter={() => setHoveredKey(s.key)}
-              onMouseLeave={() => setHoveredKey(null)}
+              opacity={1}
             />
           );
         })
       : null;
-
-  const activeSegment = hoveredKey ? SEGMENTS.find((s) => s.key === hoveredKey) : null;
-  const activeCount = activeSegment ? summary[activeSegment.key] : total;
-  const activePct = activeSegment && total > 0 ? Math.round((activeCount / total) * 100) : null;
 
   return (
     <figure
@@ -132,9 +117,9 @@ function ContestsDonut({ summary, centered }: { summary: ContestsSummary; center
           {arcs}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center leading-none">
-          <span className="text-2xl font-extrabold tracking-tight text-foreground tabular-nums">{activeCount}</span>
+          <span className="text-2xl font-extrabold tracking-tight text-foreground tabular-nums">{total}</span>
           <span className="mt-1 text-[11px] font-medium text-muted-foreground">
-            {activeSegment ? `${activeSegment.label} · ${activePct}%` : "Total"}
+            Total
           </span>
         </div>
       </div>
@@ -143,21 +128,17 @@ function ContestsDonut({ summary, centered }: { summary: ContestsSummary; center
         {SEGMENTS.map((s) => {
           const count = summary[s.key];
           const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-          const isHovered = hoveredKey === s.key;
           return (
             <li
               key={s.key}
-              onMouseEnter={() => count > 0 && setHoveredKey(s.key)}
-              onMouseLeave={() => setHoveredKey(null)}
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 rounded-xl border border-border/60 px-2 py-2 text-center transition-colors",
-                count > 0 && "cursor-pointer",
-                isHovered ? "border-border bg-muted/70" : "bg-muted/25 hover:bg-muted/50",
+                "bg-muted/25",
               )}
             >
               <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <span className={cn("size-2 shrink-0 rounded-full", s.dot)} />
-                <span className={cn("truncate", isHovered && "font-medium text-foreground")}>{s.label}</span>
+                <span className="truncate">{s.label}</span>
               </span>
               <span className="flex items-baseline gap-1 tabular-nums">
                 <span className="text-sm font-bold text-foreground">{count}</span>
@@ -199,7 +180,14 @@ export function ContestsCard() {
         }}
         skeletonClassName="h-64"
       >
-        <ContestsDonut summary={summary} centered={next.length === 0} />
+        {next.length === 0 ? (
+          <div className="flex flex-col items-center gap-4">
+            <ContestsDonut summary={summary} centered />
+            <p className="text-sm text-muted-foreground">No live or upcoming contests.</p>
+          </div>
+        ) : (
+          <ContestsDonut summary={summary} centered={false} />
+        )}
 
         {next.length > 0 && (
           <ul className="flex flex-col gap-2.5">

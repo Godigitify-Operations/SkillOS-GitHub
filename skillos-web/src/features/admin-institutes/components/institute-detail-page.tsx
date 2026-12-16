@@ -254,7 +254,7 @@ export function InstituteDetailPage({ id }: { id: string }) {
             key={label}
             className="flex items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4 shadow-xs"
           >
-            <div className={`flex size-12 shrink-0 items-center justify-center rounded-full text-white ${circle}`}>
+            <div className={`flex size-12 shrink-0 items-center justify-center rounded-full ${label === "Pending invites" ? "text-status-warning-foreground" : "text-white"} ${circle}`}>
               <Icon aria-hidden="true" className="size-5" />
             </div>
             <div className="min-w-0">

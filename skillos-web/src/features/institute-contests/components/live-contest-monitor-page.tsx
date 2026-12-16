@@ -38,16 +38,6 @@ import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { DotPill } from "@/components/shared/status-pill";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -185,14 +175,6 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
   } = useContestSubmissionSource(slug, evalTarget?.id, contestId ?? contest?.id);
   const [codeTarget, setCodeTarget] = useState<ContestSubmissionRow | null>(null);
   const [copiedAttemptId, setCopiedAttemptId] = useState<string | null>(null);
-  const {
-    data: viewerSourceCode,
-    isLoading: isViewerSourceLoading,
-    isError: isViewerSourceError,
-    error: viewerSourceError,
-    refetch: refetchViewerSource,
-  } = useContestSubmissionSource(slug, codeTarget?.id, contestId ?? contest?.id);
-
   const studentProblemTabs = useMemo(() => {
     if (!codeTarget) return [];
     const studentSubs = submissions.filter(

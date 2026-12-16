@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Check, Copy, Link2 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,11 @@ interface Props {
  */
 export function InvitationSentModal({ open, onOpenChange, institute, invitations, justCreated }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimeout.current) clearTimeout(copyTimeout.current);
+  }, []);
 
   const unsent = invitations.filter((i) => !i.emailSent).length;
   const title = justCreated
@@ -39,7 +44,8 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
       await navigator.clipboard.writeText(url);
       setCopiedId(id);
       toast.success("Invite link copied");
-      window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
+      if (copyTimeout.current) clearTimeout(copyTimeout.current);
+      copyTimeout.current = setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
     } catch {
       toast.error("Couldn't copy the link. Select it and copy it instead.");
     }
@@ -53,7 +59,7 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
             <InstituteLogo name={institute.name} logoUrl={institute.logoUrl} className="size-16 rounded-2xl shadow-xs" />
             <BadgeCheck
               aria-hidden="true"
-              className="absolute -right-2 -top-2 size-7 fill-emerald-500 text-white"
+              className="absolute -right-2 -top-2 size-7 fill-status-success text-white"
             />
           </div>
           <div className="space-y-1">
@@ -116,7 +122,7 @@ export function InvitationSentModal({ open, onOpenChange, institute, invitations
                   >
                     {isCopied ? (
                       <>
-                        <Check aria-hidden="true" className="size-3.5 text-emerald-600" />
+                        <Check aria-hidden="true" className="size-3.5 text-status-success" />
                         Copied
                       </>
                     ) : (

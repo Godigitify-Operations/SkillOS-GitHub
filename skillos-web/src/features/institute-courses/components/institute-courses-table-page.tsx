@@ -386,12 +386,10 @@ export function InstituteCoursesTablePage() {
         </div>
 
         {!isAdminView && (
-          <Link href={`${coursesBasePath}/new`}>
-            <Button className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/new`} />} className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
               <Plus className="size-4" />
               Add Course
-            </Button>
-          </Link>
+          </Button>
         )}
       </div>
 
@@ -424,12 +422,10 @@ export function InstituteCoursesTablePage() {
               );
             })}
           </div>
-          <Link href={`${coursesBasePath}/new`}>
-            <Button className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/new`} />} className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
               <Plus className="size-4" />
               Add Course
-            </Button>
-          </Link>
+          </Button>
         </div>
       )}
 

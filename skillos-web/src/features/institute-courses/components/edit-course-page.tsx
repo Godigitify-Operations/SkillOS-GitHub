@@ -102,9 +102,7 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
       <div className="flex flex-col items-center justify-center p-12 text-center">
         <h3 className="text-base font-semibold text-foreground">Course not found</h3>
         <p className="mt-1 text-xs text-muted-foreground">The requested course could not be loaded for editing.</p>
-        <Link href={coursesBasePath} className="mt-4">
-          <Button variant="outline" className="h-10 rounded-full px-5 text-[15px] font-semibold">Back to Courses</Button>
-        </Link>
+        <Button nativeButton={false} render={<Link href={coursesBasePath} />} variant="outline" className="mt-4 h-10 rounded-full px-5 text-[15px] font-semibold">Back to Courses</Button>
       </div>
     );
   }
@@ -456,7 +454,7 @@ function EditCourseForm({
                     >
                       <SelectValue placeholder="Select Programme">{selectedDepartmentLabel}</SelectValue>
                     </SelectTrigger>
-                    <SelectContent style={{ maxHeight: "200px" }}>
+                    <SelectContent className="max-h-[200px]">
                       {isDepartmentsLoading ? (
                         <SelectItem value="loading" disabled>Loading programmes...</SelectItem>
                       ) : departments.length === 0 ? (
@@ -491,7 +489,7 @@ function EditCourseForm({
                     >
                       <SelectValue placeholder="All / Keep current semester">{selectedBatchLabel}</SelectValue>
                     </SelectTrigger>
-                    <SelectContent style={{ maxHeight: "200px" }}>
+                    <SelectContent className="max-h-[200px]">
                       {isBatchesLoading ? (
                         <SelectItem value="loading" disabled>Loading batches...</SelectItem>
                       ) : availableBatches.length === 0 ? (
@@ -529,7 +527,7 @@ function EditCourseForm({
                         {semester ? `Semester ${semester}` : "Select Semester"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent style={{ maxHeight: "200px" }}>
+                    <SelectContent className="max-h-[200px]">
                       {availableSemesters.length === 0 ? (
                         <SelectItem value="empty" disabled>No semesters configured for this batch</SelectItem>
                       ) : (
@@ -582,7 +580,7 @@ function EditCourseForm({
                       {categories.find((c) => String(c.id) === category)?.name ?? "Select Category"}
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent style={{ maxHeight: "200px" }}>
+                  <SelectContent className="max-h-[200px]">
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={String(c.id)}>
                         {c.name}
@@ -678,7 +676,7 @@ function EditCourseForm({
                     {difficulties.find((d) => String(d.id) === difficulty)?.name ?? "Intermediate"}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent style={{ maxHeight: "200px" }}>
+                <SelectContent className="max-h-[200px]">
                   {difficulties.map((d) => (
                     <SelectItem key={d.id} value={String(d.id)}>
                       {d.name}

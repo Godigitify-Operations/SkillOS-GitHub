@@ -468,7 +468,7 @@ export function CourseContentManagerPage({ slug }: Props) {
               <h2 className="text-lg font-bold text-foreground sm:text-xl">
                 {courseTitle}
               </h2>
-              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold", course.isPublished ? "border-status-success/30 bg-status-success-soft text-status-success" : "border-border bg-muted text-muted-foreground")}>
                 {course.isPublished ? "Published" : "Draft"}
               </span>
             </div>
@@ -533,28 +533,28 @@ export function CourseContentManagerPage({ slug }: Props) {
                 onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/lectures/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
-                <Video className="size-4 text-purple-600" />
+                <Video className="size-4 text-brand-accent" />
                 <span>Add Lecture</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
-                <Code2 className="size-4 text-emerald-600" />
+                <Code2 className="size-4 text-status-success" />
                 <span>Add Lab</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
-                <FilePlus className="size-4 text-amber-500" />
+                <FilePlus className="size-4 text-status-warning" />
                 <span>Add Assignment</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new`)}
                 className="gap-2 rounded-lg text-sm font-medium cursor-pointer"
               >
-                <FileText className="size-4 text-sky-500" />
+                <FileText className="size-4 text-brand-accent" />
                 <span>Add Resource</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -689,9 +689,11 @@ export function CourseContentManagerPage({ slug }: Props) {
                       className="rounded-xl border border-border bg-card shadow-xs transition-all overflow-hidden"
                     >
                       {/* Module Header Bar */}
-                      <div
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
                         onClick={() => toggleModule(moduleId, idx)}
-                        className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+                        className="flex w-full items-center justify-between px-4 py-3.5 text-left cursor-pointer hover:bg-muted/40 transition-colors select-none"
                       >
                         <div className="flex items-center gap-3">
                           <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
@@ -733,7 +735,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                             )}
                           </div>
                         </div>
-                      </div>
+                      </button>
 
                       {/* Module Body: Lectures list */}
                       {isExpanded && (
@@ -789,7 +791,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                             {lec.isFreePreview && (
                                               <Badge
                                                 variant="outline"
-                                                className="text-xs px-2 py-0 text-emerald-600 border-emerald-300 bg-emerald-50"
+                                                className="text-xs px-2 py-0 text-status-success border-status-success/30 bg-status-success-soft"
                                               >
                                                 Free Preview
                                               </Badge>
@@ -887,13 +889,13 @@ export function CourseContentManagerPage({ slug }: Props) {
                                           return (
                                             <div
                                               key={assign.id || aIdx}
-                                              className="group/item flex items-center justify-between rounded-xl border border-border/70 bg-card px-3 py-2 hover:border-amber-400/50 hover:bg-amber-500/5 transition-colors"
+                                              className="group/item flex items-center justify-between rounded-xl border border-border/70 bg-card px-3 py-2 hover:border-status-warning/30 hover:bg-status-warning/5 transition-colors"
                                             >
                                               <Link
                                                 href={assignmentUrl}
                                                 className="flex flex-1 items-center gap-2.5 min-w-0 pr-2"
                                               >
-                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-status-warning/10 text-status-warning">
                                                   <FileText className="size-3.5" />
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
@@ -906,7 +908,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                                     </span>
                                                     <Badge
                                                       variant="outline"
-                                                      className="rounded-md border-amber-300/60 bg-amber-50/70 px-1.5 py-0 text-[10px] font-semibold text-amber-700"
+                                                      className="rounded-md border-status-warning/30 bg-status-warning-soft/70 px-1.5 py-0 text-[10px] font-semibold text-status-warning"
                                                     >
                                                       Assignment • {assign.totalPoints} pts
                                                     </Badge>
@@ -1067,7 +1069,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 {/* Row 2: Graded */}
                 <div className="flex items-center justify-between gap-3 py-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-status-success-soft text-status-success dark:bg-status-success-soft/60 dark:text-status-success">
                       <Check className="size-4" />
                     </div>
                     <div className="min-w-0">
@@ -1079,7 +1081,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                       </p>
                     </div>
                   </div>
-                  <span className="text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <span className="text-xl font-extrabold tabular-nums text-status-success dark:text-status-success">
                     {gradedSubmissions}
                   </span>
                 </div>
@@ -1087,7 +1089,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 {/* Row 3: Pending Review */}
                 <div className="flex items-center justify-between gap-3 pt-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-status-warning-soft text-status-warning dark:bg-status-warning-soft/60 dark:text-status-warning">
                       <Clock className="size-4" />
                     </div>
                     <div className="min-w-0">
@@ -1099,7 +1101,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                       </p>
                     </div>
                   </div>
-                  <span className="text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
+                  <span className="text-xl font-extrabold tabular-nums text-status-warning dark:text-status-warning">
                     {pendingReview}
                   </span>
                 </div>
@@ -1191,9 +1193,11 @@ export function CourseContentManagerPage({ slug }: Props) {
                     className="rounded-xl border border-border bg-card shadow-xs transition-all overflow-hidden"
                   >
                     {/* Module Header Bar */}
-                    <div
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
                       onClick={() => toggleModule(moduleId, idx)}
-                      className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+                      className="flex w-full items-center justify-between px-4 py-3.5 text-left cursor-pointer hover:bg-muted/40 transition-colors select-none"
                     >
                       <div className="flex items-center gap-3">
                         <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
@@ -1215,7 +1219,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                           variant="outline"
                           className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
                         >
-                          <Sparkles className="text-amber-500" />
+                          <Sparkles className="text-status-warning" />
                           {totalPoints} Points
                         </Badge>
                         {isExpanded ? (
@@ -1224,7 +1228,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                           <ChevronDown className="size-4 text-muted-foreground" />
                         )}
                       </div>
-                    </div>
+                    </button>
 
                     {/* Module Contents (when open) */}
                     {isExpanded && (
@@ -1256,10 +1260,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                   return (
                                     <tr
                                       key={lab.labId || lab.lessonId || lIdx}
-                                      onClick={() => {
-                                        if (labUrl) router.push(labUrl);
-                                      }}
-                                      className="hover:bg-brand-tint/15 transition-colors cursor-pointer group"
+                                      className="hover:bg-brand-tint/15 transition-colors group"
                                     >
                                       <td className="py-3 pl-4 pr-2 font-mono text-xs text-muted-foreground font-medium group-hover:text-brand transition-colors">
                                         {lab.labNumber || `1.${lIdx + 1}`}
@@ -1280,15 +1281,15 @@ export function CourseContentManagerPage({ slug }: Props) {
                                       <td className="py-3 px-3">
                                         {lab.labId ? (
                                           isGuided ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-brand-accent/30 bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-accent dark:border-brand-accent/30 dark:bg-brand-soft/40 dark:text-brand-accent">
                                               Guided
                                             </span>
                                           ) : isProject ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-status-warning/30 bg-status-warning-soft px-2.5 py-0.5 text-xs font-semibold text-status-warning dark:border-status-warning/30 dark:bg-status-warning-soft/40 dark:text-status-warning">
                                               Project
                                             </span>
                                           ) : (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-brand-accent/30 bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-accent dark:border-brand-accent/30 dark:bg-brand-soft/40 dark:text-brand-accent">
                                               Practice
                                             </span>
                                           )
@@ -1432,7 +1433,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           {/* Assignments Content */}
           {allAssignmentsList.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 mb-3">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-status-warning/10 text-status-warning mb-3">
                 <FileText className="size-6" />
               </div>
               <h4 className="text-base font-semibold text-foreground">No Course Assignments Yet</h4>
@@ -1471,12 +1472,11 @@ export function CourseContentManagerPage({ slug }: Props) {
                       return (
                         <tr
                           key={assign.id || aIdx}
-                          onClick={() => router.push(assignmentUrl)}
-                          className="hover:bg-amber-500/5 transition-colors cursor-pointer group"
+                          className="hover:bg-status-warning/5 transition-colors group"
                         >
                           <td className="py-3 pl-4 pr-2 font-medium text-foreground">
                             <div className="flex items-center gap-2.5">
-                              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 group-hover:scale-105 transition-transform">
+                              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warning/10 text-status-warning group-hover:scale-105 transition-transform">
                                 <FileText className="size-4" />
                               </div>
                               <div className="flex flex-col">
@@ -1513,7 +1513,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                               className={cn(
                                 "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
                                 isPublished
-                                  ? "border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                  ? "border border-status-success/30 bg-status-success-soft text-status-success dark:border-status-success/30 dark:bg-status-success-soft/40 dark:text-status-success"
                                   : "border border-border bg-muted/60 text-muted-foreground"
                               )}
                             >
@@ -1591,7 +1591,7 @@ export function CourseContentManagerPage({ slug }: Props) {
           {/* Resources Content */}
           {allResourcesList.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 mb-3">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-accent/10 text-brand-accent mb-3">
                 <Folder className="size-6" />
               </div>
               <h4 className="text-base font-semibold text-foreground">No Course Resources Yet</h4>
@@ -1632,16 +1632,15 @@ export function CourseContentManagerPage({ slug }: Props) {
                       return (
                         <tr
                           key={res.id || rIdx}
-                          onClick={() => router.push(resourceUrl)}
-                          className="hover:bg-sky-500/5 transition-colors cursor-pointer group"
+                          className="hover:bg-brand-accent/5 transition-colors group"
                         >
                           <td className="py-3 pl-4 pr-2 font-medium text-foreground">
                             <div className="flex items-center gap-2.5">
                               <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg group-hover:scale-105 transition-transform ${isVideo
-                                ? "bg-purple-500/10 text-purple-600"
+                                ? "bg-brand-accent/10 text-brand-accent"
                                 : isLink
-                                  ? "bg-emerald-500/10 text-emerald-600"
-                                  : "bg-sky-500/10 text-sky-600"
+                                  ? "bg-status-success/10 text-status-success"
+                                  : "bg-brand-accent/10 text-brand-accent"
                                 }`}>
                                 {isVideo ? (
                                   <Video className="size-4" />
@@ -1671,10 +1670,10 @@ export function CourseContentManagerPage({ slug }: Props) {
                             <Badge
                               variant="outline"
                               className={`text-xs px-2 py-0.5 font-medium ${isVideo
-                                ? "border-purple-300 bg-purple-50 text-purple-700"
+                                ? "border-brand-accent/30 bg-brand-soft text-brand-accent"
                                 : isLink
-                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                                  : "border-sky-300 bg-sky-50 text-sky-700"
+                                  ? "border-status-success/30 bg-status-success-soft text-status-success"
+                                  : "border-brand-accent/30 bg-brand-soft text-brand-accent"
                                 }`}
                             >
                               {res.type || "File"}

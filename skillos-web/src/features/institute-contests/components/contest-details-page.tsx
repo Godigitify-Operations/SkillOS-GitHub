@@ -9,12 +9,10 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
-  CalendarClock,
   CheckCircle2,
   Code2,
   FileText,
   Loader2,
-  Megaphone,
   Pencil,
   RefreshCw,
   Search,
@@ -173,6 +171,11 @@ export function ContestOverviewSections({
               </span>
             </div>
 
+            {contest.problems.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border/70 bg-muted/25 px-4 py-6 text-center text-sm text-muted-foreground">
+                No problems configured for this contest.
+              </p>
+            ) : (
             <div className="divide-y divide-border/60 rounded-xl border border-border/70 bg-muted/25 px-4">
               {contest.problems.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -193,6 +196,7 @@ export function ContestOverviewSections({
                 </div>
               ))}
             </div>
+            )}
           </div>
         </section>
       </div>

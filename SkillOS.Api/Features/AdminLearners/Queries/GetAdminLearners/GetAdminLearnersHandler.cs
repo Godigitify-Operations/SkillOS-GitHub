@@ -118,7 +118,7 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
             CohortName = l.Cohort != null
                 ? l.Cohort.Name
                 : (l.UniversityId != null ? "General Pool" : "Public / Independent"),
-            ProfileImageUrl = l.User!.ProfileImageBlobKey,
+            ProfileImageUrl = l.User == null ? null : l.User.ProfileImageBlobKey,
             Status = "Enrolled",
             CreatedAt = l.CreatedAt,
             ActivatedAt = (DateTime?)l.CreatedAt

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { createElement, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -78,22 +78,72 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
   });
 }
 
+const SAFE_HTML_TAGS = new Set([
+  "p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li",
+  "h1", "h2", "h3", "blockquote", "pre", "code", "a", "table", "thead",
+  "tbody", "tr", "th", "td",
+]);
+const BLOCKED_HTML_TAGS = new Set(["script", "style", "iframe", "object", "embed", "svg", "math", "template"]);
+
+function safeLabHtmlNodes(html: string): React.ReactNode[] {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const visit = (node: Node, key: string): React.ReactNode => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+    if (!(node instanceof Element)) return null;
+
+    const tag = node.tagName.toLowerCase();
+    if (BLOCKED_HTML_TAGS.has(tag)) return null;
+    const children = Array.from(node.childNodes).map((child, index) => visit(child, `${key}-${index}`));
+    if (!SAFE_HTML_TAGS.has(tag)) return <>{children}</>;
+
+    if (tag === "a") {
+      const href = node.getAttribute("href")?.trim();
+      let safeHref: string | undefined;
+      if (href) {
+        try {
+          const parsedHref = new URL(href, window.location.origin);
+          if (["http:", "https:", "mailto:", "tel:"].includes(parsedHref.protocol)) safeHref = href;
+        } catch {
+          safeHref = undefined;
+        }
+      }
+      return createElement("a", {
+        key,
+        href: safeHref,
+        title: node.getAttribute("title") ?? undefined,
+        target: node.getAttribute("target") === "_blank" ? "_blank" : undefined,
+        rel: node.getAttribute("target") === "_blank" ? "noopener noreferrer" : undefined,
+        className: "text-brand underline underline-offset-2",
+      }, children);
+    }
+
+    return createElement(tag, { key }, children);
+  };
+
+  return Array.from(parsed.body.childNodes).map((node, index) => visit(node, `html-${index}`));
+}
+
 function LabMarkdownContent({ content }: { content: string }) {
   const trimmed = content.trim();
-  if (/^<[a-z][\s\S]*>/i.test(trimmed)) {
+  const containsHtml = /^<[a-z][\s\S]*>/i.test(trimmed);
+  const isClient = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const safeHtml = useMemo(
+    () => (containsHtml && isClient ? safeLabHtmlNodes(trimmed) : null),
+    [containsHtml, isClient, trimmed],
+  );
+
+  if (containsHtml) {
     return (
-      <div
-        className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed font-sans [&_p]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_h1]:mb-2 [&_h2]:mb-2 [&_h3]:mb-1 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-xl"
-        dangerouslySetInnerHTML={{ __html: trimmed }}
-      />
+      <div className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed font-sans [&_p]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_h1]:mb-2 [&_h2]:mb-2 [&_h3]:mb-1 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-xl">
+        {safeHtml ?? trimmed.replace(/<[^>]*>/g, "")}
+      </div>
     );
   }
 
   // Normalize single-line markdown strings where headings or list items are separated by spaces
   const normalized = trimmed
     .replace(/\s+(#{1,3}\s+)/g, "\n\n$1")
-    .replace(/\s+-\s+(?=[A-Z0-9*`])/g, "\n- ")
-    .replace(/\s+(\d+\.\s+)/g, "\n$1");
+    .replace(/\s+-\s+(?=[A-Z0-9*`])/g, "\n- ");
 
   const lines = normalized.split(/\r?\n/);
   const blocks: React.ReactNode[] = [];
@@ -287,11 +337,9 @@ export function LabDetailPage({ slug, labId }: Props) {
           <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-5">
             The requested coding lab could not be found in this course curriculum. It may have been relocated or removed.
           </p>
-          <Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`}>
-            <Button variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
-              Return to Manage Course
-            </Button>
-          </Link>
+          <Button nativeButton={false} render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}?tab=labs`} />} variant="outline" className="h-9 rounded-xl px-4 text-sm font-medium">
+            Return to Manage Course
+          </Button>
         </Card>
       </div>
     );
@@ -351,14 +399,14 @@ export function LabDetailPage({ slug, labId }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           {/* Sibling navigation */}
           {prevLab ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(prevLab.labId || prevLab.lessonId || "")}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(prevLab.labId || prevLab.lessonId || "")}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold">
                 <ChevronLeft className="size-3.5" />
                 Previous
-              </Button>
-            </Link>
+            </Button>
           ) : (
             <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               <ChevronLeft className="size-3.5" />
@@ -367,14 +415,14 @@ export function LabDetailPage({ slug, labId }: Props) {
           )}
 
           {nextLab ? (
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(nextLab.labId || nextLab.lessonId || "")}`}
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(nextLab.labId || nextLab.lessonId || "")}`} />}
+              variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
             >
-              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold">
                 Next
                 <ChevronRight className="size-3.5" />
-              </Button>
-            </Link>
+            </Button>
           ) : (
             <Button variant="outline" size="sm" disabled className="h-8 gap-1 rounded-full px-3.5 text-xs font-semibold opacity-50">
               Next
@@ -479,17 +527,15 @@ export function LabDetailPage({ slug, labId }: Props) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start">
-            <Link
-              href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
-            >
-              <Button
+            <Button
+              nativeButton={false}
+              render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`} />}
                 variant="outline"
                 className="h-10 gap-2 rounded-full border-border bg-card px-5 text-[15px] font-semibold hover:border-brand/40 hover:bg-brand-soft hover:text-brand cursor-pointer"
-              >
+            >
                 <Edit3 className="size-4" />
                 Edit Lab
-              </Button>
-            </Link>
+            </Button>
 
             <Button
               variant="destructive"
@@ -594,13 +640,13 @@ export function LabDetailPage({ slug, labId }: Props) {
                 <p className="text-sm text-muted-foreground max-w-md">
                   No starter code files configured. Students begin with a blank workspace in the target runtime.
                 </p>
-                <Link
-                  href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`}
+                <Button
+                  nativeButton={false}
+                  render={<Link href={`${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(currentLab.labId || currentLab.lessonId || "")}/edit`} />}
+                  variant="outline" className="h-10 rounded-full px-5 text-[15px] font-semibold"
                 >
-                  <Button variant="outline" className="h-10 rounded-full px-5 text-[15px] font-semibold">
                     Add Starter Files
-                  </Button>
-                </Link>
+                </Button>
               </div>
             )}
           </Card>

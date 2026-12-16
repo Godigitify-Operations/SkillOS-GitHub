@@ -134,7 +134,6 @@ export function ConfirmDialog({
               )}>
                 <div
                   className={config.iconClass}
-                  style={variant === "danger" ? { color: "#ca0019" } : undefined}
                 >
                   {displayIcon}
                 </div>
@@ -143,7 +142,6 @@ export function ConfirmDialog({
             <div className="min-w-0 flex-1">
               <AlertDialogTitle
                 className="text-lg font-bold leading-snug"
-                style={variant === "danger" ? { color: "#ca0019" } : undefined}
               >
                 {title}
               </AlertDialogTitle>
@@ -167,7 +165,6 @@ export function ConfirmDialog({
             onClick={handleConfirm}
             disabled={loading}
             className={cn("h-10 rounded-full px-6 text-[15px] font-semibold", config.actionClass)}
-            style={variant === "danger" ? { backgroundColor: "#ca0019", color: "#ffffff" } : undefined}
           >
             {loading && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
             {loading ? "Please wait..." : displayConfirmText}

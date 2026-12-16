@@ -77,6 +77,7 @@ export function Step4Scoring({ state, onChange }: Step4Props) {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() =>
                     onChange({
                       scoringStyle: opt.id,

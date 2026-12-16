@@ -238,7 +238,7 @@ export function Step5Review({
                   <Cpu className="size-3.5 text-brand" />
                   Allowed Runtimes:
                 </span>
-                {state.languages.map((lang) => {
+                  {state.languages.map((lang) => {
                   const badge =
                     lang === "python"
                       ? { icon: <SiPython className="size-3.5 text-lang-python" />, label: "Python" }
@@ -248,7 +248,9 @@ export function Step5Review({
                           ? { icon: <FaJava className="size-3.5 text-lang-java" />, label: "Java" }
                           : lang === "go"
                             ? { icon: <SiGo className="size-3.5 text-lang-go" />, label: "Go" }
-                            : { icon: <SiJavascript className="size-3.5 rounded-[2px] bg-lang-js-bg text-lang-js" />, label: "JavaScript" };
+                            : lang === "javascript"
+                              ? { icon: <SiJavascript className="size-3.5 rounded-[2px] bg-lang-js-bg text-lang-js" />, label: "JavaScript" }
+                              : { icon: <Code2 className="size-3.5" />, label: lang };
                   return (
                     <span
                       key={lang}
@@ -342,6 +344,9 @@ export function Step5Review({
                     <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">
                       AST
                     </span>
+                  )}
+                  {!state.fullScreenEnforcement && !state.tabSwitchMonitor && !state.aiPlagiarismScan && (
+                    <span className="text-xs text-muted-foreground">Off</span>
                   )}
                 </div>
               </div>

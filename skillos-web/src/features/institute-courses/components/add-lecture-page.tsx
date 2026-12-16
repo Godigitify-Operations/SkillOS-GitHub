@@ -780,17 +780,19 @@ function LectureForm({
                 <Label className="text-sm font-medium text-foreground">
                   Upload MP4 / WebM File
                 </Label>
-                <div
+                <input
+                  ref={replaceFileInputRef}
+                  type="file"
+                  accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
+                  className="hidden"
+                  onChange={handleReplaceFileUpload}
+                />
+                <button
+                  type="button"
+                  aria-label="Choose a lecture video file"
                   onClick={() => replaceFileInputRef.current?.click()}
-                  className="border-2 border-dashed border-border hover:border-brand/50 rounded-xl p-6 text-center cursor-pointer bg-muted/25 transition-colors flex flex-col items-center justify-center gap-2"
+                  className="w-full border-2 border-dashed border-border hover:border-brand/50 rounded-xl p-6 text-center cursor-pointer bg-muted/25 transition-colors flex flex-col items-center justify-center gap-2"
                 >
-                  <input
-                    ref={replaceFileInputRef}
-                    type="file"
-                    accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
-                    className="hidden"
-                    onChange={handleReplaceFileUpload}
-                  />
                   {isUploading ? (
                     <>
                       <Loader2 className="size-6 text-brand animate-spin" />
@@ -810,7 +812,7 @@ function LectureForm({
                       <span className="text-xs text-muted-foreground">Supported: MP4, WebM, MOV</span>
                     </>
                   )}
-                </div>
+                </button>
               </div>
             )}
           </div>

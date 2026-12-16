@@ -155,7 +155,7 @@ export function AdminLearnersPage() {
         </div>
 
         <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-status-success text-white">
             <UserCheck aria-hidden="true" className="size-5" />
           </div>
           <div className="min-w-0">
@@ -171,7 +171,7 @@ export function AdminLearnersPage() {
         </div>
 
         <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-status-warning text-white">
             <Mail aria-hidden="true" className="size-5" />
           </div>
           <div className="min-w-0">
@@ -187,7 +187,7 @@ export function AdminLearnersPage() {
         </div>
 
         <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-accent text-white">
             <Layers aria-hidden="true" className="size-5" />
           </div>
           <div className="min-w-0">

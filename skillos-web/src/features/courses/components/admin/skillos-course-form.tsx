@@ -574,7 +574,7 @@ export function SkillOsCourseForm({
                           : categories.find((c) => String(c.id) === field.value)?.name ?? "Select Category"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent style={{ maxHeight: "200px" }}>
+                    <SelectContent className="max-h-[200px]">
                       {categories.map((c) => (
                         <SelectItem key={c.id} value={String(c.id)}>
                           {c.name}
@@ -608,7 +608,7 @@ export function SkillOsCourseForm({
                           : difficulties.find((d) => String(d.id) === field.value)?.name ?? "Select Difficulty"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent style={{ maxHeight: "200px" }}>
+                    <SelectContent className="max-h-[200px]">
                       {difficulties.map((d) => (
                         <SelectItem key={d.id} value={String(d.id)}>
                           {d.name}
@@ -642,7 +642,7 @@ export function SkillOsCourseForm({
                           : languages.find((l) => String(l.id) === field.value)?.name ?? "Select Language"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent style={{ maxHeight: "200px" }}>
+                    <SelectContent className="max-h-[200px]">
                       {languages.map((l) => (
                         <SelectItem key={l.id} value={String(l.id)}>
                           {l.name}
@@ -846,7 +846,7 @@ export function SkillOsCourseForm({
               </div>
             </div>
             {discountPct > 0 && (
-              <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30">
+              <Badge className="bg-status-success/15 text-status-success border-status-success/30">
                 {discountPct}% OFF
               </Badge>
             )}
@@ -892,6 +892,7 @@ export function SkillOsCourseForm({
               className="md:col-span-4"
             >
               <DatePicker
+                id="sk-discount-expires"
                 date={discountExpiresAt}
                 onDateChange={setDiscountExpiresAt}
                 placeholder="Select expiry date"
@@ -955,7 +956,7 @@ export function SkillOsCourseForm({
                         "Default (SkillOS Faculty)"}
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent style={{ maxHeight: "200px" }}>
+                  <SelectContent className="max-h-[200px]">
                     {instructors.map((inst) => (
                       <SelectItem key={inst.id} value={inst.id}>
                         {inst.name} — {inst.title}
