@@ -151,7 +151,8 @@ public sealed class RunContestSampleHandler
             response = await _judgeBox.EvaluateAsync(
                 new JudgeBoxEvaluateRequest(
                     Language: language,
-                    SourceCode: request.SourceCode,
+                    SourceCode: ContestStarterTemplates.ComposeSource(
+                        problem.RunnerTemplateOverrides, language, request.SourceCode, problem.FunctionSignature),
                     TestCases: sampleCases.Select(tc => new JudgeBoxTestCaseInput(
                         TestCaseId: tc.Id.ToString(),
                         Input: tc.Input,

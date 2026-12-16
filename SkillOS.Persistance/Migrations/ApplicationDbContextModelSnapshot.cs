@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using SkillOS.Domain.Audit;
+using SkillOS.Domain.InstituteContests;
 using SkillOS.Domain.Notification;
 using SkillOS.Domain.User;
 using SkillOS.Persistance;
@@ -10010,6 +10011,9 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("display_order");
 
+                    b.Property<ProblemFunctionSignature>("FunctionSignature")
+                        .HasColumnType("jsonb");
+
                     b.Property<int>("HiddenCasesCount")
                         .HasColumnType("integer")
                         .HasColumnName("hidden_cases_count");
@@ -10025,6 +10029,10 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<int>("Points")
                         .HasColumnType("integer")
                         .HasColumnName("points");
+
+                    b.Property<Dictionary<string, string>>("RunnerTemplateOverrides")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("runner_templates");
 
                     b.Property<string>("SetupSql")
                         .HasColumnType("text")

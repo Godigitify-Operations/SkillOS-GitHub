@@ -257,6 +257,8 @@ public sealed class CreateInstituteContestHandler
                 Tags = (p.Tags ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()).Distinct().ToList(),
                 DisplayOrder = i + 1,
                 SetupSql = string.IsNullOrWhiteSpace(p.SetupSql) ? null : p.SetupSql,
+                RunnerTemplateOverrides = p.RunnerTemplateOverrides,
+                FunctionSignature = ContestStarterTemplates.MapFunctionSignature(p.FunctionSignature),
             };
 
             for (var j = 0; j < testCases.Count; j++)

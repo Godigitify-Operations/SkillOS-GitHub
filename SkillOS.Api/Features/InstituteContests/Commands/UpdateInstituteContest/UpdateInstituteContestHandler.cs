@@ -301,6 +301,8 @@ public sealed class UpdateInstituteContestHandler
                 existingProblem.Tags = (p.Tags ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()).Distinct().ToList();
                 existingProblem.DisplayOrder = i + 1;
                 existingProblem.SetupSql = string.IsNullOrWhiteSpace(p.SetupSql) ? null : p.SetupSql;
+                existingProblem.RunnerTemplateOverrides = p.RunnerTemplateOverrides;
+                existingProblem.FunctionSignature = ContestStarterTemplates.MapFunctionSignature(p.FunctionSignature);
 
                 foreach (var oldTc in existingProblem.TestCases.Where(tc => !tc.IsDeleted))
                 {
@@ -337,6 +339,8 @@ public sealed class UpdateInstituteContestHandler
                     Tags = (p.Tags ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()).Distinct().ToList(),
                     DisplayOrder = i + 1,
                     SetupSql = string.IsNullOrWhiteSpace(p.SetupSql) ? null : p.SetupSql,
+                    RunnerTemplateOverrides = p.RunnerTemplateOverrides,
+                    FunctionSignature = ContestStarterTemplates.MapFunctionSignature(p.FunctionSignature),
                 };
 
                 for (var j = 0; j < testCases.Count; j++)

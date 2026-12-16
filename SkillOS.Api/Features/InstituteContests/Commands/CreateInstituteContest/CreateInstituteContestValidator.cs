@@ -79,6 +79,23 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
             problem.RuleFor(p => p.SetupSql)
                 .MaximumLength(ContestStatusRules.MaxTestCaseSetupSqlLength)
                 .WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.RunnerTemplateOverrides)
+                .Must(templates => templates is null || templates.All(template =>
+                    !string.IsNullOrWhiteSpace(template.Key)
+                    && template.Value is not null
+                    && template.Value.Length <= 131072
+                    && template.Value.Contains(ContestStarterTemplates.LearnerCodePlaceholder, StringComparison.Ordinal)))
+                .WithMessage("Each runner template must be 131,072 characters or fewer and include {{USER_CODE}}.");
+            problem.RuleFor(p => p.FunctionSignature)
+                .Must(sig => sig is null || (
+                    !string.IsNullOrWhiteSpace(sig.FunctionName)
+                    && sig.FunctionName.Length <= 64
+                    && ContestStarterTemplates.IsValidReturnType(sig.ReturnType)
+                    && (sig.Parameters is null || (sig.Parameters.Count <= 16 && sig.Parameters.All(param =>
+                        !string.IsNullOrWhiteSpace(param.Name)
+                        && param.Name.Length <= 64
+                        && ContestStarterTemplates.IsValidParamType(param.Type))))))
+                .WithMessage("Function signature must specify a valid function name, return type, and up to 16 typed parameters.");
             problem.RuleFor(p => p.TestCases)
                 .Must(testCases => testCases is null || testCases.Count <= ContestStatusRules.MaxTestCasesPerProblem)
                 .WithErrorCode(ErrorCodes.Validation.InvalidRange);

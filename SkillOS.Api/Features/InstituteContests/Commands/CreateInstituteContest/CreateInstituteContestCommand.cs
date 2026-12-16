@@ -21,7 +21,9 @@ public sealed record CreateContestProblemItem(
     List<string>? Tags,
     string? SetupSql = null,
     List<CreateContestProblemTestCaseItem>? TestCases = null,
-    string? Description = null);
+    string? Description = null,
+    Dictionary<string, string>? RunnerTemplateOverrides = null,
+    ProblemFunctionSignatureDto? FunctionSignature = null);
 
 public sealed record CreateInstituteContestCommand : IRequest<ErrorOr<InstituteContestDto>>
 {

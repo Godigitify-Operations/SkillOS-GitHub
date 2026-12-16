@@ -102,7 +102,8 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
 
         var judgeRequest = new JudgeBoxEvaluateRequest(
             Language: submission.Language,
-            SourceCode: submission.SourceCode,
+            SourceCode: ContestStarterTemplates.ComposeSource(
+                problem.RunnerTemplateOverrides, submission.Language, submission.SourceCode, problem.FunctionSignature),
             TestCases: testCases.Select(tc => new JudgeBoxTestCaseInput(
                 TestCaseId: tc.Id.ToString(),
                 Input: tc.Input,

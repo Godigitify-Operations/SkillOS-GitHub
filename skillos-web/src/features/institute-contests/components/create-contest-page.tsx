@@ -468,6 +468,8 @@ export function CreateContestPage({
         tags: p.tags,
         description: p.description?.trim() || null,
         setupSql: p.setupSql?.trim() || null,
+        runnerTemplateOverrides: p.runnerTemplateOverrides ?? null,
+        functionSignature: p.functionSignature ?? null,
         testCases: (p.testCases ?? []).map(({ title, input, expectedOutput, isHidden, pointsWeight }) => ({
           title,
           input,

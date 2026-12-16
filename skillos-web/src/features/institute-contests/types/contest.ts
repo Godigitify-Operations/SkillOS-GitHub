@@ -15,6 +15,17 @@ export interface ContestProblemTestCaseConfig {
   pointsWeight: number;
 }
 
+export interface ProblemFunctionParameterConfig {
+  name: string;
+  type: string;
+}
+
+export interface ProblemFunctionSignatureConfig {
+  functionName: string;
+  returnType: string;
+  parameters: ProblemFunctionParameterConfig[];
+}
+
 export interface ContestProblemConfig {
   id: string;
   code: string;
@@ -25,6 +36,8 @@ export interface ContestProblemConfig {
   testCasesCount: number;
   hiddenCasesCount: number;
   setupSql?: string | null;
+  runnerTemplateOverrides?: Record<string, string> | null;
+  functionSignature?: ProblemFunctionSignatureConfig | null;
   testCases?: ContestProblemTestCaseConfig[];
   tags: string[];
   solvedCount: number;

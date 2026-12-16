@@ -13,6 +13,10 @@ public class InstituteContestProblemConfiguration : IEntityTypeConfiguration<Ins
         builder.Property(x => x.Code).IsRequired().HasMaxLength(20);
         builder.Property(x => x.Title).IsRequired().HasMaxLength(200);
         builder.Property(x => x.Difficulty).IsRequired().HasMaxLength(20);
+        builder.Property(x => x.RunnerTemplateOverrides)
+            .HasColumnName("runner_templates")
+            .HasColumnType("jsonb");
+        builder.Property(x => x.FunctionSignature).HasColumnType("jsonb");
 
         builder.HasIndex(x => new { x.ContestId, x.Code })
             .IsUnique()
