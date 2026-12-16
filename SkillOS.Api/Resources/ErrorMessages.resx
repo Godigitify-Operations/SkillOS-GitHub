@@ -305,6 +305,15 @@
   <data name="CourseCategory_SystemDesign" xml:space="preserve">
     <value>System Design &amp; Architecture</value>
   </data>
+  <data name="CourseCategory_Dsa" xml:space="preserve">
+    <value>DSA</value>
+  </data>
+  <data name="CourseCategory_Databases" xml:space="preserve">
+    <value>Databases</value>
+  </data>
+  <data name="CourseCategory_WebAndApis" xml:space="preserve">
+    <value>Web &amp; APIs</value>
+  </data>
   <data name="CourseDifficulty_AllLevels" xml:space="preserve">
     <value>All Levels</value>
   </data>

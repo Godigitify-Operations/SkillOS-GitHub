@@ -10,7 +10,24 @@ public class GetAdminInstitutesValidator : LocalizedValidatorBase<GetAdminInstit
     public GetAdminInstitutesValidator()
     {
         MaximumLength(x => x.Search, 200);
+        MaximumLength(x => x.Name, 200);
+        MaximumLength(x => x.Code, 50);
         MaximumLength(x => x.State, 150);
+
+        RuleFor(x => x.MinStudents)
+            .GreaterThanOrEqualTo(0)
+            .When(x => x.MinStudents.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleFor(x => x.MaxStudents)
+            .GreaterThanOrEqualTo(0)
+            .When(x => x.MaxStudents.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+
+        RuleFor(x => x.MaxStudents)
+            .GreaterThanOrEqualTo(x => x.MinStudents!.Value)
+            .When(x => x.MinStudents.HasValue && x.MaxStudents.HasValue)
+            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.AdminStatus)
             .Must(s => string.IsNullOrWhiteSpace(s) || AdminStatusFilter.All.Contains(s.Trim().ToLowerInvariant()))

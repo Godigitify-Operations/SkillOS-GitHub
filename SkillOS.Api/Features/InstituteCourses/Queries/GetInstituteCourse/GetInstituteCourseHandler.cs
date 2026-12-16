@@ -287,6 +287,32 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         var readyModulesCount = modulesDto.Count(m => m.Lectures.Count > 0 || m.Labs.Count > 0);
         var readinessPercentage = totalModules > 0 ? (int)Math.Round((double)readyModulesCount / totalModules * 100) : 0;
 
+        string? thumbnailUrl = null;
+        if (_blobStorage.IsConfigured && !string.IsNullOrWhiteSpace(course.ThumbnailBlob))
+        {
+            var trimmedThumb = course.ThumbnailBlob.Trim();
+            if (programmeMapping is null)
+            {
+                thumbnailUrl = SkillOS.Api.Features.Courses.Shared.CourseMediaHelper.ResolveBlobUrl(
+                    _blobStorage, _publicContainer, trimmedThumb);
+            }
+            else if (trimmedThumb.Contains("://", StringComparison.Ordinal) || trimmedThumb.StartsWith('/'))
+            {
+                thumbnailUrl = CourseBlobUrlHelper.ResolveMediaUrl(
+                    _blobStorage, _publicContainer, _privateContainer, trimmedThumb);
+            }
+            else
+            {
+                var inPrivate = await _blobStorage.GetPropertiesAsync(
+                    _privateContainer, trimmedThumb, cancellationToken) is not null;
+                thumbnailUrl = inPrivate
+                    ? CourseBlobUrlHelper.ResolveMediaUrl(
+                        _blobStorage, _publicContainer, _privateContainer, trimmedThumb)
+                    : SkillOS.Api.Features.Courses.Shared.CourseMediaHelper.ResolveBlobUrl(
+                        _blobStorage, _publicContainer, trimmedThumb);
+            }
+        }
+
         return new InstituteCourseDetailDto
         {
             CourseId = course.Id,
@@ -302,10 +328,12 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             Semester = programmeMapping?.Semester ?? 0,
             Credits = programmeMapping?.Credits ?? 0m,
             Subtitle = course.Subtitle,
-            Category = (int)course.Category,
+            Category = course.Category.HasValue ? (int)course.Category.Value : null,
             DifficultyLevel = (int)course.DifficultyLevel,
             DurationWeeks = course.DurationWeeks,
             TotalHours = course.TotalHours,
+            ThumbnailBlob = course.ThumbnailBlob,
+            ThumbnailUrl = thumbnailUrl,
             IsActive = course.IsActive,
             TotalModules = totalModules,
             TotalLabs = totalLabs,

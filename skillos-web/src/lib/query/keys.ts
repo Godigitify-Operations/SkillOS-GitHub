@@ -69,7 +69,8 @@ export const queryKeys = {
     lists: () => [...queryKeys.instituteCourses.all(), "list"] as const,
     list: (params: InstituteCoursesQueryParams = {}) =>
       [...queryKeys.instituteCourses.lists(), params] as const,
-    departments: () => [...queryKeys.instituteCourses.all(), "departments"] as const,
+    departments: (universityId?: string) =>
+      [...queryKeys.instituteCourses.all(), "departments", universityId ?? "all"] as const,
     meta: () => [...queryKeys.instituteCourses.all(), "meta"] as const,
     details: () => [...queryKeys.instituteCourses.all(), "detail"] as const,
     detail: (slug: string) => [...queryKeys.instituteCourses.details(), slug] as const,

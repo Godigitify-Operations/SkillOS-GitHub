@@ -447,10 +447,21 @@ export function CourseContentManagerPage({ slug }: Props) {
       {/* Course Hero Card */}
       <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-2xs md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-4">
-          {/* Large Square Course Icon */}
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm sm:size-16">
-            <BookOpen className="size-7 sm:size-8" />
-          </div>
+          {/* Course Banner Thumbnail or Fallback Icon */}
+          {course.thumbnailUrl ? (
+            <div className="relative aspect-[16/9] w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted shadow-xs sm:w-36">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={course.thumbnailUrl}
+                alt={courseTitle}
+                className="size-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm sm:size-16">
+              <BookOpen className="size-7 sm:size-8" />
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">

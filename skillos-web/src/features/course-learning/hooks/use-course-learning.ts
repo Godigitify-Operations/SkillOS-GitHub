@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { CourseDetailsDto } from "@/services/courses-api";
@@ -35,6 +35,8 @@ export function useLecturePlayback(lessonId: string) {
 }
 
 export function useSaveLectureProgress() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({
       lessonId,
@@ -45,6 +47,11 @@ export function useSaveLectureProgress() {
       positionSeconds: number;
       completed: boolean;
     }) => api.learnerCourses.progress(lessonId, positionSeconds, completed),
+    onSuccess: (_data, variables) => {
+      if (variables.completed) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.skillPassports.all() });
+      }
+    },
   });
 }
 

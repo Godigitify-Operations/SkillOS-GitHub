@@ -130,7 +130,7 @@ export function StepSelectInstitutionBatch({
           </label>
           {isLoading ? (
             <Skeleton className="h-11 w-full rounded-xl" />
-          ) : (
+          ) : batches.length > 0 ? (
             <Select
               value={selectedCohortId || selectedBatch}
               onValueChange={(val) => {
@@ -162,13 +162,14 @@ export function StepSelectInstitutionBatch({
                     </div>
                   </SelectItem>
                 ))}
-                {batches.length === 0 && (
-                  <SelectItem value="General Pool" className="py-2.5 text-xs sm:text-sm">
-                    General Pool
-                  </SelectItem>
-                )}
               </SelectContent>
             </Select>
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+              {hasUniversitySelector && !activeUniversityId
+                ? "Select an institution first to view its batches."
+                : "No batches or cohorts configured for this institution."}
+            </div>
           )}
         </div>
 

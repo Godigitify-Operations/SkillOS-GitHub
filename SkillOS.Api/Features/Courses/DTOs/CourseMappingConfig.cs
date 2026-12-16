@@ -11,14 +11,7 @@ public class CourseMappingConfig : IRegister
     public void Register(TypeAdapterConfig config)
     {
         config.NewConfig<CourseDetail, CourseSummaryDto>()
-            .Map(dest => dest.Category, src =>
-                src.Category == CourseCategory.ArtificialIntelligence ? "Artificial Intelligence" :
-                src.Category == CourseCategory.DataScience ? "Data Science" :
-                src.Category == CourseCategory.FullStackDevelopment ? "Full Stack Development" :
-                src.Category == CourseCategory.CloudAndDevOps ? "Cloud & DevOps" :
-                src.Category == CourseCategory.CyberSecurity ? "Cyber Security" :
-                src.Category == CourseCategory.SystemDesign ? "System Design" :
-                "Other")
+            .Map(dest => dest.Category, src => CourseMediaHelper.FormatCategory(src.Category))
             .Map(dest => dest.DifficultyLevel, src =>
                 src.DifficultyLevel == CourseDifficulty.AllLevels ? "All Levels" :
                 src.DifficultyLevel == CourseDifficulty.Beginner ? "Beginner" :
@@ -57,14 +50,7 @@ public class CourseMappingConfig : IRegister
             .Map(dest => dest.TotalRatings, src => src.Course!.TotalRatings)
             .Map(dest => dest.TotalLearners, src => src.Course!.TotalLearners)
             .Map(dest => dest.InstructorName, src => src.Course!.Instructor != null ? src.Course!.Instructor.Name : null)
-            .Map(dest => dest.Category, src =>
-                src.Course!.Category == CourseCategory.ArtificialIntelligence ? "Artificial Intelligence" :
-                src.Course!.Category == CourseCategory.DataScience ? "Data Science" :
-                src.Course!.Category == CourseCategory.FullStackDevelopment ? "Full Stack Development" :
-                src.Course!.Category == CourseCategory.CloudAndDevOps ? "Cloud & DevOps" :
-                src.Course!.Category == CourseCategory.CyberSecurity ? "Cyber Security" :
-                src.Course!.Category == CourseCategory.SystemDesign ? "System Design" :
-                "Other")
+            .Map(dest => dest.Category, src => CourseMediaHelper.FormatCategory(src.Course!.Category))
             .Map(dest => dest.DifficultyLevel, src =>
                 src.Course!.DifficultyLevel == CourseDifficulty.AllLevels ? "All Levels" :
                 src.Course!.DifficultyLevel == CourseDifficulty.Beginner ? "Beginner" :
@@ -106,7 +92,7 @@ public class CourseMappingConfig : IRegister
 
         config.NewConfig<CourseDetail, CourseDetailsDto>()
             .Map(dest => dest.Category, src => CourseMediaHelper.FormatCategory(src.Category))
-            .Map(dest => dest.CategoryCode, src => (int)src.Category)
+            .Map(dest => dest.CategoryCode, src => (int?)src.Category)
             .Map(dest => dest.DifficultyLevel, src => CourseMediaHelper.FormatDifficulty(src.DifficultyLevel))
             .Map(dest => dest.DiscountPercentage, src =>
                 src.BasePrice > 0 && src.DiscountedPrice < src.BasePrice

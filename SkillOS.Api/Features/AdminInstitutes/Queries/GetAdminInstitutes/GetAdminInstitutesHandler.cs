@@ -53,6 +53,19 @@ public sealed class GetAdminInstitutesHandler
                 || u.City.ToLower().Contains(term));
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Name))
+        {
+            var name = request.Name.Trim().ToLower();
+            query = query.Where(u => u.Name.ToLower().Contains(name)
+                || (u.ShortName != null && u.ShortName.ToLower().Contains(name)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Code))
+        {
+            var code = request.Code.Trim().ToLower();
+            query = query.Where(u => u.Code != null && u.Code.ToLower().Contains(code));
+        }
+
         if (!string.IsNullOrWhiteSpace(request.State))
         {
             var state = request.State.Trim().ToLower();
@@ -72,6 +85,18 @@ public sealed class GetAdminInstitutesHandler
                 query = query.Where(u => !admins.Any(a => a.UniversityId == u.Id)
                     && !pending.Any(i => i.UniversityId == u.Id));
                 break;
+        }
+
+        if (request.MinStudents.HasValue)
+        {
+            var min = request.MinStudents.Value;
+            query = query.Where(u => learners.Count(l => l.UniversityId == u.Id) >= min);
+        }
+
+        if (request.MaxStudents.HasValue)
+        {
+            var max = request.MaxStudents.Value;
+            query = query.Where(u => learners.Count(l => l.UniversityId == u.Id) <= max);
         }
 
         var total = await query.CountAsync(cancellationToken);

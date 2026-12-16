@@ -71,17 +71,6 @@ public class UploadCourseMediaEndpoint : Endpoint<
         UploadCourseMediaRequest req,
         CancellationToken ct)
     {
-        if (req.IsPublic && !await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, ct))
-        {
-            var msg = _localizer[ErrorCodes.User.Forbidden].Value;
-            return TypedResults.Json(
-                new ApiErrorResponse(
-                    System.Net.HttpStatusCode.Forbidden,
-                    msg,
-                    [new SkillOSError(ErrorCodes.User.Forbidden, msg)]),
-                statusCode: StatusCodes.Status403Forbidden);
-        }
-
         if (!_blobStorage.IsConfigured)
         {
             var msg = _localizer[ErrorCodes.Storage.NotConfigured].Value;
@@ -131,6 +120,17 @@ public class UploadCourseMediaEndpoint : Endpoint<
                 System.Net.HttpStatusCode.BadRequest,
                 msg,
                 [new SkillOSError(ErrorCodes.Course.InvalidFileType, "file", msg)]));
+        }
+
+        if (req.IsPublic && !await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, ct))
+        {
+            var msg = _localizer[ErrorCodes.User.Forbidden].Value;
+            return TypedResults.Json(
+                new ApiErrorResponse(
+                    System.Net.HttpStatusCode.Forbidden,
+                    msg,
+                    [new SkillOSError(ErrorCodes.User.Forbidden, msg)]),
+                statusCode: StatusCodes.Status403Forbidden);
         }
 
         var blobKey = CourseMediaHelper.BuildBlobKey(file.FileName);

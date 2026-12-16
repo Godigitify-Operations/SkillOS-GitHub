@@ -7,6 +7,9 @@ public enum CourseCategory
     FullStackDevelopment = 3,
     CloudAndDevOps = 4,
     CyberSecurity = 5,
-    SystemDesign = 6
+    SystemDesign = 6,
+    Dsa = 7,
+    Databases = 8,
+    WebAndApis = 9
 }
 

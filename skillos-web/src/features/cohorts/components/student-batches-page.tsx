@@ -30,7 +30,7 @@ import { StudentRosterTab } from "./student-roster-tab";
 import { FacultyMentorsTab } from "./faculty-mentors-tab";
 import { BatchesOverviewTab } from "./batches-overview-tab";
 
-type TabKey = "overview" | "batches" | "roster" | "mentors" | "tests";
+type TabKey = "overview" | "batches" | "roster" | "mentors";
 
 export function StudentBatchesPage() {
   const router = useRouter();
@@ -142,7 +142,6 @@ export function StudentBatchesPage() {
     { key: "batches", label: `Student Batches (${summary?.totalBatches ?? totalCount})` },
     { key: "roster", label: `Student Roster (${summary?.totalStudents ?? 0})` },
     { key: "mentors", label: `Faculty Mentors (${summary?.assignedFaculty ?? 0})` },
-    { key: "tests", label: "Skill Tests (0)" },
   ];
 
   return (
@@ -227,14 +226,6 @@ export function StudentBatchesPage() {
         <StudentRosterTab onCreateBatch={() => setIsCreateOpen(true)} />
       ) : activeTab === "mentors" ? (
         <FacultyMentorsTab onCreateBatch={() => setIsCreateOpen(true)} />
-      ) : activeTab === "tests" ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-border bg-card py-16 text-center">
-          <FileText className="size-8 text-muted-foreground" />
-          <p className="text-sm font-semibold text-foreground">No skill tests scheduled</p>
-          <p className="text-xs text-muted-foreground">
-            Batch skill tests and assessments will appear here once configured.
-          </p>
-        </div>
       ) : isError ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card py-14 text-center">
           <AlertCircle className="size-8 text-destructive" />

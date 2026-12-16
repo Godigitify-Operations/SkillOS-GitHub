@@ -53,8 +53,8 @@ public static class CourseMediaHelper
         [".png"] = "image/png",
         [".jpg"] = "image/jpeg",
         [".jpeg"] = "image/jpeg",
-        [".gif"] = "image/gif",
-        [".webp"] = "image/webp"
+        [".webp"] = "image/webp",
+        [".gif"] = "image/gif"
     };
 
     private static readonly Dictionary<string, string> AllowedPublicCatalogContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -64,7 +64,8 @@ public static class CourseMediaHelper
         [".mov"] = "video/quicktime",
         [".png"] = "image/png",
         [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg"
+        [".jpeg"] = "image/jpeg",
+        [".webp"] = "image/webp"
     };
 
     public static bool TryGetAllowedContentType(string fileName, out string contentType)

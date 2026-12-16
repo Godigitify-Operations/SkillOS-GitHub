@@ -27,8 +27,12 @@ export type AdminStatusFilter = "active" | "pending" | "none";
 
 export interface GetAdminInstitutesParams {
   search?: string;
+  name?: string;
+  code?: string;
   state?: string;
   adminStatus?: AdminStatusFilter;
+  minStudents?: number;
+  maxStudents?: number;
   page?: number;
   pageSize?: number;
 }
@@ -167,7 +171,7 @@ export function createAdminInstitutesApi(http: Http) {
       http.post<InstituteAdminInviteResultDto>(
         invitationPath(API_PATH.ADMIN_INSTITUTES.RESEND_INVITATION, id, invitationId), {}),
     revokeInvitation: (id: string, invitationId: string) =>
-      http.post(invitationPath(API_PATH.ADMIN_INSTITUTES.REVOKE_INVITATION, id, invitationId)),
+      http.post(invitationPath(API_PATH.ADMIN_INSTITUTES.REVOKE_INVITATION, id, invitationId), {}),
     uploadLogo: (file: File) => {
       const body = new FormData();
       body.append("file", file);

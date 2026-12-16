@@ -166,7 +166,14 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         {
             course.Subtitle = request.Subtitle.Trim();
         }
-        course.Category = request.Category;
+        if (isStandaloneSkillOs && request.Category.HasValue)
+        {
+            course.Category = request.Category.Value;
+        }
+        else if (!isStandaloneSkillOs)
+        {
+            course.Category = null;
+        }
         course.DifficultyLevel = request.DifficultyLevel;
         if (request.DurationWeeks > 0)
         {
@@ -175,6 +182,10 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         if (request.TotalHours > 0)
         {
             course.TotalHours = request.TotalHours;
+        }
+        if (request.ThumbnailBlob != null)
+        {
+            course.ThumbnailBlob = request.ThumbnailBlob.Trim();
         }
         course.UpdatedAt = DateTime.UtcNow;
 

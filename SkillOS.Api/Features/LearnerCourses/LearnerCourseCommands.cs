@@ -2,7 +2,9 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteCourses.Shared;
+using SkillOS.Api.Features.SkillPassports.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
@@ -88,10 +90,12 @@ public sealed class SaveLectureProgressHandler(
     ICourseCurriculumLectureRepository lectures,
     ILearnerLectureProgressRepository lectureProgress,
     LearnerCourseAccessService access,
+    SkillGraphCourseCompletionService skillGraphCompletion,
     IBlobStorageService storage,
     AppConfiguration config,
     UserContext user,
-    IStringLocalizer localizer)
+    IStringLocalizer localizer,
+    ILogger<SaveLectureProgressHandler> logger)
     : IRequestHandler<SaveLectureProgress, ErrorOr<ProgressDto>>
 {
     public async Task<ErrorOr<ProgressDto>> Handle(SaveLectureProgress request, CancellationToken ct)
@@ -116,6 +120,22 @@ public sealed class SaveLectureProgressHandler(
         var progress = await lectureProgress.UpsertProgressAsync(
             courseAccess.LearnerId, courseAccess.ProgrammeCourseId, lecture.Id, user.UserId,
             clampedPosition, request.Completed, DateTime.UtcNow, ct);
+        if (!courseAccess.ProgrammeCourseId.HasValue && request.Completed)
+        {
+            try
+            {
+                await skillGraphCompletion.TryRecordCompletionAndSyncSkillGraphAsync(
+                    courseAccess.LearnerId, lecture.Module!.CourseId, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to sync Skill Graph after lecture {LectureId} completion for learner {LearnerId}",
+                    lecture.Id,
+                    courseAccess.LearnerId);
+            }
+        }
         return new ProgressDto(progress.Status == LectureProgressStatus.Completed ? "watched" : "in-progress", progress.LastPositionSeconds);
     }
 }

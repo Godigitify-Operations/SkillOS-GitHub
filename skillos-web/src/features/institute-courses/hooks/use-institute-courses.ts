@@ -31,12 +31,13 @@ export function useInstituteCoursesTable(
   });
 }
 
-export function useInstituteDepartments() {
+export function useInstituteDepartments(universityId?: string, options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: queryKeys.instituteCourses.departments(),
-    queryFn: ({ signal }) => api.instituteCourses.getDepartments(signal),
+    queryKey: queryKeys.instituteCourses.departments(universityId),
+    queryFn: ({ signal }) => api.instituteCourses.getDepartments(universityId, signal),
     select: (response) => response.data ?? [],
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 

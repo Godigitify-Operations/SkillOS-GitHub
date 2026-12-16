@@ -12,7 +12,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import type { ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState, OnChangeFn, SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
 import {
   DataTable,
@@ -69,6 +69,13 @@ export function ProgrammesTablePage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+
+  const universityFilter = columnFilters.find((f) => f.id === "universityName")?.value;
+  const universityId =
+    typeof universityFilter === "string" && universityFilter !== "__all__" && universityFilter
+      ? universityFilter
+      : undefined;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProgramme, setEditingProgramme] =
@@ -84,6 +91,7 @@ export function ProgrammesTablePage() {
   const queryParams = useMemo(
     () => ({
       search: effectiveSearch,
+      universityId,
       sortBy: activeSort?.id,
       sortDirection: activeSort
         ? activeSort.desc
@@ -93,7 +101,7 @@ export function ProgrammesTablePage() {
       page,
       pageSize,
     }),
-    [effectiveSearch, activeSort, page, pageSize],
+    [effectiveSearch, universityId, activeSort, page, pageSize],
   );
 
   const { data, isLoading, isError, isFetching, error } =
@@ -112,12 +120,19 @@ export function ProgrammesTablePage() {
     setPage(1);
   };
 
-  const resetFilters = () => {
-    setSearch("");
+  const handleColumnFiltersChange: OnChangeFn<ColumnFiltersState> = (updater) => {
+    const next = typeof updater === "function" ? updater(columnFilters) : updater;
+    setColumnFilters(next);
     setPage(1);
   };
 
-  const hasActiveFilters = Boolean(search);
+  const resetFilters = () => {
+    setSearch("");
+    setColumnFilters([]);
+    setPage(1);
+  };
+
+  const hasActiveFilters = Boolean(search || columnFilters.length > 0);
 
   const openAddModal = () => {
     setEditingProgramme(null);
@@ -171,8 +186,11 @@ export function ProgrammesTablePage() {
         ? [
           {
             id: "universityName",
+            accessorKey: "universityId",
+            filterFn: "equalsString",
             header: "University",
             enableSorting: false,
+            enableColumnFilter: true,
             cell: ({ row }) => (
               <span className="text-sm text-foreground">
                 {row.original.universityName || "—"}
@@ -284,6 +302,14 @@ export function ProgrammesTablePage() {
 
   const columnFilterConfig = useMemo<Record<string, ColumnFilterConfig>>(
     () => ({
+      universityName: {
+        type: "select",
+        options: (lookups?.universities ?? []).map((u) => ({
+          label: u.name,
+          value: u.id,
+        })),
+        placeholder: "All Universities",
+      },
       status: {
         type: "select",
         options: PROGRAMME_STATUS_OPTIONS.map((o) => ({
@@ -293,7 +319,7 @@ export function ProgrammesTablePage() {
         placeholder: "All Status",
       },
     }),
-    [],
+    [lookups?.universities],
   );
 
   const items = data?.items ?? [];
@@ -383,8 +409,9 @@ export function ProgrammesTablePage() {
           showPagination={false}
           pageSize={pageSize}
           manualSorting={true}
-          state={{ sorting }}
+          state={{ sorting, columnFilters }}
           onSortingChange={handleSortingChange}
+          onColumnFiltersChange={handleColumnFiltersChange}
           enableDensity={true}
           defaultDensity="comfortable"
           enableExport={true}

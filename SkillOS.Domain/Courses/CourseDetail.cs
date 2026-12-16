@@ -12,7 +12,7 @@ public class CourseDetail : AuditableGuidBase
     public string Slug { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;
     public CourseLanguage Language { get; set; } = CourseLanguage.English;
-    public CourseCategory Category { get; set; }
+    public CourseCategory? Category { get; set; }
     public CourseDifficulty DifficultyLevel { get; set; }
     public string? BadgeText { get; set; }
     public int DurationWeeks { get; set; }

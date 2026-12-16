@@ -8321,7 +8321,7 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("base_price");
 
-                    b.Property<int>("Category")
+                    b.Property<int?>("Category")
                         .HasColumnType("integer")
                         .HasColumnName("category");
 
@@ -9234,6 +9234,10 @@ namespace SkillOS.Persistance.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
 
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid")
@@ -13543,7 +13547,7 @@ namespace SkillOS.Persistance.Migrations
                             Icon = "Users",
                             IsDeleted = false,
                             ModuleId = 4,
-                            Name = "Students",
+                            Name = "Batches",
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
                             Route = "/institute-admin/students"
