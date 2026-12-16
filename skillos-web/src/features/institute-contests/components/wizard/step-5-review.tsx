@@ -19,7 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { FaJava } from "react-icons/fa6";
-import { SiCplusplus, SiGo, SiJavascript, SiPython } from "react-icons/si";
+import { SiCplusplus, SiGo, SiJavascript, SiPython, SiTypescript } from "react-icons/si";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -248,9 +248,11 @@ export function Step5Review({
                           ? { icon: <FaJava className="size-3.5 text-lang-java" />, label: "Java" }
                           : lang === "go"
                             ? { icon: <SiGo className="size-3.5 text-lang-go" />, label: "Go" }
-                            : lang === "javascript"
-                              ? { icon: <SiJavascript className="size-3.5 rounded-[2px] bg-lang-js-bg text-lang-js" />, label: "JavaScript" }
-                              : { icon: <Code2 className="size-3.5" />, label: lang };
+                            : lang === "typescript"
+                              ? { icon: <SiTypescript className="size-3.5 text-lang-ts" />, label: "TypeScript" }
+                              : lang === "javascript"
+                                ? { icon: <SiJavascript className="size-3.5 rounded-[2px] bg-lang-js-bg text-lang-js" />, label: "JavaScript" }
+                                : { icon: <Code2 className="size-3.5" />, label: lang };
                   return (
                     <span
                       key={lang}

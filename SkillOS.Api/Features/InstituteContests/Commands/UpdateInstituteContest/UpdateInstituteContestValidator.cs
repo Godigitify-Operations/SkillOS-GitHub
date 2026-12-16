@@ -74,6 +74,25 @@ public sealed class UpdateInstituteContestValidator : LocalizedValidatorBase<Upd
             problem.RuleFor(p => p.SetupSql)
                 .MaximumLength(ContestStatusRules.MaxTestCaseSetupSqlLength)
                 .WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.RunnerTemplateOverrides)
+                .Must(templates => templates is null || templates.All(template =>
+                    !string.IsNullOrWhiteSpace(template.Key)
+                    && template.Value is not null
+                    && template.Value.Length <= 131072
+                    && template.Value.Contains(ContestStarterTemplates.LearnerCodePlaceholder, StringComparison.Ordinal)))
+                .WithMessage("Each runner template must be 131,072 characters or fewer and include {{USER_CODE}}.");
+            problem.RuleFor(p => p.FunctionSignature)
+                .Must(sig => sig is null || (
+                    !string.IsNullOrWhiteSpace(sig.FunctionName)
+                    && sig.FunctionName.Length <= 64
+                    && ContestStarterTemplates.IsValidFunctionIdentifier(sig.FunctionName)
+                    && ContestStarterTemplates.IsValidReturnType(sig.ReturnType)
+                    && (sig.Parameters is null || (sig.Parameters.Count <= 16 && sig.Parameters.All(param => param is not null
+                        && !string.IsNullOrWhiteSpace(param.Name)
+                        && param.Name.Length <= 64
+                        && ContestStarterTemplates.IsValidFunctionIdentifier(param.Name)
+                        && ContestStarterTemplates.IsValidParamType(param.Type))))))
+                .WithMessage("Function signature must specify a valid function name, return type, and up to 16 typed parameters.");
             problem.RuleFor(p => p.TestCases)
                 .Must(testCases => testCases is null || testCases.Count <= ContestStatusRules.MaxTestCasesPerProblem)
                 .WithErrorCode(ErrorCodes.Validation.InvalidRange);
@@ -98,6 +117,14 @@ public sealed class UpdateInstituteContestValidator : LocalizedValidatorBase<Upd
                     .WithErrorCode(ErrorCodes.Validation.InvalidRange);
             });
         });
+
+        RuleForEach(x => x.Problems)
+            .Must((command, problem) =>
+                ContestStarterTemplates.RunnerOverridesMatchLanguages(
+                    problem.RunnerTemplateOverrides, command.Languages, command.Category)
+                && ContestStarterTemplates.CanRunFunctionProblem(
+                    problem.FunctionSignature, command.Languages, command.Category, problem.RunnerTemplateOverrides))
+            .WithMessage("Function-based problems support Python, C++, Java, Go, JavaScript, and TypeScript only; runner overrides must match enabled languages.");
 
         RuleFor(x => x.Problems)
             .Must((command, problems) =>

@@ -21,7 +21,7 @@ export type ContestScope = "private" | "public";
 export type WizardScoringStyle = "icpc" | "accuracy" | "passfail";
 
 export interface WizardLanguageCard {
-  id: "python" | "cpp" | "java" | "go" | "javascript";
+  id: "python" | "cpp" | "java" | "go" | "javascript" | "typescript";
   name: string;
   version: string;
   badgeText: string;
@@ -63,6 +63,13 @@ export const WIZARD_LANGUAGES: WizardLanguageCard[] = [
     version: "Node.js 20 LTS & TS 5.3",
     badgeText: "JS",
     badgeBg: "bg-yellow-100 text-yellow-800",
+  },
+  {
+    id: "typescript",
+    name: "TypeScript",
+    version: "TypeScript 5.3 (Node.js 20)",
+    badgeText: "TS",
+    badgeBg: "bg-blue-100 text-blue-800",
   },
 ];
 

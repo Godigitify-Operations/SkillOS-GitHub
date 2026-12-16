@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Check,
   ClipboardList,
   Clock,
   Code2,
@@ -21,6 +22,7 @@ import {
   SlidersHorizontal,
   Timer,
   Trash2,
+  Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { comingSoon } from "@/lib/coming-soon";
@@ -50,6 +52,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useContestProblemBank } from "../../data/queries";
 import type { ContestProblemConfig } from "../../types/contest";
+import {
+  generateStarterStubForLanguage,
+  isValidRunnerIdentifier,
+  RUNNER_PARAM_TYPE_OPTIONS,
+  RUNNER_RETURN_TYPE_OPTIONS,
+  type RunnerParamSpec,
+  type RunnerParamType,
+  type RunnerReturnType,
+} from "../../utils/runner-template-generator";
 import type { ContestWizardState } from "./contest-wizard-types";
 
 interface Step3Props {
@@ -149,6 +160,17 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
   const [customPoints, setCustomPoints] = useState(100);
   const [customTagsInput, setCustomTagsInput] = useState("");
   const [customSetupSql, setCustomSetupSql] = useState("");
+  const [executionMode, setExecutionMode] = useState<"stdin" | "function">("stdin");
+  const [showAdvancedDrivers, setShowAdvancedDrivers] = useState(false);
+  const [customRunnerTemplates, setCustomRunnerTemplates] = useState<Record<string, string>>({});
+  const [runnerFnName, setRunnerFnName] = useState("solve");
+  const [runnerReturnType, setRunnerReturnType] = useState<RunnerReturnType>("int");
+  const [runnerParams, setRunnerParams] = useState<RunnerParamSpec[]>([
+    { id: "rp-1", name: "nums", type: "int[]" },
+  ]);
+  const [activeRunnerLang, setActiveRunnerLang] = useState<string>(
+    () => state.languages[0] ?? "python",
+  );
   const [customTestCases, setCustomTestCases] = useState<
     NonNullable<ContestProblemConfig["testCases"]>
   >([
@@ -241,6 +263,13 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     setCustomPoints(100);
     setCustomTagsInput("");
     setCustomSetupSql("");
+    setExecutionMode("stdin");
+    setShowAdvancedDrivers(false);
+    setCustomRunnerTemplates({});
+    setRunnerFnName("solve");
+    setRunnerReturnType("int");
+    setRunnerParams([{ id: "rp-1", name: "nums", type: "int[]" }]);
+    setActiveRunnerLang(state.languages[0] ?? "python");
     setCustomTestCases([
       {
         id: `tc-${Date.now()}-1`,
@@ -261,6 +290,28 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     setCustomPoints(problem.points);
     setCustomTagsInput((problem.tags ?? []).join(", "));
     setCustomSetupSql(problem.setupSql ?? "");
+    const hasSig = Boolean(problem.functionSignature);
+    const savedOverrides = problem.runnerTemplateOverrides ?? {};
+    const hasRunners = Object.keys(savedOverrides).length > 0;
+    setExecutionMode(hasSig || hasRunners ? "function" : "stdin");
+    setShowAdvancedDrivers(false);
+    setCustomRunnerTemplates(savedOverrides);
+    if (problem.functionSignature) {
+      setRunnerFnName(problem.functionSignature.functionName || "solve");
+      setRunnerReturnType((problem.functionSignature.returnType as RunnerReturnType) || "int");
+      setRunnerParams(
+        problem.functionSignature.parameters.map((param, idx) => ({
+          id: `rp-edit-${idx}`,
+          name: param.name,
+          type: (param.type as RunnerParamType) || "int",
+        })),
+      );
+    } else {
+      setRunnerFnName("solve");
+      setRunnerReturnType("int");
+      setRunnerParams([{ id: "rp-1", name: "nums", type: "int[]" }]);
+    }
+    setActiveRunnerLang(state.languages[0] ?? "python");
     setCustomTestCases(
       problem.testCases && problem.testCases.length > 0
         ? problem.testCases.map((tc) => ({ ...tc }))
@@ -296,6 +347,53 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       toast.error("Every test case needs a title.");
       return;
     }
+    let nextFunctionSignature: ContestProblemConfig["functionSignature"] = null;
+    let nextRunnerTemplates: Record<string, string> | null = null;
+
+    if (executionMode === "function") {
+      if (!isValidRunnerIdentifier(runnerFnName.trim())) {
+        toast.error("Use a valid, non-reserved function name. Names starting with __skillos_ are reserved.");
+        return;
+      }
+      if (runnerParams.some((param) => !isValidRunnerIdentifier(param.name.trim()))) {
+        toast.error("Use valid, non-reserved parameter names. Names starting with __skillos_ are reserved.");
+        return;
+      }
+
+      const signatureSpec = {
+        functionName: runnerFnName.trim(),
+        returnType: runnerReturnType,
+        params: runnerParams.map((param) => ({
+          id: param.id,
+          name: param.name.trim(),
+          type: param.type,
+        })),
+      };
+
+      nextFunctionSignature = {
+        functionName: signatureSpec.functionName,
+        returnType: signatureSpec.returnType,
+        parameters: signatureSpec.params.map((param) => ({
+          name: param.name,
+          type: param.type,
+        })),
+      };
+
+      const invalidOverride = state.languages.find((language) => {
+        const value = customRunnerTemplates[language]?.trim();
+        return Boolean(value) && !value.includes("{{USER_CODE}}");
+      });
+      if (invalidOverride) {
+        toast.error(`The custom ${invalidOverride} driver must include {{USER_CODE}}, or clear it to auto-generate.`);
+        return;
+      }
+
+      nextRunnerTemplates = Object.fromEntries(
+        Object.entries(customRunnerTemplates).filter(([language, template]) =>
+          state.languages.includes(language as (typeof state.languages)[number]) && template.trim(),
+        ),
+      );
+    }
 
     const parsedTags = customTagsInput
       .split(",")
@@ -327,6 +425,8 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                 hiddenCasesCount: normalizedCases.filter((tc) => tc.isHidden).length,
                 testCases: normalizedCases,
                 setupSql: customSetupSql.trim() || null,
+                runnerTemplateOverrides: nextRunnerTemplates,
+                functionSignature: nextFunctionSignature,
                 tags: parsedTags.length > 0 ? parsedTags : [customDifficulty],
               }
             : p,
@@ -349,6 +449,8 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       hiddenCasesCount: normalizedCases.filter((tc) => tc.isHidden).length,
       testCases: normalizedCases,
       setupSql: customSetupSql.trim() || null,
+      runnerTemplateOverrides: nextRunnerTemplates,
+      functionSignature: nextFunctionSignature,
       tags: parsedTags.length > 0 ? parsedTags : [customDifficulty],
       solvedCount: 0,
       attemptsCount: 0,
@@ -956,6 +1058,271 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       className="rounded-md font-mono text-base md:text-sm"
                     />
                   </Field>
+                </div>
+
+                <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold">Execution Model</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Choose competitive STDIN/STDOUT or LeetCode-style function execution with auto-generated starter stubs and judge drivers.
+                      </p>
+                    </div>
+                    <div className="inline-flex rounded-full border border-border bg-muted/40 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setExecutionMode("stdin")}
+                        className={cn(
+                          "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                          executionMode === "stdin"
+                            ? "bg-brand text-white"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        STDIN / STDOUT
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExecutionMode("function")}
+                        className={cn(
+                          "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                          executionMode === "function"
+                            ? "bg-brand text-white"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        Function Signature
+                      </button>
+                    </div>
+                  </div>
+
+                  {executionMode === "stdin" ? (
+                    <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 text-xs text-muted-foreground">
+                      Standard competitive programming mode: learners receive standard <code>stdin</code>/<code>stdout</code> scaffolds and submissions are executed directly against test cases.
+                    </div>
+                  ) : (
+                    <>
+                      {/* Function Contract Builder */}
+                      <div className="space-y-3 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <Field label="Function name" htmlFor="runner-fn-name">
+                            <Input
+                              id="runner-fn-name"
+                              value={runnerFnName}
+                              onChange={(e) => setRunnerFnName(e.target.value)}
+                              placeholder="solve"
+                              className="h-8 rounded-md px-2.5 py-1 font-mono text-base md:text-sm"
+                            />
+                          </Field>
+                          <Field label="Return type" htmlFor="runner-return-type">
+                            <Select
+                              modal={false}
+                              value={runnerReturnType}
+                              onValueChange={(value) => setRunnerReturnType(value as RunnerReturnType)}
+                            >
+                              <SelectTrigger
+                                id="runner-return-type"
+                                className="h-8 w-full rounded-md px-2.5 py-1 font-mono text-base md:text-sm"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent style={{ maxHeight: "200px" }}>
+                                {RUNNER_RETURN_TYPE_OPTIONS.map((opt) => (
+                                  <SelectItem key={opt.value} value={opt.value} className="font-mono text-xs">
+                                    {opt.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <Label className="text-xs font-medium text-muted-foreground">
+                              Parameters (1 line per parameter in test case input)
+                            </Label>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setRunnerParams((prev) => [
+                                  ...prev,
+                                  { id: `rp-${Date.now()}-${prev.length + 1}`, name: `arg${prev.length + 1}`, type: "int" },
+                                ])
+                              }
+                              className="h-7 gap-1 rounded-full px-2.5 text-xs font-semibold cursor-pointer"
+                            >
+                              <Plus className="size-3" />
+                              Add param
+                            </Button>
+                          </div>
+
+                          {runnerParams.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">No parameters (zero-argument function).</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {runnerParams.map((param, idx) => (
+                                <div key={param.id} className="flex items-center gap-2">
+                                  <Input
+                                    value={param.name}
+                                    aria-label={`Parameter ${idx + 1} name`}
+                                    onChange={(e) =>
+                                      setRunnerParams((prev) =>
+                                        prev.map((item) => (item.id === param.id ? { ...item, name: e.target.value } : item)),
+                                      )
+                                    }
+                                    placeholder={`arg${idx + 1}`}
+                                    className="h-8 flex-1 rounded-md px-2.5 py-1 font-mono text-base md:text-sm"
+                                  />
+                                  <Select
+                                    modal={false}
+                                    value={param.type}
+                                    onValueChange={(value) =>
+                                      setRunnerParams((prev) =>
+                                        prev.map((item) =>
+                                          item.id === param.id ? { ...item, type: value as RunnerParamType } : item,
+                                        ),
+                                      )
+                                    }
+                                  >
+                                    <SelectTrigger className="h-8 w-32 rounded-md px-2.5 py-1 font-mono text-base md:text-sm">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent style={{ maxHeight: "200px" }}>
+                                      {RUNNER_PARAM_TYPE_OPTIONS.map((opt) => (
+                                        <SelectItem key={opt.value} value={opt.value} className="font-mono text-xs">
+                                          {opt.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Remove parameter ${param.name || idx + 1}`}
+                                    onClick={() => setRunnerParams((prev) => prev.filter((item) => item.id !== param.id))}
+                                    className="size-8 shrink-0 rounded-full text-destructive hover:bg-destructive/10 cursor-pointer"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </Button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
+                          Starter stubs &amp; judge drivers are auto-generated for all enabled languages on save. Arrays accept <code>[1,2,3]</code> or <code>1 2 3</code>; outputs are space-separated.
+                        </p>
+                      </div>
+
+                      {/* Live Learner Starter Stub Preview + Optional Advanced Drivers */}
+                      {state.languages.length > 0 && (() => {
+                        const currentLang = state.languages.includes(activeRunnerLang as (typeof state.languages)[number])
+                          ? activeRunnerLang
+                          : state.languages[0];
+                        const signatureSpec = {
+                          functionName: runnerFnName,
+                          returnType: runnerReturnType,
+                          params: runnerParams,
+                        };
+                        const starterPreview = generateStarterStubForLanguage(currentLang, signatureSpec);
+                        const currentDriverValue = customRunnerTemplates[currentLang] ?? "";
+
+                        return (
+                          <div className="space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap gap-1.5">
+                                {state.languages.map((language) => {
+                                  const isActive = language === currentLang;
+                        const isCustomized = Boolean(customRunnerTemplates[language]?.includes("{{USER_CODE}}"));
+                                  return (
+                                    <button
+                                      key={language}
+                                      type="button"
+                                      onClick={() => setActiveRunnerLang(language)}
+                                      className={cn(
+                                        "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                                        isActive
+                                          ? "bg-brand text-white"
+                                          : "border border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                                      )}
+                                    >
+                                      {language.toUpperCase()}
+                                      {isCustomized && <Check className="size-3" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setShowAdvancedDrivers((prev) => !prev)}
+                                className="h-8 gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer"
+                              >
+                                <SlidersHorizontal className="size-3.5" />
+                                {showAdvancedDrivers ? "Hide judge driver" : "Customize driver"}
+                              </Button>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label className="text-xs font-medium text-muted-foreground">
+                                Learner starter code preview ({currentLang.toUpperCase()})
+                              </Label>
+                              <pre className="overflow-x-auto rounded-xl border border-border/70 bg-muted/30 p-3 font-mono text-xs text-foreground">
+                                {starterPreview}
+                              </pre>
+                            </div>
+
+                            {showAdvancedDrivers && (
+                              <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <Label htmlFor={`runner-${currentLang}`} className="text-xs font-semibold">
+                                    {currentLang.toUpperCase()} judge driver override (optional)
+                                  </Label>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      if (!runnerFnName.trim()) {
+                                        toast.error("Enter a function name first.");
+                                        return;
+                                      }
+                                      setCustomRunnerTemplates({});
+                                      toast.success("Cleared custom drivers; generated runners will follow the signature.");
+                                    }}
+                                    className="h-7 gap-1.5 rounded-full border-brand/25 bg-brand-soft px-3 text-xs font-semibold text-brand hover:bg-brand/15 cursor-pointer"
+                                  >
+                                    <Wand2 className="size-3" />
+                                    Reset all drivers
+                                  </Button>
+                                </div>
+                                <Textarea
+                                  id={`runner-${currentLang}`}
+                                  rows={8}
+                                  value={currentDriverValue}
+                                  onChange={(event) =>
+                                    setCustomRunnerTemplates((current) => ({
+                                      ...current,
+                                      [currentLang]: event.target.value,
+                                    }))
+                                  }
+                                  placeholder={`Leave empty to auto-generate on save, or customize with {{USER_CODE}}`}
+                                  className="rounded-md font-mono text-xs"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </>
+                  )}
                 </div>
               </div>
 

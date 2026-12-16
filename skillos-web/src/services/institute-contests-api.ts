@@ -59,6 +59,8 @@ export interface CreateInstituteContestPayload {
       "code" | "title" | "difficulty" | "points" | "testCasesCount" | "hiddenCasesCount" | "tags"
     > & {
       setupSql?: string | null;
+      runnerTemplateOverrides?: Record<string, string> | null;
+      functionSignature?: ContestProblemConfig["functionSignature"];
       description?: string | null;
       testCases: Array<Omit<ContestProblemTestCaseConfig, "id">>;
     }

@@ -4,7 +4,7 @@ export type ContestCategory = "sprint" | "exam" | "hackathon" | "lab" | "sql" | 
 
 export type ScoringModel = "ioi" | "icpc";
 
-export type RuntimeLanguageOption = "python" | "cpp" | "java" | "typescript" | "rust" | "go";
+export type RuntimeLanguageOption = "python" | "cpp" | "java" | "javascript" | "typescript" | "rust" | "go";
 
 export interface ContestProblemTestCaseConfig {
   id: string;
@@ -13,6 +13,17 @@ export interface ContestProblemTestCaseConfig {
   expectedOutput: string;
   isHidden: boolean;
   pointsWeight: number;
+}
+
+export interface ProblemFunctionParameterConfig {
+  name: string;
+  type: string;
+}
+
+export interface ProblemFunctionSignatureConfig {
+  functionName: string;
+  returnType: string;
+  parameters: ProblemFunctionParameterConfig[];
 }
 
 export interface ContestProblemConfig {
@@ -25,6 +36,8 @@ export interface ContestProblemConfig {
   testCasesCount: number;
   hiddenCasesCount: number;
   setupSql?: string | null;
+  runnerTemplateOverrides?: Record<string, string> | null;
+  functionSignature?: ProblemFunctionSignatureConfig | null;
   testCases?: ContestProblemTestCaseConfig[];
   tags: string[];
   solvedCount: number;

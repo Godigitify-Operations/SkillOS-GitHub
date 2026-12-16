@@ -19,6 +19,10 @@ public class InstituteContestProblem : AuditableGuidBase
     public List<string> Tags { get; set; } = new();
     public int DisplayOrder { get; set; }
     public string? SetupSql { get; set; }
+    /// <summary>Optional per-language custom source wrappers. Omitted languages use signature-generated runners.</summary>
+    public Dictionary<string, string>? RunnerTemplateOverrides { get; set; }
+    /// <summary>Optional function-based problem contract for LeetCode-style starter code and driver generation.</summary>
+    public ProblemFunctionSignature? FunctionSignature { get; set; }
 
     public ICollection<InstituteContestProblemTestCase> TestCases { get; set; } = new List<InstituteContestProblemTestCase>();
 

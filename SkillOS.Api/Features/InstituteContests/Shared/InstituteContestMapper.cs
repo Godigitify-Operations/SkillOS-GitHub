@@ -73,7 +73,17 @@ public static class InstituteContestMapper
                     AttemptsCount: attemptsCount,
                     Description: p.Description,
                     SetupSql: p.SetupSql,
-                    TestCases: mappedTestCases.Count > 0 ? mappedTestCases : null);
+                    TestCases: mappedTestCases.Count > 0 ? mappedTestCases : null,
+                    RunnerTemplateOverrides: ContestStarterTemplates.GetExplicitRunnerOverrides(
+                        p.RunnerTemplateOverrides, p.FunctionSignature),
+                    FunctionSignature: p.FunctionSignature is null
+                        ? null
+                        : new ProblemFunctionSignatureDto(
+                            p.FunctionSignature.FunctionName,
+                            p.FunctionSignature.ReturnType,
+                            p.FunctionSignature.Parameters
+                                .Select(param => new ProblemFunctionParameterDto(param.Name, param.Type))
+                                .ToList()));
             })
             .ToList();
 

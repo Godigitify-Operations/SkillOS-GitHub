@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FaJava } from "react-icons/fa6";
-import { SiCplusplus, SiGo, SiJavascript, SiPython } from "react-icons/si";
+import { SiCplusplus, SiGo, SiJavascript, SiPython, SiTypescript } from "react-icons/si";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -64,6 +64,13 @@ function LanguageLogo({ id }: { id: WizardLanguageCard["id"] }) {
     return (
       <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#00ADD8]/10">
         <SiGo className="size-7 text-[#00ADD8]" />
+      </div>
+    );
+  }
+  if (id === "typescript") {
+    return (
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#3178C6]/10">
+        <SiTypescript className="size-6 rounded-[4px] text-[#3178C6]" />
       </div>
     );
   }

@@ -8,6 +8,15 @@ public sealed record ContestProblemTestCaseDto(
     bool IsHidden,
     int PointsWeight);
 
+public sealed record ProblemFunctionParameterDto(
+    string Name,
+    string Type);
+
+public sealed record ProblemFunctionSignatureDto(
+    string FunctionName,
+    string ReturnType,
+    IReadOnlyList<ProblemFunctionParameterDto> Parameters);
+
 public sealed record InstituteContestProblemDto(
     Guid Id,
     string Code,
@@ -21,7 +30,9 @@ public sealed record InstituteContestProblemDto(
     int AttemptsCount,
     string? Description = null,
     string? SetupSql = null,
-    IReadOnlyList<ContestProblemTestCaseDto>? TestCases = null);
+    IReadOnlyList<ContestProblemTestCaseDto>? TestCases = null,
+    IReadOnlyDictionary<string, string>? RunnerTemplateOverrides = null,
+    ProblemFunctionSignatureDto? FunctionSignature = null);
 
 public sealed record InstituteContestCohortDto(
     Guid Id,
