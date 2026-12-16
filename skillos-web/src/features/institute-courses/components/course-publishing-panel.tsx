@@ -9,12 +9,10 @@ import {
   Pin,
   Plus,
   Save,
-  Send,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill, DotPill } from "@/components/shared/status-pill";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";

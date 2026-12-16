@@ -57,6 +57,124 @@ import {
   useDeleteCourseLab,
 } from "../hooks/use-institute-courses";
 
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+function LabMarkdownContent({ content }: { content: string }) {
+  const trimmed = content.trim();
+  if (/^<[a-z][\s\S]*>/i.test(trimmed)) {
+    return (
+      <div
+        className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed font-sans [&_p]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_h1]:mb-2 [&_h2]:mb-2 [&_h3]:mb-1 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-xl"
+        dangerouslySetInnerHTML={{ __html: trimmed }}
+      />
+    );
+  }
+
+  // Normalize single-line markdown strings where headings or list items are separated by spaces
+  const normalized = trimmed
+    .replace(/\s+(#{1,3}\s+)/g, "\n\n$1")
+    .replace(/\s+-\s+(?=[A-Z0-9*`])/g, "\n- ")
+    .replace(/\s+(\d+\.\s+)/g, "\n$1");
+
+  const lines = normalized.split(/\r?\n/);
+  const blocks: React.ReactNode[] = [];
+  let listItems: { ordered: boolean; text: string }[] = [];
+
+  const flushList = (keyPrefix: number) => {
+    if (listItems.length === 0) return;
+    const isOrdered = listItems[0].ordered;
+    const Tag = isOrdered ? "ol" : "ul";
+    blocks.push(
+      <Tag
+        key={`list-${keyPrefix}`}
+        className={isOrdered ? "mb-3 list-decimal space-y-1 pl-5 text-sm text-foreground/90" : "mb-3 list-disc space-y-1 pl-5 text-sm text-foreground/90"}
+      >
+        {listItems.map((item, i) => (
+          <li key={i} className="leading-relaxed">
+            {renderInlineMarkdown(item.text)}
+          </li>
+        ))}
+      </Tag>,
+    );
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList(idx);
+      return;
+    }
+    if (line.startsWith("### ")) {
+      flushList(idx);
+      blocks.push(
+        <h3 key={idx} className="mt-4 mb-1.5 text-sm font-semibold text-foreground first:mt-0">
+          {renderInlineMarkdown(line.slice(4))}
+        </h3>,
+      );
+      return;
+    }
+    if (line.startsWith("## ")) {
+      flushList(idx);
+      blocks.push(
+        <h2 key={idx} className="mt-4 mb-1.5 text-sm font-bold text-foreground first:mt-0">
+          {renderInlineMarkdown(line.slice(3))}
+        </h2>,
+      );
+      return;
+    }
+    if (line.startsWith("# ")) {
+      flushList(idx);
+      blocks.push(
+        <h1 key={idx} className="mb-2 text-base font-bold text-foreground">
+          {renderInlineMarkdown(line.slice(2))}
+        </h1>,
+      );
+      return;
+    }
+    const ulMatch = line.match(/^[-*]\s+(.+)$/);
+    if (ulMatch) {
+      if (listItems.length > 0 && listItems[0].ordered) flushList(idx);
+      listItems.push({ ordered: false, text: ulMatch[1] });
+      return;
+    }
+    const olMatch = line.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (listItems.length > 0 && !listItems[0].ordered) flushList(idx);
+      listItems.push({ ordered: true, text: olMatch[1] });
+      return;
+    }
+    flushList(idx);
+    blocks.push(
+      <p key={idx} className="mb-2.5 text-sm leading-relaxed text-foreground/90 last:mb-0">
+        {renderInlineMarkdown(line)}
+      </p>,
+    );
+  });
+  flushList(lines.length);
+
+  return <div className="max-w-none">{blocks}</div>;
+}
+
 interface Props {
   slug: string;
   labId: string;
@@ -209,124 +327,6 @@ export function LabDetailPage({ slug, labId }: Props) {
       toast.error(getErrorMessage(err) || "Failed to delete lab");
     }
   };
-
-function renderInlineMarkdown(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold text-foreground">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-      return (
-        <code key={idx} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return part;
-  });
-}
-
-function LabMarkdownContent({ content }: { content: string }) {
-  const trimmed = content.trim();
-  if (/^<[a-z][\s\S]*>/i.test(trimmed)) {
-    return (
-      <div
-        className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed font-sans [&_p]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_h1]:mb-2 [&_h2]:mb-2 [&_h3]:mb-1 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-xl"
-        dangerouslySetInnerHTML={{ __html: trimmed }}
-      />
-    );
-  }
-
-  // Normalize single-line markdown strings where headings or list items are separated by spaces
-  const normalized = trimmed
-    .replace(/\s+(#{1,3}\s+)/g, "\n\n$1")
-    .replace(/\s+-\s+(?=[A-Z0-9*`])/g, "\n- ")
-    .replace(/\s+(\d+\.\s+)/g, "\n$1");
-
-  const lines = normalized.split(/\r?\n/);
-  const blocks: React.ReactNode[] = [];
-  let listItems: { ordered: boolean; text: string }[] = [];
-
-  const flushList = (keyPrefix: number) => {
-    if (listItems.length === 0) return;
-    const isOrdered = listItems[0].ordered;
-    const Tag = isOrdered ? "ol" : "ul";
-    blocks.push(
-      <Tag
-        key={`list-${keyPrefix}`}
-        className={isOrdered ? "mb-3 list-decimal space-y-1 pl-5 text-sm text-foreground/90" : "mb-3 list-disc space-y-1 pl-5 text-sm text-foreground/90"}
-      >
-        {listItems.map((item, i) => (
-          <li key={i} className="leading-relaxed">
-            {renderInlineMarkdown(item.text)}
-          </li>
-        ))}
-      </Tag>,
-    );
-    listItems = [];
-  };
-
-  lines.forEach((rawLine, idx) => {
-    const line = rawLine.trim();
-    if (!line) {
-      flushList(idx);
-      return;
-    }
-    if (line.startsWith("### ")) {
-      flushList(idx);
-      blocks.push(
-        <h3 key={idx} className="mt-4 mb-1.5 text-sm font-semibold text-foreground first:mt-0">
-          {renderInlineMarkdown(line.slice(4))}
-        </h3>,
-      );
-      return;
-    }
-    if (line.startsWith("## ")) {
-      flushList(idx);
-      blocks.push(
-        <h2 key={idx} className="mt-4 mb-1.5 text-sm font-bold text-foreground first:mt-0">
-          {renderInlineMarkdown(line.slice(3))}
-        </h2>,
-      );
-      return;
-    }
-    if (line.startsWith("# ")) {
-      flushList(idx);
-      blocks.push(
-        <h1 key={idx} className="mb-2 text-base font-bold text-foreground">
-          {renderInlineMarkdown(line.slice(2))}
-        </h1>,
-      );
-      return;
-    }
-    const ulMatch = line.match(/^[-*]\s+(.+)$/);
-    if (ulMatch) {
-      if (listItems.length > 0 && listItems[0].ordered) flushList(idx);
-      listItems.push({ ordered: false, text: ulMatch[1] });
-      return;
-    }
-    const olMatch = line.match(/^\d+\.\s+(.+)$/);
-    if (olMatch) {
-      if (listItems.length > 0 && !listItems[0].ordered) flushList(idx);
-      listItems.push({ ordered: true, text: olMatch[1] });
-      return;
-    }
-    flushList(idx);
-    blocks.push(
-      <p key={idx} className="mb-2.5 text-sm leading-relaxed text-foreground/90 last:mb-0">
-        {renderInlineMarkdown(line)}
-      </p>,
-    );
-  });
-  flushList(lines.length);
-
-  return <div className="max-w-none">{blocks}</div>;
-}
 
   return (
     <div className="flex flex-col gap-6">
