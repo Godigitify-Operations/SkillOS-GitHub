@@ -49,7 +49,7 @@ export default function CourseDetailsLoading() {
             </div>
           </div>
 
-          <div className="flex flex-[1_1_260px] items-center gap-5 rounded-2xl border border-[#E8EDFF] bg-[#F6F9FE] p-5">
+          <div className="flex flex-[1_1_260px] items-center gap-5 rounded-2xl border border-border bg-brand-tint p-5">
             <Skeleton className="size-24 shrink-0 rounded-full" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Skeleton className="h-3.5 w-32 rounded" />

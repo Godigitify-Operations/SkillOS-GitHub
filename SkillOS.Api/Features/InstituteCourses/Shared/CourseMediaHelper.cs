@@ -54,8 +54,7 @@ public static class CourseMediaHelper
         [".jpg"] = "image/jpeg",
         [".jpeg"] = "image/jpeg",
         [".webp"] = "image/webp",
-        [".gif"] = "image/gif",
-        [".webp"] = "image/webp"
+        [".gif"] = "image/gif"
     };
 
     private static readonly Dictionary<string, string> AllowedPublicCatalogContentTypes = new(StringComparer.OrdinalIgnoreCase)

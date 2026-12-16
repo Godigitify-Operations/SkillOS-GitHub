@@ -592,7 +592,7 @@ export function AddCoursePage({
                   cropAspect={16 / 9}
                   hint="Recommended size: 1280 × 720 px (16:9)"
                   upload={async (file) => {
-                    const res = await api.instituteCourses.uploadMedia(file, { isPublic: true });
+                    const res = await api.instituteCourses.uploadMedia(file);
                     if (!res.data?.url) throw new Error("Upload failed");
                     setThumbnailBlob(res.data.blobKey);
                     setThumbnailPreviewUrl(res.data.url);

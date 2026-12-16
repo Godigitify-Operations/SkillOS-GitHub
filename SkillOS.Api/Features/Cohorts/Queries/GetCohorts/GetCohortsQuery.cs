@@ -10,7 +10,6 @@ public class GetCohortsQuery : IRequest<ErrorOr<CohortListResponseDto>>
     public string? Search { get; set; }
     public string? Name { get; set; }
     public CohortType? CohortType { get; set; }
-    public Guid? UniversityId { get; set; }
     public int? ProgrammeId { get; set; }
     public int? Semester { get; set; }
     public CohortStatus? Status { get; set; }

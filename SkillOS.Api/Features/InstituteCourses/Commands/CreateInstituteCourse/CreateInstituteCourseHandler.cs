@@ -160,7 +160,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             Slug = slug,
             Subtitle = request.Subtitle?.Trim() ?? string.Empty,
             Language = request.Language,
-            Category = request.IsSkillOsCourse ? (request.Category ?? CourseCategory.ArtificialIntelligence) : null,
+            Category = request.IsSkillOsCourse ? request.Category : null,
             DifficultyLevel = request.DifficultyLevel,
             DurationWeeks = request.DurationWeeks,
             TotalHours = request.TotalHours,

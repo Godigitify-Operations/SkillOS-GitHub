@@ -145,8 +145,7 @@ public sealed class SaveCourseAnnouncementHandler(
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IStringLocalizer localizer,
-    ILogger<SaveLectureProgressHandler> logger)
+    IStringLocalizer localizer)
     : IRequestHandler<SaveCourseAnnouncement, ErrorOr<Guid>>
 {
     public async Task<ErrorOr<Guid>> Handle(SaveCourseAnnouncement request, CancellationToken ct)
@@ -204,8 +203,7 @@ public sealed class SetCoursePublicationHandler(
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IStringLocalizer localizer,
-    ILogger<SaveLectureProgressHandler> logger) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
+    IStringLocalizer localizer) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
 {
     public async Task<ErrorOr<bool>> Handle(SetCoursePublication request, CancellationToken ct)
     {
@@ -234,8 +232,7 @@ public sealed class GetManagedCourseAnnouncementsHandler(
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
     UserContext user,
-    IStringLocalizer localizer,
-    ILogger<SaveLectureProgressHandler> logger)
+    IStringLocalizer localizer)
     : IRequestHandler<GetManagedCourseAnnouncements, ErrorOr<List<ManagedAnnouncementDto>>>
 {
     public async Task<ErrorOr<List<ManagedAnnouncementDto>>> Handle(GetManagedCourseAnnouncements request, CancellationToken ct)
@@ -255,8 +252,7 @@ public sealed class EnrollLearnerCourseHandler(
     ICourseDetailRepository courses,
     ILearnerCourseEnrollmentRepository enrollments,
     UserContext user,
-    IStringLocalizer localizer,
-    ILogger<SaveLectureProgressHandler> logger)
+    IStringLocalizer localizer)
     : IRequestHandler<EnrollLearnerCourse, ErrorOr<EnrollCourseResultDto>>
 {
     public async Task<ErrorOr<EnrollCourseResultDto>> Handle(EnrollLearnerCourse request, CancellationToken ct)

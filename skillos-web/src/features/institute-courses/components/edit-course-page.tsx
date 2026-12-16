@@ -203,7 +203,7 @@ function EditCourseForm({
   const [totalHours, setTotalHours] = useState<string>((course.totalHours ?? 0) > 0 ? String(course.totalHours) : "");
   const [thumbnailBlob, setThumbnailBlob] = useState<string>(course.thumbnailBlob ?? "");
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string>(
-    course.thumbnailUrl ?? course.thumbnailBlob ?? "",
+    course.thumbnailUrl ?? "",
   );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -608,7 +608,7 @@ function EditCourseForm({
                   cropAspect={16 / 9}
                   hint="Recommended size: 1280 × 720 px (16:9)"
                   upload={async (file) => {
-                    const res = await api.instituteCourses.uploadMedia(file, { isPublic: true });
+                    const res = await api.instituteCourses.uploadMedia(file);
                     if (!res.data?.url) throw new Error("Upload failed");
                     setThumbnailBlob(res.data.blobKey);
                     setThumbnailPreviewUrl(res.data.url);

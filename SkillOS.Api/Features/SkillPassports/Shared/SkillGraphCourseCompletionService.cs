@@ -77,6 +77,7 @@ public sealed class SkillGraphCourseCompletionService(
 
         if (enrollment.CompletedAt.HasValue)
         {
+            await SyncSkillGraphForLearnerAsync(learnerId, ct);
             return;
         }
 
@@ -87,16 +88,11 @@ public sealed class SkillGraphCourseCompletionService(
         }
 
         var now = DateTime.UtcNow;
-        var updatedRows = await enrollments.Get()
+        await enrollments.Get()
             .Where(e => e.Id == enrollment.Id && e.CompletedAt == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.CompletedAt, now)
                 .SetProperty(e => e.UpdatedAt, now), ct);
-
-        if (updatedRows == 0)
-        {
-            return;
-        }
 
         await SyncSkillGraphForLearnerAsync(learnerId, ct);
     }

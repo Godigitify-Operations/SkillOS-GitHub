@@ -1,11 +1,8 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Cohorts.DTOs;
 using SkillOS.Api.Features.Cohorts.Shared;
-using SkillOS.Api.Shared;
-using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
@@ -18,10 +15,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
     private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
     private readonly IProgrammeCourseRepository _programmeCourseRepository;
-    private readonly IUserRepository _users;
-    private readonly IUserRoleRepository _userRoles;
-    private readonly UserContext _userContext;
-    private readonly IStringLocalizer _localizer;
+    private readonly ICohortTenantScope _tenantScope;
 
     public GetCohortsHandler(
         ICohortRepository cohortRepository,
@@ -29,40 +23,30 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         ICohortMentorRepository cohortMentorRepository,
         IMentorInvitationRepository mentorInvitationRepository,
         IProgrammeCourseRepository programmeCourseRepository,
-        IUserRepository users,
-        IUserRoleRepository userRoles,
-        UserContext userContext,
-        IStringLocalizer localizer)
+        ICohortTenantScope tenantScope)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
         _cohortMentorRepository = cohortMentorRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
         _programmeCourseRepository = programmeCourseRepository;
-        _users = users;
-        _userRoles = userRoles;
-        _userContext = userContext;
-        _localizer = localizer;
+        _tenantScope = tenantScope;
     }
 
     public async Task<ErrorOr<CohortListResponseDto>> Handle(
         GetCohortsQuery request,
         CancellationToken cancellationToken)
     {
-        var tenantResult = await InstituteTenantHelper.ResolveTenantContextAsync(
-            _userContext, _users, _userRoles, _localizer, cancellationToken);
-        if (tenantResult.IsError)
+        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
+        if (scopeResult.IsError)
         {
-            return tenantResult.Errors;
+            return scopeResult.Errors;
         }
-        var tenant = tenantResult.Value;
-        var effectiveUniversityId = tenant.IsSuperAdmin
-            ? (request.UniversityId ?? tenant.UniversityId)
-            : tenant.UniversityId;
+        var scopedUniversityId = scopeResult.Value;
 
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted && (!effectiveUniversityId.HasValue || c.UniversityId == effectiveUniversityId.Value));
+            .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
 
         var statusCounts = await baseQuery
             .GroupBy(c => c.Status)
@@ -75,7 +59,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 m.Status == CohortMemberStatus.Active &&
                 m.Cohort != null &&
                 !m.Cohort.IsDeleted &&
-                (!effectiveUniversityId.HasValue || m.Cohort.UniversityId == effectiveUniversityId.Value))
+                m.Cohort.UniversityId == scopedUniversityId)
             .CountAsync(cancellationToken);
         var leadInstructorIds = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)
@@ -87,7 +71,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .Where(cm => !cm.IsDeleted &&
                 cm.Cohort != null &&
                 !cm.Cohort.IsDeleted &&
-                (!effectiveUniversityId.HasValue || cm.Cohort.UniversityId == effectiveUniversityId.Value))
+                cm.Cohort.UniversityId == scopedUniversityId)
             .Select(cm => cm.InstructorId)
             .Distinct()
             .ToListAsync(cancellationToken);

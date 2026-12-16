@@ -36,6 +36,9 @@ public class UpdateInstituteCourseValidator : LocalizedValidatorBase<UpdateInsti
 
         MaximumLength(x => x.Subtitle, 1000);
         MaximumLength(x => x.ThumbnailBlob, 500);
+        RuleFor(x => x.ThumbnailBlob)
+            .Must(k => string.IsNullOrEmpty(k) || (!k.Contains("://") && !k.StartsWith('/')))
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
 
         RuleFor(x => x.Category)
             .IsInEnum()
