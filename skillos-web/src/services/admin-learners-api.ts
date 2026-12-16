@@ -18,6 +18,7 @@ export interface AdminUniversityOptionDto {
 export interface AdminLearnerTableRowDto extends InstituteStudentTableRowDto {
   universityId?: string | null;
   universityName?: string | null;
+  profileImageUrl?: string | null;
 }
 
 export interface GetAdminLearnersParams extends GetInstituteStudentsParams {

@@ -9,6 +9,7 @@ import {
   Clock,
   Users,
 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import {
   DataTable,
@@ -67,18 +68,27 @@ export function StudentsRosterTable({
 
           return (
             <div className="flex items-center gap-3 py-1">
-              <div
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                  isEnrolled
-                    ? "bg-brand/10 text-brand"
-                    : "bg-slate-100 text-slate-600"
+              <Avatar className="size-9 shrink-0 after:hidden">
+                {student.profileImageUrl && (
+                  <AvatarImage
+                    src={student.profileImageUrl}
+                    alt={student.fullName || student.email}
+                    className="object-cover"
+                  />
                 )}
-              >
-                {initial}
-              </div>
+                <AvatarFallback
+                  className={cn(
+                    "text-xs font-bold",
+                    isEnrolled
+                      ? "bg-brand/10 text-brand"
+                      : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {initial}
+                </AvatarFallback>
+              </Avatar>
               <div className="flex flex-col min-w-0">
-                <span className="font-semibold text-slate-900 group-hover:text-brand transition-colors">
+                <span className="font-semibold text-foreground group-hover:text-brand transition-colors">
                   {student.fullName}
                 </span>
                 <span className="text-xs text-muted-foreground font-normal truncate">
@@ -99,8 +109,15 @@ export function StudentsRosterTable({
         cell: ({ row }) => {
           const universityName = row.original.universityName;
           return (
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/80 px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200/60">
-              <Building2 className="size-3.5 text-slate-500 shrink-0" />
+            <div
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
+                universityName
+                  ? "border-brand/20 bg-brand-soft/60 text-brand"
+                  : "border-border/70 bg-muted/50 text-muted-foreground",
+              )}
+            >
+              <Building2 className="size-3.5 shrink-0" />
               <span className="truncate">{universityName || "Public / Independent"}</span>
             </div>
           );
@@ -118,7 +135,7 @@ export function StudentsRosterTable({
         ),
         enableColumnFilter: true,
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-slate-600">
+          <span className="font-mono text-xs text-muted-foreground">
             {row.original.rollNumber || "-"}
           </span>
         ),
@@ -137,7 +154,7 @@ export function StudentsRosterTable({
 
           if (isEnrolled) {
             return (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200/80">
+              <span className="inline-flex items-center gap-1 rounded-full bg-status-success-soft px-2.5 py-0.5 text-xs font-semibold text-status-success border border-status-success/20">
                 <CheckCircle2 className="size-3" />
                 <span>Enrolled</span>
               </span>
@@ -145,14 +162,14 @@ export function StudentsRosterTable({
           }
           if (isInvited) {
             return (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200/80">
+              <span className="inline-flex items-center gap-1 rounded-full bg-status-warning-soft px-2.5 py-0.5 text-xs font-semibold text-status-warning border border-status-warning/20">
                 <Clock className="size-3" />
                 <span>Invited</span>
               </span>
             );
           }
           return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
               <span>{status}</span>
             </span>
           );
@@ -179,8 +196,8 @@ export function StudentsRosterTable({
           const student = row.original;
           const isEnrolled = student.status.toLowerCase() === "enrolled";
           return (
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap">
-              <Calendar className="size-3.5 text-slate-400" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
+              <Calendar className="size-3.5 text-muted-foreground" />
               <span>
                 {isEnrolled
                   ? formatDisplayDate(student.activatedAt || student.createdAt, "-")
@@ -241,7 +258,7 @@ export function StudentsRosterTable({
           <h2 className="text-base font-bold text-foreground">
             Enrolled &amp; Invited Students
           </h2>
-          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand tabular-nums">
             {totalCount} total
           </span>
         </div>
@@ -278,7 +295,7 @@ export function StudentsRosterTable({
       defaultDensity="comfortable"
       enableExport={true}
       exportFilename="admin-students.csv"
-      className="rounded-[18px] border-border shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)] [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_thead_tr:first-child_th]:!h-11 [&_thead_tr:first-child_th]:!text-[11px] [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!uppercase [&_thead_tr:first-child_th]:!tracking-wider [&_thead_tr:first-child_th]:!text-muted-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-lg [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-lg [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-lg [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
+      className="rounded-2xl border-border shadow-xs [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_thead_tr:first-child_th]:!h-11 [&_thead_tr:first-child_th]:!text-[11px] [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!uppercase [&_thead_tr:first-child_th]:!tracking-wider [&_thead_tr:first-child_th]:!text-muted-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-md [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-md [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-md [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
       headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
       emptyStateEntityName="students"
       emptyStateHeading="No students found"

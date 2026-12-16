@@ -32,7 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { ProgressRing } from "@/components/shared/progress-ring";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { cn } from "@/lib/utils";
@@ -436,7 +436,7 @@ export function CourseContentManagerPage({ slug }: Props) {
             Back to Courses
           </Link>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           Manage Course
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -445,7 +445,7 @@ export function CourseContentManagerPage({ slug }: Props) {
       </div>
 
       {/* Course Hero Card */}
-      <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-2xs md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-xs md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-4">
           {/* Course Banner Thumbnail or Fallback Icon */}
           {course.thumbnailUrl ? (
@@ -458,7 +458,7 @@ export function CourseContentManagerPage({ slug }: Props) {
               />
             </div>
           ) : (
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm sm:size-16">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-xs sm:size-16">
               <BookOpen className="size-7 sm:size-8" />
             </div>
           )}
@@ -468,8 +468,7 @@ export function CourseContentManagerPage({ slug }: Props) {
               <h2 className="text-lg font-bold text-foreground sm:text-xl">
                 {courseTitle}
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 {course.isPublished ? "Published" : "Draft"}
               </span>
             </div>
@@ -502,21 +501,21 @@ export function CourseContentManagerPage({ slug }: Props) {
         {/* Right Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
           {coursesBasePath !== INSTITUTE_COURSES_PATH && !course.programmeCourseId && (
-            <Link href={`/courses/${slug}`} target="_blank">
-              <Button
-                variant="outline"
-                className="h-9 gap-1.5 rounded-xl border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted/60"
-              >
-                <Eye className="size-4 text-muted-foreground" />
-                Preview
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={`/courses/${slug}`} target="_blank" />}
+              className="h-10 gap-1.5 rounded-full border-border bg-card px-5 text-[15px] font-semibold text-foreground hover:bg-muted/60"
+            >
+              <Eye className="size-4 text-muted-foreground" />
+              Preview
+            </Button>
           )}
 
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Add Content"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
               <Plus className="size-4" />
               Add Content
@@ -687,7 +686,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                   return (
                     <div
                       key={moduleId}
-                      className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
+                      className="rounded-xl border border-border bg-card shadow-xs transition-all overflow-hidden"
                     >
                       {/* Module Header Bar */}
                       <div
@@ -702,28 +701,28 @@ export function CourseContentManagerPage({ slug }: Props) {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-3">
                           <Badge
                             variant="outline"
-                            className="gap-1 rounded-md border-brand/20 bg-brand/5 text-xs font-semibold text-brand px-2 py-0.5"
+                            className="h-7 gap-1.5 rounded-full border-brand/20 bg-brand-soft px-3.5 py-1 text-[13px] font-semibold text-brand [&>svg]:size-3!"
                           >
-                            <BookOpen className="size-3" />
+                            <BookOpen />
                             {lectures.length} {lectures.length === 1 ? "Lecture" : "Lectures"}
                           </Badge>
                           <Badge
                             variant="outline"
-                            className="gap-1 rounded-md border-border bg-muted/50 text-xs font-semibold text-muted-foreground px-2 py-0.5"
+                            className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
                           >
-                            <Code2 className="size-3" />
-                            {labCount} Labs
+                            <Code2 />
+                            {labCount} {labCount === 1 ? "Lab" : "Labs"}
                           </Badge>
                           {assignmentCount > 0 && (
                             <Badge
                               variant="outline"
-                              className="gap-1 rounded-md border-border bg-muted/50 text-xs font-semibold text-muted-foreground px-2 py-0.5"
+                              className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
                             >
-                              <FileText className="size-3" />
-                              {assignmentCount} Assignments
+                              <FileText />
+                              {assignmentCount} {assignmentCount === 1 ? "Assignment" : "Assignments"}
                             </Badge>
                           )}
                           <div className="text-muted-foreground">
@@ -977,93 +976,132 @@ export function CourseContentManagerPage({ slug }: Props) {
 
           {/* Right Column: Course Overview & Progress */}
           <div className="flex flex-col gap-6 lg:col-span-4">
-            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
-              <h4 className="text-base font-semibold text-foreground mb-3">Course Overview</h4>
-              <div className="flex flex-col gap-3 text-sm">
-                <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-border/60">
-                  <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Course Code</span>
-                  <span className="font-mono font-semibold text-foreground text-right">{course?.courseCode || "N/A"}</span>
+            <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div className="flex items-center gap-3 border-b border-border/60 pb-3.5">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  <BookOpen className="size-4.5" />
                 </div>
-                <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-border/60">
-                  <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Department</span>
-                  <span className="font-medium text-foreground text-right">{course?.departmentName || "—"}</span>
+                <h4 className="text-base font-semibold text-foreground">Course Overview</h4>
+              </div>
+              <div className="divide-y divide-border/60 text-sm">
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <span className="shrink-0 text-xs font-medium text-muted-foreground">Course Code</span>
+                  <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-brand">
+                    {course?.courseCode || "N/A"}
+                  </span>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3">
+                  <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Department</span>
+                  <span className="text-right font-medium text-foreground">{course?.departmentName || "—"}</span>
                 </div>
                 {semester > 0 && (
-                  <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-border/60">
-                    <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Semester</span>
-                    <span className="font-medium text-foreground text-right">Semester {semester}</span>
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <span className="shrink-0 text-xs font-medium text-muted-foreground">Semester</span>
+                    <span className="text-right font-medium text-foreground">Semester {semester}</span>
                   </div>
                 )}
-                <div className="flex items-start justify-between gap-4">
-                  <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Total Curriculum</span>
-                  <span className="font-semibold text-foreground text-right">{totalModules} Modules • {totalLecturesCount} Lectures</span>
+                <div className="flex items-center justify-between gap-4 pt-3">
+                  <span className="shrink-0 text-xs font-medium text-muted-foreground">Total Curriculum</span>
+                  <span className="text-right font-semibold tabular-nums text-foreground">
+                    {totalModules} {totalModules === 1 ? "Module" : "Modules"} • {totalLecturesCount} {totalLecturesCount === 1 ? "Lecture" : "Lectures"}
+                  </span>
                 </div>
               </div>
             </Card>
 
-            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <h4 className="text-base font-semibold text-foreground">Curriculum Readiness</h4>
-                <span className="text-sm font-bold text-brand">{readinessPct}%</span>
+            <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <h4 className="text-base font-semibold text-foreground">Curriculum Readiness</h4>
+                  <p className="text-xs text-muted-foreground">
+                    {readyModulesCount} of {totalModules} {totalModules === 1 ? "module" : "modules"} ready for teaching
+                  </p>
+                </div>
+                <ProgressRing
+                  value={readinessPct}
+                  size={64}
+                  strokeWidth={6}
+                  color="var(--brand)"
+                  trackColor="color-mix(in srgb, var(--brand) 14%, transparent)"
+                  label="Curriculum Readiness"
+                >
+                  <span className="text-sm font-extrabold tabular-nums text-brand">
+                    {readinessPct}%
+                  </span>
+                </ProgressRing>
               </div>
-              <div className="mt-3">
-                <Progress value={readinessPct} className="h-2 rounded-full bg-brand/10" />
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {readyModulesCount} of {totalModules} modules ready for teaching
-              </p>
             </Card>
 
             {/* Lab Submission Overview */}
-            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
-              <h4 className="text-base font-semibold text-foreground mb-4">
-                Lab Submission Overview
-              </h4>
+            <Card className="gap-0 rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div className="flex items-center gap-3 border-b border-border/60 pb-3.5">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  <Code2 className="size-4.5" />
+                </div>
+                <h4 className="text-base font-semibold text-foreground">
+                  Lab Submission Overview
+                </h4>
+              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Box 1: Total Submissions */}
-                <div className="flex items-center gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                    <Code2 className="size-4" />
-                  </div>
-                  <div>
-                    <div className="text-lg font-bold text-foreground leading-tight">
-                      {totalSubmissions}
+              <div className="divide-y divide-border/60">
+                {/* Row 1: Total Submissions */}
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                      <Code2 className="size-4" />
                     </div>
-                    <div className="text-xs text-muted-foreground font-medium">
-                      Total Submissions
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        Total Submissions
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        Submitted across all labs
+                      </p>
                     </div>
                   </div>
+                  <span className="text-xl font-extrabold tabular-nums text-foreground">
+                    {totalSubmissions}
+                  </span>
                 </div>
 
-                {/* Box 2: Graded */}
-                <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
-                    <Check className="size-4" />
-                  </div>
-                  <div>
-                    <div className="text-lg font-bold text-emerald-800 dark:text-emerald-300 leading-tight">
-                      {gradedSubmissions}
+                {/* Row 2: Graded */}
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                      <Check className="size-4" />
                     </div>
-                    <div className="text-xs text-emerald-700/80 dark:text-emerald-400 font-medium">
-                      Graded
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        Graded
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        Evaluated &amp; scored
+                      </p>
                     </div>
                   </div>
+                  <span className="text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {gradedSubmissions}
+                  </span>
                 </div>
 
-                {/* Box 3: Pending Review */}
-                <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
-                    <Clock className="size-4" />
-                  </div>
-                  <div>
-                    <div className="text-lg font-bold text-amber-800 dark:text-amber-300 leading-tight">
-                      {pendingReview}
+                {/* Row 3: Pending Review */}
+                <div className="flex items-center justify-between gap-3 pt-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                      <Clock className="size-4" />
                     </div>
-                    <div className="text-xs text-amber-700/80 dark:text-amber-400 font-medium">
-                      Pending Review
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        Pending Review
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        Awaiting instructor review
+                      </p>
                     </div>
                   </div>
+                  <span className="text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
+                    {pendingReview}
+                  </span>
                 </div>
               </div>
             </Card>
@@ -1074,302 +1112,302 @@ export function CourseContentManagerPage({ slug }: Props) {
       {/* Labs Tab View */}
       {activeTab === "labs" && (
         <div className="flex flex-col gap-4">
-            {/* Subheader */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h3 className="text-base font-semibold text-foreground">
-                  Course Labs
-                </h3>
-                <Badge
-                  variant="secondary"
-                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
-                >
-                  {modulesWithLabs.length} Modules • {totalLabs} Labs • Semester {semester}
-                </Badge>
-              </div>
-
-              {modulesWithLabs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={toggleAll}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
-                >
-                  {allExpanded ? (
-                    <>
-                      <ChevronUp className="size-3.5" />
-                      Collapse All
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="size-3.5" />
-                      Expand All
-                    </>
-                  )}
-                </button>
-              )}
+          {/* Subheader */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="text-base font-semibold text-foreground">
+                Course Labs
+              </h3>
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+              >
+                {modulesWithLabs.length} Modules • {totalLabs} Labs • Semester {semester}
+              </Badge>
             </div>
 
-            {/* Module Accordions */}
-            <div className="flex flex-col gap-3">
-              {modulesWithLabs.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand mb-3">
-                    <Code2 className="size-6" />
-                  </div>
-                  <h4 className="text-base font-semibold text-foreground">No Course Labs Yet</h4>
-                  <p className="mt-1 text-sm text-muted-foreground max-w-sm">
-                    No labs have been created in this course yet. Click below to add your first lab.
-                  </p>
-                  <div className="mt-4 flex items-center gap-3">
-                    <Button
-                      onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new`)}
-                      className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
-                    >
-                      <Plus className="size-4" />
-                      Add Lab
-                    </Button>
-                  </div>
+            {modulesWithLabs.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+              >
+                {allExpanded ? (
+                  <>
+                    <ChevronUp className="size-3.5" />
+                    Collapse All
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="size-3.5" />
+                    Expand All
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* Module Accordions */}
+          <div className="flex flex-col gap-3">
+            {modulesWithLabs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand mb-3">
+                  <Code2 className="size-6" />
                 </div>
-              ) : (
-                modulesWithLabs.map((module, idx) => {
-                  const moduleId = module.moduleId || String(idx);
-                  const isExpanded =
-                    expandedModules[moduleId] ??
-                    expandedModules[String(idx)] ??
-                    idx === 0;
+                <h4 className="text-base font-semibold text-foreground">No Course Labs Yet</h4>
+                <p className="mt-1 text-sm text-muted-foreground max-w-sm">
+                  No labs have been created in this course yet. Click below to add your first lab.
+                </p>
+                <div className="mt-4 flex items-center gap-3">
+                  <Button
+                    onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/labs/new`)}
+                    className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
+                  >
+                    <Plus className="size-4" />
+                    Add Lab
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              modulesWithLabs.map((module, idx) => {
+                const moduleId = module.moduleId || String(idx);
+                const isExpanded =
+                  expandedModules[moduleId] ??
+                  expandedModules[String(idx)] ??
+                  idx === 0;
 
-                  const moduleLabs: LessonLabItemDto[] = module.labs;
+                const moduleLabs: LessonLabItemDto[] = module.labs;
 
-                  const labCount =
-                    module.totalLabs ?? moduleLabs.filter((l) => Boolean(l.labId)).length;
+                const labCount =
+                  module.totalLabs ?? moduleLabs.filter((l) => Boolean(l.labId)).length;
 
-                  const totalPoints =
-                    module.totalPoints ??
-                    moduleLabs.reduce((sum, item) => sum + (item.points || 0), 0);
+                const totalPoints =
+                  module.totalPoints ??
+                  moduleLabs.reduce((sum, item) => sum + (item.points || 0), 0);
 
-                  return (
+                return (
+                  <div
+                    key={moduleId}
+                    className="rounded-xl border border-border bg-card shadow-xs transition-all overflow-hidden"
+                  >
+                    {/* Module Header Bar */}
                     <div
-                      key={moduleId}
-                      className="rounded-2xl border border-border bg-card shadow-2xs transition-all overflow-hidden"
+                      onClick={() => toggleModule(moduleId, idx)}
+                      className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
                     >
-                      {/* Module Header Bar */}
-                      <div
-                        onClick={() => toggleModule(moduleId, idx)}
-                        className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-muted/40 transition-colors select-none"
-                      >
-                        <div className="flex items-center gap-3">
-                          <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
-                          <Folder className="size-5 text-brand" />
-                          <span className="text-sm font-semibold text-foreground">
-                            {module.title || `Module ${idx + 1}`}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2.5">
-                          <Badge
-                            variant="outline"
-                            className="gap-1 rounded-md border-brand/20 bg-brand/5 text-xs font-semibold text-brand px-2 py-0.5"
-                          >
-                            <Code2 className="size-3" />
-                            {labCount} Labs
-                          </Badge>
-                          <Badge
-                            variant="outline"
-                            className="gap-1 rounded-md border-border bg-muted/50 text-xs font-semibold text-muted-foreground px-2 py-0.5"
-                          >
-                            <Sparkles className="size-3 text-amber-500" />
-                            {totalPoints} Points
-                          </Badge>
-                          {isExpanded ? (
-                            <ChevronUp className="size-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronDown className="size-4 text-muted-foreground" />
-                          )}
-                        </div>
+                      <div className="flex items-center gap-3">
+                        <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
+                        <Folder className="size-5 text-brand" />
+                        <span className="text-sm font-semibold text-foreground">
+                          {module.title || `Module ${idx + 1}`}
+                        </span>
                       </div>
 
-                      {/* Module Contents (when open) */}
-                      {isExpanded && (
-                        <div className="border-t border-border/60 bg-muted/10 p-4">
-                          {/* Labs Table */}
-                          {moduleLabs.length > 0 ? (
-                            <div className="overflow-x-auto rounded-xl border border-border/80 bg-card">
-                              <table className="w-full text-left text-sm">
-                                <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
-                                  <tr>
-                                    <th className="py-2.5 pl-4 pr-2 w-12">#</th>
-                                    <th className="py-2.5 px-3 font-semibold">Lab Title</th>
-                                    <th className="py-2.5 px-3">Type</th>
-                                    <th className="py-2.5 px-3">Points</th>
-                                    <th className="py-2.5 px-3">Submissions</th>
-                                    <th className="py-2.5 pr-4 pl-3 text-right">Action</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/60">
-                                  {moduleLabs.map((lab: LessonLabItemDto, lIdx: number) => {
-                                    const typeStr = lab.type || "Guided";
-                                    const isGuided = typeStr.toLowerCase() === "guided";
-                                    const isProject = typeStr.toLowerCase() === "project";
-                                    const targetLabId = lab.labId || lab.lessonId || "";
-                                    const labUrl = targetLabId
-                                      ? `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(targetLabId)}`
-                                      : undefined;
-
-                                    return (
-                                      <tr
-                                        key={lab.labId || lab.lessonId || lIdx}
-                                        onClick={() => {
-                                          if (labUrl) router.push(labUrl);
-                                        }}
-                                        className="hover:bg-brand-tint/15 transition-colors cursor-pointer group"
-                                      >
-                                        <td className="py-3 pl-4 pr-2 font-mono text-xs text-muted-foreground font-medium group-hover:text-brand transition-colors">
-                                          {lab.labNumber || `1.${lIdx + 1}`}
-                                        </td>
-                                        <td className="py-3 px-3 text-sm font-medium text-foreground">
-                                          {labUrl ? (
-                                            <Link
-                                              href={labUrl}
-                                              className="group-hover:text-brand transition-colors font-semibold hover:underline"
-                                              onClick={(e) => e.stopPropagation()}
-                                            >
-                                              {lab.title}
-                                            </Link>
-                                          ) : (
-                                            lab.title
-                                          )}
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          {lab.labId ? (
-                                            isGuided ? (
-                                              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
-                                                Guided
-                                              </span>
-                                            ) : isProject ? (
-                                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                                                Project
-                                              </span>
-                                            ) : (
-                                              <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
-                                                Practice
-                                              </span>
-                                            )
-                                          ) : (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                                              {lab.type || "Lecture"}
-                                            </span>
-                                          )}
-                                        </td>
-                                        <td className="py-3 px-3 text-sm font-semibold text-foreground">
-                                          {lab.points && lab.points > 0 ? lab.points : "—"}
-                                        </td>
-                                        <td className="py-3 px-3 text-xs text-muted-foreground font-medium">
-                                          {lab.totalStudentsCount > 0 ? `${lab.submittedCount} / ${lab.totalStudentsCount}` : "—"}
-                                        </td>
-                                        <td className="py-3 pr-4 pl-3 text-right">
-                                          <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
-                                            {lab.labId ? (
-                                              <>
-                                                {labUrl ? (
-                                                  <Link
-                                                    href={labUrl}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    aria-label={`View ${lab.title}`}
-                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                                    title="View Lab Details"
-                                                  >
-                                                    <Eye className="size-4" />
-                                                  </Link>
-                                                ) : (
-                                                  <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                      e.stopPropagation();
-                                                      handleActionClick(`View ${lab.title}`);
-                                                    }}
-                                                    aria-label={`View ${lab.title}`}
-                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-foreground cursor-pointer"
-                                                    title="View Lab Details"
-                                                  >
-                                                    <Eye className="size-4" />
-                                                  </button>
-                                                )}
-                                                <button
-                                                  type="button"
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    router.push(
-                                                      `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit?from=labs`
-                                                    );
-                                                  }}
-                                                  aria-label={`Edit ${lab.title}`}
-                                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                                  title="Edit Lab"
-                                                >
-                                                  <Pencil className="size-4" />
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  disabled={deleteLabMutation.isPending}
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleDeleteLab(lab.labId!, lab.title);
-                                                  }}
-                                                  aria-label={`Delete ${lab.title}`}
-                                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
-                                                  title="Delete Lab"
-                                                >
-                                                  <Trash2 className="size-4" />
-                                                </button>
-                                              </>
-                                            ) : (
-                                              <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() =>
-                                                  router.push(
-                                                    `${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
-                                                  )
-                                                }
-                                                className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-lg text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
-                                              >
-                                                <Plus className="size-3.5" />
-                                                Add Lab
-                                              </Button>
-                                            )}
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground gap-3">
-                              <p>No labs created in this module yet.</p>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  router.push(
-                                    `${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
-                                  )
-                                }
-                                className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-lg text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
-                              >
-                                <Plus className="size-3.5" />
-                                Add Lab to this Module
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                      <div className="flex items-center gap-3">
+                        <Badge
+                          variant="outline"
+                          className="h-7 gap-1.5 rounded-full border-brand/20 bg-brand-soft px-3.5 py-1 text-[13px] font-semibold text-brand [&>svg]:size-3!"
+                        >
+                          <Code2 />
+                          {labCount} {labCount === 1 ? "Lab" : "Labs"}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
+                        >
+                          <Sparkles className="text-amber-500" />
+                          {totalPoints} Points
+                        </Badge>
+                        {isExpanded ? (
+                          <ChevronUp className="size-4 text-muted-foreground" />
+                        ) : (
+                          <ChevronDown className="size-4 text-muted-foreground" />
+                        )}
+                      </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
+
+                    {/* Module Contents (when open) */}
+                    {isExpanded && (
+                      <div className="border-t border-border/60 bg-muted/10 p-4">
+                        {/* Labs Table */}
+                        {moduleLabs.length > 0 ? (
+                          <div className="overflow-x-auto rounded-xl border border-border/80 bg-card">
+                            <table className="w-full text-left text-sm">
+                              <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
+                                <tr>
+                                  <th className="py-2.5 pl-4 pr-2 w-12">#</th>
+                                  <th className="py-2.5 px-3 font-semibold">Lab Title</th>
+                                  <th className="py-2.5 px-3">Type</th>
+                                  <th className="py-2.5 px-3">Points</th>
+                                  <th className="py-2.5 px-3">Submissions</th>
+                                  <th className="py-2.5 pr-4 pl-3 text-right">Action</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-border/60">
+                                {moduleLabs.map((lab: LessonLabItemDto, lIdx: number) => {
+                                  const typeStr = lab.type || "Guided";
+                                  const isGuided = typeStr.toLowerCase() === "guided";
+                                  const isProject = typeStr.toLowerCase() === "project";
+                                  const targetLabId = lab.labId || lab.lessonId || "";
+                                  const labUrl = targetLabId
+                                    ? `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(targetLabId)}`
+                                    : undefined;
+
+                                  return (
+                                    <tr
+                                      key={lab.labId || lab.lessonId || lIdx}
+                                      onClick={() => {
+                                        if (labUrl) router.push(labUrl);
+                                      }}
+                                      className="hover:bg-brand-tint/15 transition-colors cursor-pointer group"
+                                    >
+                                      <td className="py-3 pl-4 pr-2 font-mono text-xs text-muted-foreground font-medium group-hover:text-brand transition-colors">
+                                        {lab.labNumber || `1.${lIdx + 1}`}
+                                      </td>
+                                      <td className="py-3 px-3 text-sm font-medium text-foreground">
+                                        {labUrl ? (
+                                          <Link
+                                            href={labUrl}
+                                            className="group-hover:text-brand transition-colors font-semibold hover:underline"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            {lab.title}
+                                          </Link>
+                                        ) : (
+                                          lab.title
+                                        )}
+                                      </td>
+                                      <td className="py-3 px-3">
+                                        {lab.labId ? (
+                                          isGuided ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                                              Guided
+                                            </span>
+                                          ) : isProject ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                              Project
+                                            </span>
+                                          ) : (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
+                                              Practice
+                                            </span>
+                                          )
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                                            {lab.type || "Lecture"}
+                                          </span>
+                                        )}
+                                      </td>
+                                      <td className="py-3 px-3 text-sm font-semibold text-foreground">
+                                        {lab.points && lab.points > 0 ? lab.points : "—"}
+                                      </td>
+                                      <td className="py-3 px-3 text-xs text-muted-foreground font-medium">
+                                        {lab.totalStudentsCount > 0 ? `${lab.submittedCount} / ${lab.totalStudentsCount}` : "—"}
+                                      </td>
+                                      <td className="py-3 pr-4 pl-3 text-right">
+                                        <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                          {lab.labId ? (
+                                            <>
+                                              {labUrl ? (
+                                                <Link
+                                                  href={labUrl}
+                                                  onClick={(e) => e.stopPropagation()}
+                                                  aria-label={`View ${lab.title}`}
+                                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                                  title="View Lab Details"
+                                                >
+                                                  <Eye className="size-4" />
+                                                </Link>
+                                              ) : (
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleActionClick(`View ${lab.title}`);
+                                                  }}
+                                                  aria-label={`View ${lab.title}`}
+                                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-foreground cursor-pointer"
+                                                  title="View Lab Details"
+                                                >
+                                                  <Eye className="size-4" />
+                                                </button>
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  router.push(
+                                                    `${coursesBasePath}/${encodeURIComponent(slug)}/labs/${encodeURIComponent(lab.labId ?? "")}/edit?from=labs`
+                                                  );
+                                                }}
+                                                aria-label={`Edit ${lab.title}`}
+                                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                                title="Edit Lab"
+                                              >
+                                                <Pencil className="size-4" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                disabled={deleteLabMutation.isPending}
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleDeleteLab(lab.labId!, lab.title);
+                                                }}
+                                                aria-label={`Delete ${lab.title}`}
+                                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                                                title="Delete Lab"
+                                              >
+                                                <Trash2 className="size-4" />
+                                              </button>
+                                            </>
+                                          ) : (
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() =>
+                                                router.push(
+                                                  `${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
+                                                )
+                                              }
+                                              className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-lg text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
+                                            >
+                                              <Plus className="size-3.5" />
+                                              Add Lab
+                                            </Button>
+                                          )}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground gap-3">
+                            <p>No labs created in this module yet.</p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                router.push(
+                                  `${coursesBasePath}/${encodeURIComponent(slug)}/labs/new?${new URLSearchParams({ moduleId: String(moduleId) })}`
+                                )
+                              }
+                              className="h-8 gap-1.5 px-3 text-xs font-semibold rounded-lg text-brand hover:text-brand hover:bg-brand/10 cursor-pointer"
+                            >
+                              <Plus className="size-3.5" />
+                              Add Lab to this Module
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
 
@@ -1377,158 +1415,158 @@ export function CourseContentManagerPage({ slug }: Props) {
       {activeTab === "assignments" && (
         <div className="flex flex-col gap-4">
           {/* Subheader */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h3 className="text-base font-semibold text-foreground">
-                  Course Assignments
-                </h3>
-                <Badge
-                  variant="secondary"
-                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="text-base font-semibold text-foreground">
+                Course Assignments
+              </h3>
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+              >
+                {allAssignmentsList.length} Assignments • {totalAssignmentPoints} Points • Semester {semester}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Assignments Content */}
+          {allAssignmentsList.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 mb-3">
+                <FileText className="size-6" />
+              </div>
+              <h4 className="text-base font-semibold text-foreground">No Course Assignments Yet</h4>
+              <p className="mt-1 text-sm text-muted-foreground max-w-sm">
+                Create practice tasks, quizzes, or homework assignments for enrolled students.
+              </p>
+              <div className="mt-4">
+                <Button
+                  onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new`)}
+                  className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
                 >
-                  {allAssignmentsList.length} Assignments • {totalAssignmentPoints} Points • Semester {semester}
-                </Badge>
+                  <Plus className="size-4" />
+                  Add First Assignment
+                </Button>
               </div>
             </div>
+          ) : (
+            <div className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
+                    <tr>
+                      <th className="py-2.5 pl-4 pr-2">Assignment</th>
+                      <th className="py-2.5 px-3">Module / Placement</th>
+                      <th className="py-2.5 px-3">Points</th>
+                      <th className="py-2.5 px-3">Due Date</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {allAssignmentsList.map((assign, aIdx) => {
+                      const isPublished = assign.visibility === ContentVisibility.VisibleToStudents;
+                      const assignmentUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
 
-            {/* Assignments Content */}
-            {allAssignmentsList.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 mb-3">
-                  <FileText className="size-6" />
-                </div>
-                <h4 className="text-base font-semibold text-foreground">No Course Assignments Yet</h4>
-                <p className="mt-1 text-sm text-muted-foreground max-w-sm">
-                  Create practice tasks, quizzes, or homework assignments for enrolled students.
-                </p>
-                <div className="mt-4">
-                  <Button
-                    onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/assignments/new`)}
-                    className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
-                  >
-                    <Plus className="size-4" />
-                    Add First Assignment
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-border bg-card shadow-2xs overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
-                      <tr>
-                        <th className="py-2.5 pl-4 pr-2">Assignment</th>
-                        <th className="py-2.5 px-3">Module / Placement</th>
-                        <th className="py-2.5 px-3">Points</th>
-                        <th className="py-2.5 px-3">Due Date</th>
-                        <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
-                      {allAssignmentsList.map((assign, aIdx) => {
-                        const isPublished = assign.visibility === ContentVisibility.VisibleToStudents;
-                        const assignmentUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}`;
-
-                        return (
-                          <tr
-                            key={assign.id || aIdx}
-                            onClick={() => router.push(assignmentUrl)}
-                            className="hover:bg-amber-500/5 transition-colors cursor-pointer group"
-                          >
-                            <td className="py-3 pl-4 pr-2 font-medium text-foreground">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 group-hover:scale-105 transition-transform">
-                                  <FileText className="size-4" />
-                                </div>
-                                <div className="flex flex-col">
-                                  <Link
-                                    href={assignmentUrl}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="text-sm font-semibold text-foreground group-hover:text-brand transition-colors hover:underline"
-                                  >
-                                    {assign.title}
-                                  </Link>
-                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                    <span className="font-mono font-medium">{assign.assignmentCode || `A-${aIdx + 1}`}</span>
-                                    {assign.lessonTitle && (
-                                      <>
-                                        <span>•</span>
-                                        <span>{assign.lessonTitle}</span>
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
+                      return (
+                        <tr
+                          key={assign.id || aIdx}
+                          onClick={() => router.push(assignmentUrl)}
+                          className="hover:bg-amber-500/5 transition-colors cursor-pointer group"
+                        >
+                          <td className="py-3 pl-4 pr-2 font-medium text-foreground">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 group-hover:scale-105 transition-transform">
+                                <FileText className="size-4" />
                               </div>
-                            </td>
-                            <td className="py-3 px-3 text-xs text-muted-foreground">
-                              {assign.moduleTitle || "General Course"}
-                            </td>
-                            <td className="py-3 px-3 text-sm font-semibold text-foreground">
-                              {assign.totalPoints} pts
-                            </td>
-                            <td className="py-3 px-3 text-xs text-muted-foreground font-medium">
-                              {assign.dueDate || "No deadline"}
-                            </td>
-                            <td className="py-3 px-3">
-                              <span
-                                className={cn(
-                                  "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                                  isPublished
-                                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                    : "border border-border bg-muted/60 text-muted-foreground"
-                                )}
-                              >
-                                {isPublished ? "Published" : "Draft"}
-                              </span>
-                            </td>
-                            <td className="py-3 pr-4 pl-3 text-right">
-                              <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                              <div className="flex flex-col">
                                 <Link
                                   href={assignmentUrl}
                                   onClick={(e) => e.stopPropagation()}
-                                  aria-label={`View ${assign.title}`}
-                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                  title="View Assignment Details"
+                                  className="text-sm font-semibold text-foreground group-hover:text-brand transition-colors hover:underline"
                                 >
-                                  <Eye className="size-4" />
+                                  {assign.title}
                                 </Link>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    router.push(
-                                      `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit?from=assignments`
-                                    );
-                                  }}
-                                  aria-label={`Edit ${assign.title}`}
-                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                  title="Edit Assignment"
-                                >
-                                  <Pencil className="size-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteAssignment(assign.id, assign.title);
-                                  }}
-                                  aria-label={`Delete ${assign.title}`}
-                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
-                                  title="Delete Assignment"
-                                >
-                                  <Trash2 className="size-4" />
-                                </button>
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                  <span className="font-mono font-medium">{assign.assignmentCode || `A-${aIdx + 1}`}</span>
+                                  {assign.lessonTitle && (
+                                    <>
+                                      <span>•</span>
+                                      <span>{assign.lessonTitle}</span>
+                                    </>
+                                  )}
+                                </div>
                               </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 text-xs text-muted-foreground">
+                            {assign.moduleTitle || "General Course"}
+                          </td>
+                          <td className="py-3 px-3 text-sm font-semibold text-foreground">
+                            {assign.totalPoints} pts
+                          </td>
+                          <td className="py-3 px-3 text-xs text-muted-foreground font-medium">
+                            {assign.dueDate || "No deadline"}
+                          </td>
+                          <td className="py-3 px-3">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                isPublished
+                                  ? "border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                  : "border border-border bg-muted/60 text-muted-foreground"
+                              )}
+                            >
+                              {isPublished ? "Published" : "Draft"}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4 pl-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                              <Link
+                                href={assignmentUrl}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={`View ${assign.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                title="View Assignment Details"
+                              >
+                                <Eye className="size-4" />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  router.push(
+                                    `${coursesBasePath}/${encodeURIComponent(slug)}/assignments/${encodeURIComponent(assign.id)}/edit?from=assignments`
+                                  );
+                                }}
+                                aria-label={`Edit ${assign.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                title="Edit Assignment"
+                              >
+                                <Pencil className="size-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteAssignment(assign.id, assign.title);
+                                }}
+                                aria-label={`Delete ${assign.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                                title="Delete Assignment"
+                              >
+                                <Trash2 className="size-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1536,177 +1574,177 @@ export function CourseContentManagerPage({ slug }: Props) {
       {activeTab === "resources" && (
         <div className="flex flex-col gap-4">
           {/* Subheader */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h3 className="text-base font-semibold text-foreground">
-                  Course Learning Resources
-                </h3>
-                <Badge
-                  variant="secondary"
-                  className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="text-base font-semibold text-foreground">
+                Course Learning Resources
+              </h3>
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
+              >
+                {allResourcesList.length} Resources • Semester {semester}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Resources Content */}
+          {allResourcesList.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 mb-3">
+                <Folder className="size-6" />
+              </div>
+              <h4 className="text-base font-semibold text-foreground">No Course Resources Yet</h4>
+              <p className="mt-1 text-sm text-muted-foreground max-w-sm">
+                Add downloadable documents, slide decks, reference materials, or external documentation for enrolled students.
+              </p>
+              <div className="mt-4">
+                <Button
+                  onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new`)}
+                  className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
                 >
-                  {allResourcesList.length} Resources • Semester {semester}
-                </Badge>
+                  <Plus className="size-4" />
+                  Add First Resource
+                </Button>
               </div>
             </div>
+          ) : (
+            <div className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
+                    <tr>
+                      <th className="py-2.5 pl-4 pr-2">Resource</th>
+                      <th className="py-2.5 px-3">Type</th>
+                      <th className="py-2.5 px-3">Module / Placement</th>
+                      <th className="py-2.5 px-3">Size / Link</th>
+                      <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {allResourcesList.map((res, rIdx) => {
+                      const typeLower = (res.type || "").toLowerCase();
+                      const isVideo = typeLower.includes("video");
+                      const isLink = typeLower.includes("link") || typeLower.includes("external");
+                      const resourceUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(res.id)}`;
+                      const safeExternalHref = toSafeResourceUrl(res.url);
 
-            {/* Resources Content */}
-            {allResourcesList.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border p-12 text-center bg-card shadow-2xs">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 mb-3">
-                  <Folder className="size-6" />
-                </div>
-                <h4 className="text-base font-semibold text-foreground">No Course Resources Yet</h4>
-                <p className="mt-1 text-sm text-muted-foreground max-w-sm">
-                  Add downloadable documents, slide decks, reference materials, or external documentation for enrolled students.
-                </p>
-                <div className="mt-4">
-                  <Button
-                    onClick={() => router.push(`${coursesBasePath}/${encodeURIComponent(slug)}/resources/new`)}
-                    className="h-9 gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light cursor-pointer"
-                  >
-                    <Plus className="size-4" />
-                    Add First Resource
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-border bg-card shadow-2xs overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
-                      <tr>
-                        <th className="py-2.5 pl-4 pr-2">Resource</th>
-                        <th className="py-2.5 px-3">Type</th>
-                        <th className="py-2.5 px-3">Module / Placement</th>
-                        <th className="py-2.5 px-3">Size / Link</th>
-                        <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
-                      {allResourcesList.map((res, rIdx) => {
-                        const typeLower = (res.type || "").toLowerCase();
-                        const isVideo = typeLower.includes("video");
-                        const isLink = typeLower.includes("link") || typeLower.includes("external");
-                        const resourceUrl = `${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(res.id)}`;
-                        const safeExternalHref = toSafeResourceUrl(res.url);
-
-                        return (
-                          <tr
-                            key={res.id || rIdx}
-                            onClick={() => router.push(resourceUrl)}
-                            className="hover:bg-sky-500/5 transition-colors cursor-pointer group"
-                          >
-                            <td className="py-3 pl-4 pr-2 font-medium text-foreground">
-                              <div className="flex items-center gap-2.5">
-                                <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg group-hover:scale-105 transition-transform ${isVideo
-                                    ? "bg-purple-500/10 text-purple-600"
-                                    : isLink
-                                      ? "bg-emerald-500/10 text-emerald-600"
-                                      : "bg-sky-500/10 text-sky-600"
-                                  }`}>
-                                  {isVideo ? (
-                                    <Video className="size-4" />
-                                  ) : isLink ? (
-                                    <Globe className="size-4" />
-                                  ) : (
-                                    <FileText className="size-4" />
-                                  )}
-                                </div>
-                                <div className="flex flex-col">
-                                  <Link
-                                    href={resourceUrl}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="text-sm font-semibold text-foreground group-hover:text-brand transition-colors hover:underline"
-                                  >
-                                    {res.title}
-                                  </Link>
-                                  {res.lectureTitle && (
-                                    <span className="text-xs text-muted-foreground">
-                                      Lecture: {res.lectureTitle}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-3">
-                              <Badge
-                                variant="outline"
-                                className={`text-xs px-2 py-0.5 font-medium ${isVideo
-                                    ? "border-purple-300 bg-purple-50 text-purple-700"
-                                    : isLink
-                                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                                      : "border-sky-300 bg-sky-50 text-sky-700"
-                                  }`}
-                              >
-                                {res.type || "File"}
-                              </Badge>
-                            </td>
-                            <td className="py-3 px-3 text-xs text-muted-foreground">
-                              {res.moduleTitle || "General Course"}
-                            </td>
-                            <td className="py-3 px-3 text-muted-foreground font-mono text-xs">
-                              {res.fileSizeBytes
-                                ? `${(res.fileSizeBytes / 1024).toFixed(1)} KB`
+                      return (
+                        <tr
+                          key={res.id || rIdx}
+                          onClick={() => router.push(resourceUrl)}
+                          className="hover:bg-sky-500/5 transition-colors cursor-pointer group"
+                        >
+                          <td className="py-3 pl-4 pr-2 font-medium text-foreground">
+                            <div className="flex items-center gap-2.5">
+                              <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg group-hover:scale-105 transition-transform ${isVideo
+                                ? "bg-purple-500/10 text-purple-600"
                                 : isLink
-                                  ? "Web Link"
-                                  : "—"}
-                            </td>
-                            <td className="py-3 pr-4 pl-3 text-right">
-                              <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                                  ? "bg-emerald-500/10 text-emerald-600"
+                                  : "bg-sky-500/10 text-sky-600"
+                                }`}>
+                                {isVideo ? (
+                                  <Video className="size-4" />
+                                ) : isLink ? (
+                                  <Globe className="size-4" />
+                                ) : (
+                                  <FileText className="size-4" />
+                                )}
+                              </div>
+                              <div className="flex flex-col">
                                 <Link
                                   href={resourceUrl}
                                   onClick={(e) => e.stopPropagation()}
-                                  aria-label={`View ${res.title}`}
-                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                  title="View Resource Details"
+                                  className="text-sm font-semibold text-foreground group-hover:text-brand transition-colors hover:underline"
                                 >
-                                  <Eye className="size-4" />
+                                  {res.title}
                                 </Link>
-                                {safeExternalHref && (
-                                  <a
-                                    href={safeExternalHref}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    aria-label={`Open ${res.title} in new tab`}
-                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand"
-                                    title="Open in New Tab"
-                                  >
-                                    <ExternalLink className="size-4" />
-                                  </a>
+                                {res.lectureTitle && (
+                                  <span className="text-xs text-muted-foreground">
+                                    Lecture: {res.lectureTitle}
+                                  </span>
                                 )}
-                                <Link
-                                  href={`${resourceUrl}/edit?from=resources`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  aria-label={`Edit ${res.title}`}
-                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
-                                  title="Edit Resource"
-                                >
-                                  <Pencil className="size-4" />
-                                </Link>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteResource(res.id, res.title);
-                                  }}
-                                  aria-label={`Delete ${res.title}`}
-                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
-                                  title="Delete Resource"
-                                >
-                                  <Trash2 className="size-4" />
-                                </button>
                               </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <Badge
+                              variant="outline"
+                              className={`text-xs px-2 py-0.5 font-medium ${isVideo
+                                ? "border-purple-300 bg-purple-50 text-purple-700"
+                                : isLink
+                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                                  : "border-sky-300 bg-sky-50 text-sky-700"
+                                }`}
+                            >
+                              {res.type || "File"}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-3 text-xs text-muted-foreground">
+                            {res.moduleTitle || "General Course"}
+                          </td>
+                          <td className="py-3 px-3 text-muted-foreground font-mono text-xs">
+                            {res.fileSizeBytes
+                              ? `${(res.fileSizeBytes / 1024).toFixed(1)} KB`
+                              : isLink
+                                ? "Web Link"
+                                : "—"}
+                          </td>
+                          <td className="py-3 pr-4 pl-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+                              <Link
+                                href={resourceUrl}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={`View ${res.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                title="View Resource Details"
+                              >
+                                <Eye className="size-4" />
+                              </Link>
+                              {safeExternalHref && (
+                                <a
+                                  href={safeExternalHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  aria-label={`Open ${res.title} in new tab`}
+                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand"
+                                  title="Open in New Tab"
+                                >
+                                  <ExternalLink className="size-4" />
+                                </a>
+                              )}
+                              <Link
+                                href={`${resourceUrl}/edit?from=resources`}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={`Edit ${res.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:bg-brand-tint/30 hover:text-brand cursor-pointer"
+                                title="Edit Resource"
+                              >
+                                <Pencil className="size-4" />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteResource(res.id, res.title);
+                                }}
+                                aria-label={`Delete ${res.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                                title="Delete Resource"
+                              >
+                                <Trash2 className="size-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1722,8 +1760,8 @@ export function CourseContentManagerPage({ slug }: Props) {
           deleteTarget?.type === "assignment"
             ? "Delete Assignment"
             : deleteTarget?.type === "resource"
-            ? "Delete Resource"
-            : "Delete Lab"
+              ? "Delete Resource"
+              : "Delete Lab"
         }
         itemName={deleteTarget?.title}
         loading={isDeletingItem}

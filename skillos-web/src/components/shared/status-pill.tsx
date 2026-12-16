@@ -28,7 +28,7 @@ export interface DotPillProps {
 }
 
 /** A generic dotted pill. The dot and the word both carry the state, so colour is never the only signal. */
-export function DotPill({ tone, label, dot = true, icon: Icon, className }: DotPillProps) {
+export function DotPill({ tone, label, dot = false, icon: Icon, className }: DotPillProps) {
   const style = STATUS_TONE_STYLES[tone];
   return (
     <span
@@ -57,18 +57,17 @@ const CONTENT_STATUS_MAP: Record<ContentStatus, { tone: StatusTone; label: strin
 };
 
 export type StatusPillProps =
-  | { status: ContentStatus; tone?: never; label?: never; className?: string }
-  | { tone: StatusTone; label: ReactNode; status?: never; className?: string };
+  | { status: ContentStatus; tone?: never; label?: never; dot?: boolean; className?: string }
+  | { tone: StatusTone; label: ReactNode; status?: never; dot?: boolean; className?: string };
 
 /**
- * A status as a dotted pill. Supports preset content statuses or explicit tone + label.
- * The dot and the word both carry the state, so colour is never the only signal.
+ * A status pill. Supports preset content statuses or explicit tone + label.
  */
 export function StatusPill(props: StatusPillProps) {
   if ("status" in props && props.status) {
     const config = CONTENT_STATUS_MAP[props.status];
-    return <DotPill tone={config.tone} label={config.label} className={props.className} />;
+    return <DotPill tone={config.tone} label={config.label} dot={props.dot} className={props.className} />;
   }
-  return <DotPill tone={props.tone} label={props.label} className={props.className} />;
+  return <DotPill tone={props.tone} label={props.label} dot={props.dot} className={props.className} />;
 }
 

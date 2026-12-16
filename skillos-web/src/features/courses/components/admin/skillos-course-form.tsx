@@ -8,7 +8,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   BookOpen,
-  Check,
   GraduationCap,
   Image as ImageIcon,
   IndianRupee,
@@ -31,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
+import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -378,7 +378,7 @@ export function SkillOsCourseForm({
   });
 
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-4">
         <Link
@@ -391,13 +391,13 @@ export function SkillOsCourseForm({
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <div className="flex flex-wrap items-end gap-2.5">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 {mode === "create" ? "Create SkillOS Course" : "Edit SkillOS Course"}
               </h1>
-              <Badge variant="secondary" className="font-semibold text-brand">
+              <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
                 SkillOS Catalog
-              </Badge>
+              </span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground">
               Configure catalog identity, media, pricing, and instructor details shown on the public course detail page.
@@ -405,27 +405,29 @@ export function SkillOsCourseForm({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link href={coursesBasePath}>
-              <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold h-9">
-                Cancel
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={coursesBasePath} />}
+              className="h-10 rounded-full px-5 text-[15px] font-semibold"
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               form="skillos-course-form"
-              size="sm"
               disabled={isSubmitting}
-              className="rounded-xl text-xs font-semibold h-9 bg-brand text-white shadow-2xs hover:bg-brand/90 gap-1.5"
+              className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <Check className="size-3.5" />
                   {mode === "create" ? "Create & Open Curriculum" : "Save Changes"}
+                  <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
                 </>
               )}
             </Button>
@@ -436,36 +438,38 @@ export function SkillOsCourseForm({
       <form id="skillos-course-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
         {/* Course Type Switcher (Create mode only when coming from shared Super Admin page) */}
         {mode === "create" && onSwitchToUniversity && (
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs bg-card">
-            <Label className="text-xs font-semibold text-foreground mb-2.5 block">
-              Course Type <span className="text-rose-500">*</span>
-            </Label>
+          <Card className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+            <div className="mb-2.5 flex min-h-5 items-center">
+              <Label className="leading-5">
+                Course Type<span aria-hidden="true">*</span>
+              </Label>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={onSwitchToUniversity}
-                className="flex items-center gap-3 rounded-xl border border-border bg-background p-3.5 text-left transition-all hover:bg-muted/30 cursor-pointer"
+                className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/25 p-3.5 text-left transition-all hover:bg-muted/40 cursor-pointer"
               >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
                   <GraduationCap className="size-4" />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold text-foreground">University Course</span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     Mapped to a programme, semester &amp; credits
                   </span>
                 </div>
               </button>
               <button
                 type="button"
-                className="flex items-center gap-3 rounded-xl border border-brand bg-brand/5 ring-2 ring-brand/20 p-3.5 text-left cursor-pointer"
+                className="flex items-center gap-3 rounded-xl border border-brand bg-brand-soft/40 ring-2 ring-brand/20 p-3.5 text-left cursor-pointer"
               >
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
                   <BookOpen className="size-4" />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold text-foreground">SkillOS Course</span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     Published directly to the All Courses catalog
                   </span>
                 </div>
@@ -475,15 +479,15 @@ export function SkillOsCourseForm({
         )}
 
         {/* Section 1: Hero & Catalog Identity */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex items-center justify-between pb-4 border-b border-border/80 mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <BookOpen className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex items-center justify-between border-b border-border/80 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <BookOpen className="size-4.5" />
               </div>
               <div className="flex flex-col">
                 <h3 className="text-sm font-bold text-foreground">Hero &amp; Catalog Identity</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Displayed in the course hero banner and catalog cards.
                 </p>
               </div>
@@ -506,16 +510,13 @@ export function SkillOsCourseForm({
               htmlFor="sk-title"
               required
               error={errors.title?.message}
-              className="md:col-span-8 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-8"
             >
               <Input
                 id="sk-title"
                 {...register("title")}
                 {...fieldAria("sk-title", errors.title?.message)}
                 placeholder="e.g. Full-Stack Generative AI Engineering"
-                className="h-10 rounded-xl"
               />
             </Field>
 
@@ -524,16 +525,13 @@ export function SkillOsCourseForm({
               htmlFor="sk-badge"
               optional
               error={errors.badgeText?.message}
-              className="md:col-span-4 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-4"
             >
               <Input
                 id="sk-badge"
                 {...register("badgeText")}
                 {...fieldAria("sk-badge", errors.badgeText?.message)}
                 placeholder="e.g. Bestseller, Job Ready"
-                className="h-10 rounded-xl"
               />
             </Field>
 
@@ -542,9 +540,7 @@ export function SkillOsCourseForm({
               htmlFor="sk-subtitle"
               required
               error={errors.subtitle?.message}
-              className="md:col-span-12 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-12"
             >
               <Textarea
                 id="sk-subtitle"
@@ -552,12 +548,15 @@ export function SkillOsCourseForm({
                 {...register("subtitle")}
                 {...fieldAria("sk-subtitle", errors.subtitle?.message)}
                 placeholder="Compelling overview shown below the title in the hero section..."
-                className="rounded-xl"
+                className="rounded-md text-base md:text-sm"
               />
             </Field>
 
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="sk-category" className="text-xs font-semibold">Category</Label>
+            <Field
+              label="Category"
+              htmlFor="sk-category"
+              className="md:col-span-4"
+            >
               <Controller
                 control={control}
                 name="category"
@@ -566,15 +565,16 @@ export function SkillOsCourseForm({
                     value={field.value}
                     onValueChange={(v) => field.onChange(v || "1")}
                     disabled={isMetadataLoading}
+                    modal={false}
                   >
-                    <SelectTrigger id="sk-category" className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+                    <SelectTrigger id="sk-category" className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm">
                       <SelectValue>
                         {isMetadataLoading
                           ? "Loading..."
                           : categories.find((c) => String(c.id) === field.value)?.name ?? "Select Category"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent style={{ maxHeight: "200px" }}>
                       {categories.map((c) => (
                         <SelectItem key={c.id} value={String(c.id)}>
                           {c.name}
@@ -584,10 +584,13 @@ export function SkillOsCourseForm({
                   </Select>
                 )}
               />
-            </div>
+            </Field>
 
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="sk-difficulty" className="text-xs font-semibold">Difficulty Level</Label>
+            <Field
+              label="Difficulty Level"
+              htmlFor="sk-difficulty"
+              className="md:col-span-4"
+            >
               <Controller
                 control={control}
                 name="difficulty"
@@ -596,15 +599,16 @@ export function SkillOsCourseForm({
                     value={field.value}
                     onValueChange={(v) => field.onChange(v || "2")}
                     disabled={isMetadataLoading}
+                    modal={false}
                   >
-                    <SelectTrigger id="sk-difficulty" className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+                    <SelectTrigger id="sk-difficulty" className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm">
                       <SelectValue>
                         {isMetadataLoading
                           ? "Loading..."
                           : difficulties.find((d) => String(d.id) === field.value)?.name ?? "Select Difficulty"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent style={{ maxHeight: "200px" }}>
                       {difficulties.map((d) => (
                         <SelectItem key={d.id} value={String(d.id)}>
                           {d.name}
@@ -614,10 +618,13 @@ export function SkillOsCourseForm({
                   </Select>
                 )}
               />
-            </div>
+            </Field>
 
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="sk-language" className="text-xs font-semibold">Language</Label>
+            <Field
+              label="Language"
+              htmlFor="sk-language"
+              className="md:col-span-4"
+            >
               <Controller
                 control={control}
                 name="language"
@@ -626,15 +633,16 @@ export function SkillOsCourseForm({
                     value={field.value}
                     onValueChange={(v) => field.onChange(v || "1")}
                     disabled={isMetadataLoading}
+                    modal={false}
                   >
-                    <SelectTrigger id="sk-language" className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+                    <SelectTrigger id="sk-language" className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm">
                       <SelectValue>
                         {isMetadataLoading
                           ? "Loading..."
                           : languages.find((l) => String(l.id) === field.value)?.name ?? "Select Language"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent style={{ maxHeight: "200px" }}>
                       {languages.map((l) => (
                         <SelectItem key={l.id} value={String(l.id)}>
                           {l.name}
@@ -644,16 +652,14 @@ export function SkillOsCourseForm({
                   </Select>
                 )}
               />
-            </div>
+            </Field>
 
             <Field
               label="Duration (Weeks)"
               htmlFor="sk-weeks"
               required
               error={errors.durationWeeks?.message}
-              className="md:col-span-6 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-6"
             >
               <Input
                 id="sk-weeks"
@@ -663,7 +669,6 @@ export function SkillOsCourseForm({
                 {...register("durationWeeks")}
                 {...fieldAria("sk-weeks", errors.durationWeeks?.message)}
                 placeholder="e.g. 12"
-                className="h-10 rounded-xl"
               />
             </Field>
 
@@ -672,9 +677,7 @@ export function SkillOsCourseForm({
               htmlFor="sk-hours"
               required
               error={errors.totalHours?.message}
-              className="md:col-span-6 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-6"
             >
               <Input
                 id="sk-hours"
@@ -684,21 +687,20 @@ export function SkillOsCourseForm({
                 {...register("totalHours")}
                 {...fieldAria("sk-hours", errors.totalHours?.message)}
                 placeholder="e.g. 40"
-                className="h-10 rounded-xl"
               />
             </Field>
           </div>
         </Card>
 
         {/* Section 2: Media & Preview */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-border/80 mb-5">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-              <ImageIcon className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex items-center gap-3 border-b border-border/80 pb-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <ImageIcon className="size-4.5" />
             </div>
             <div className="flex flex-col">
               <h3 className="text-sm font-bold text-foreground">Course Media &amp; Preview</h3>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Hero thumbnail image and optional preview video shown on the course detail page.
               </p>
             </div>
@@ -830,15 +832,15 @@ export function SkillOsCourseForm({
         </Card>
 
         {/* Section 3: Pricing & Offer */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex items-center justify-between pb-4 border-b border-border/80 mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <IndianRupee className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex items-center justify-between border-b border-border/80 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <IndianRupee className="size-4.5" />
               </div>
               <div className="flex flex-col">
                 <h3 className="text-sm font-bold text-foreground">Pricing &amp; Limited-Time Offer</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Shown in the sticky enrollment card on the right sidebar.
                 </p>
               </div>
@@ -855,9 +857,7 @@ export function SkillOsCourseForm({
               label="Base Price (INR)"
               htmlFor="sk-base-price"
               error={errors.basePrice?.message}
-              className="md:col-span-4 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-4"
             >
               <Input
                 id="sk-base-price"
@@ -866,7 +866,6 @@ export function SkillOsCourseForm({
                 {...register("basePrice")}
                 {...fieldAria("sk-base-price", errors.basePrice?.message)}
                 placeholder="e.g. 0"
-                className="h-10 rounded-xl"
               />
             </Field>
 
@@ -874,9 +873,7 @@ export function SkillOsCourseForm({
               label="Discounted / Selling Price (INR)"
               htmlFor="sk-disc-price"
               error={errors.discountedPrice?.message}
-              className="md:col-span-4 gap-1.5"
-              labelClassName="text-xs font-semibold"
-              errorClassName="text-[11px]"
+              className="md:col-span-4"
             >
               <Input
                 id="sk-disc-price"
@@ -885,46 +882,47 @@ export function SkillOsCourseForm({
                 {...register("discountedPrice")}
                 {...fieldAria("sk-disc-price", errors.discountedPrice?.message)}
                 placeholder="e.g. 0"
-                className="h-10 rounded-xl"
               />
             </Field>
 
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold">
-                Offer Expires At (Optional)
-              </Label>
+            <Field
+              label="Offer Expires At"
+              htmlFor="sk-discount-expires"
+              optional
+              className="md:col-span-4"
+            >
               <DatePicker
                 date={discountExpiresAt}
                 onDateChange={setDiscountExpiresAt}
                 placeholder="Select expiry date"
-                className="h-10 rounded-xl"
+                className="h-8 rounded-md"
                 clearable
                 aria-label="Offer Expires At"
               />
-            </div>
+            </Field>
           </div>
         </Card>
 
         {/* Section 4: Instructor */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/80 mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <UserCheck className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <UserCheck className="size-4.5" />
               </div>
               <div className="flex flex-col">
                 <h3 className="text-sm font-bold text-foreground">Instructor</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Select an existing instructor or create a new instructor profile for the sidebar card.
                 </p>
               </div>
             </div>
-            <div className="flex self-start sm:self-auto items-center gap-1 rounded-xl border border-border bg-muted/40 p-1">
+            <div className="flex self-start sm:self-auto items-center gap-1 rounded-full border border-border bg-muted/40 p-1">
               <button
                 type="button"
                 onClick={() => setValue("instructorMode", "existing")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${instructorMode === "existing"
-                    ? "bg-background text-foreground shadow-2xs"
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${instructorMode === "existing"
+                    ? "bg-brand text-white shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                   }`}
               >
@@ -933,8 +931,8 @@ export function SkillOsCourseForm({
               <button
                 type="button"
                 onClick={() => setValue("instructorMode", "new")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${instructorMode === "new"
-                    ? "bg-background text-foreground shadow-2xs"
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${instructorMode === "new"
+                    ? "bg-brand text-white shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                   }`}
               >
@@ -945,16 +943,19 @@ export function SkillOsCourseForm({
 
           {instructorMode === "existing" ? (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-              <div className="md:col-span-6 flex flex-col gap-1.5">
-                <Label htmlFor="sk-instructor" className="text-xs font-semibold">Select Instructor</Label>
-                <Select value={instructorId} onValueChange={(v) => setValue("instructorId", v || "")}>
-                  <SelectTrigger id="sk-instructor" className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+              <Field
+                label="Select Instructor"
+                htmlFor="sk-instructor"
+                className="md:col-span-6"
+              >
+                <Select value={instructorId} onValueChange={(v) => setValue("instructorId", v || "")} modal={false}>
+                  <SelectTrigger id="sk-instructor" className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm">
                     <SelectValue placeholder="Default (SkillOS Faculty)">
                       {instructors.find((i) => i.id === instructorId)?.name ??
                         "Default (SkillOS Faculty)"}
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent style={{ maxHeight: "200px" }}>
                     {instructors.map((inst) => (
                       <SelectItem key={inst.id} value={inst.id}>
                         {inst.name} — {inst.title}
@@ -962,12 +963,12 @@ export function SkillOsCourseForm({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
               {(() => {
                 const selectedInst = instructors.find((i) => i.id === instructorId);
                 return (
-                  <div className="md:col-span-6 flex items-center gap-3 h-10 rounded-xl border border-border/70 bg-muted/20 px-3.5">
-                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">
+                  <div className="md:col-span-6 flex items-center gap-3 h-8 rounded-md border border-border/70 bg-muted/25 px-3">
+                    <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand">
                       {(selectedInst?.name ?? "SF")
                         .split(" ")
                         .slice(0, 2)
@@ -991,8 +992,10 @@ export function SkillOsCourseForm({
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left: Avatar Upload */}
-              <div className="lg:col-span-5 flex flex-col gap-1.5">
-                <Label className="text-xs font-semibold">Avatar Image (1:1)</Label>
+              <div className="lg:col-span-5 flex flex-col gap-2">
+                <div className="flex min-h-5 items-center">
+                  <Label className="leading-5">Avatar Image (1:1)</Label>
+                </div>
                 <ImageDropZone
                   value={newInstructorAvatarPreview}
                   ariaLabel="Instructor Avatar"
@@ -1020,16 +1023,13 @@ export function SkillOsCourseForm({
                   htmlFor="sk-inst-name"
                   required
                   error={errors.newInstructorName?.message}
-                  className="sm:col-span-6 gap-1.5"
-                  labelClassName="text-xs font-semibold"
-                  errorClassName="text-[11px]"
+                  className="sm:col-span-6"
                 >
                   <Input
                     id="sk-inst-name"
                     {...register("newInstructorName")}
                     {...fieldAria("sk-inst-name", errors.newInstructorName?.message)}
                     placeholder="e.g. Dr. Aarav Sharma"
-                    className="h-10 rounded-xl"
                   />
                 </Field>
                 <Field
@@ -1037,16 +1037,13 @@ export function SkillOsCourseForm({
                   htmlFor="sk-inst-title"
                   required
                   error={errors.newInstructorTitle?.message}
-                  className="sm:col-span-6 gap-1.5"
-                  labelClassName="text-xs font-semibold"
-                  errorClassName="text-[11px]"
+                  className="sm:col-span-6"
                 >
                   <Input
                     id="sk-inst-title"
                     {...register("newInstructorTitle")}
                     {...fieldAria("sk-inst-title", errors.newInstructorTitle?.message)}
                     placeholder="e.g. Principal AI Architect"
-                    className="h-10 rounded-xl"
                   />
                 </Field>
                 <Field
@@ -1054,9 +1051,7 @@ export function SkillOsCourseForm({
                   htmlFor="sk-inst-bio"
                   required
                   error={errors.newInstructorBio?.message}
-                  className="sm:col-span-12 gap-1.5"
-                  labelClassName="text-xs font-semibold"
-                  errorClassName="text-[11px]"
+                  className="sm:col-span-12"
                 >
                   <Textarea
                     id="sk-inst-bio"
@@ -1064,11 +1059,14 @@ export function SkillOsCourseForm({
                     {...register("newInstructorBio")}
                     {...fieldAria("sk-inst-bio", errors.newInstructorBio?.message)}
                     placeholder="Instructor background and industry experience..."
-                    className="rounded-xl resize-none"
+                    className="rounded-md resize-none text-base md:text-sm"
                   />
                 </Field>
-                <div className="sm:col-span-5 flex flex-col gap-1.5">
-                  <Label htmlFor="sk-inst-exp" className="text-xs font-semibold">Years Experience</Label>
+                <Field
+                  label="Years Experience"
+                  htmlFor="sk-inst-exp"
+                  className="sm:col-span-5"
+                >
                   <Controller
                     control={control}
                     name="newInstructorExp"
@@ -1082,18 +1080,17 @@ export function SkillOsCourseForm({
                         value={field.value}
                         onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))}
                         placeholder="e.g. 12"
-                        className="h-10 rounded-xl"
                       />
                     )}
                   />
-                </div>
-                <div className="sm:col-span-7 flex flex-col gap-1.5">
-                  <Label className="text-xs font-semibold invisible hidden sm:block">
-                    Verification
-                  </Label>
+                </Field>
+                <div className="sm:col-span-7 flex flex-col gap-2">
+                  <div className="hidden min-h-5 items-center sm:flex">
+                    <Label className="leading-5 invisible">Verification</Label>
+                  </div>
                   <label
                     htmlFor="inst-verified"
-                    className="flex h-10 items-center justify-between gap-3 rounded-xl border border-border/80 bg-muted/20 px-3.5 cursor-pointer hover:bg-muted/35 transition-colors"
+                    className="flex h-8 items-center justify-between gap-3 rounded-md border border-border/80 bg-muted/25 px-3 cursor-pointer hover:bg-muted/40 transition-colors"
                   >
                     <span className="text-xs font-semibold text-foreground">
                       Verified Instructor Badge
@@ -1118,55 +1115,56 @@ export function SkillOsCourseForm({
 
         {/* Section 9: Curriculum Initialization (Create mode only) */}
         {mode === "create" && (
-          <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-border/80 mb-5">
-              <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <Layers className="size-4" />
+          <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+            <div className="mb-5 flex items-center gap-3 border-b border-border/80 pb-4">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <Layers className="size-4.5" />
               </div>
               <div className="flex flex-col">
                 <h3 className="text-sm font-bold text-foreground">Curriculum Initialization</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Optionally create the first module now so you can immediately add lectures, labs, and assignments.
                 </p>
               </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sk-init-module" className="text-xs font-semibold">
-                Initial Module Title{" "}
-                <span className="font-normal text-muted-foreground">(optional)</span>
-              </Label>
+            <Field
+              label="Initial Module Title"
+              htmlFor="sk-init-module"
+              optional
+            >
               <Input
                 id="sk-init-module"
                 {...register("initialModuleName")}
                 placeholder="Module 1: Course Overview & Introduction"
-                className="h-10 rounded-xl"
               />
-            </div>
+            </Field>
           </Card>
         )}
 
         {/* Bottom Submit */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link href={coursesBasePath}>
-            <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold h-9 px-4">
-              Cancel
-            </Button>
-          </Link>
+        <div className="flex items-center justify-end gap-3">
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={coursesBasePath} />}
+            className="h-10 rounded-full px-5 text-[15px] font-semibold"
+          >
+            Cancel
+          </Button>
           <Button
             type="submit"
-            size="sm"
             disabled={isSubmitting}
-            className="rounded-xl text-xs font-semibold h-9 px-5 bg-brand text-white shadow-2xs hover:bg-brand/90 gap-1.5"
+            className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-3.5 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
                 Saving...
               </>
             ) : (
               <>
-                <Check className="size-3.5" />
                 {mode === "create" ? "Create SkillOS Course" : "Save Changes"}
+                <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
               </>
             )}
           </Button>

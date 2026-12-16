@@ -83,6 +83,7 @@ export function CatalogTile({ programmes: showProgrammes, courses: showCourses }
       tone="accent"
       label={parts.map((p) => p.label).join(" · ")}
       value={tileValue(combined, () => parts.map((p) => (p.total ?? 0).toLocaleString()).join(" · "))}
+      hint={!combined.isPending && !combined.isError ? "Active curriculum" : undefined}
     />
   );
 }

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAdminLearnerStats } from "@/features/admin-learners/data/queries";
+import { cn } from "@/lib/utils";
 import type { AdminLearnerRegistrationPointDto } from "@/services/admin-learners-api";
 import { CardQueryState, DashboardCard } from "./dashboard-card";
 
@@ -41,16 +43,41 @@ function RegistrationBars({ points, range }: { points: AdminLearnerRegistrationP
         ))}
       </div>
       <div aria-hidden="true" className="flex flex-1 flex-col gap-2">
-        <div className="flex flex-1 items-end gap-2 border-b border-border bg-[linear-gradient(var(--color-border)_1px,transparent_1px)] bg-size-[100%_25%] sm:gap-2.5">
-          {points.map((p, i) => (
-            <div
-              key={`${p.year}-${p.month}`}
-              title={`${p.label} ${p.year}: ${p.count.toLocaleString()} students`}
-              className={i === points.length - 1 ? "flex-1 rounded-t-md bg-brand" : "flex-1 rounded-t-md bg-brand-soft-50"}
-              style={{ height: `${(p.count / ceiling) * 100}%` }}
-            />
-          ))}
-        </div>
+        <TooltipProvider delay={0}>
+          <div className="flex flex-1 items-end gap-2 border-b border-border bg-[linear-gradient(var(--color-border)_1px,transparent_1px)] bg-size-[100%_25%] sm:gap-2.5">
+            {points.map((p, i) => {
+              const heightPct = (p.count / ceiling) * 100;
+              const isLast = i === points.length - 1;
+              const studentLabel = p.count === 1 ? "student" : "students";
+
+              return (
+                <div key={`${p.year}-${p.month}`} className="group flex h-full flex-1 items-end">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <div
+                          className={cn(
+                            "w-full rounded-t-md transition-opacity duration-150 group-hover:opacity-85",
+                            p.count > 0 ? (isLast ? "bg-brand" : "bg-brand-soft-50") : "h-4 bg-transparent",
+                          )}
+                          style={p.count > 0 ? { height: `${heightPct}%` } : undefined}
+                        />
+                      }
+                    />
+                    <TooltipContent side="top" sideOffset={6} className="rounded-lg px-3 py-1.5">
+                      <span className="font-semibold">
+                        {p.label} {p.year}:
+                      </span>
+                      <span className="tabular-nums">
+                        {p.count.toLocaleString()} {studentLabel}
+                      </span>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              );
+            })}
+          </div>
+        </TooltipProvider>
         <div className="flex gap-2 text-[11px] text-muted-foreground sm:gap-2.5">
           {points.map((p) => (
             <span key={`${p.year}-${p.month}`} className="flex-1 text-center">

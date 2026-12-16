@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
-  Check,
   GraduationCap,
   Image as ImageIcon,
   Layers,
@@ -15,9 +14,10 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { Badge } from "@/components/ui/badge";
+import { Field } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -269,7 +269,7 @@ export function AddCoursePage({
   }
 
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div className="flex flex-col gap-6">
       {/* Top Breadcrumb & Header */}
       <div className="flex flex-col gap-4">
         <Link
@@ -282,13 +282,13 @@ export function AddCoursePage({
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <div className="flex flex-wrap items-end gap-2.5">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 Register New Course
               </h1>
-              <Badge variant="secondary" className="font-semibold text-brand">
+              <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
                 Academic Curriculum
-              </Badge>
+              </span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground">
               Add a new course to your college catalogue, map it to a programme and semester, and prepare its learning units.
@@ -296,27 +296,29 @@ export function AddCoursePage({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link href={coursesBasePath}>
-              <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold h-9">
-                Cancel
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={coursesBasePath} />}
+              className="h-10 rounded-full px-5 text-[15px] font-semibold"
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               form="add-course-form"
-              size="sm"
               disabled={createMutation.isPending}
-              className="rounded-xl text-xs font-semibold h-9 bg-brand text-white shadow-2xs hover:bg-brand/90 gap-1.5"
+              className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover"
             >
               {createMutation.isPending ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" />
                   Creating Course...
                 </>
               ) : (
                 <>
-                  <Check className="size-3.5" />
                   Create Course
+                  <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
                 </>
               )}
             </Button>
@@ -326,54 +328,56 @@ export function AddCoursePage({
 
       <form id="add-course-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
         {/* Section 1: Course Identity & Academic Placement */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-border/80 mb-5">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-              <GraduationCap className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex items-center gap-3 border-b border-border/80 pb-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <GraduationCap className="size-4.5" />
             </div>
             <div className="flex flex-col">
-              <h3 className="text-sm font-bold text-foreground">Course Identification & Mapping</h3>
-              <p className="text-[11px] text-muted-foreground">Primary course metadata, department association, and credit weighting.</p>
+              <h3 className="text-sm font-bold text-foreground">Course Identification &amp; Mapping</h3>
+              <p className="text-xs text-muted-foreground">Primary course metadata, department association, and credit weighting.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             {isSuperAdmin && (
-              <div className="md:col-span-12 flex flex-col gap-1.5">
-                <Label className="text-xs font-semibold text-foreground">
-                  Course Type <span className="text-rose-500">*</span>
-                </Label>
+              <div className="md:col-span-12 flex flex-col gap-2">
+                <div className="flex min-h-5 items-center">
+                  <Label className="leading-5">
+                    Course Type<span aria-hidden="true">*</span>
+                  </Label>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setCourseType("university")}
                     className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${courseType === "university"
-                        ? "border-brand bg-brand/5 ring-2 ring-brand/20"
-                        : "border-border bg-background hover:bg-muted/30"
+                        ? "border-brand bg-brand-soft/40 ring-2 ring-brand/20"
+                        : "border-border/70 bg-muted/25 hover:bg-muted/40"
                       }`}
                   >
-                    <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "university" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>
+                    <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "university" ? "bg-brand text-white" : "bg-brand-soft text-brand"}`}>
                       <GraduationCap className="size-4" />
                     </div>
                     <div className="flex flex-col">
                       <span className="text-sm font-semibold text-foreground">University Course</span>
-                      <span className="text-[11px] text-muted-foreground">Mapped to a programme, semester &amp; credits</span>
+                      <span className="text-xs text-muted-foreground">Mapped to a programme, semester &amp; credits</span>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCourseType("skillos")}
                     className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${courseType === "skillos"
-                        ? "border-brand bg-brand/5 ring-2 ring-brand/20"
-                        : "border-border bg-background hover:bg-muted/30"
+                        ? "border-brand bg-brand-soft/40 ring-2 ring-brand/20"
+                        : "border-border/70 bg-muted/25 hover:bg-muted/40"
                       }`}
                   >
-                    <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "skillos" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>
+                    <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${courseType === "skillos" ? "bg-brand text-white" : "bg-brand-soft text-brand"}`}>
                       <BookOpen className="size-4" />
                     </div>
                     <div className="flex flex-col">
                       <span className="text-sm font-semibold text-foreground">SkillOS Course</span>
-                      <span className="text-[11px] text-muted-foreground">Published directly to the All Courses catalog</span>
+                      <span className="text-xs text-muted-foreground">Published directly to the All Courses catalog</span>
                     </div>
                   </button>
                 </div>
@@ -381,34 +385,39 @@ export function AddCoursePage({
             )}
 
             {/* Title */}
-            <div className="md:col-span-8 flex flex-col gap-1.5">
-              <Label htmlFor="course-title" className="text-xs font-semibold text-foreground">
-                Course Title <span className="text-rose-500">*</span>
-              </Label>
+            <Field
+              label="Course Title"
+              htmlFor="course-title"
+              required
+              error={errors.title}
+              className="md:col-span-8"
+            >
               <Input
                 id="course-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Design & Analysis of Algorithms"
-                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.title ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                aria-invalid={Boolean(errors.title)}
               />
-              {errors.title && <span className="text-[11px] text-destructive">{errors.title}</span>}
-            </div>
+            </Field>
 
             {/* Course Code */}
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="course-code" className="text-xs font-semibold text-foreground">
-                Course Code <span className="text-rose-500">*</span>
-              </Label>
+            <Field
+              label="Course Code"
+              htmlFor="course-code"
+              required
+              error={errors.courseCode}
+              className="md:col-span-4"
+            >
               <Input
                 id="course-code"
                 value={courseCode}
                 onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
                 placeholder="e.g. CS401"
-                className={`h-10 w-full rounded-xl text-sm font-medium uppercase placeholder:normal-case placeholder:font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.courseCode ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                className="font-mono uppercase placeholder:normal-case placeholder:font-sans"
+                aria-invalid={Boolean(errors.courseCode)}
               />
-              {errors.courseCode && <span className="text-[11px] text-destructive">{errors.courseCode}</span>}
-            </div>
+            </Field>
 
             {/* University (SuperAdmin only) */}
             {isSuperAdmin && (
@@ -439,140 +448,167 @@ export function AddCoursePage({
             )}
 
             {/* Programme, Batch / Cohort, Semester & Credits */}
-            <div className="md:col-span-6 flex flex-col gap-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
-                    Programme <span className="text-rose-500">*</span>
-                  </Label>
-                  <Select
-                    value={departmentId}
-                    onValueChange={handleProgrammeChange}
-                    disabled={isSuperAdmin && !universityId}
-                  >
-                    <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.departmentId ? "border-destructive" : ""}`}>
-                      <SelectValue placeholder={isSuperAdmin && !universityId ? "Select a university first" : "Select Programme"}>{selectedDepartmentLabel}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      {isDepartmentsLoading ? (
-                        <SelectItem value="loading" disabled>Loading programmes...</SelectItem>
-                      ) : departments.length === 0 ? (
-                        <SelectItem value="empty" disabled>No programmes available</SelectItem>
-                      ) : (
-                        departments.map((dept) => (
-                          <SelectItem key={dept.id} value={String(dept.id)}>
-                            {dept.name}
-                          </SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {errors.departmentId && <span className="text-[11px] text-destructive">{errors.departmentId}</span>}
-                </div>
+            <Field
+              label="Programme"
+              htmlFor="course-programme"
+              required
+              error={errors.departmentId}
+              className="md:col-span-6"
+            >
+              <Select
+                value={departmentId}
+                onValueChange={handleProgrammeChange}
+                disabled={isSuperAdmin && !universityId}
+                modal={false}
+              >
+                <SelectTrigger
+                  id="course-programme"
+                  aria-invalid={Boolean(errors.departmentId)}
+                  className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm"
+                >
+                  <SelectValue placeholder={isSuperAdmin && !universityId ? "Select a university first" : "Select Programme"}>
+                    {selectedDepartmentLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent style={{ maxHeight: "200px" }}>
+                  {isDepartmentsLoading ? (
+                    <SelectItem value="loading" disabled>Loading programmes...</SelectItem>
+                  ) : departments.length === 0 ? (
+                    <SelectItem value="empty" disabled>No programmes available</SelectItem>
+                  ) : (
+                    departments.map((dept) => (
+                      <SelectItem key={dept.id} value={String(dept.id)}>
+                        {dept.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </Field>
 
-                <div className="md:col-span-6 flex flex-col gap-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
-                    Batch / Cohort <span className="text-rose-500">*</span>
-                  </Label>
-                  <Select
-                    value={batchId}
-                    onValueChange={handleBatchChange}
-                    disabled={!departmentId}
-                  >
-                    <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.batchId ? "border-destructive" : ""}`}>
-                      <SelectValue placeholder="Select Batch / Cohort">{selectedBatchLabel}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      {isBatchesLoading ? (
-                        <SelectItem value="loading" disabled>Loading batches...</SelectItem>
-                      ) : availableBatches.length === 0 ? (
-                        <SelectItem value="empty" disabled>No batches available for this programme</SelectItem>
-                      ) : (
-                        availableBatches.map((batch) => (
-                          <SelectItem key={batch.id} value={batch.id}>
-                            {batch.code ? `${batch.name} (${batch.code})` : batch.name}
-                          </SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {errors.batchId && <span className="text-[11px] text-destructive">{errors.batchId}</span>}
-                </div>
+            <Field
+              label="Batch / Cohort"
+              htmlFor="course-batch"
+              required
+              error={errors.batchId}
+              className="md:col-span-6"
+            >
+              <Select
+                value={batchId}
+                onValueChange={handleBatchChange}
+                disabled={!departmentId}
+                modal={false}
+              >
+                <SelectTrigger
+                  id="course-batch"
+                  aria-invalid={Boolean(errors.batchId)}
+                  className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm"
+                >
+                  <SelectValue placeholder="Select Batch / Cohort">{selectedBatchLabel}</SelectValue>
+                </SelectTrigger>
+                <SelectContent style={{ maxHeight: "200px" }}>
+                  {isBatchesLoading ? (
+                    <SelectItem value="loading" disabled>Loading batches...</SelectItem>
+                  ) : availableBatches.length === 0 ? (
+                    <SelectItem value="empty" disabled>No batches available for this programme</SelectItem>
+                  ) : (
+                    availableBatches.map((batch) => (
+                      <SelectItem key={batch.id} value={batch.id}>
+                        {batch.code ? `${batch.name} (${batch.code})` : batch.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </Field>
 
-                <div className="md:col-span-6 flex flex-col gap-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
-                    Semester <span className="text-rose-500">*</span>
-                  </Label>
-                  <Select
-                    value={semester}
-                    onValueChange={(val) => setSemester(val || "")}
-                    disabled={!batchId}
-                  >
-                    <SelectTrigger className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.semester ? "border-destructive" : ""}`}>
-                      <SelectValue placeholder={!batchId ? "Select a batch first" : "Select Semester"}>
-                        {semester ? `Semester ${semester}` : !batchId ? "Select a batch first" : "Select Semester"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableSemesters.length === 0 ? (
-                        <SelectItem value="empty" disabled>No semesters configured for this batch</SelectItem>
-                      ) : (
-                        availableSemesters.map((s) => (
-                          <SelectItem key={s} value={String(s)}>
-                            Semester {s}
-                          </SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {errors.semester && <span className="text-[11px] text-destructive">{errors.semester}</span>}
-                </div>
+            <Field
+              label="Semester"
+              htmlFor="course-semester"
+              required
+              error={errors.semester}
+              className="md:col-span-6"
+            >
+              <Select
+                value={semester}
+                onValueChange={(val) => setSemester(val || "")}
+                disabled={!batchId}
+                modal={false}
+              >
+                <SelectTrigger
+                  id="course-semester"
+                  aria-invalid={Boolean(errors.semester)}
+                  className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm"
+                >
+                  <SelectValue placeholder={!batchId ? "Select a batch first" : "Select Semester"}>
+                    {semester ? `Semester ${semester}` : !batchId ? "Select a batch first" : "Select Semester"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent style={{ maxHeight: "200px" }}>
+                  {availableSemesters.length === 0 ? (
+                    <SelectItem value="empty" disabled>No semesters configured for this batch</SelectItem>
+                  ) : (
+                    availableSemesters.map((s) => (
+                      <SelectItem key={s} value={String(s)}>
+                        Semester {s}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </Field>
 
-                <div className="md:col-span-6 flex flex-col gap-1.5">
-                  <Label htmlFor="course-credits" className="text-xs font-semibold text-foreground">
-                    Credits <span className="text-rose-500">*</span>
-                  </Label>
-                  <Input
-                    id="course-credits"
-                    type="number"
-                    step="0.5"
-                    min="1"
-                    max="10"
-                    value={credits}
-                    placeholder="e.g. 4"
-                    onChange={(e) => setCredits(e.target.value)}
-                    className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.credits ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
-                  />
-                  {errors.credits && <span className="text-[11px] text-destructive">{errors.credits}</span>}
-                </div>
+            <Field
+              label="Credits"
+              htmlFor="course-credits"
+              required
+              error={errors.credits}
+              className="md:col-span-6"
+            >
+              <Input
+                id="course-credits"
+                type="number"
+                step="0.5"
+                min="1"
+                max="10"
+                value={credits}
+                placeholder="e.g. 4"
+                onChange={(e) => setCredits(e.target.value)}
+                aria-invalid={Boolean(errors.credits)}
+              />
+            </Field>
           </div>
         </Card>
 
         {/* Section 2: Syllabus Overview & Specifications */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-border/80 mb-5">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-              <BookOpen className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex items-center gap-3 border-b border-border/80 pb-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <BookOpen className="size-4.5" />
             </div>
             <div className="flex flex-col">
-              <h3 className="text-sm font-bold text-foreground">Syllabus Overview & Specifications</h3>
-              <p className="text-[11px] text-muted-foreground">Course description, target academic difficulty, and duration parameters.</p>
+              <h3 className="text-sm font-bold text-foreground">Syllabus Overview &amp; Specifications</h3>
+              <p className="text-xs text-muted-foreground">Course description, target academic difficulty, and duration parameters.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             {/* Overview / Subtitle */}
-            <div className="md:col-span-12 flex flex-col gap-1.5">
-              <Label htmlFor="course-subtitle" className="text-xs font-semibold text-foreground">
-                Course Description & Learning Objectives
-              </Label>
+            <Field
+              label="Course Description & Learning Objectives"
+              htmlFor="course-subtitle"
+              optional
+              className="md:col-span-12"
+            >
               <Textarea
                 id="course-subtitle"
                 rows={3}
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="Provide a comprehensive summary of what students will master in this course, key competencies, and prerequisites..."
-                className="text-sm rounded-xl bg-background border border-border/80 p-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs min-h-[96px]"
+                className="min-h-[96px] rounded-md border-input bg-background p-2.5 text-base md:text-sm"
               />
-            </div>
+            </Field>
 
             {/* Banner Image */}
             <div className="md:col-span-12 flex flex-col gap-1.5">
@@ -607,17 +643,21 @@ export function AddCoursePage({
             </div>
 
             {/* Difficulty */}
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-foreground">
-                Academic Rigor / Level
-              </Label>
-              <Select value={difficulty} onValueChange={(val) => setDifficulty(val || "2")}>
-                <SelectTrigger className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs">
+            <Field
+              label="Academic Rigor / Level"
+              htmlFor="course-difficulty"
+              className="md:col-span-4"
+            >
+              <Select value={difficulty} onValueChange={(val) => setDifficulty(val || "2")} modal={false}>
+                <SelectTrigger
+                  id="course-difficulty"
+                  className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm"
+                >
                   <SelectValue placeholder="Difficulty">
                     {difficulties.find((d) => String(d.id) === difficulty)?.name ?? "Intermediate"}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent style={{ maxHeight: "200px" }}>
                   {difficulties.map((d) => (
                     <SelectItem key={d.id} value={String(d.id)}>
                       {d.name}
@@ -625,13 +665,16 @@ export function AddCoursePage({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
             {/* Duration Weeks */}
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="course-duration" className="text-xs font-semibold text-foreground">
-                Duration (Weeks) <span className="text-rose-500">*</span>
-              </Label>
+            <Field
+              label="Duration (Weeks)"
+              htmlFor="course-duration"
+              required
+              error={errors.durationWeeks}
+              className="md:col-span-4"
+            >
               <Input
                 id="course-duration"
                 type="number"
@@ -640,16 +683,18 @@ export function AddCoursePage({
                 value={durationWeeks}
                 placeholder="e.g. 16"
                 onChange={(e) => setDurationWeeks(e.target.value)}
-                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.durationWeeks ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                aria-invalid={Boolean(errors.durationWeeks)}
               />
-              {errors.durationWeeks && <span className="text-[11px] text-destructive">{errors.durationWeeks}</span>}
-            </div>
+            </Field>
 
             {/* Total Hours */}
-            <div className="md:col-span-4 flex flex-col gap-1.5">
-              <Label htmlFor="course-hours" className="text-xs font-semibold text-foreground">
-                Total Teaching Hours <span className="text-rose-500">*</span>
-              </Label>
+            <Field
+              label="Total Teaching Hours"
+              htmlFor="course-hours"
+              required
+              error={errors.totalHours}
+              className="md:col-span-4"
+            >
               <Input
                 id="course-hours"
                 type="number"
@@ -658,40 +703,39 @@ export function AddCoursePage({
                 value={totalHours}
                 placeholder="e.g. 60"
                 onChange={(e) => setTotalHours(e.target.value)}
-                className={`h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs ${errors.totalHours ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                aria-invalid={Boolean(errors.totalHours)}
               />
-              {errors.totalHours && <span className="text-[11px] text-destructive">{errors.totalHours}</span>}
-            </div>
+            </Field>
           </div>
         </Card>
 
         {/* Section 3: Initial Curriculum Unit */}
-        <Card className="rounded-2xl border border-border p-6 shadow-2xs bg-card">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-border/80 mb-5">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-              <Layers className="size-4" />
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex items-center gap-3 border-b border-border/80 pb-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <Layers className="size-4.5" />
             </div>
             <div className="flex flex-col">
               <h3 className="text-sm font-bold text-foreground">Curriculum Initialization</h3>
-              <p className="text-[11px] text-muted-foreground">Sets up the initial module structure so you can immediately begin adding lessons and coding labs.</p>
+              <p className="text-xs text-muted-foreground">Sets up the initial module structure so you can immediately begin adding lessons and coding labs.</p>
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="initial-module" className="text-xs font-semibold text-foreground">
-                Initial Module Title <span className="font-normal text-muted-foreground">(optional)</span>
-              </Label>
+            <Field
+              label="Initial Module Title"
+              htmlFor="initial-module"
+              optional
+            >
               <Input
                 id="initial-module"
                 value={initialModule}
                 onChange={(e) => setInitialModule(e.target.value)}
                 placeholder="Unit 1: Introduction & Fundamentals"
-                className="h-10 w-full rounded-xl text-sm font-normal bg-background border border-border/80 px-3 hover:bg-muted/10 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 transition-all shadow-2xs"
               />
-            </div>
+            </Field>
 
-            <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 text-xs text-muted-foreground">
+            <div className="rounded-xl border border-border/70 bg-muted/25 p-4 text-xs text-muted-foreground">
               <span>
                 Once created, the course workspace opens automatically, allowing you to add interactive coding labs, lecture video recordings, slide decks, and assignments unit by unit.
               </span>
@@ -700,27 +744,29 @@ export function AddCoursePage({
         </Card>
 
         {/* Bottom Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link href={coursesBasePath}>
-            <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold h-9 px-4">
-              Cancel
-            </Button>
-          </Link>
+        <div className="flex items-center justify-end gap-3">
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={coursesBasePath} />}
+            className="h-10 rounded-full px-5 text-[15px] font-semibold"
+          >
+            Cancel
+          </Button>
           <Button
             type="submit"
-            size="sm"
             disabled={createMutation.isPending}
-            className="rounded-xl text-xs font-semibold h-9 px-5 bg-brand text-white shadow-2xs hover:bg-brand/90 gap-1.5"
+            className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover"
           >
             {createMutation.isPending ? (
               <>
-                <Loader2 className="size-3.5 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
                 Creating Course...
               </>
             ) : (
               <>
-                <Check className="size-3.5" />
-                Create Course & Open Curriculum
+                Create Course &amp; Open Curriculum
+                <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
               </>
             )}
           </Button>

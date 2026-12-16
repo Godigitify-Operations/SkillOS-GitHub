@@ -94,6 +94,7 @@ export function SelectField<T extends FieldValues>({
           const selected = options.find((o) => o.value === field.value);
           return (
             <Select
+              modal={false}
               value={field.value ? field.value : null}
               onValueChange={(value) => {
                 field.onChange(value ?? "");
@@ -104,7 +105,7 @@ export function SelectField<T extends FieldValues>({
               <SelectTrigger
                 id={id}
                 className={cn(
-                  "h-8 w-full rounded-lg bg-transparent px-2.5 text-base font-normal shadow-none hover:bg-transparent data-[size=default]:h-8 md:text-sm dark:hover:bg-input/30",
+                  "h-8 data-[size=default]:h-8 w-full rounded-md bg-transparent px-2.5 py-1 text-base font-normal shadow-none hover:bg-transparent md:text-sm dark:hover:bg-input/30",
                   inputClassName,
                 )}
                 {...fieldAria(id, error, description)}
@@ -113,7 +114,7 @@ export function SelectField<T extends FieldValues>({
                   {selected ? selected.label : undefined}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent style={{ maxHeight: "200px" }}>
                 {options.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}

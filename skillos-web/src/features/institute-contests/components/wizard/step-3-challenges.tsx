@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { comingSoon } from "@/lib/coming-soon";
+import { Field } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -33,6 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -361,51 +363,40 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     <div className="flex flex-col gap-5">
       {/* Top 3 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
+        <Card className="flex-row items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white">
             <ClipboardList className="size-5" />
           </div>
-          <div>
-            <p className="text-[26px] leading-none font-bold tabular-nums text-foreground">
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
               {state.problems.length}
             </p>
-            <p className="mt-1 text-xs font-semibold text-foreground">Problems Selected</p>
-            <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600">
-              ✓ Ready for compiler sandbox
-            </p>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">Problems Selected</p>
           </div>
         </Card>
 
-        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-amber-500 text-white">
+        <Card className="flex-row items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
             <BarChart3 className="size-5" />
           </div>
-          <div>
-            <p className="text-[26px] leading-none font-bold tabular-nums text-foreground">
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
               {totalPoints}
             </p>
-            <p className="mt-1 text-xs font-semibold text-foreground">Total Points Weight</p>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
-              {state.problems.length > 0
-                ? `${Math.round(totalPoints / state.problems.length)} pts standard (normalized avg)`
-                : "No problems selected"}
-            </p>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">Total Points Weight</p>
           </div>
         </Card>
 
-        <Card className="flex-row items-start gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
+        <Card className="flex-row items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white">
             <Clock className="size-5" />
           </div>
-          <div>
-            <p className="text-[26px] leading-none font-bold tabular-nums text-foreground">
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
               {estDuration}{" "}
-              <span className="text-sm font-semibold text-foreground">mins</span>
+              <span className="text-sm font-semibold text-muted-foreground">mins</span>
             </p>
-            <p className="mt-1 text-xs font-semibold text-foreground">Est. Target Duration</p>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
-              Contest window: {state.durationMinutes} mins
-            </p>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">Est. Target Duration</p>
           </div>
         </Card>
       </div>
@@ -413,26 +404,27 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       {/* Filter & Actions Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[200px] flex-1 sm:max-w-[240px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
-              className="h-10 rounded-lg border-border bg-white pl-8.5 text-xs sm:text-sm"
+              placeholder="Search problems..."
+              className="h-9 rounded-full border-border bg-card pl-9 text-sm"
             />
           </div>
 
           <Select
             value={difficultyFilter}
             onValueChange={(val) => setDifficultyFilter(val || "all")}
+            modal={false}
           >
-            <SelectTrigger className="h-10 w-[155px] rounded-lg border-border bg-white text-xs font-medium text-foreground">
+            <SelectTrigger className="h-9 w-[160px] rounded-full border-border bg-card px-4 text-sm font-medium text-foreground">
               <SelectValue>
                 {difficultyFilter === "all" ? "All Difficulties" : difficultyFilter}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent style={{ maxHeight: "200px" }}>
               <SelectItem value="all">All Difficulties</SelectItem>
               <SelectItem value="Easy">Easy</SelectItem>
               <SelectItem value="Medium">Medium</SelectItem>
@@ -444,28 +436,28 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
         <div className="flex flex-wrap items-center gap-2.5">
           <Button
             type="button"
-            size="sm"
             onClick={() => setCustomModalOpen(true)}
-            className="h-10 gap-1.5 rounded-lg bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
+            className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-hover cursor-pointer"
           >
-            <Plus className="size-3.5" />
-            Create Custom Problem
+            <Plus className="size-4" />
+            Create Problem
           </Button>
 
           <Select
             value=""
             onValueChange={(val) => val && addFromBank(val)}
             disabled={availableBank.length === 0}
+            modal={false}
           >
-            <SelectTrigger className="h-10 w-[215px] rounded-lg border-border bg-white text-xs font-semibold text-foreground">
+            <SelectTrigger className="h-10 rounded-full border-border bg-card px-4 text-sm font-semibold text-foreground">
               <div className="flex items-center gap-1.5">
-                <Plus className="size-3.5 text-brand" />
+                <Plus className="size-4 text-brand" />
                 <span>
-                  {availableBank.length > 0 ? "Add From TechLearns Bank" : "All Bank Items Added"}
+                  {availableBank.length > 0 ? "Add from Bank" : "All Added"}
                 </span>
               </div>
             </SelectTrigger>
-            <SelectContent align="end">
+            <SelectContent align="end" style={{ maxHeight: "200px" }}>
               {availableBank.map((item) => (
                 <SelectItem key={item.id} value={item.id}>
                   {item.title} ({item.difficulty})
@@ -489,7 +481,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
             return (
               <Card
                 key={problem.id}
-                className="gap-0 rounded-[18px] border border-[#EDEBF8] bg-white p-4 ring-0 shadow-[0px_4px_16px_0px_rgba(79,47,224,0.05)] transition-colors hover:border-border"
+                className="gap-0 rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-border"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-start gap-2.5">
@@ -756,7 +748,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
 
         {/* Right 4 cols */}
         <div className="flex flex-col gap-4 lg:col-span-4">
-          <Card className="gap-4 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-[0px_4px_18px_0px_rgba(89,64,204,0.07)]">
+          <Card className="gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <CardHeader className="flex flex-row items-start gap-3 space-y-0 p-0">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white">
                 <Code2 className="size-4" />
@@ -796,14 +788,14 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
               <div>
                 <p className="text-xs font-bold text-foreground">Default Limits &amp; Runtimes</p>
                 <div className="mt-2.5 flex flex-col gap-2 text-xs">
-                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Timer className="size-3.5 text-muted-foreground" />
                       Time Limit per Test
                     </span>
                     <span className="text-right text-xs font-semibold text-foreground">JudgeBox service default</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Code2 className="size-3.5 text-muted-foreground" />
                       Supported Languages
@@ -812,14 +804,14 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                       {state.languages.length} Active
                     </span>
                   </div>
-                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <HardDrive className="size-3.5 text-muted-foreground" />
                       Memory Ceiling
                     </span>
                     <span className="text-right text-xs font-semibold text-foreground">JudgeBox service default</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-[10px] border border-[#E3E0F3] bg-[#F9FBFF] px-3.5 py-3">
+                  <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-3">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <Monitor className="size-3.5 text-muted-foreground" />
                       Enabled languages
@@ -831,7 +823,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
             </CardContent>
           </Card>
 
-          <Card className="gap-2 rounded-[18px] border border-[#EDEBF8] bg-white p-5 ring-0 shadow-none">
+          <Card className="gap-2 rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex size-8 items-center justify-center rounded-lg bg-brand-tint text-brand">
               <Lightbulb className="size-4" />
             </div>
@@ -852,7 +844,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
           if (!open) resetCustomForm();
         }}
       >
-        <DialogContent className="inset-0 top-0 left-0 translate-x-0 translate-y-0 flex h-dvh w-screen max-w-none sm:max-w-none flex-col gap-0 rounded-none border-0 bg-[#F7F9FE] p-0 shadow-none">
+        <DialogContent className="inset-0 top-0 left-0 translate-x-0 translate-y-0 flex h-dvh w-screen max-w-none sm:max-w-none flex-col gap-0 rounded-none border-0 bg-background p-0 shadow-none">
           <DialogHeader className="shrink-0 gap-1.5 px-6 pt-5 pb-1">
             <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pr-10">
               <div>
@@ -877,43 +869,43 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
             <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 lg:grid-cols-12">
               {/* Left 7 cols: Problem Metadata & Statement */}
               <div className="flex flex-col gap-5 lg:col-span-7">
-                <div className="space-y-4 rounded-[18px] border border-[#EDEBF8] bg-white p-5">
-                  <div>
-                    <Label htmlFor="custom-prob-title" className="text-xs font-semibold text-foreground">
-                      Problem Title <span className="text-rose-500">*</span>
-                    </Label>
+                <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+                  <Field
+                    label="Problem Title"
+                    htmlFor="custom-prob-title"
+                    required
+                  >
                     <Input
                       id="custom-prob-title"
                       value={customTitle}
                       onChange={(e) => setCustomTitle(e.target.value)}
                       placeholder="e.g., Two Sum – Hash Map Lookup"
-                      className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 text-xs"
                     />
-                  </div>
+                  </Field>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div>
-                      <Label className="text-xs font-semibold text-foreground">Difficulty</Label>
+                    <Field label="Difficulty" htmlFor="custom-prob-difficulty">
                       <Select
                         value={customDifficulty}
                         onValueChange={(val) =>
                           setCustomDifficulty((val as ContestProblemConfig["difficulty"]) || "Medium")
                         }
+                        modal={false}
                       >
-                        <SelectTrigger className="mt-1.5 h-10 w-full rounded-[12px] border-border bg-muted/30 text-xs">
+                        <SelectTrigger
+                          id="custom-prob-difficulty"
+                          className="h-8 data-[size=default]:h-8 w-full rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm"
+                        >
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent style={{ maxHeight: "200px" }}>
                           <SelectItem value="Easy">Easy</SelectItem>
                           <SelectItem value="Medium">Medium</SelectItem>
                           <SelectItem value="Hard">Hard</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="custom-prob-pts" className="text-xs font-semibold text-foreground">
-                        Points (10–500)
-                      </Label>
+                    </Field>
+                    <Field label="Points (10–500)" htmlFor="custom-prob-pts">
                       <Input
                         id="custom-prob-pts"
                         type="number"
@@ -921,61 +913,60 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                         max={500}
                         value={customPoints}
                         onChange={(e) => setCustomPoints(Number(e.target.value) || 100)}
-                        className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 font-mono text-xs"
+                        className="font-mono"
                       />
-                    </div>
-                    <div>
-                      <Label htmlFor="custom-prob-tags" className="text-xs font-semibold text-foreground">
-                        Tags
-                      </Label>
+                    </Field>
+                    <Field label="Tags" htmlFor="custom-prob-tags">
                       <Input
                         id="custom-prob-tags"
                         value={customTagsInput}
                         onChange={(e) => setCustomTagsInput(e.target.value)}
                         placeholder="Arrays, Hashing"
-                        className="mt-1.5 h-10 rounded-[12px] border-border bg-muted/30 text-xs"
                       />
-                    </div>
+                    </Field>
                   </div>
 
-                  <div>
-                    <Label className="text-xs font-semibold text-foreground">
-                      Problem Description
-                    </Label>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex min-h-5 items-center">
+                      <Label className="leading-5">Problem Description</Label>
+                    </div>
                     <RichTextEditor
                       value={customDescription}
                       onChange={setCustomDescription}
                       ariaLabel="Problem description"
                       title={customTitle || "Problem Description"}
-                      className="mt-1.5"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-5">
-                  <Label htmlFor="custom-prob-sql" className="text-xs font-semibold text-foreground">
-                    SQL Setup Script <span className="font-normal text-muted-foreground">(Optional, SQL problems only)</span>
-                  </Label>
-                  <Textarea
-                    id="custom-prob-sql"
-                    rows={3}
-                    value={customSetupSql}
-                    maxLength={65536}
-                    onChange={(e) => setCustomSetupSql(e.target.value)}
-                    placeholder="CREATE TABLE ...; INSERT INTO ...;"
-                    className="mt-1.5 rounded-[12px] bg-muted/30 font-mono text-xs"
-                  />
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+                  <Field
+                    label="SQL Setup Script"
+                    htmlFor="custom-prob-sql"
+                    optional
+                    labelAction={<span className="text-xs leading-5 text-muted-foreground">SQL problems only</span>}
+                  >
+                    <Textarea
+                      id="custom-prob-sql"
+                      rows={3}
+                      value={customSetupSql}
+                      maxLength={65536}
+                      onChange={(e) => setCustomSetupSql(e.target.value)}
+                      placeholder="CREATE TABLE ...; INSERT INTO ...;"
+                      className="rounded-md font-mono text-base md:text-sm"
+                    />
+                  </Field>
                 </div>
               </div>
 
               {/* Right 5 cols: Test Cases */}
-              <div className="rounded-[18px] border border-[#EDEBF8] bg-white p-5 lg:col-span-5">
-                <div className="flex items-center justify-between gap-2 border-b border-border pb-3.5">
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-xs lg:col-span-5">
+                <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3.5">
                   <div>
                     <p className="text-sm font-bold text-foreground">
                       Test Cases <span className="text-rose-500">*</span>
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Add at least one test case. Hidden cases are only evaluated during final grading.
                     </p>
                   </div>
@@ -996,7 +987,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                         },
                       ])
                     }
-                    className="h-8 gap-1 rounded-full border-brand/30 px-3.5 text-xs font-semibold text-brand cursor-pointer"
+                    className="h-8 gap-1 rounded-full border-brand/25 bg-brand-soft px-3.5 text-xs font-semibold text-brand hover:bg-brand/15 cursor-pointer"
                   >
                     <Plus className="size-3.5" />
                     Add Case
@@ -1007,7 +998,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                   {customTestCases.map((tc, index) => (
                     <div
                       key={tc.id}
-                      className="space-y-2.5 rounded-[14px] border border-border bg-muted/20 p-3.5"
+                      className="space-y-2.5 rounded-xl border border-border/70 bg-muted/25 p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Input
@@ -1107,21 +1098,22 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                   ))}
                 </div>
 
-                <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
+                <div className="mt-5 flex justify-end gap-2.5 pt-2">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setCustomModalOpen(false)}
-                    className="h-9 rounded-md border-border bg-muted/30 px-5 text-xs font-semibold text-foreground hover:bg-slate-100 cursor-pointer"
+                    className="h-10 rounded-full px-5 text-[15px] font-semibold cursor-pointer"
                   >
                     Cancel
                   </Button>
                   <Button
                     type="button"
                     onClick={handleCreateCustom}
-                    className="h-9 rounded-md bg-brand px-5 text-xs font-bold text-white shadow-[0px_4px_6px_-1px_rgba(79,70,229,0.2)] hover:bg-brand-hover cursor-pointer"
+                    className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover cursor-pointer"
                   >
                     {editingProblemId ? "Save Problem" : "Add Problem"}
+                    <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
                   </Button>
                 </div>
               </div>

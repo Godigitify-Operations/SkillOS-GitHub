@@ -85,7 +85,7 @@ export function StepSelectInstitutionBatch({
                 }
               }}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+              <SelectTrigger className="h-11 w-full rounded-full border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
                 <SelectValue placeholder="Select institute">
                   <span className={activeUniversityName ? "text-foreground" : "text-muted-foreground font-normal"}>
                     {activeUniversityName || "Select institute"}
@@ -101,7 +101,7 @@ export function StepSelectInstitutionBatch({
               </SelectContent>
             </Select>
           ) : (
-            <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 p-3 sm:px-4 sm:py-3.5">
+            <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 p-3 sm:px-4 sm:py-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
                   <Building2 className="size-5" />
@@ -129,7 +129,7 @@ export function StepSelectInstitutionBatch({
             Target Batch / Cohort <span className="text-rose-500">*</span>
           </label>
           {isLoading ? (
-            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-md" />
           ) : batches.length > 0 ? (
             <Select
               value={selectedCohortId || selectedBatch}
@@ -142,7 +142,7 @@ export function StepSelectInstitutionBatch({
                 }
               }}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+              <SelectTrigger className="h-11 w-full rounded-full border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
                 <SelectValue placeholder="Select cohort / batch">
                   <span className={selectedBatch ? "text-foreground" : "text-muted-foreground font-normal"}>
                     {selectedBatch || "Select cohort / batch"}
@@ -179,7 +179,7 @@ export function StepSelectInstitutionBatch({
             Semester <span className="text-rose-500">*</span>
           </label>
           {isLoading ? (
-            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-md" />
           ) : availableSemesters.length > 0 ? (
             <Select
               value={selectedSemester ? String(selectedSemester) : ""}
@@ -188,7 +188,7 @@ export function StepSelectInstitutionBatch({
                 onSelectSemester(Number.isInteger(parsed) && parsed > 0 ? parsed : undefined);
               }}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
+              <SelectTrigger className="h-11 w-full rounded-md border-border text-xs sm:text-sm font-medium shadow-xs focus:ring-2 focus:ring-brand">
                 <SelectValue placeholder="Select semester">
                   <span className={selectedSemester ? "text-foreground" : "text-muted-foreground font-normal"}>
                     {selectedSemester ? `Semester ${selectedSemester}` : "Select semester"}
@@ -204,7 +204,7 @@ export function StepSelectInstitutionBatch({
               </SelectContent>
             </Select>
           ) : (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
               {selectedCohortId
                 ? "This batch has no configured semesters. Configure a semester for the batch before inviting students."
                 : "Select a valid batch with a configured semester before inviting students."}

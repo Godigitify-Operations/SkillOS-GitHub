@@ -35,6 +35,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ProgressRing } from "@/components/shared/progress-ring";
 import { DotPill } from "@/components/shared/status-pill";
 import {
   AlertDialog,
@@ -696,21 +698,21 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       </div>
 
       {/* Hero Monitor Header Card */}
-      <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs sm:p-6">
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
                 {contest.title}
               </h1>
-              <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+              <span className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground">
                 {contest.code}
               </span>
-              <DotPill tone={statusMeta.tone} dot={false} label={statusMeta.label} />
+              <DotPill tone={statusMeta.tone} dot={false} label={statusMeta.label} className="py-0.5 text-xs" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
-              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 font-semibold text-brand">
+              <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300">
                 {contest.cohortName}
               </span>
               <span className="inline-flex items-center gap-1 font-mono font-semibold text-foreground">
@@ -757,7 +759,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer"
+                className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold cursor-pointer"
                 onClick={() => {
                   void extendDurationMutation
                     .mutateAsync({ slug: contest.slug, extraMinutes: 15, contestId: contest.id })
@@ -774,7 +776,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
               href={contestDetailsPath(contestsBasePath, contest.slug, contest.id)}
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
-                "h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer",
+                "h-9 gap-1.5 rounded-full px-4 text-xs font-semibold cursor-pointer",
               )}
             >
               <FileText className="size-3.5" />
@@ -787,7 +789,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   href={contestEditPath(contestsBasePath, contest.slug, contest.id)}
                   className={cn(
                     buttonVariants({ variant: "outline", size: "sm" }),
-                    "h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-pointer",
+                    "h-9 gap-1.5 rounded-full px-4 text-xs font-semibold cursor-pointer",
                   )}
                 >
                   <Pencil className="size-3.5" />
@@ -800,7 +802,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   size="sm"
                   disabled
                   title="Only draft or upcoming contests can be edited"
-                  className="h-9 gap-1.5 rounded-md! text-xs font-semibold cursor-not-allowed opacity-50"
+                  className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold cursor-not-allowed opacity-50"
                 >
                   <Pencil className="size-3.5" />
                   Edit Contest
@@ -812,7 +814,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 gap-1.5 rounded-md! text-xs font-semibold text-brand border-brand/30 bg-brand/5 hover:bg-brand/10 cursor-pointer"
+                className="h-9 gap-1.5 rounded-full border-brand/25 bg-brand-soft px-4 text-xs font-semibold text-brand hover:bg-brand/15 cursor-pointer"
                 onClick={() =>
                   toast.info("Announcement isn't available yet.", {
                     description: "It's on the way.",
@@ -830,7 +832,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-9 gap-1.5 rounded-md! border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  className="h-9 gap-1.5 rounded-full border-rose-200 px-4 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
                   onClick={() => setEndConfirmOpen(true)}
                 >
                   <Square className="size-3 fill-current" />
@@ -840,7 +842,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 <Button
                   type="button"
                   size="sm"
-                  className="h-9 gap-1.5 rounded-md! bg-brand text-xs font-semibold text-white hover:bg-brand/90 cursor-pointer"
+                  className="h-9 gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover cursor-pointer"
                   onClick={() => {
                     void updateStatusMutation
                       .mutateAsync({ slug: contest.slug, status: "live", contestId: contest.id })
@@ -852,7 +854,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   Start Contest
                 </Button>
               ) : (
-                <span className="inline-flex h-9 items-center rounded-md border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800">
+                <span className="inline-flex h-9 items-center rounded-full border border-amber-200 bg-amber-50 px-4 text-xs font-semibold text-amber-800">
                   Results
                 </span>
               ))}
@@ -861,64 +863,78 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
       </section>
 
       {/* 4 Telemetry Strip Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <span>Active Participants</span>
-            <Users className="size-4 text-brand" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+              <Users className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="flex items-baseline gap-1.5 text-2xl leading-none font-extrabold tabular-nums text-foreground">
+                <span>{contest.activeCount}</span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  of {contest.enrolledCount}
+                </span>
+              </p>
+              <p className="mt-1 text-sm font-medium text-muted-foreground">
+                Active Participants
+              </p>
+            </div>
           </div>
-          <p className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
-            {contest.activeCount}{" "}
-            <span className="text-sm font-medium text-muted-foreground">
-              / {contest.enrolledCount}
-            </span>
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-brand transition-all"
-              style={{ width: `${participationPct}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">{participationPct}% checked in</p>
+          <ProgressRing
+            value={participationPct}
+            size={42}
+            strokeWidth={4}
+            color="var(--brand)"
+            trackColor="color-mix(in srgb, var(--brand) 14%, transparent)"
+            label="Active Participants"
+          />
         </div>
 
-        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <span>Total Submissions</span>
-            <Activity className="size-4 text-blue-600" />
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white">
+            <Activity className="size-5" />
           </div>
-          <p className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
-            {contest.submissionsCount}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">Live judging queue healthy</p>
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
+              {contest.submissionsCount}
+            </p>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">
+              Total Submissions
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <span>Avg Acceptance</span>
-            <CheckCircle2 className="size-4 text-emerald-600" />
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+            <CheckCircle2 className="size-5" />
           </div>
-          <p className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
-            {contest.acceptanceRate.toFixed(1)}%
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Across {contest.problemsCount} active problems
-          </p>
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
+              {contest.acceptanceRate.toFixed(1)}%
+            </p>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">
+              Avg Acceptance
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setActiveTab("integrity")}
-          className="rounded-2xl border border-border/80 bg-card p-5 text-left shadow-2xs transition-colors hover:border-amber-300 cursor-pointer"
+          className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 text-left shadow-xs transition-colors hover:border-amber-300 cursor-pointer"
         >
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <span>Integrity Alerts</span>
-            <ShieldAlert className="size-4 text-amber-600" />
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+            <ShieldAlert className="size-5" />
           </div>
-          <p className="mt-2.5 text-2xl font-bold tabular-nums text-amber-600">
-            {flaggedStudentsCount} Flagged
-          </p>
-          <p className="mt-2 text-xs font-medium text-brand">Click to review incidents →</p>
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-extrabold tabular-nums text-foreground">
+              {flaggedStudentsCount}
+            </p>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">
+              Integrity Alerts
+            </p>
+          </div>
         </button>
       </div>
 
@@ -1678,49 +1694,36 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={endConfirmOpen} onOpenChange={setEndConfirmOpen}>
-        <AlertDialogContent className="sm:!max-w-[520px] overflow-hidden rounded-[16px] border border-border bg-card p-6 shadow-[0px_20px_40px_-15px_rgba(15,23,42,0.16)]">
-          <AlertDialogHeader className="items-start gap-3 text-left">
-            <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#3546CA] ring-1 ring-[#3546CA]/20">
-                <AlertTriangle className="size-5" />
-              </div>
-              <div className="space-y-1.5">
-                <AlertDialogTitle className="text-[17px] font-bold text-foreground">
-                  End {contest.title}?
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
-                  This will immediately close submissions for{" "}
-                  <span className="font-semibold text-foreground">{contest.enrolledCount}</span>{" "}
-                  enrolled participants in{" "}
-                  <span className="font-mono font-semibold text-foreground">{contest.code}</span>{" "}
-                  and move the contest to Ended status. This action cannot be undone.
-                </AlertDialogDescription>
-              </div>
-            </div>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="-mx-6 -mb-6 mt-1 gap-2 border-t border-border bg-muted/30 px-6 py-3.5 sm:justify-end">
-            <AlertDialogCancel className="h-10 rounded-full border-[#E2E8F0] px-4 text-sm font-semibold text-[#3546CA] hover:bg-[#EEF2FF]/60 hover:text-[#2c3bb0] cursor-pointer">
-              Keep Running
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="h-10 gap-2 rounded-full bg-[#3546CA] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#2c3bb0] cursor-pointer"
-              disabled={updateStatusMutation.isPending}
-              onClick={() => {
-                void updateStatusMutation
-                  .mutateAsync({ slug: contest.slug, status: "ended", contestId: contest.id })
-                  .then(() => {
-                    setEndConfirmOpen(false);
-                    toast.success(`${contest.code} ended.`);
-                  })
-                  .catch((err) => toast.error(getErrorMessage(err, "Failed to end contest.")));
-              }}
-            >
-              {updateStatusMutation.isPending ? "Ending..." : "End Contest Now"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={endConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !updateStatusMutation.isPending) setEndConfirmOpen(false);
+        }}
+        variant="danger"
+        title={`End ${contest.title}?`}
+        description={
+          <>
+            This will immediately close submissions for{" "}
+            <span className="font-semibold text-foreground">{contest.enrolledCount}</span>{" "}
+            enrolled participants in{" "}
+            <span className="font-mono font-semibold text-foreground">{contest.code}</span>{" "}
+            and move the contest to Ended status. This action cannot be undone.
+          </>
+        }
+        cancelText="Keep Running"
+        confirmText="End Contest Now"
+        loading={updateStatusMutation.isPending}
+        closeOnConfirm={false}
+        onConfirm={() => {
+          void updateStatusMutation
+            .mutateAsync({ slug: contest.slug, status: "ended", contestId: contest.id })
+            .then(() => {
+              setEndConfirmOpen(false);
+              toast.success(`${contest.code} ended.`);
+            })
+            .catch((err) => toast.error(getErrorMessage(err, "Failed to end contest.")));
+        }}
+      />
     </div>
   );
 }

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm, useWatch, type Control, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { applyApiFieldErrors } from "@/components/form/api-field-errors";
 import { Field, fieldAria } from "@/components/form/field";
 import { SelectField, TextField } from "@/components/form/text-field";
@@ -283,7 +284,7 @@ function InstituteForm({ mode, institute }: FormProps) {
                   ))}
 
                   {admins.fields.length < MAX_ADMINS && (
-                    <Button type="button" variant="outline" className="self-start"
+                    <Button type="button" variant="outline" className="h-10 self-start rounded-full px-5 text-[15px] font-semibold"
                       onClick={() => admins.append({ ...EMPTY_ADMIN })}>
                       <Plus aria-hidden="true" className="size-4" />
                       Add another admin
@@ -294,7 +295,7 @@ function InstituteForm({ mode, institute }: FormProps) {
                     <TextField form={form} name="personalNote" label="Personal note" optional multiline rows={3}
                       className="sm:col-span-2" description="Added to the invite email." />
                     <SelectField form={form} name="expiresInDays" label="Invite expires after" options={EXPIRY_OPTIONS}
-                      placeholder="Choose…" />
+                      placeholder="Choose…" className="sm:max-w-[180px]" />
                   </div>
                 </>
               ) : (
@@ -306,12 +307,13 @@ function InstituteForm({ mode, institute }: FormProps) {
             </Card>
           )}
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" nativeButton={false} render={<Link href={cancelHref} />}>Cancel</Button>
-            <Button type="submit" disabled={busy}>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button variant="outline" nativeButton={false} render={<Link href={cancelHref} />}
+              className="h-10 rounded-full px-6 text-[15px] font-semibold">Cancel</Button>
+            <Button type="submit" disabled={busy} className="group h-10 rounded-full px-6 text-[15px] font-semibold">
               {(create.isPending || update.isPending) && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
               {!isCreate ? "Save changes" : inviteNow ? "Create institute & send invite" : "Create institute"}
-              {isCreate && <ArrowRight aria-hidden="true" className="size-4" />}
+              {isCreate && <FluidArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" />}
             </Button>
           </div>
         </form>
@@ -319,16 +321,16 @@ function InstituteForm({ mode, institute }: FormProps) {
         {isCreate && (
           <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
             <Card className="gap-3 rounded-2xl p-5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">What happens next</h2>
-              <ol className="flex flex-col gap-3 text-sm">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">What happens next</h2>
+              <ol className="flex flex-col gap-2.5 text-sm">
                 {[
                   ["Institute is created", "and appears in your list right away."],
                   ["Admin gets an email", "with a single-use link to set a password."],
                   ["They sign in to the institute portal", "and manage students, programmes and contests for this campus."],
                 ].map(([lead, rest], i) => (
-                  <li key={lead} className="flex gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-xs font-bold text-brand">{i + 1}</span>
-                    <span><strong>{lead}</strong> {rest}</span>
+                  <li key={lead} className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/25 p-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand">{i + 1}</span>
+                    <span className="leading-snug"><strong>{lead}</strong> {rest}</span>
                   </li>
                 ))}
               </ol>
@@ -357,10 +359,10 @@ function InvitePreview({ control, instituteName }: { control: Control<CreateInst
   return (
     <Card className="gap-3 rounded-2xl p-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Invite email preview</h2>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Email</span>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Invite email preview</h2>
+        <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">Email</span>
       </div>
-      <div className="flex flex-col gap-2 rounded-xl border border-border p-4 text-sm">
+      <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/25 p-4 text-sm">
         <span className="text-xs text-muted-foreground">To: {firstAdmin?.email || "their work email"}</span>
         <span className="font-semibold">You&apos;re invited to run {instituteName || "your institute"} on SkillOS</span>
         <span className="whitespace-pre-line text-muted-foreground">
@@ -375,10 +377,10 @@ function InvitePreview({ control, instituteName }: { control: Control<CreateInst
 
 function SectionHeading({ step, title, description }: { step: number; title: string; description: string }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{step}</span>
+    <div className="flex items-center gap-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{step}</span>
       <div>
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold leading-snug">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
     </div>

@@ -1,9 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Trophy } from "lucide-react";
 import { StatusPill } from "@/components/shared/status-pill";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useInstituteContests } from "@/features/institute-contests/hooks/use-institute-contests";
 import type { InstituteContest } from "@/features/institute-contests/types/contest";
 import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
@@ -15,7 +14,7 @@ const NEXT_COUNT = 3;
 
 /**
  * Shared with the Live contests tile so React Query serves both from one request. The list's
- * `summary` carries platform-wide counts whatever the filter, so this one call feeds the split bar too.
+ * `summary` carries platform-wide counts whatever the filter, so this one call feeds the donut too.
  */
 export const LIVE_CONTESTS_PARAMS = { status: "live", sort: "startAt", page: 1, pageSize: NEXT_COUNT } as const;
 
@@ -23,10 +22,19 @@ export const LIVE_CONTESTS_PARAMS = { status: "live", sort: "startAt", page: 1, 
 const UPCOMING_CONTESTS_PARAMS = { status: "upcoming", sort: "startAt", page: 1, pageSize: NEXT_COUNT } as const;
 
 const SEGMENTS = [
-  { key: "liveCount", label: "Live", bar: "bg-brand-accent" },
-  { key: "upcomingCount", label: "Scheduled", bar: "bg-brand" },
-  { key: "endedCount", label: "Ended", bar: "bg-slate-400" },
+  { key: "liveCount", label: "Live", dot: "bg-brand-accent", strokeColor: "var(--brand-accent)" },
+  { key: "upcomingCount", label: "Scheduled", dot: "bg-brand", strokeColor: "var(--brand)" },
+  { key: "endedCount", label: "Ended", dot: "bg-muted-foreground", strokeColor: "var(--muted-foreground)" },
 ] as const;
+
+type SegmentKey = (typeof SEGMENTS)[number]["key"];
+
+const DONUT_SIZE = 152;
+const DONUT_STROKE = 14;
+const DONUT_RADIUS = (DONUT_SIZE - DONUT_STROKE) / 2;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+/** Arc-length gap between rounded caps when more than one segment is non-zero. */
+const DONUT_GAP = DONUT_STROKE + 6;
 
 function contestWhen(contest: InstituteContest): string {
   if (contest.status === "live") {
@@ -43,13 +51,132 @@ function contestWhen(contest: InstituteContest): string {
   })}`;
 }
 
+interface ContestsSummary {
+  liveCount: number;
+  upcomingCount: number;
+  endedCount: number;
+}
+
+function ContestsDonut({ summary, centered }: { summary: ContestsSummary; centered: boolean }) {
+  const [hoveredKey, setHoveredKey] = useState<SegmentKey | null>(null);
+
+  const total = summary.liveCount + summary.upcomingCount + summary.endedCount;
+  const nonZeroSegments = SEGMENTS.filter((s) => summary[s.key] > 0);
+  const hasMultipleSegments = nonZeroSegments.length > 1;
+  const center = DONUT_SIZE / 2;
+
+  let cumulativeFraction = 0;
+  const arcs =
+    total > 0
+      ? nonZeroSegments.map((s) => {
+          const value = summary[s.key];
+          const fraction = value / total;
+          const dash = hasMultipleSegments
+            ? Math.max(2, fraction * DONUT_CIRCUMFERENCE - DONUT_GAP)
+            : DONUT_CIRCUMFERENCE;
+          const offset = hasMultipleSegments ? -(cumulativeFraction * DONUT_CIRCUMFERENCE + DONUT_GAP / 2) : 0;
+          cumulativeFraction += fraction;
+
+          const isHovered = hoveredKey === s.key;
+          const isDimmed = hoveredKey !== null && !isHovered;
+
+          return (
+            <circle
+              key={s.key}
+              cx={center}
+              cy={center}
+              r={DONUT_RADIUS}
+              fill="none"
+              stroke={s.strokeColor}
+              strokeWidth={isHovered ? DONUT_STROKE + 3 : DONUT_STROKE}
+              strokeLinecap={hasMultipleSegments ? "round" : "butt"}
+              strokeDasharray={`${dash} ${DONUT_CIRCUMFERENCE}`}
+              strokeDashoffset={offset}
+              opacity={isDimmed ? 0.35 : 1}
+              className="cursor-pointer transition-all duration-200"
+              onMouseEnter={() => setHoveredKey(s.key)}
+              onMouseLeave={() => setHoveredKey(null)}
+            />
+          );
+        })
+      : null;
+
+  const activeSegment = hoveredKey ? SEGMENTS.find((s) => s.key === hoveredKey) : null;
+  const activeCount = activeSegment ? summary[activeSegment.key] : total;
+  const activePct = activeSegment && total > 0 ? Math.round((activeCount / total) * 100) : null;
+
+  return (
+    <figure
+      role="img"
+      aria-label={`${total} total contests: ${summary.liveCount} live, ${summary.upcomingCount} scheduled, ${summary.endedCount} ended`}
+      className={cn(
+        "m-0 flex min-w-0 flex-col items-center gap-4",
+        centered && "my-auto",
+      )}
+    >
+      <div
+        style={{ width: DONUT_SIZE, height: DONUT_SIZE }}
+        className="relative flex shrink-0 items-center justify-center"
+        aria-hidden="true"
+      >
+        <svg viewBox={`0 0 ${DONUT_SIZE} ${DONUT_SIZE}`} className="size-full -rotate-90 overflow-visible">
+          <circle
+            cx={center}
+            cy={center}
+            r={DONUT_RADIUS}
+            fill="none"
+            stroke="var(--border)"
+            strokeWidth={DONUT_STROKE}
+            opacity={0.6}
+          />
+          {arcs}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center leading-none">
+          <span className="text-2xl font-extrabold tracking-tight text-foreground tabular-nums">{activeCount}</span>
+          <span className="mt-1 text-[11px] font-medium text-muted-foreground">
+            {activeSegment ? `${activeSegment.label} · ${activePct}%` : "Total"}
+          </span>
+        </div>
+      </div>
+
+      <ul aria-hidden="true" className="grid w-full grid-cols-3 gap-2 text-xs">
+        {SEGMENTS.map((s) => {
+          const count = summary[s.key];
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          const isHovered = hoveredKey === s.key;
+          return (
+            <li
+              key={s.key}
+              onMouseEnter={() => count > 0 && setHoveredKey(s.key)}
+              onMouseLeave={() => setHoveredKey(null)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 rounded-xl border border-border/60 px-2 py-2 text-center transition-colors",
+                count > 0 && "cursor-pointer",
+                isHovered ? "border-border bg-muted/70" : "bg-muted/25 hover:bg-muted/50",
+              )}
+            >
+              <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <span className={cn("size-2 shrink-0 rounded-full", s.dot)} />
+                <span className={cn("truncate", isHovered && "font-medium text-foreground")}>{s.label}</span>
+              </span>
+              <span className="flex items-baseline gap-1 tabular-nums">
+                <span className="text-sm font-bold text-foreground">{count}</span>
+                {total > 0 && <span className="text-[10px] text-muted-foreground">{pct}%</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </figure>
+  );
+}
+
 /** Live / scheduled / ended split, then the next contests to watch — live first, then soonest to start. */
 export function ContestsCard() {
   const live = useInstituteContests(LIVE_CONTESTS_PARAMS);
   const upcoming = useInstituteContests(UPCOMING_CONTESTS_PARAMS);
 
   const summary = live.summary;
-  const total = summary.liveCount + summary.upcomingCount + summary.endedCount;
   const next = [...live.contests, ...upcoming.contests].slice(0, NEXT_COUNT);
 
   return (
@@ -72,33 +199,9 @@ export function ContestsCard() {
         }}
         skeletonClassName="h-64"
       >
-        {total > 0 && (
-          <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-muted">
-            {SEGMENTS.map((s) =>
-              summary[s.key] > 0 ? <div key={s.key} className={s.bar} style={{ flexGrow: summary[s.key] }} /> : null,
-            )}
-          </div>
-        )}
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {SEGMENTS.map((s) => (
-            <li key={s.key} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={cn("size-2 rounded-full", s.bar)} />
-              {s.label} <span className="font-semibold text-foreground">{summary[s.key]}</span>
-            </li>
-          ))}
-        </ul>
+        <ContestsDonut summary={summary} centered={next.length === 0} />
 
-        {next.length === 0 ? (
-          <Empty className="rounded-xl border border-border bg-muted/40 py-8">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Trophy />
-              </EmptyMedia>
-              <EmptyTitle>No live or scheduled contests</EmptyTitle>
-              <EmptyDescription>Contests appear here once they are scheduled.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
+        {next.length > 0 && (
           <ul className="flex flex-col gap-2.5">
             {next.map((contest) => {
               const isLive = contest.status === "live";
@@ -108,7 +211,7 @@ export function ContestsCard() {
                     href={contestMonitorPath(ADMIN_CONTESTS_PATH, contest.slug, contest.id)}
                     className={cn(
                       "flex items-center gap-3 rounded-xl p-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-                      isLive ? "bg-orange-50 hover:bg-orange-100/70" : "border border-border hover:bg-muted/50",
+                      isLive ? "bg-status-warning-soft hover:bg-status-warning-soft/80" : "border border-border hover:bg-muted/50",
                     )}
                   >
                     <div className="min-w-0 flex-1">

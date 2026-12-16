@@ -6,6 +6,7 @@ public sealed record AdminInstituteRowDto(
     Guid Id,
     string Name,
     string City,
+    string? LogoUrl,
     // UniversityStatus member name.
     string Status,
     int StudentsCount,

@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.AdminLearners.DTOs;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
+using SkillOS.Services.Storage.Interfaces;
 
 namespace SkillOS.Api.Features.AdminLearners.Queries.GetAdminLearners;
 
@@ -11,13 +13,19 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
 {
     private readonly ILearnerRepository _learnerRepository;
     private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IBlobStorageService _blobStorage;
+    private readonly string _privateContainer;
 
     public GetAdminLearnersHandler(
         ILearnerRepository learnerRepository,
-        IStudentInvitationRepository studentInvitationRepository)
+        IStudentInvitationRepository studentInvitationRepository,
+        IBlobStorageService blobStorage,
+        AppConfiguration configuration)
     {
         _learnerRepository = learnerRepository;
         _studentInvitationRepository = studentInvitationRepository;
+        _blobStorage = blobStorage;
+        _privateContainer = configuration.Storage.PrivateContainer;
     }
 
     public async Task<ErrorOr<AdminLearnersPagedResult>> Handle(
@@ -110,6 +118,7 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
             CohortName = l.Cohort != null
                 ? l.Cohort.Name
                 : (l.UniversityId != null ? "General Pool" : "Public / Independent"),
+            ProfileImageUrl = l.User!.ProfileImageBlobKey,
             Status = "Enrolled",
             CreatedAt = l.CreatedAt,
             ActivatedAt = (DateTime?)l.CreatedAt
@@ -125,6 +134,7 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
             UniversityName = si.University != null ? si.University.Name : null,
             CohortId = si.CohortId,
             CohortName = si.Cohort != null ? si.Cohort.Name : (si.BatchName ?? "General Pool"),
+            ProfileImageUrl = null,
             Status = si.Status == InvitationStatus.Pending && si.ExpiresAt < now
                 ? "Expired"
                 : si.Status == InvitationStatus.Pending
@@ -240,6 +250,15 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
             if (row.FullName == row.Email && row.Email.Contains('@'))
             {
                 row.FullName = row.Email.Split('@')[0];
+            }
+
+            if (!string.IsNullOrWhiteSpace(row.ProfileImageUrl))
+            {
+                row.ProfileImageUrl = Uri.TryCreate(row.ProfileImageUrl, UriKind.Absolute, out _)
+                    ? row.ProfileImageUrl
+                    : (_blobStorage.IsConfigured
+                        ? _blobStorage.GenerateReadSasUrl(_privateContainer, row.ProfileImageUrl).Url.ToString()
+                        : null);
             }
         }
 

@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
+  Loader2,
   Trash2,
   HelpCircle,
   XCircle,
@@ -31,7 +32,7 @@ interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   variant?: DialogVariant
   title: string
-  description?: string
+  description?: React.ReactNode
   confirmText?: string
   cancelText?: string
   onConfirm: () => void
@@ -65,10 +66,10 @@ const variantConfig: Record<DialogVariant, {
     defaultConfirmText: "Continue"
   },
   danger: {
-    icon: <Trash2 className="h-6 w-6" />,
+    icon: <AlertTriangle className="h-6 w-6" />,
     iconBgClass: "bg-red-100 dark:bg-red-900/30",
-    iconClass: "text-red-600 dark:text-red-400",
-    actionClass: "bg-red-600 hover:bg-red-700 text-white",
+    iconClass: "text-danger dark:text-red-400",
+    actionClass: "bg-danger! hover:bg-danger-hover! text-white!",
     defaultConfirmText: "Delete"
   },
   success: {
@@ -120,40 +121,55 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="sm:max-w-[425px]">
-        <AlertDialogHeader>
+      <AlertDialogContent
+        className="w-[calc(100%-2rem)] max-w-[480px]! gap-0 rounded-3xl p-6 sm:p-7"
+        style={{ maxWidth: "480px" }}
+      >
+        <AlertDialogHeader className="block text-left">
           <div className="flex items-start gap-4">
             {showIcon && (
               <div className={cn(
-                "flex-shrink-0 rounded-full p-3",
+                "flex size-11 shrink-0 items-center justify-center rounded-xl",
                 config.iconBgClass
               )}>
-                <div className={config.iconClass}>
+                <div
+                  className={config.iconClass}
+                  style={variant === "danger" ? { color: "#ca0019" } : undefined}
+                >
                   {displayIcon}
                 </div>
               </div>
             )}
-            <div className="flex-1 pt-1">
-              <AlertDialogTitle className="text-lg font-semibold">
+            <div className="min-w-0 flex-1">
+              <AlertDialogTitle
+                className="text-lg font-bold leading-snug"
+                style={variant === "danger" ? { color: "#ca0019" } : undefined}
+              >
                 {title}
               </AlertDialogTitle>
               {description && (
-                <AlertDialogDescription className="mt-2 text-sm text-muted-foreground">
+                <AlertDialogDescription className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {description}
                 </AlertDialogDescription>
               )}
             </div>
           </div>
         </AlertDialogHeader>
-        <AlertDialogFooter className="mt-4 sm:mt-6">
-          <AlertDialogCancel onClick={handleCancel} disabled={loading}>
+        <AlertDialogFooter className="mx-0 mb-0 mt-6 flex-row justify-end gap-3 border-t-0 bg-transparent p-0">
+          <AlertDialogCancel
+            onClick={handleCancel}
+            disabled={loading}
+            className="h-10 rounded-full px-6 text-[15px] font-semibold"
+          >
             {cancelText}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={loading}
-            className={cn(config.actionClass)}
+            className={cn("h-10 rounded-full px-6 text-[15px] font-semibold", config.actionClass)}
+            style={variant === "danger" ? { backgroundColor: "#ca0019", color: "#ffffff" } : undefined}
           >
+            {loading && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
             {loading ? "Please wait..." : displayConfirmText}
           </AlertDialogAction>
         </AlertDialogFooter>
