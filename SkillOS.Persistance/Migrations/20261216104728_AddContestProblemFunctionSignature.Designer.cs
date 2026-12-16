@@ -10015,7 +10015,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnName("display_order");
 
                     b.Property<ProblemFunctionSignature>("FunctionSignature")
-                        .HasColumnType("jsonb");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("function_signature");
 
                     b.Property<int>("HiddenCasesCount")
                         .HasColumnType("integer")
@@ -10032,10 +10033,6 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<int>("Points")
                         .HasColumnType("integer")
                         .HasColumnName("points");
-
-                    b.Property<Dictionary<string, string>>("RunnerTemplateOverrides")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("runner_templates");
 
                     b.Property<string>("SetupSql")
                         .HasColumnType("text")

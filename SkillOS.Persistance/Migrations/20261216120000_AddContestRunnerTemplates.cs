@@ -1,12 +1,8 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using SkillOS.Persistance;
 
 namespace SkillOS.Persistance.Migrations;
 
-[DbContext(typeof(ApplicationDbContext))]
-[Migration("20261216120000_AddContestRunnerTemplates")]
-public sealed class AddContestRunnerTemplates : Migration
+public partial class AddContestRunnerTemplates : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {

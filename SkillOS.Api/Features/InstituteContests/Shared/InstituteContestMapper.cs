@@ -74,7 +74,8 @@ public static class InstituteContestMapper
                     Description: p.Description,
                     SetupSql: p.SetupSql,
                     TestCases: mappedTestCases.Count > 0 ? mappedTestCases : null,
-                    RunnerTemplateOverrides: p.RunnerTemplateOverrides,
+                    RunnerTemplateOverrides: ContestStarterTemplates.GetExplicitRunnerOverrides(
+                        p.RunnerTemplateOverrides, p.FunctionSignature),
                     FunctionSignature: p.FunctionSignature is null
                         ? null
                         : new ProblemFunctionSignatureDto(

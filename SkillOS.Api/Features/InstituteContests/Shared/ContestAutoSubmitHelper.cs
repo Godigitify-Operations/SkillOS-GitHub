@@ -131,8 +131,13 @@ internal static class ContestAutoSubmitHelper
                 if (!drafts.TryGetValue(key, out var code) || string.IsNullOrWhiteSpace(code)) continue;
                 if (code.Length > ContestStatusRules.MaxSourceCodeLength) continue;
 
-                var label = string.IsNullOrWhiteSpace(problem.Title) ? problem.Code : $"{problem.Code}: {problem.Title}";
-                var starter = ContestStarterTemplates.BuildTemplate(lang, label).Trim();
+                var starter = ContestStarterTemplates.ResolveForProblem(
+                    [lang],
+                    problem.Code,
+                    problem.Title,
+                    contest.Category,
+                    problem.FunctionSignature).Values.FirstOrDefault()?.Trim();
+                if (string.IsNullOrEmpty(starter)) continue;
                 if (string.Equals(code.Trim(), starter, StringComparison.Ordinal)) continue;
 
                 chosenLang = lang.Trim().ToLowerInvariant();

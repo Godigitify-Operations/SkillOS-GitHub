@@ -104,7 +104,6 @@ const VALID_WIZARD_LANG_IDS = new Set<string>(WIZARD_LANGUAGES.map((l) => l.id))
 
 function mapContestToWizardState(contest: InstituteContest): ContestWizardState {
   const mappedLanguages = contest.languages
-    .map((lang) => (lang === "typescript" ? "javascript" : lang))
     .filter((lang): lang is WizardLanguageCard["id"] => VALID_WIZARD_LANG_IDS.has(lang));
 
   const tier: CompetencyTier =
@@ -415,9 +414,7 @@ export function CreateContestPage({
       uniqueCode = `CONTEST-${seq}`;
     }
 
-    const mappedLanguages = state.languages.map((lang) =>
-      lang === "javascript" ? "typescript" : lang,
-    );
+    const mappedLanguages = state.languages;
 
     const sharedPayload = {
       title: state.title.trim(),

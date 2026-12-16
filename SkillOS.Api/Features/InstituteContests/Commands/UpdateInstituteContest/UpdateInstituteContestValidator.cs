@@ -85,10 +85,12 @@ public sealed class UpdateInstituteContestValidator : LocalizedValidatorBase<Upd
                 .Must(sig => sig is null || (
                     !string.IsNullOrWhiteSpace(sig.FunctionName)
                     && sig.FunctionName.Length <= 64
+                    && ContestStarterTemplates.IsValidFunctionIdentifier(sig.FunctionName)
                     && ContestStarterTemplates.IsValidReturnType(sig.ReturnType)
-                    && (sig.Parameters is null || (sig.Parameters.Count <= 16 && sig.Parameters.All(param =>
-                        !string.IsNullOrWhiteSpace(param.Name)
+                    && (sig.Parameters is null || (sig.Parameters.Count <= 16 && sig.Parameters.All(param => param is not null
+                        && !string.IsNullOrWhiteSpace(param.Name)
                         && param.Name.Length <= 64
+                        && ContestStarterTemplates.IsValidFunctionIdentifier(param.Name)
                         && ContestStarterTemplates.IsValidParamType(param.Type))))))
                 .WithMessage("Function signature must specify a valid function name, return type, and up to 16 typed parameters.");
             problem.RuleFor(p => p.TestCases)
@@ -115,6 +117,14 @@ public sealed class UpdateInstituteContestValidator : LocalizedValidatorBase<Upd
                     .WithErrorCode(ErrorCodes.Validation.InvalidRange);
             });
         });
+
+        RuleForEach(x => x.Problems)
+            .Must((command, problem) =>
+                ContestStarterTemplates.RunnerOverridesMatchLanguages(
+                    problem.RunnerTemplateOverrides, command.Languages, command.Category)
+                && ContestStarterTemplates.CanRunFunctionProblem(
+                    problem.FunctionSignature, command.Languages, command.Category, problem.RunnerTemplateOverrides))
+            .WithMessage("Function-based problems support Python, C++, Java, Go, JavaScript, and TypeScript only; runner overrides must match enabled languages.");
 
         RuleFor(x => x.Problems)
             .Must((command, problems) =>

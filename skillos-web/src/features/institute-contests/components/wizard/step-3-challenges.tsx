@@ -53,8 +53,8 @@ import { cn } from "@/lib/utils";
 import { useContestProblemBank } from "../../data/queries";
 import type { ContestProblemConfig } from "../../types/contest";
 import {
-  generateRunnerTemplates,
   generateStarterStubForLanguage,
+  isValidRunnerIdentifier,
   RUNNER_PARAM_TYPE_OPTIONS,
   RUNNER_RETURN_TYPE_OPTIONS,
   type RunnerParamSpec,
@@ -292,27 +292,10 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     setCustomSetupSql(problem.setupSql ?? "");
     const hasSig = Boolean(problem.functionSignature);
     const savedOverrides = problem.runnerTemplateOverrides ?? {};
-    let customOverrides = savedOverrides;
-    if (problem.functionSignature && Object.keys(savedOverrides).length > 0) {
-      const previousSpec = {
-        functionName: problem.functionSignature.functionName,
-        returnType: problem.functionSignature.returnType as RunnerReturnType,
-        params: problem.functionSignature.parameters.map((param, idx) => ({
-          id: `rp-existing-${idx}`,
-          name: param.name,
-          type: param.type as RunnerParamType,
-        })),
-      };
-      const generated = generateRunnerTemplates(Object.keys(savedOverrides), previousSpec);
-      customOverrides = Object.fromEntries(
-        Object.entries(savedOverrides).filter(([language, template]) =>
-          template.trim() !== generated[language]?.trim()),
-      );
-    }
-    const hasRunners = Object.keys(customOverrides).length > 0;
+    const hasRunners = Object.keys(savedOverrides).length > 0;
     setExecutionMode(hasSig || hasRunners ? "function" : "stdin");
     setShowAdvancedDrivers(false);
-    setCustomRunnerTemplates(customOverrides);
+    setCustomRunnerTemplates(savedOverrides);
     if (problem.functionSignature) {
       setRunnerFnName(problem.functionSignature.functionName || "solve");
       setRunnerReturnType((problem.functionSignature.returnType as RunnerReturnType) || "int");
@@ -368,12 +351,12 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     let nextRunnerTemplates: Record<string, string> | null = null;
 
     if (executionMode === "function") {
-      if (!runnerFnName.trim()) {
-        toast.error("Please enter a function name for function-based execution.");
+      if (!isValidRunnerIdentifier(runnerFnName.trim())) {
+        toast.error("Use a valid, non-reserved function name. Names starting with __skillos_ are reserved.");
         return;
       }
-      if (runnerParams.some((param) => !param.name.trim())) {
-        toast.error("Every function parameter needs a name.");
+      if (runnerParams.some((param) => !isValidRunnerIdentifier(param.name.trim()))) {
+        toast.error("Use valid, non-reserved parameter names. Names starting with __skillos_ are reserved.");
         return;
       }
 

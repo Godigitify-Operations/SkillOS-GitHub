@@ -16,7 +16,9 @@ public class InstituteContestProblemConfiguration : IEntityTypeConfiguration<Ins
         builder.Property(x => x.RunnerTemplateOverrides)
             .HasColumnName("runner_templates")
             .HasColumnType("jsonb");
-        builder.Property(x => x.FunctionSignature).HasColumnType("jsonb");
+        builder.Property(x => x.FunctionSignature)
+            .HasColumnName("function_signature")
+            .HasColumnType("jsonb");
 
         builder.HasIndex(x => new { x.ContestId, x.Code })
             .IsUnique()

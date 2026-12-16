@@ -12,7 +12,7 @@ namespace SkillOS.Persistance.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<ProblemFunctionSignature>(
-                name: "FunctionSignature",
+                name: "function_signature",
                 table: "tbl_institute_contest_problems",
                 type: "jsonb",
                 nullable: true);
@@ -22,7 +22,7 @@ namespace SkillOS.Persistance.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "FunctionSignature",
+                name: "function_signature",
                 table: "tbl_institute_contest_problems");
         }
     }

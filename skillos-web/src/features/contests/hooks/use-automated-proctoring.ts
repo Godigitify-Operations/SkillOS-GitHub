@@ -75,8 +75,8 @@ const FACE_CHECK_INTERVAL_MS = 2_000;
 const CLIENT_SIGNAL_COOLDOWN_MS = 6_000;
 const AUDIO_SIGNAL_COOLDOWN_MS = 15_000;
 export const MAX_PROCTORING_VIOLATIONS = 2;
-const MIN_SPEECH_RMS = 0.033;
-const MIN_CLEAR_SPEECH_DURATION_MS = 750;
+const MIN_SPEECH_RMS = 0.024;
+const MIN_CLEAR_SPEECH_DURATION_MS = 450;
 function pickSupportedMimeType(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
   const candidates = [
@@ -431,9 +431,9 @@ export function useAutomatedProctoring({
         const vad = await MicVAD.new({
           model: "legacy",
           // Keep requiring sustained speech while allowing slightly quieter voice activity through.
-          positiveSpeechThreshold: 0.73,
-          negativeSpeechThreshold: 0.6,
-          minSpeechMs: 1_400,
+          positiveSpeechThreshold: 0.66,
+          negativeSpeechThreshold: 0.5,
+          minSpeechMs: 900,
           baseAssetPath: "/proctoring/vad/",
           onnxWASMBasePath: "/proctoring/onnx/",
           getStream: async () => micStream,
@@ -446,9 +446,9 @@ export function useAutomatedProctoring({
               sumSquares += frame[i] * frame[i];
             }
             const rms = Math.sqrt(sumSquares / frame.length);
-            if (probabilities.isSpeech >= 0.73 && rms >= MIN_SPEECH_RMS) {
+            if (probabilities.isSpeech >= 0.66 && rms >= MIN_SPEECH_RMS) {
               clearSpeechDurationRef.current += (frame.length / 16_000) * 1_000;
-            } else {
+            } else if (probabilities.isSpeech < 0.5) {
               clearSpeechDurationRef.current = 0;
             }
           },

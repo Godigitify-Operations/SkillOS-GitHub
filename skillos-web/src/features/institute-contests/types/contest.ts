@@ -4,7 +4,7 @@ export type ContestCategory = "sprint" | "exam" | "hackathon" | "lab" | "sql" | 
 
 export type ScoringModel = "ioi" | "icpc";
 
-export type RuntimeLanguageOption = "python" | "cpp" | "java" | "typescript" | "rust" | "go";
+export type RuntimeLanguageOption = "python" | "cpp" | "java" | "javascript" | "typescript" | "rust" | "go";
 
 export interface ContestProblemTestCaseConfig {
   id: string;

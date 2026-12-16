@@ -10012,7 +10012,8 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnName("display_order");
 
                     b.Property<ProblemFunctionSignature>("FunctionSignature")
-                        .HasColumnType("jsonb");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("function_signature");
 
                     b.Property<int>("HiddenCasesCount")
                         .HasColumnType("integer")
