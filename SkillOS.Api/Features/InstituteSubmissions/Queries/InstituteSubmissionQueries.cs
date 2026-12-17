@@ -61,12 +61,15 @@ internal static class InstituteSubmissionAccess
         IQueryable<LearnerSubmission> query,
         Guid? cohortId,
         Guid? programmeCourseId,
-        string? search)
+        string? search,
+        Guid? workItemId = null)
     {
         if (cohortId.HasValue)
             query = query.Where(x => x.ProgrammeCourse!.CohortId == cohortId.Value);
         if (programmeCourseId.HasValue)
             query = query.Where(x => x.ProgrammeCourseId == programmeCourseId.Value);
+        if (workItemId.HasValue)
+            query = query.Where(x => x.CourseLabId == workItemId.Value || x.CourseAssignmentId == workItemId.Value);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -324,6 +327,7 @@ public sealed class GetInstituteSubmissionsHandler(
         var includeLearnerSubmissions = !request.ContestId.HasValue;
         var includeContestSubmissions = !request.CohortId.HasValue &&
             !request.ProgrammeCourseId.HasValue &&
+            !request.WorkItemId.HasValue &&
             !request.WorkItemType.HasValue;
 
         var learnerQuery = scoped.Where(_ => false);
@@ -333,7 +337,7 @@ public sealed class GetInstituteSubmissionsHandler(
 
         if (includeLearnerSubmissions)
         {
-            learnerQuery = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search);
+            learnerQuery = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search, request.WorkItemId);
             if (request.Status.HasValue)
                 learnerQuery = learnerQuery.Where(x => x.Status == request.Status.Value);
 
@@ -433,7 +437,9 @@ public sealed class GetInstituteSubmissionsSummaryHandler(
 
         if (!request.ContestId.HasValue)
         {
-            var learnerQuery = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search);
+            var learnerQuery = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search, request.WorkItemId);
+            if (request.WorkItemType.HasValue)
+                learnerQuery = learnerQuery.Where(x => x.WorkItemType == request.WorkItemType.Value);
             var learnerSummary = await learnerQuery
                 .GroupBy(_ => 1)
                 .Select(g => new InstituteSubmissionSummaryDto
@@ -456,7 +462,7 @@ public sealed class GetInstituteSubmissionsSummaryHandler(
             }
         }
 
-        if (!request.CohortId.HasValue && !request.ProgrammeCourseId.HasValue)
+        if (!request.CohortId.HasValue && !request.ProgrammeCourseId.HasValue && !request.WorkItemId.HasValue && !request.WorkItemType.HasValue)
         {
             var scopedContests = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
             if (scopedContests != null)
@@ -614,7 +620,7 @@ public sealed class GetNextInstituteSubmissionHandler(
         if (scoped == null)
             return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
 
-        scoped = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search)
+        scoped = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search, request.WorkItemId)
             .Where(x => x.Status == LearnerSubmissionStatus.Submitted);
 
         scoped = InstituteSubmissionAccess.ApplyQueueFilters(

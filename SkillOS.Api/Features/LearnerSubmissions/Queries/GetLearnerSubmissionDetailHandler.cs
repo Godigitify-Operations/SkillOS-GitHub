@@ -2,6 +2,7 @@ using ErrorOr;
 using Ganss.Xss;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Api.Features.LearnerCourses;
 using SkillOS.Api.Features.LearnerSubmissions.Shared;
 using SkillOS.Domain.Courses;
@@ -129,6 +130,16 @@ public sealed class GetLearnerSubmissionDetailHandler(
                     : lab.RuntimeLanguage.HasValue
                         ? [LabJudgeHelper.NormalizeLanguage(null, lab.RuntimeLanguage)]
                         : null,
+                StarterTemplates = lab.Category == LabCategory.Practice
+                    ? new Dictionary<string, string>(
+                        ContestStarterTemplates.ResolveForProblem(
+                            lab.AllowedLanguages,
+                            lab.LabCode,
+                            lab.Title,
+                            "algorithms",
+                            lab.FunctionSignature),
+                        StringComparer.OrdinalIgnoreCase)
+                    : null,
                 PassPoints = lab.PassPoints,
                 TimeLimitMinutes = lab.TimeLimitMinutes,
                 Progress = BuildProgressSteps(item, submission),

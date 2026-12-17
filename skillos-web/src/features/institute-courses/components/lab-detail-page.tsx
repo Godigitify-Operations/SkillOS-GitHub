@@ -37,7 +37,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getErrorMessage } from "@/services/errors";
 import { resolveMediaUrl } from "../lib/media-url";
-import { comingSoon } from "@/lib/coming-soon";
+import {
+  ADMIN_COURSES_PATH,
+  ADMIN_SUBMISSIONS_PATH,
+  INSTITUTE_SUBMISSIONS_PATH,
+} from "@/lib/routes";
+import { buildListQueryString } from "@/features/institute-submissions/utils/submission-format";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import {
   ContentVisibility,
@@ -375,6 +380,20 @@ export function LabDetailPage({ slug, labId }: Props) {
       toast.error(getErrorMessage(err) || "Failed to delete lab");
     }
   };
+
+  const submissionsBasePath =
+    coursesBasePath === ADMIN_COURSES_PATH
+      ? ADMIN_SUBMISSIONS_PATH
+      : INSTITUTE_SUBMISSIONS_PATH;
+  const reviewSubmissionsQuery = buildListQueryString({
+    cohortId: course.cohortId ?? undefined,
+    programmeCourseId: course.programmeCourseId ?? undefined,
+    workItemType: "Lab",
+    workItemId: currentLab.labId ?? undefined,
+  });
+  const reviewSubmissionsHref = reviewSubmissionsQuery
+    ? `${submissionsBasePath}?${reviewSubmissionsQuery}`
+    : submissionsBasePath;
 
   return (
     <div className="flex flex-col gap-6">
@@ -845,7 +864,7 @@ export function LabDetailPage({ slug, labId }: Props) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => comingSoon("Student submissions")}
+                onClick={() => router.push(reviewSubmissionsHref)}
                 className="mt-1 w-full h-10 gap-1.5 rounded-full px-5 text-sm font-semibold"
               >
                 <span>Review Student Submissions</span>

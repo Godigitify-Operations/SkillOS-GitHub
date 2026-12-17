@@ -1,3 +1,4 @@
+using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.InstituteCourses.DTOs;
@@ -91,6 +92,8 @@ public class LessonLabItemDto
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
     public List<string> AllowedLanguages { get; set; } = [];
     public string? SetupSql { get; set; }
+    public Dictionary<string, string>? RunnerTemplateOverrides { get; set; }
+    public ProblemFunctionSignatureDto? FunctionSignature { get; set; }
     public ContentVisibility? Visibility { get; set; }
     public int Points { get; set; }
     public int? PassPoints { get; set; }

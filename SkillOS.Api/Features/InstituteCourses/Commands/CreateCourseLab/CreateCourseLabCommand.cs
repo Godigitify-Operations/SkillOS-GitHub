@@ -1,5 +1,6 @@
 using ErrorOr;
 using MediatR;
+using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Domain.Enum;
 
@@ -20,6 +21,8 @@ public class CreateCourseLabCommand : IRequest<ErrorOr<CourseLabDetailDto>>
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
     public List<string> AllowedLanguages { get; set; } = [];
     public string? SetupSql { get; set; }
+    public Dictionary<string, string>? RunnerTemplateOverrides { get; set; }
+    public ProblemFunctionSignatureDto? FunctionSignature { get; set; }
     public int TotalPoints { get; set; } = 100;
     public int PassPoints { get; set; } = 70;
     public int? MaxAttempts { get; set; }

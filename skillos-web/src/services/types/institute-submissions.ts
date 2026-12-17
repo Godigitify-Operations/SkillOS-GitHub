@@ -154,6 +154,7 @@ export interface GetInstituteSubmissionsParams {
   cohortId?: string;
   programmeCourseId?: string;
   contestId?: string;
+  workItemId?: string;
   status?: InstituteSubmissionStatus;
   workItemType?: InstituteSubmissionWorkItemType;
   search?: string;
@@ -171,6 +172,8 @@ export interface GetInstituteSubmissionsSummaryParams {
   cohortId?: string;
   programmeCourseId?: string;
   contestId?: string;
+  workItemId?: string;
+  workItemType?: InstituteSubmissionWorkItemType;
   search?: string;
 }
 
@@ -186,6 +189,7 @@ export interface GetNextInstituteSubmissionParams {
   cohortId?: string;
   programmeCourseId?: string;
   contestId?: string;
+  workItemId?: string;
   workItemType?: InstituteSubmissionWorkItemType;
   search?: string;
   studentSearch?: string;

@@ -1,3 +1,5 @@
+using SkillOS.Domain.Enum;
+
 namespace SkillOS.Api.Features.InstituteCourses.Shared;
 
 public static class CourseMediaHelper
@@ -78,6 +80,36 @@ public static class CourseMediaHelper
     {
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
         return AllowedPublicCatalogContentTypes.TryGetValue(ext, out contentType!);
+    }
+
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".webm", ".mov", ".mkv", ".avi"
+    };
+
+    public static string GetUrlExtension(string urlOrFileName)
+    {
+        if (string.IsNullOrWhiteSpace(urlOrFileName))
+            return string.Empty;
+
+        var trimmed = urlOrFileName.Trim();
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
+            return Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
+
+        var pathOnly = trimmed.Split('?', '#')[0];
+        return Path.GetExtension(pathOnly).ToLowerInvariant();
+    }
+
+    public static bool IsValidResourceUrlForType(string url, AttachmentType resourceType)
+    {
+        var ext = GetUrlExtension(url);
+        if (resourceType == AttachmentType.Video)
+            return !string.IsNullOrEmpty(ext) && VideoExtensions.Contains(ext);
+
+        if (resourceType == AttachmentType.File)
+            return !VideoExtensions.Contains(ext);
+
+        return true;
     }
 
     public static string BuildBlobKey(string fileName)

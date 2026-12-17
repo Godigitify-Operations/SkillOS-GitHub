@@ -95,6 +95,27 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
                 .MaximumLength(1000).WithErrorCode(ErrorCodes.Validation.MaxLength);
         });
 
+        RuleFor(x => x.TestCases)
+            .NotEmpty()
+            .When(x => x.Category == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .WithMessage("Practice labs require at least one test case.");
+
+        RuleFor(x => x.RunnerTemplateOverrides)
+            .Must(CourseLabHelper.AreValidRunnerOverrides)
+            .When(x => x.Category == LabCategory.Practice)
+            .WithMessage("Each runner template must be 131,072 characters or fewer and include {{USER_CODE}}.");
+
+        RuleFor(x => x.FunctionSignature)
+            .Must(CourseLabHelper.IsValidFunctionSignature)
+            .When(x => x.Category == LabCategory.Practice)
+            .WithMessage("Function signature must specify a valid function name, return type, and up to 16 typed parameters.");
+
+        RuleFor(x => x)
+            .Must(x => CourseLabHelper.CanRunFunctionLab(x.FunctionSignature, x.AllowedLanguages, x.RunnerTemplateOverrides))
+            .When(x => x.Category == LabCategory.Practice)
+            .WithMessage("Function-based labs support Python, C++, Java, Go, JavaScript, and TypeScript only; runner overrides must match allowed languages.");
+
         RuleFor(x => x.TestCases!.Count).LessThanOrEqualTo(MaxTestCases)
             .When(x => x.TestCases is not null).WithErrorCode(ErrorCodes.Validation.InvalidRange);
         RuleForEach(x => x.TestCases).ChildRules(testCase =>

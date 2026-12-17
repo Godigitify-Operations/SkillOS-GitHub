@@ -243,3 +243,17 @@ export function useUpdateInstituteCourse(slug: string) {
     },
   });
 }
+
+export function useDeleteInstituteCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (slug: string) => api.instituteCourses.deleteCourse(slug),
+    onSuccess: (_data, slug) => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+      ]);
+    },
+  });
+}

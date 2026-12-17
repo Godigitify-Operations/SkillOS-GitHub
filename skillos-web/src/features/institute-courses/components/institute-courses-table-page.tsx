@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,12 +11,15 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Trash2,
 } from "lucide-react";
 import type { Column, ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
+import { toast } from "sonner";
 import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import { StatusPill } from "@/components/shared/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -25,12 +28,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useSession } from "@/lib/auth/use-session";
+import { getErrorMessage } from "@/services/errors";
 import type { InstituteCourseTableRowDto } from "@/services/institute-courses-api";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import { ADMIN_COURSES_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
-import { useInstituteCoursesTable, useInstituteDepartments } from "../hooks/use-institute-courses";
+import {
+  useDeleteInstituteCourse,
+  useInstituteCoursesTable,
+  useInstituteDepartments,
+} from "../hooks/use-institute-courses";
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
@@ -38,19 +48,36 @@ const DEFAULT_PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 /** Below this the search is not sent — one or two letters match nearly every course. */
 const MIN_SEARCH_LENGTH = 2;
+const ADMIN_COURSE_TYPE_STORAGE_KEY = "skillos:admin-courses:type";
 
 export function InstituteCoursesTablePage() {
   const router = useRouter();
   const coursesBasePath = useCoursesBasePath();
   const isAdminView = coursesBasePath === ADMIN_COURSES_PATH;
+  const { can } = useSession();
+  const canDelete = can(MenuType.InstituteCourses, PermissionType.Delete);
 
   const [search, setSearch] = useState("");
   const [courseType, setCourseType] = useState<"all" | "skillos" | "university">("all");
   const [departmentId, setDepartmentId] = useState<string>("all");
+
+  useEffect(() => {
+    if (!isAdminView) return;
+    try {
+      const saved = window.sessionStorage.getItem(ADMIN_COURSE_TYPE_STORAGE_KEY);
+      if (saved === "all" || saved === "skillos" || saved === "university") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restore selected tab across navigation
+        setCourseType(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isAdminView]);
   const [semester, setSemester] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [deleteTarget, setDeleteTarget] = useState<InstituteCourseTableRowDto | null>(null);
 
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
   const effectiveSearch = debouncedSearch.length >= MIN_SEARCH_LENGTH ? debouncedSearch : undefined;
@@ -72,11 +99,30 @@ export function InstituteCoursesTablePage() {
 
   const { data, isLoading, isError, error } = useInstituteCoursesTable(queryParams);
   const { data: departments = [] } = useInstituteDepartments();
+  const deleteMutation = useDeleteInstituteCourse();
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.slug);
+      toast.success("Course deleted successfully.");
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to delete course."));
+    }
+  };
 
   // A filter change starts again from page 1 — page 4 of the old result may not exist in the new one.
   const changeSearch = (value: string) => { setSearch(value); setPage(1); };
   const changeCourseType = (value: "all" | "skillos" | "university") => {
     setCourseType(value);
+    if (isAdminView) {
+      try {
+        window.sessionStorage.setItem(ADMIN_COURSE_TYPE_STORAGE_KEY, value);
+      } catch {
+        // ignore storage errors
+      }
+    }
     if (value === "skillos") {
       setDepartmentId("all");
       setSemester("all");
@@ -94,7 +140,7 @@ export function InstituteCoursesTablePage() {
 
   const resetFilters = () => {
     setSearch("");
-    setCourseType("all");
+    changeCourseType("all");
     setDepartmentId("all");
     setSemester("all");
     setPage(1);
@@ -147,61 +193,61 @@ export function InstituteCoursesTablePage() {
       },
       ...(isAdminView
         ? [
-            {
-              id: "source",
-              accessorFn: (row: InstituteCourseTableRowDto) =>
-                row.isSkillOsCourse || row.semester === 0
-                  ? "SkillOS"
-                  : row.universityName || "University",
-              header: ({ column }: { column: Column<InstituteCourseTableRowDto> }) => (
-                <DataTableColumnHeader column={column} title="Source" />
-              ),
-              cell: ({ row }: { row: { original: InstituteCourseTableRowDto } }) => {
-                const isSkillOs = row.original.isSkillOsCourse || row.original.semester === 0;
-                return isSkillOs ? (
+          {
+            id: "source",
+            accessorFn: (row: InstituteCourseTableRowDto) =>
+              row.isSkillOsCourse || row.semester === 0
+                ? "SkillOS"
+                : row.universityName || "University",
+            header: ({ column }: { column: Column<InstituteCourseTableRowDto> }) => (
+              <DataTableColumnHeader column={column} title="Source" />
+            ),
+            cell: ({ row }: { row: { original: InstituteCourseTableRowDto } }) => {
+              const isSkillOs = row.original.isSkillOsCourse || row.original.semester === 0;
+              return isSkillOs ? (
+                <Badge
+                  variant="outline"
+                  className="text-xs font-semibold border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                >
+                  SkillOS
+                </Badge>
+              ) : (
+                <div className="flex flex-col gap-0.5">
                   <Badge
                     variant="outline"
-                    className="text-xs font-semibold border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                    className="w-fit text-xs font-semibold border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
                   >
-                    SkillOS
+                    {row.original.universityName || "University"}
                   </Badge>
-                ) : (
-                  <div className="flex flex-col gap-0.5">
-                    <Badge
-                      variant="outline"
-                      className="w-fit text-xs font-semibold border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-                    >
-                      {row.original.universityName || "University"}
-                    </Badge>
-                  </div>
-                );
-              },
-            } satisfies ColumnDef<InstituteCourseTableRowDto>,
-          ]
+                </div>
+              );
+            },
+          } satisfies ColumnDef<InstituteCourseTableRowDto>,
+        ]
         : [
-            {
-              accessorKey: "semester",
-              header: ({ column }: { column: Column<InstituteCourseTableRowDto> }) => (
-                <DataTableColumnHeader column={column} title="Semester" />
+          {
+            accessorKey: "semester",
+            header: ({ column }: { column: Column<InstituteCourseTableRowDto> }) => (
+              <DataTableColumnHeader column={column} title="Semester" />
+            ),
+            cell: ({ row }: { row: { original: InstituteCourseTableRowDto } }) =>
+              row.original.semester > 0 ? (
+                <Badge
+                  variant="outline"
+                  className="text-xs font-semibold border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+                >
+                  Sem {row.original.semester}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="text-xs font-semibold border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                >
+                  SkillOS
+                </Badge>
               ),
-              cell: ({ row }: { row: { original: InstituteCourseTableRowDto } }) =>
-                row.original.semester > 0 ? (
-                  <Badge
-                    variant="outline"
-                    className="text-xs font-semibold border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-                  >
-                    Sem {row.original.semester}
-                  </Badge>
-                ) : (
-                  <Badge
-                    variant="outline"
-                    className="text-xs font-semibold border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
-                  >
-                    SkillOS
-                  </Badge>
-                ),
-            } satisfies ColumnDef<InstituteCourseTableRowDto>,
-          ]),
+          } satisfies ColumnDef<InstituteCourseTableRowDto>,
+        ]),
       {
         id: "curriculum",
         header: "Curriculum & Labs",
@@ -278,12 +324,23 @@ export function InstituteCoursesTablePage() {
               >
                 <Pencil className="size-4" />
               </Link>
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(course)}
+                  aria-label={`Delete ${course.title}`}
+                  title="Delete course"
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              )}
             </div>
           );
         },
       },
     ],
-    [coursesBasePath, isAdminView],
+    [coursesBasePath, isAdminView, canDelete],
   );
 
   const toolbarActions = (
@@ -387,8 +444,8 @@ export function InstituteCoursesTablePage() {
 
         {!isAdminView && (
           <Button nativeButton={false} render={<Link href={`${coursesBasePath}/new`} />} className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
-              <Plus className="size-4" />
-              Add Course
+            <Plus className="size-4" />
+            Add Course
           </Button>
         )}
       </div>
@@ -423,8 +480,8 @@ export function InstituteCoursesTablePage() {
             })}
           </div>
           <Button nativeButton={false} render={<Link href={`${coursesBasePath}/new`} />} className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-xs hover:bg-brand-hover cursor-pointer">
-              <Plus className="size-4" />
-              Add Course
+            <Plus className="size-4" />
+            Add Course
           </Button>
         </div>
       )}
@@ -489,6 +546,24 @@ export function InstituteCoursesTablePage() {
           className="rounded-2xl border-border shadow-xs"
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        variant="danger"
+        title="Delete Course"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.`
+            : undefined
+        }
+        confirmText="Delete"
+        loading={deleteMutation.isPending}
+        closeOnConfirm={false}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

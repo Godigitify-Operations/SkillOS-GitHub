@@ -21,15 +21,18 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Trophy,
   UploadCloud,
   Video,
+  Wand2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -66,6 +69,16 @@ import {
   LabSubmissionType,
 } from "@/services/types/enums";
 import type { CourseLabPayload } from "@/services/institute-courses-api";
+import type { ProblemFunctionSignatureConfig } from "@/features/institute-contests/types/contest";
+import {
+  generateStarterStubForLanguage,
+  isValidRunnerIdentifier,
+  RUNNER_PARAM_TYPE_OPTIONS,
+  RUNNER_RETURN_TYPE_OPTIONS,
+  type RunnerParamSpec,
+  type RunnerParamType,
+  type RunnerReturnType,
+} from "@/features/institute-contests/utils/runner-template-generator";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import {
@@ -237,6 +250,15 @@ export function AddLabPage({ slug, labId }: Props) {
     isHidden: boolean;
     pointsWeight: number;
   }>>([]);
+  const [executionMode, setExecutionMode] = useState<"stdin" | "function">("stdin");
+  const [runnerFnName, setRunnerFnName] = useState("solve");
+  const [runnerReturnType, setRunnerReturnType] = useState<RunnerReturnType>("int");
+  const [runnerParams, setRunnerParams] = useState<RunnerParamSpec[]>([
+    { id: "rp-1", name: "nums", type: "int[]" },
+  ]);
+  const [activeRunnerLang, setActiveRunnerLang] = useState("python");
+  const [showAdvancedDrivers, setShowAdvancedDrivers] = useState(false);
+  const [customRunnerTemplates, setCustomRunnerTemplates] = useState<Record<string, string>>({});
 
   // Submission & Grading
   const [submissionType, setSubmissionType] = useState<LabSubmissionType>(LabSubmissionType.Code);
@@ -306,6 +328,19 @@ export function AddLabPage({ slug, labId }: Props) {
             url: a.url,
           })));
           setSetupSql(lab.setupSql ?? "");
+          setExecutionMode(lab.functionSignature ? "function" : "stdin");
+          setCustomRunnerTemplates(lab.runnerTemplateOverrides ?? {});
+          if (lab.functionSignature) {
+            setRunnerFnName(lab.functionSignature.functionName || "solve");
+            setRunnerReturnType((lab.functionSignature.returnType as RunnerReturnType) || "int");
+            setRunnerParams(
+              lab.functionSignature.parameters.map((param, idx) => ({
+                id: `rp-${idx + 1}`,
+                name: param.name,
+                type: param.type as RunnerParamType,
+              })),
+            );
+          }
           setTestCases((lab.testCases ?? []).map((tc, index) => ({
             id: tc.id ?? `tc-${index}`,
             title: tc.title,
@@ -421,12 +456,74 @@ export function AddLabPage({ slug, labId }: Props) {
       return;
     }
 
+    if (isPractice && testCases.length === 0) {
+      toast.error("Please add at least one test case for this Practice lab.");
+      return;
+    }
+
     if (supportsTestCases) {
       const invalidCase = testCases.find((tc) => !tc.title.trim());
       if (invalidCase) {
         toast.error("Each test case must have a title.");
         return;
       }
+    }
+
+    let nextFunctionSignature: ProblemFunctionSignatureConfig | null = null;
+    let nextRunnerTemplates: Record<string, string> | null = null;
+
+    if (isPractice && executionMode === "function") {
+      if (!runnerFnName.trim()) {
+        toast.error("Enter a function name for the Function Signature runner.");
+        return;
+      }
+      if (!isValidRunnerIdentifier(runnerFnName.trim())) {
+        toast.error("Function name must be a valid non-reserved identifier (letters, digits, underscores).");
+        return;
+      }
+      const seenParamNames = new Set<string>();
+      for (const param of runnerParams) {
+        const trimmedName = param.name.trim();
+        if (!trimmedName || !isValidRunnerIdentifier(trimmedName)) {
+          toast.error("Each function parameter must have a valid non-reserved identifier name.");
+          return;
+        }
+        if (seenParamNames.has(trimmedName)) {
+          toast.error(`Duplicate parameter name "${trimmedName}".`);
+          return;
+        }
+        seenParamNames.add(trimmedName);
+      }
+
+      if (allowedLanguages.includes("csharp") && !customRunnerTemplates.csharp?.trim()) {
+        toast.error("C# requires a custom judge driver in Function Signature mode (or uncheck C#).");
+        return;
+      }
+
+      nextFunctionSignature = {
+        functionName: runnerFnName.trim(),
+        returnType: runnerReturnType,
+        parameters: runnerParams.map((param) => ({
+          name: param.name.trim(),
+          type: param.type,
+        })),
+      };
+
+      for (const language of allowedLanguages) {
+        const value = customRunnerTemplates[language]?.trim();
+        if (value && !value.includes("{{USER_CODE}}")) {
+          toast.error(`Custom ${language.toUpperCase()} judge driver must include {{USER_CODE}}.`);
+          return;
+        }
+      }
+
+      const filteredOverrides = Object.fromEntries(
+        Object.entries(customRunnerTemplates)
+          .filter(([language, template]) =>
+            allowedLanguages.includes(language) && Boolean(template.trim()))
+          .map(([language, template]) => [language, template.trim()]),
+      );
+      nextRunnerTemplates = Object.keys(filteredOverrides).length > 0 ? filteredOverrides : null;
     }
 
     const payload: CourseLabPayload = {
@@ -442,6 +539,8 @@ export function AddLabPage({ slug, labId }: Props) {
       setupSql: isPractice && allowedLanguages.includes("sql") && setupSql.trim()
         ? setupSql
         : null,
+      functionSignature: nextFunctionSignature,
+      runnerTemplateOverrides: nextRunnerTemplates,
       totalPoints: parsedTotalPoints,
       passPoints: parsedPassPoints,
       maxAttempts,
@@ -712,8 +811,8 @@ export function AddLabPage({ slug, labId }: Props) {
                     type="button"
                     onClick={() => setCategory(LabCategory.Guided)}
                     className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Guided
-                        ? "bg-brand text-white border-brand shadow-2xs"
-                        : "bg-card text-muted-foreground border-border hover:bg-muted/60"
+                      ? "bg-brand text-white border-brand shadow-2xs"
+                      : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                       }`}
                   >
                     <BookOpen className="size-4" />
@@ -727,8 +826,8 @@ export function AddLabPage({ slug, labId }: Props) {
                       setSubmissionType(LabSubmissionType.Code);
                     }}
                     className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Practice
-                        ? "bg-brand text-white border-brand shadow-2xs"
-                        : "bg-card text-muted-foreground border-border hover:bg-muted/60"
+                      ? "bg-brand text-white border-brand shadow-2xs"
+                      : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                       }`}
                   >
                     <Code2 className="size-4" />
@@ -744,8 +843,8 @@ export function AddLabPage({ slug, labId }: Props) {
                       }
                     }}
                     className={`inline-flex h-9 items-center gap-2 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${category === LabCategory.Project
-                        ? "bg-brand text-white border-brand shadow-2xs"
-                        : "bg-card text-muted-foreground border-border hover:bg-muted/60"
+                      ? "bg-brand text-white border-brand shadow-2xs"
+                      : "bg-card text-muted-foreground border-border hover:bg-muted/60"
                       }`}
                   >
                     <Trophy className="size-4" />
@@ -890,7 +989,10 @@ export function AddLabPage({ slug, labId }: Props) {
                     <FlaskConical className="size-4" />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-foreground">Test Cases</h2>
+                    <h2 className="text-base font-semibold text-foreground">
+                      Test Cases{" "}
+                      {category === LabCategory.Practice && <span className="text-rose-500">*</span>}
+                    </h2>
                     <p className="text-xs text-muted-foreground">
                       Add up to 50 test cases for Practice labs. Hidden case outputs stay private from students.
                     </p>
@@ -1049,136 +1151,398 @@ export function AddLabPage({ slug, labId }: Props) {
               </div>
             </Card>
           )}
+
+          {category === LabCategory.Practice && (
+            <Card className="rounded-2xl border border-border p-5 sm:p-6 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">Execution Model</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Choose competitive STDIN/STDOUT or LeetCode-style function execution with auto-generated starter stubs and judge drivers.
+                  </p>
+                </div>
+                <div className="inline-flex rounded-full border border-border bg-muted/40 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setExecutionMode("stdin")}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${executionMode === "stdin"
+                        ? "bg-brand text-white"
+                        : "text-muted-foreground hover:text-foreground"
+                      }`}
+                  >
+                    STDIN / STDOUT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExecutionMode("function")}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${executionMode === "function"
+                        ? "bg-brand text-white"
+                        : "text-muted-foreground hover:text-foreground"
+                      }`}
+                  >
+                    Function Signature
+                  </button>
+                </div>
+              </div>
+
+              {executionMode === "stdin" ? (
+                <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 text-xs text-muted-foreground">
+                  Standard competitive programming mode: learners receive standard <code>stdin</code>/<code>stdout</code> scaffolds and submissions are executed directly against test cases.
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-3 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="lab-runner-fn-name" className="text-xs font-medium text-foreground">
+                          Function name
+                        </Label>
+                        <Input
+                          id="lab-runner-fn-name"
+                          value={runnerFnName}
+                          onChange={(e) => setRunnerFnName(e.target.value)}
+                          placeholder="solve"
+                          className="h-8 rounded-md px-2.5 py-1 font-mono text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="lab-runner-return-type" className="text-xs font-medium text-foreground">
+                          Return type
+                        </Label>
+                        <Select
+                          value={runnerReturnType}
+                          onValueChange={(value) => setRunnerReturnType(value as RunnerReturnType)}
+                        >
+                          <SelectTrigger
+                            id="lab-runner-return-type"
+                            className="h-8 w-full rounded-md px-2.5 py-1 font-mono text-sm"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent style={{ maxHeight: "200px" }}>
+                            {RUNNER_RETURN_TYPE_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.value} value={opt.value} className="font-mono text-xs">
+                                {opt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-xs font-medium text-muted-foreground">
+                          Parameters (1 line per parameter in test case input)
+                        </Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setRunnerParams((prev) => [
+                              ...prev,
+                              { id: `rp-${Date.now()}-${prev.length + 1}`, name: `arg${prev.length + 1}`, type: "int" },
+                            ])
+                          }
+                          className="h-7 gap-1 rounded-full px-2.5 text-xs font-semibold cursor-pointer"
+                        >
+                          <Plus className="size-3" />
+                          Add param
+                        </Button>
+                      </div>
+
+                      {runnerParams.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No parameters (zero-argument function).</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {runnerParams.map((param, idx) => (
+                            <div key={param.id} className="flex items-center gap-2">
+                              <Input
+                                value={param.name}
+                                aria-label={`Parameter ${idx + 1} name`}
+                                onChange={(e) =>
+                                  setRunnerParams((prev) =>
+                                    prev.map((item) => (item.id === param.id ? { ...item, name: e.target.value } : item)),
+                                  )
+                                }
+                                placeholder={`arg${idx + 1}`}
+                                className="h-8 flex-1 rounded-md px-2.5 py-1 font-mono text-sm"
+                              />
+                              <Select
+                                value={param.type}
+                                onValueChange={(value) =>
+                                  setRunnerParams((prev) =>
+                                    prev.map((item) =>
+                                      item.id === param.id ? { ...item, type: value as RunnerParamType } : item,
+                                    ),
+                                  )
+                                }
+                              >
+                                <SelectTrigger className="h-8 w-32 rounded-md px-2.5 py-1 font-mono text-sm">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent style={{ maxHeight: "200px" }}>
+                                  {RUNNER_PARAM_TYPE_OPTIONS.map((opt) => (
+                                    <SelectItem key={opt.value} value={opt.value} className="font-mono text-xs">
+                                      {opt.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove parameter ${param.name || idx + 1}`}
+                                onClick={() => setRunnerParams((prev) => prev.filter((item) => item.id !== param.id))}
+                                className="size-8 shrink-0 rounded-full text-destructive hover:bg-destructive/10 cursor-pointer"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
+                      Starter stubs &amp; judge drivers are auto-generated for Python, C++, Java, Go, JavaScript, and TypeScript on save. Arrays accept <code>[1,2,3]</code> or <code>1 2 3</code>; outputs are space-separated.
+                    </p>
+                  </div>
+
+                  {allowedLanguages.length > 0 && (() => {
+                    const currentLang = allowedLanguages.includes(activeRunnerLang)
+                      ? activeRunnerLang
+                      : allowedLanguages[0];
+                    const signatureSpec = {
+                      functionName: runnerFnName,
+                      returnType: runnerReturnType,
+                      params: runnerParams,
+                    };
+                    const starterPreview = generateStarterStubForLanguage(currentLang, signatureSpec);
+                    const currentDriverValue = customRunnerTemplates[currentLang] ?? "";
+
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {allowedLanguages.map((language) => {
+                              const isActive = language === currentLang;
+                              const isCustomized = Boolean(customRunnerTemplates[language]?.includes("{{USER_CODE}}"));
+                              return (
+                                <button
+                                  key={language}
+                                  type="button"
+                                  onClick={() => setActiveRunnerLang(language)}
+                                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${isActive
+                                      ? "bg-brand text-white"
+                                      : "border border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                    }`}
+                                >
+                                  {language.toUpperCase()}
+                                  {isCustomized && <Check className="size-3" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowAdvancedDrivers((prev) => !prev)}
+                            className="h-8 gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer"
+                          >
+                            <SlidersHorizontal className="size-3.5" />
+                            {showAdvancedDrivers ? "Hide judge driver" : "Customize driver"}
+                          </Button>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground">
+                            Learner starter code preview ({currentLang.toUpperCase()})
+                          </Label>
+                          <pre className="overflow-x-auto rounded-xl border border-border/70 bg-muted/30 p-3 font-mono text-xs text-foreground">
+                            {starterPreview}
+                          </pre>
+                        </div>
+
+                        {showAdvancedDrivers && (
+                          <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <Label htmlFor={`lab-runner-${currentLang}`} className="text-xs font-semibold">
+                                {currentLang.toUpperCase()} judge driver override (optional)
+                              </Label>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  if (!runnerFnName.trim()) {
+                                    toast.error("Enter a function name first.");
+                                    return;
+                                  }
+                                  setCustomRunnerTemplates({});
+                                  toast.success("Cleared custom drivers; generated runners will follow the signature.");
+                                }}
+                                className="h-7 gap-1.5 rounded-full border-brand/25 bg-brand-soft px-3 text-xs font-semibold text-brand hover:bg-brand/15 cursor-pointer"
+                              >
+                                <Wand2 className="size-3" />
+                                Reset all drivers
+                              </Button>
+                            </div>
+                            <Textarea
+                              id={`lab-runner-${currentLang}`}
+                              rows={8}
+                              value={currentDriverValue}
+                              onChange={(event) =>
+                                setCustomRunnerTemplates((current) => ({
+                                  ...current,
+                                  [currentLang]: event.target.value,
+                                }))
+                              }
+                              placeholder="Leave empty to auto-generate on save, or customize with {{USER_CODE}}"
+                              className="rounded-md font-mono text-xs"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+            </Card>
+          )}
         </div>
 
         {/* Right Column (4 cols) */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           {/* Card 3: Code Workspace (Guided & Practice only) */}
           {category !== LabCategory.Project && (
-          <Card className="rounded-2xl border border-border p-5 shadow-2xs">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/60">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                  <Code2 className="size-4" />
+            <Card className="rounded-2xl border border-border p-5 shadow-2xs">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/60">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <Code2 className="size-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">
+                      {category === LabCategory.Practice ? "Allowed Languages" : "Code Workspace"}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {category === LabCategory.Practice
+                        ? "Select the programming languages students can use."
+                        : "(Optional) Provide starter code or setup for the lab."}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    {category === LabCategory.Practice ? "Allowed Languages" : "Code Workspace"}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {category === LabCategory.Practice
-                      ? "Select the programming languages students can use."
-                      : "(Optional) Provide starter code or setup for the lab."}
-                  </p>
-                </div>
-              </div>
-              {category === LabCategory.Practice && (
-                <button
-                  type="button"
-                  onClick={() => setAllowedLanguages(ALLOWED_LAB_LANGUAGES.map((l) => l.id))}
-                  className="shrink-0 text-xs font-semibold text-brand hover:underline cursor-pointer"
-                >
-                  Select All
-                </button>
-              )}
-            </div>
-
-            <div className="mt-4 flex flex-col gap-3">
-              {/* Allowed Languages (for Practice Labs, mirroring Contest) */}
-              {category === LabCategory.Practice && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {ALLOWED_LAB_LANGUAGES.map((lang) => {
-                    const checked = allowedLanguages.includes(lang.id);
-                    return (
-                      <label
-                        key={lang.id}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-all ${
-                          checked
-                            ? "border-brand/35 bg-brand/5"
-                            : "border-border bg-card hover:bg-muted/30"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-foreground">{lang.name}</div>
-                        </div>
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={() =>
-                            setAllowedLanguages((prev) =>
-                              prev.includes(lang.id)
-                                ? prev.filter((item) => item !== lang.id)
-                                : [...prev, lang.id],
-                            )
-                          }
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Starter Code Toggle Row (for Guided labs; Practice uses language templates) */}
-              {category === LabCategory.Guided && (
-              <>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-foreground">
-                  Include Starter Code
-                </span>
-                <Switch
-                  checked={hasStarterCode}
-                  onCheckedChange={(checked) => setHasStarterCode(Boolean(checked))}
-                />
-              </div>
-
-              {hasStarterCode && (
-                <div className="flex flex-col gap-2 mt-1">
-                  {starterFiles.length === 0 && (
-                    <span className="text-xs text-muted-foreground italic py-1">
-                      No starter files added yet.
-                    </span>
-                  )}
-                  {starterFiles.map((file) => (
-                    <div
-                      key={file.id}
-                      className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2 font-mono font-medium text-foreground">
-                        <Code2 className="size-3.5 text-brand" />
-                        <span>{file.fileName}</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-muted-foreground">
-                        <button
-                          type="button"
-                          onClick={() => toast.info(`Viewing code for ${file.fileName}`)}
-                          className="p-1 hover:text-foreground cursor-pointer"
-                        >
-                          <Pencil className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveStarterFile(file.id)}
-                          className="p-1 hover:text-destructive cursor-pointer"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-
+                {category === LabCategory.Practice && (
                   <button
                     type="button"
-                    onClick={() => setIsFileDialogOpen(true)}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-xs font-semibold text-brand hover:border-brand/60 hover:bg-brand/5 cursor-pointer transition-colors"
+                    onClick={() => setAllowedLanguages(ALLOWED_LAB_LANGUAGES.map((l) => l.id))}
+                    className="shrink-0 text-xs font-semibold text-brand hover:underline cursor-pointer"
                   >
-                    <Plus className="size-3.5" />
-                    Add Another File
+                    Select All
                   </button>
-                </div>
-              )}
-              </>
-              )}
-            </div>
-          </Card>
+                )}
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3">
+                {/* Allowed Languages (for Practice Labs, mirroring Contest) */}
+                {category === LabCategory.Practice && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {ALLOWED_LAB_LANGUAGES.map((lang) => {
+                      const checked = allowedLanguages.includes(lang.id);
+                      return (
+                        <label
+                          key={lang.id}
+                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-all ${checked
+                              ? "border-brand/35 bg-brand/5"
+                              : "border-border bg-card hover:bg-muted/30"
+                            }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-foreground">{lang.name}</div>
+                          </div>
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() =>
+                              setAllowedLanguages((prev) =>
+                                prev.includes(lang.id)
+                                  ? prev.filter((item) => item !== lang.id)
+                                  : [...prev, lang.id],
+                              )
+                            }
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Starter Code Toggle Row (for Guided labs; Practice uses language templates) */}
+                {category === LabCategory.Guided && (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-foreground">
+                        Include Starter Code
+                      </span>
+                      <Switch
+                        checked={hasStarterCode}
+                        onCheckedChange={(checked) => setHasStarterCode(Boolean(checked))}
+                      />
+                    </div>
+
+                    {hasStarterCode && (
+                      <div className="flex flex-col gap-2 mt-1">
+                        {starterFiles.length === 0 && (
+                          <span className="text-xs text-muted-foreground italic py-1">
+                            No starter files added yet.
+                          </span>
+                        )}
+                        {starterFiles.map((file) => (
+                          <div
+                            key={file.id}
+                            className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs"
+                          >
+                            <div className="flex items-center gap-2 font-mono font-medium text-foreground">
+                              <Code2 className="size-3.5 text-brand" />
+                              <span>{file.fileName}</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <button
+                                type="button"
+                                onClick={() => toast.info(`Viewing code for ${file.fileName}`)}
+                                className="p-1 hover:text-foreground cursor-pointer"
+                              >
+                                <Pencil className="size-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveStarterFile(file.id)}
+                                className="p-1 hover:text-destructive cursor-pointer"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                        <button
+                          type="button"
+                          onClick={() => setIsFileDialogOpen(true)}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-xs font-semibold text-brand hover:border-brand/60 hover:bg-brand/5 cursor-pointer transition-colors"
+                        >
+                          <Plus className="size-3.5" />
+                          Add Another File
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </Card>
           )}
 
           {/* Card 4: Submission & Grading */}
@@ -1197,33 +1561,33 @@ export function AddLabPage({ slug, labId }: Props) {
 
             <div className="mt-4 grid grid-cols-2 gap-3.5">
               {category !== LabCategory.Practice && (
-              <div className="col-span-2 flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Submission Type
-                </label>
-                {(() => {
-                  const options = category === LabCategory.Project ? PROJECT_SUBMISSION_OPTIONS : SUBMISSION_OPTIONS;
-                  return (
-                <Select
-                  value={String(submissionType)}
-                  onValueChange={(val) => setSubmissionType(pickEnum(val, options, options[0].value))}
-                >
-                  <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
-                    <SelectValue>
-                      {options.find((o) => o.value === submissionType)?.label ?? options[0].label}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.map((option) => (
-                      <SelectItem key={option.value} value={String(option.value)}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                  );
-                })()}
-              </div>
+                <div className="col-span-2 flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-foreground">
+                    Submission Type
+                  </label>
+                  {(() => {
+                    const options = category === LabCategory.Project ? PROJECT_SUBMISSION_OPTIONS : SUBMISSION_OPTIONS;
+                    return (
+                      <Select
+                        value={String(submissionType)}
+                        onValueChange={(val) => setSubmissionType(pickEnum(val, options, options[0].value))}
+                      >
+                        <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm font-medium">
+                          <SelectValue>
+                            {options.find((o) => o.value === submissionType)?.label ?? options[0].label}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {options.map((option) => (
+                            <SelectItem key={option.value} value={String(option.value)}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    );
+                  })()}
+                </div>
               )}
 
               <div className="flex flex-col gap-1.5">

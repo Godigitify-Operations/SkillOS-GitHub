@@ -129,6 +129,7 @@ export interface SubmissionDetail {
   submissionType?: "Code" | "File" | "Link";
   language?: string;
   allowedLanguages?: string[] | null;
+  starterTemplates?: Record<string, string> | null;
   passPoints?: number;
   timeLimitMinutes?: number;
   latePolicy?: string;

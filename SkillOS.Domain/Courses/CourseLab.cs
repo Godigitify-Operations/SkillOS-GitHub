@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using SkillOS.Domain.Base;
 using SkillOS.Domain.Enum;
+using SkillOS.Domain.InstituteContests;
 
 namespace SkillOS.Domain.Courses;
 
@@ -24,6 +25,10 @@ public class CourseLab : AuditableGuidBase
     public LabRuntimeLanguage? RuntimeLanguage { get; set; }
     public List<string> AllowedLanguages { get; set; } = new();
     public string? SetupSql { get; set; }
+    /// <summary>Optional per-language custom source wrappers. Omitted languages use signature-generated runners.</summary>
+    public Dictionary<string, string>? RunnerTemplateOverrides { get; set; }
+    /// <summary>Optional function-based problem contract for LeetCode-style starter code and driver generation.</summary>
+    public ProblemFunctionSignature? FunctionSignature { get; set; }
     public int TotalPoints { get; set; } = 100;
     public int PassPoints { get; set; } = 70;
     public int? MaxAttempts { get; set; }

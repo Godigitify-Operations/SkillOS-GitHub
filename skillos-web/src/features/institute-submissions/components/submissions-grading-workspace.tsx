@@ -151,9 +151,18 @@ export function SubmissionsGradingWorkspace() {
       cohortId: urlState.cohortId,
       programmeCourseId: urlState.programmeCourseId,
       contestId: urlState.contestId,
+      workItemId: urlState.workItemId,
+      workItemType: urlState.workItemType,
       search: debouncedSearch.trim() || undefined,
     }),
-    [urlState.cohortId, urlState.programmeCourseId, urlState.contestId, debouncedSearch],
+    [
+      urlState.cohortId,
+      urlState.programmeCourseId,
+      urlState.contestId,
+      urlState.workItemId,
+      urlState.workItemType,
+      debouncedSearch,
+    ],
   );
 
   const listQuery = useInstituteSubmissionsListQuery(listParams);
@@ -1460,9 +1469,16 @@ export function SubmissionsGradingWorkspace() {
                       )}
                     </div>
 
-                    <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#475569]">
-                      {detail?.brief.content || "No description provided."}
-                    </div>
+                    {detail?.brief.content ? (
+                      <div
+                        className="prose prose-sm dark:prose-invert mt-4 max-w-none text-sm leading-relaxed text-[#475569]"
+                        dangerouslySetInnerHTML={{ __html: detail.brief.content }}
+                      />
+                    ) : (
+                      <p className="mt-4 text-sm text-[#475569]">
+                        No description provided.
+                      </p>
+                    )}
 
                     {detail?.brief.files && detail.brief.files.length > 0 && (
                       <div className="mt-5 border-t border-[#E2E8F0] pt-4">
