@@ -161,7 +161,7 @@ export interface GetInstituteSubmissionsParams {
   workItemSearch?: string;
   submittedFrom?: string;
   submittedTo?: string;
-  sortBy?: "lastSubmittedAt";
+  sortBy?: "lastSubmittedAt" | "learnerName" | "score";
   sortDirection?: InstituteSubmissionSortDirection;
   page?: number;
   pageSize?: number;
@@ -192,7 +192,7 @@ export interface GetNextInstituteSubmissionParams {
   workItemSearch?: string;
   submittedFrom?: string;
   submittedTo?: string;
-  sortBy?: "lastSubmittedAt";
+  sortBy?: "lastSubmittedAt" | "learnerName" | "score";
   sortDirection?: InstituteSubmissionSortDirection;
   excludeSubmissionId?: string;
 }

@@ -47,9 +47,9 @@ internal static class InstituteSubmissionQueueValidatorRules
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
 
         validator.RuleFor(sortBy)
-            .Must(s => string.IsNullOrWhiteSpace(s) || string.Equals(s, "lastSubmittedAt", StringComparison.OrdinalIgnoreCase))
+            .Must(s => string.IsNullOrWhiteSpace(s) || new[] { "lastSubmittedAt", "learnerName", "score" }.Contains(s, StringComparer.OrdinalIgnoreCase))
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat)
-            .WithMessage("Unsupported sort field. Only 'lastSubmittedAt' is supported.");
+            .WithMessage("Unsupported sort field. Use 'lastSubmittedAt', 'learnerName', or 'score'.");
 
         validator.RuleFor(sortDirection)
             .Must(d => string.IsNullOrWhiteSpace(d) ||

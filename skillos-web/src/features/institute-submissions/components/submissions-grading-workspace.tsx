@@ -663,11 +663,11 @@ export function SubmissionsGradingWorkspace() {
             />
             <button
               type="button"
-              onClick={() =>
-                updateUrl({
-                  sortDirection: urlState.sortDirection === "asc" ? "desc" : "asc",
-                })
-              }
+              onClick={() => updateUrl({
+                sortBy: "learnerName",
+                sortDirection: urlState.sortBy === "learnerName" && urlState.sortDirection === "asc" ? "desc" : "asc",
+                page: 1,
+              })}
               className="flex items-center gap-1 pl-2 text-xs font-medium text-[#0F172A]"
             >
               <span>Student</span>
@@ -675,11 +675,11 @@ export function SubmissionsGradingWorkspace() {
             </button>
             <button
               type="button"
-              onClick={() =>
-                updateUrl({
-                  sortDirection: urlState.sortDirection === "asc" ? "desc" : "asc",
-                })
-              }
+              onClick={() => updateUrl({
+                sortBy: "score",
+                sortDirection: urlState.sortBy === "score" && urlState.sortDirection === "asc" ? "desc" : "asc",
+                page: 1,
+              })}
               className="ml-auto flex items-center gap-1 text-xs font-medium text-[#0F172A]"
             >
               <span>Score / Marks</span>

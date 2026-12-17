@@ -62,8 +62,7 @@ public sealed class ContestSubmissionReviewSource(
         }
 
         var score = (int)request.Score;
-        if (string.Equals(submission.Verdict, "Pending", StringComparison.OrdinalIgnoreCase) &&
-            score > 0 && score < maxPoints &&
+        if (score > 0 && score < maxPoints &&
             (!submission.Contest.PartialCreditEvaluation ||
              string.Equals(submission.Contest.ScoringStyle, "passfail", StringComparison.OrdinalIgnoreCase)))
         {
@@ -74,14 +73,14 @@ public sealed class ContestSubmissionReviewSource(
 
         var updatedAt = DateTime.UtcNow;
         var expectedVersionAt = new DateTime(expectedVersion, DateTimeKind.Utc);
+        var testResultsJson = EnsureAutoScoreSnapshot(submission.TestResultsJson, submission.Score);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var updated = await db.Set<SkillOS.Domain.InstituteContests.InstituteContestSubmission>()
             .Where(x => x.Id == submission.Id && !x.IsDeleted && (x.UpdatedAt ?? x.CreatedAt) == expectedVersionAt)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.Score, score)
-                .SetProperty(x => x.Verdict, x => x.Verdict == "Pending"
-                    ? (score == 0 ? "Wrong Answer" : score >= maxPoints ? "Accepted" : "Partial")
-                    : x.Verdict)
+                .SetProperty(x => x.Verdict, score == 0 ? "Wrong Answer" : score >= maxPoints ? "Accepted" : "Partial")
+                .SetProperty(x => x.TestResultsJson, testResultsJson)
                 .SetProperty(x => x.UpdatedAt, updatedAt)
                 .SetProperty(x => x.UpdatedBy, user.UserId), ct);
         if (updated == 0)
@@ -104,5 +103,28 @@ public sealed class ContestSubmissionReviewSource(
         await tx.CommitAsync(ct);
 
         return await mediator.Send(new GetInstituteSubmissionDetailQuery(request.SubmissionId, InstituteSubmissionSources.Contest), ct);
+    }
+
+    private static string EnsureAutoScoreSnapshot(string? storedResults, int currentScore)
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(storedResults))
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(storedResults);
+                if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    document.RootElement.TryGetProperty("AutoScore", out _))
+                    return storedResults;
+
+                if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    return System.Text.Json.JsonSerializer.Serialize(new { AutoScore = currentScore, Results = document.RootElement });
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Preserve grading even if old optional result data is malformed.
+        }
+
+        return System.Text.Json.JsonSerializer.Serialize(new { AutoScore = currentScore, Results = (object?)null });
     }
 }

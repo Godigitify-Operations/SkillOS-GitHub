@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/lib/auth/use-session";
-import { INSTITUTE_SUBMISSIONS_PATH, instituteSubmissionPath } from "@/lib/routes";
+import { ADMIN_SUBMISSIONS_PATH, INSTITUTE_SUBMISSIONS_PATH, adminSubmissionPath, instituteSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
 import { MenuType, PermissionType } from "@/services/types/enums";
@@ -51,6 +51,8 @@ import { ReviewHistoryList } from "./review-history-list";
 
 export function SubmissionReviewPage({ submissionId }: { submissionId: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith(ADMIN_SUBMISSIONS_PATH);
   const searchParams = useSearchParams();
   const requestedSource = searchParams.get("source");
   const source: InstituteSubmissionSource = requestedSource === "Contest" ? "Contest" : "LearnerWork";
@@ -124,9 +126,9 @@ export function SubmissionReviewPage({ submissionId }: { submissionId: string })
       onReloadLatest={async () => (await detailQuery.refetch()).data}
       isReloading={detailQuery.isFetching}
       onNavigateNext={(nextId, nextSource) => {
-        const target = instituteSubmissionPath(nextId);
+        const target = isAdminRoute ? adminSubmissionPath(nextId) : instituteSubmissionPath(nextId);
         const params = new URLSearchParams({ source: nextSource });
-        if (backHref !== INSTITUTE_SUBMISSIONS_PATH) params.set("from", backHref);
+        if (backHref !== (isAdminRoute ? ADMIN_SUBMISSIONS_PATH : INSTITUTE_SUBMISSIONS_PATH)) params.set("from", backHref);
         router.push(
           `${target}?${params.toString()}`,
         );

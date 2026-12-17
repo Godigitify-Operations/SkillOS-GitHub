@@ -131,10 +131,18 @@ internal static class InstituteSubmissionAccess
         string? sortDirection)
     {
         var asc = string.Equals(sortDirection, "asc", StringComparison.OrdinalIgnoreCase);
-        // Only lastSubmittedAt is supported; deterministic tie-breaker on Id.
-        return asc
-            ? query.OrderBy(x => x.LastSubmittedAt).ThenBy(x => x.Id)
-            : query.OrderByDescending(x => x.LastSubmittedAt).ThenByDescending(x => x.Id);
+        return (sortBy ?? "lastSubmittedAt").ToLowerInvariant() switch
+        {
+            "learnername" => asc
+                ? query.OrderBy(x => x.Learner!.User!.UserName).ThenBy(x => x.Id)
+                : query.OrderByDescending(x => x.Learner!.User!.UserName).ThenByDescending(x => x.Id),
+            "score" => asc
+                ? query.OrderBy(x => x.Score).ThenBy(x => x.Id)
+                : query.OrderByDescending(x => x.Score).ThenByDescending(x => x.Id),
+            _ => asc
+                ? query.OrderBy(x => x.LastSubmittedAt).ThenBy(x => x.Id)
+                : query.OrderByDescending(x => x.LastSubmittedAt).ThenByDescending(x => x.Id),
+        };
     }
 
     public static readonly Expression<Func<LearnerSubmission, InstituteSubmissionRowDto>> RowProjection = x => new InstituteSubmissionRowDto
@@ -383,9 +391,13 @@ public sealed class GetInstituteSubmissionsHandler(
         var candidateCount = (int)Math.Min(total, offset + pageSize);
         candidates.AddRange(await InstituteSubmissionAccess.ApplySort(learnerQuery, request.SortBy, request.SortDirection)
             .Take(candidateCount).Select(InstituteSubmissionAccess.RowProjection).ToListAsync(ct));
-        candidates.AddRange(await (asc
-                ? contestQuery.OrderBy(x => x.SubmittedAtUtc).ThenBy(x => x.Id)
-                : contestQuery.OrderByDescending(x => x.SubmittedAtUtc).ThenByDescending(x => x.Id))
+        var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "lastSubmittedAt" : request.SortBy;
+        var orderedContestQuery = sortBy.Equals("learnerName", StringComparison.OrdinalIgnoreCase)
+            ? (asc ? contestQuery.OrderBy(x => x.Participant!.StudentNameSnapshot).ThenBy(x => x.Id) : contestQuery.OrderByDescending(x => x.Participant!.StudentNameSnapshot).ThenByDescending(x => x.Id))
+            : sortBy.Equals("score", StringComparison.OrdinalIgnoreCase)
+                ? (asc ? contestQuery.OrderBy(x => x.Verdict == "Pending" ? null : (int?)x.Score).ThenBy(x => x.Id) : contestQuery.OrderByDescending(x => x.Verdict == "Pending" ? null : (int?)x.Score).ThenByDescending(x => x.Id))
+                : (asc ? contestQuery.OrderBy(x => x.SubmittedAtUtc).ThenBy(x => x.Id) : contestQuery.OrderByDescending(x => x.SubmittedAtUtc).ThenByDescending(x => x.Id));
+        candidates.AddRange(await orderedContestQuery
             .Take(candidateCount).Select(InstituteSubmissionAccess.ContestRowProjection).ToListAsync(ct));
 
         if (candidates.Count > 0)
@@ -397,9 +409,12 @@ public sealed class GetInstituteSubmissionsHandler(
                 if (userEmails.TryGetValue(row.LearnerId, out var email)) row.LearnerEmail = email;
         }
 
-        var ordered = asc
-            ? candidates.OrderBy(x => x.LastSubmittedAt).ThenBy(x => x.SubmissionId).ToList()
-            : candidates.OrderByDescending(x => x.LastSubmittedAt).ThenByDescending(x => x.SubmissionId).ToList();
+        var ordered = sortBy.ToLowerInvariant() switch
+        {
+            "learnername" => asc ? candidates.OrderBy(x => x.LearnerName, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.SubmissionId).ToList() : candidates.OrderByDescending(x => x.LearnerName, StringComparer.OrdinalIgnoreCase).ThenByDescending(x => x.SubmissionId).ToList(),
+            "score" => asc ? candidates.OrderBy(x => x.Score).ThenBy(x => x.SubmissionId).ToList() : candidates.OrderByDescending(x => x.Score).ThenByDescending(x => x.SubmissionId).ToList(),
+            _ => asc ? candidates.OrderBy(x => x.LastSubmittedAt).ThenBy(x => x.SubmissionId).ToList() : candidates.OrderByDescending(x => x.LastSubmittedAt).ThenByDescending(x => x.SubmissionId).ToList(),
+        };
         var items = ordered
             .Skip((int)offset)
             .Take(pageSize)
@@ -628,6 +643,35 @@ public sealed class GetNextInstituteSubmissionHandler(
         if (request.ExcludeSubmissionId.HasValue)
             scoped = scoped.Where(x => x.Id != request.ExcludeSubmissionId.Value);
 
+        // The unfiltered queue includes both learner work and contest submissions.
+        if (!request.CohortId.HasValue && !request.ProgrammeCourseId.HasValue && !request.WorkItemType.HasValue)
+        {
+            var contestScope = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
+            if (contestScope != null)
+            {
+                var contestQueue = InstituteSubmissionAccess.ApplyContestFilters(contestScope, null, request.Search, LearnerSubmissionStatus.Submitted,
+                    request.StudentSearch, request.WorkItemSearch, request.SubmittedFrom, request.SubmittedTo);
+                if (request.ExcludeSubmissionId.HasValue) contestQueue = contestQueue.Where(x => x.Id != request.ExcludeSubmissionId.Value);
+                var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "lastSubmittedAt" : request.SortBy;
+                var contestOrder = sortBy.Equals("learnerName", StringComparison.OrdinalIgnoreCase)
+                    ? (string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? contestQueue.OrderBy(x => x.Participant!.StudentNameSnapshot).ThenBy(x => x.Id) : contestQueue.OrderByDescending(x => x.Participant!.StudentNameSnapshot).ThenByDescending(x => x.Id))
+                    : sortBy.Equals("score", StringComparison.OrdinalIgnoreCase)
+                        ? (string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? contestQueue.OrderBy(x => x.Id) : contestQueue.OrderByDescending(x => x.Id))
+                        : (string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? contestQueue.OrderBy(x => x.SubmittedAtUtc).ThenBy(x => x.Id) : contestQueue.OrderByDescending(x => x.SubmittedAtUtc).ThenByDescending(x => x.Id));
+                var contestRow = await contestOrder.Select(InstituteSubmissionAccess.ContestRowProjection).FirstOrDefaultAsync(ct);
+                var learnerRow = await InstituteSubmissionAccess.ApplySort(scoped, request.SortBy, request.SortDirection)
+                    .Select(InstituteSubmissionAccess.RowProjection).FirstOrDefaultAsync(ct);
+                var asc = string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase);
+                if (contestRow != null && (learnerRow == null || (sortBy.ToLowerInvariant() switch
+                    {
+                        "learnername" => (asc ? StringComparer.OrdinalIgnoreCase.Compare(contestRow.LearnerName, learnerRow.LearnerName) : StringComparer.OrdinalIgnoreCase.Compare(learnerRow.LearnerName, contestRow.LearnerName)) < 0,
+                        "score" => (asc ? Nullable.Compare(contestRow.Score, learnerRow.Score) : Nullable.Compare(learnerRow.Score, contestRow.Score)) < 0,
+                        _ => (asc ? Nullable.Compare(contestRow.LastSubmittedAt, learnerRow.LastSubmittedAt) : Nullable.Compare(learnerRow.LastSubmittedAt, contestRow.LastSubmittedAt)) < 0,
+                    })))
+                    return new InstituteNextSubmissionDto { SubmissionId = contestRow.SubmissionId, Source = InstituteSubmissionSources.Contest };
+            }
+        }
+
         var nextId = await InstituteSubmissionAccess.ApplySort(scoped, request.SortBy, request.SortDirection)
             .Select(x => (Guid?)x.Id)
             .FirstOrDefaultAsync(ct);
@@ -673,7 +717,9 @@ public sealed class GetInstituteSubmissionDetailHandler(
         if (string.Equals(request.Source, InstituteSubmissionSources.Contest, StringComparison.OrdinalIgnoreCase))
         {
             var scopedContests = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
-            if (scopedContests != null)
+            if (scopedContests == null)
+                return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
+            else
             {
                 var contestSub = await scopedContests
                     .AsNoTracking()
@@ -702,9 +748,9 @@ public sealed class GetInstituteSubmissionDetailHandler(
                     int? passedCount;
 
                     var recordedResults = ParseContestTestResults(contestSub.TestResultsJson);
-                    if (recordedResults is { Count: > 0 })
+                    if (recordedResults?.Results is { Count: > 0 })
                     {
-                        var byId = recordedResults.ToDictionary(r => r.TestCaseId, StringComparer.OrdinalIgnoreCase);
+                        var byId = recordedResults.Results.ToDictionary(r => r.TestCaseId, StringComparer.OrdinalIgnoreCase);
                         testResults = problemCases.Select((tc, idx) =>
                         {
                             byId.TryGetValue(tc.Id.ToString(), out var rec);
@@ -830,7 +876,7 @@ public sealed class GetInstituteSubmissionDetailHandler(
                                 SourceCode = contestSub.SourceCode,
                                 TestsPassed = passedCount,
                                 TestsTotal = problemCases.Count,
-                                AutoScore = contestSub.Score,
+                                AutoScore = recordedResults?.AutoScore ?? (contestSub.UpdatedBy == null ? contestSub.Score : null),
                                 ExecutionTimeMs = contestSub.RuntimeMs,
                                 TestResults = testResults,
                                 IsCountedForGrade = true,
@@ -1012,14 +1058,17 @@ public sealed class GetInstituteSubmissionDetailHandler(
         string? ErrorOutput,
         bool IsHidden);
 
-    private static List<RecordedContestTestResult>? ParseContestTestResults(string? json)
+    private sealed record ContestTestResultsEnvelope(int? AutoScore, List<RecordedContestTestResult>? Results);
+
+    private static ContestTestResultsEnvelope? ParseContestTestResults(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try
         {
-            return System.Text.Json.JsonSerializer.Deserialize<List<RecordedContestTestResult>>(
-                json,
-                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            if (json.TrimStart().StartsWith("[", StringComparison.Ordinal))
+                return new ContestTestResultsEnvelope(null, System.Text.Json.JsonSerializer.Deserialize<List<RecordedContestTestResult>>(json, options));
+            return System.Text.Json.JsonSerializer.Deserialize<ContestTestResultsEnvelope>(json, options);
         }
         catch
         {

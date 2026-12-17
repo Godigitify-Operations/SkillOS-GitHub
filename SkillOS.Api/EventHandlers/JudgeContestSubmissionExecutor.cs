@@ -149,7 +149,7 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
             Math.Max(0, problem.Points));
 
         var testResultsJson = result.Results.Count > 0
-            ? JsonSerializer.Serialize(result.Results.Select(r => new
+            ? JsonSerializer.Serialize(new { AutoScore = authoritativeScore, Results = result.Results.Select(r => new
             {
                 r.TestCaseId,
                 r.Passed,
@@ -158,7 +158,7 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
                 r.ActualOutput,
                 r.ErrorOutput,
                 r.IsHidden,
-            }))
+            }) })
             : null;
         var runtimeMs = Math.Max(0, result.MaxRuntimeMs);
 
