@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Background.Executor.Interface;
@@ -12,8 +13,6 @@ namespace SkillOS.Api.EventHandlers;
 /// </summary>
 public sealed class JudgeContestSubmissionExecutor : IExecutor
 {
-    private const int MaxStandingsConcurrencyRetries = 3;
-
     private readonly ApplicationDbContext _db;
     private readonly IJudgeBoxClient _judgeBox;
     private readonly ILogger<JudgeContestSubmissionExecutor> _logger;
@@ -39,11 +38,19 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
         }
 
         var submission = await _db.InstituteContestSubmissions
-            .FirstOrDefaultAsync(s => s.Id == submissionId && !s.IsDeleted);
+            .IgnoreQueryFilters([ApplicationDbContext.SoftDeleteQueryFilter])
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == submissionId);
 
         if (submission is null)
         {
-            _logger.LogWarning("Queued contest submission {SubmissionId} was not found.", submissionId);
+            _logger.LogWarning("Queued contest submission {SubmissionId} was not found; skipping.", submissionId);
+            return;
+        }
+
+        if (submission.IsDeleted)
+        {
+            _logger.LogDebug("Queued contest submission {SubmissionId} was deleted; skipping.", submissionId);
             return;
         }
 
@@ -141,49 +148,87 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
             scaledScore,
             Math.Max(0, problem.Points));
 
-        submission.Verdict = submissionVerdict;
-        submission.Score = authoritativeScore;
-        submission.RuntimeMs = result.MaxRuntimeMs;
+        var testResultsJson = result.Results.Count > 0
+            ? JsonSerializer.Serialize(new { AutoScore = authoritativeScore, Results = result.Results.Select(r => new
+            {
+                r.TestCaseId,
+                r.Passed,
+                r.Verdict,
+                r.RuntimeMs,
+                r.ActualOutput,
+                r.ErrorOutput,
+                r.IsHidden,
+            }) })
+            : null;
+        var runtimeMs = Math.Max(0, result.MaxRuntimeMs);
 
-        await _db.SaveChangesAsync();
+        // The evaluation call happens outside a transaction. Persist its result and the
+        // participant standings together so a retry can never observe a final verdict
+        // with stale leaderboard totals.
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var completedAtUtc = DateTime.UtcNow;
+        var transitioned = await _db.InstituteContestSubmissions
+            .Where(s => s.Id == submission.Id && !s.IsDeleted && s.Verdict.ToLower() == "pending")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(s => s.Verdict, submissionVerdict)
+                .SetProperty(s => s.Score, authoritativeScore)
+                .SetProperty(s => s.RuntimeMs, runtimeMs)
+                .SetProperty(s => s.TestResultsJson, testResultsJson)
+                .SetProperty(s => s.UpdatedAt, completedAtUtc));
 
-        for (var attempt = 1; attempt <= MaxStandingsConcurrencyRetries; attempt++)
+        if (transitioned == 0)
         {
-            var participant = await _db.InstituteContestParticipants
-                .FirstOrDefaultAsync(p => p.Id == submission.ParticipantId && !p.IsDeleted);
+            await tx.RollbackAsync();
+            _logger.LogDebug(
+                "Contest submission {SubmissionId} was finalized by another evaluator; skipping duplicate result.",
+                submission.Id);
+            return;
+        }
 
-            if (participant is null)
-            {
-                break;
-            }
+        var participantQuery = _db.InstituteContestParticipants
+            .Where(p => p.Id == submission.ParticipantId && !p.IsDeleted);
+        // Acquire the participant row before reading its submissions. Concurrent judges
+        // for different problems now recalculate standings serially for this participant.
+        var participantExists = await participantQuery.ExecuteUpdateAsync(
+            setters => setters.SetProperty(p => p.TotalScore, p => p.TotalScore));
+        if (participantExists == 0)
+        {
+            _logger.LogWarning(
+                "Participant {ParticipantId} for contest submission {SubmissionId} was not found or was deleted; skipping standings recalculation.",
+                submission.ParticipantId,
+                submission.Id);
+            await tx.CommitAsync();
+            return;
+        }
 
-            await ContestStandingsHelper.RecalculateParticipantStandingsAsync(
-                _db.InstituteContestSubmissions,
-                contest,
-                participant,
-                CancellationToken.None);
+        var participant = await participantQuery.FirstAsync();
+        await ContestStandingsHelper.RecalculateParticipantStandingsAsync(
+            _db.InstituteContestSubmissions,
+            contest,
+            participant,
+            CancellationToken.None);
+        participant.UpdatedAt = completedAtUtc;
 
-            try
-            {
-                await _db.SaveChangesAsync();
-                break;
-            }
-            catch (DbUpdateConcurrencyException) when (attempt < MaxStandingsConcurrencyRetries)
-            {
-                _db.Entry(participant).State = EntityState.Detached;
-                _logger.LogDebug(
-                    "Concurrency conflict updating standings for participant {ParticipantId} (attempt {Attempt}); retrying.",
-                    participant.Id,
-                    attempt);
-            }
+        try
+        {
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            await tx.RollbackAsync();
+            _logger.LogWarning(ex,
+                "Could not update standings for participant {ParticipantId}; the judge job will retry.",
+                submission.ParticipantId);
+            throw;
         }
 
         _logger.LogInformation(
             "Judged contest submission {SubmissionId}: Verdict={Verdict}, Score={Score}/{MaxPoints}, RuntimeMs={RuntimeMs}",
             submission.Id,
-            submission.Verdict,
-            submission.Score,
+            submissionVerdict,
+            authoritativeScore,
             problem.Points,
-            submission.RuntimeMs);
+            runtimeMs);
     }
 }

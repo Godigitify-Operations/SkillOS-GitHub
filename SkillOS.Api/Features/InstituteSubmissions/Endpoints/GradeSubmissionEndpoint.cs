@@ -14,6 +14,7 @@ public sealed class GradeSubmissionRequest
     public Guid SubmissionId { get; set; }
     public Guid AttemptId { get; set; }
     public string ExpectedVersion { get; set; } = string.Empty;
+    public string Source { get; set; } = InstituteSubmissionSources.LearnerWork;
     public decimal? Score { get; set; }
     public string? FeedbackText { get; set; }
 }
@@ -38,7 +39,7 @@ public sealed class GradeSubmissionEndpoint(IMediator mediator)
 
         return ResponseHandler.ProcessErrorOrOkWithConflict(
             await mediator.Send(
-                new GradeSubmissionCommand(req.SubmissionId, req.AttemptId, req.ExpectedVersion, req.Score.Value, req.FeedbackText),
+                new GradeSubmissionCommand(req.SubmissionId, req.AttemptId, req.ExpectedVersion, req.Score.Value, req.FeedbackText, req.Source),
                 ct));
     }
 }

@@ -11,6 +11,7 @@ namespace SkillOS.Api.Features.InstituteSubmissions.Endpoints;
 public sealed class GetInstituteSubmissionDetailRequest
 {
     public Guid SubmissionId { get; set; }
+    public string Source { get; set; } = InstituteSubmissionSources.LearnerWork;
 }
 
 [SkillOSAccess(MenuTypes.InstituteSubmissions, PermissionType.View)]
@@ -25,6 +26,6 @@ public sealed class GetInstituteSubmissionDetailEndpoint(IMediator mediator)
 
     public override async Task<Results<Ok<ApiResponse<InstituteSubmissionDetailDto>>, BadRequest<ApiErrorResponse>, Conflict<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(GetInstituteSubmissionDetailRequest req, CancellationToken ct)
     {
-        return ResponseHandler.ProcessErrorOrOkWithConflict(await mediator.Send(new GetInstituteSubmissionDetailQuery(req.SubmissionId), ct));
+        return ResponseHandler.ProcessErrorOrOkWithConflict(await mediator.Send(new GetInstituteSubmissionDetailQuery(req.SubmissionId, req.Source), ct));
     }
 }

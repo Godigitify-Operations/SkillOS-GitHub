@@ -1,11 +1,13 @@
 using System.Globalization;
 using ErrorOr;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.InstituteContests;
+using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -25,6 +27,7 @@ public sealed class SubmitContestSolutionHandler
     private readonly IInstituteContestRepository _contests;
     private readonly IInstituteContestParticipantRepository _participants;
     private readonly IInstituteContestSubmissionRepository _submissions;
+    private readonly ApplicationDbContext _db;
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
     private readonly IStudentInvitationRepository _invitations;
@@ -35,6 +38,7 @@ public sealed class SubmitContestSolutionHandler
         IInstituteContestRepository contests,
         IInstituteContestParticipantRepository participants,
         IInstituteContestSubmissionRepository submissions,
+        ApplicationDbContext db,
         IUserRepository users,
         ILearnerRepository learners,
         IStudentInvitationRepository invitations,
@@ -44,6 +48,7 @@ public sealed class SubmitContestSolutionHandler
         _contests = contests;
         _participants = participants;
         _submissions = submissions;
+        _db = db;
         _users = users;
         _learners = learners;
         _invitations = invitations;
@@ -148,12 +153,34 @@ public sealed class SubmitContestSolutionHandler
             request.SourceCode,
             nowUtc);
 
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var participantQuery = _db.Set<InstituteContestParticipant>()
+            .Where(p => p.Id == participant.Id && !p.IsDeleted);
+        var locked = await participantQuery.ExecuteUpdateAsync(
+            setters => setters.SetProperty(p => p.LastActiveAtUtc, p => p.LastActiveAtUtc), cancellationToken);
+        if (locked == 0)
+            return Error.NotFound(ErrorCodes.Contest.ParticipantNotFound, _localizer[ErrorCodes.Contest.ParticipantNotFound]);
+
+        participant = await participantQuery.FirstAsync(cancellationToken);
+        if (participant.CompletedAtUtc.HasValue ||
+            participant.State == ContestParticipantState.Cancelled ||
+            participant.IntegrityNote.StartsWith("Test cancelled", StringComparison.OrdinalIgnoreCase) ||
+            (contest.TabSwitchLimit > 0 && participant.TabSwitches >= contest.TabSwitchLimit))
+        {
+            return Error.Validation(
+                ErrorCodes.Contest.NotAcceptingLiveActivity,
+                participant.CancellationReason ?? participant.IntegrityNote);
+        }
+
         participant.LastActiveAtUtc = nowUtc;
+        participant.UpdatedAt = nowUtc;
+        participant.UpdatedBy = _userContext.UserId;
         if (string.Equals(participant.IntegrityNote, "Approved by admin", StringComparison.OrdinalIgnoreCase))
         {
             participant.IntegrityNote = "Clean";
         }
         await _submissions.AddAsync(submission, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
 
         return new ContestSubmissionRowDto(
             submission.Id,

@@ -18,14 +18,13 @@ public sealed class ContestSubmissionQueuedEventHandler : INotificationHandler<C
         _schedular = schedular ?? throw new ArgumentNullException(nameof(schedular));
     }
 
-    public Task Handle(ContestSubmissionQueuedEvent notification, CancellationToken cancellationToken)
+    public async Task Handle(ContestSubmissionQueuedEvent notification, CancellationToken cancellationToken)
     {
         var data = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
         {
             ["SubmissionId"] = notification.SubmissionId.ToString()
         };
 
-        _ = _schedular.RunNow(JobConstants.JudgeContestSubmissionJob, data);
-        return Task.CompletedTask;
+        await _schedular.RunNow(JobConstants.JudgeContestSubmissionJob, data).ConfigureAwait(false);
     }
 }

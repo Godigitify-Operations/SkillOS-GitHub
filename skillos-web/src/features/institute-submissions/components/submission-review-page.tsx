@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
@@ -23,13 +23,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/lib/auth/use-session";
-import { INSTITUTE_SUBMISSIONS_PATH, instituteSubmissionPath } from "@/lib/routes";
+import { ADMIN_SUBMISSIONS_PATH, INSTITUTE_SUBMISSIONS_PATH, adminSubmissionPath, instituteSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
 import { MenuType, PermissionType } from "@/services/types/enums";
 import {
   formatSubmissionStatusLabel,
   type InstituteSubmissionDetailDto,
+  type InstituteSubmissionSource,
 } from "@/services/types/institute-submissions";
 import {
   fetchNextInstituteSubmission,
@@ -50,10 +51,14 @@ import { ReviewHistoryList } from "./review-history-list";
 
 export function SubmissionReviewPage({ submissionId }: { submissionId: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith(ADMIN_SUBMISSIONS_PATH);
   const searchParams = useSearchParams();
+  const requestedSource = searchParams.get("source");
+  const source: InstituteSubmissionSource = requestedSource === "Contest" ? "Contest" : "LearnerWork";
   const backHref = validateSafeReturnPath(searchParams.get("from"));
 
-  const detailQuery = useInstituteSubmissionDetailQuery(submissionId);
+  const detailQuery = useInstituteSubmissionDetailQuery(submissionId, source);
   const detail = detailQuery.data;
 
   if (detailQuery.isLoading) {
@@ -115,17 +120,17 @@ export function SubmissionReviewPage({ submissionId }: { submissionId: string })
 
   return (
     <ReviewWorkspace
-      key={detail.summary.submissionId}
+      key={`${detail.summary.source}:${detail.summary.submissionId}`}
       detail={detail}
       backHref={backHref}
       onReloadLatest={async () => (await detailQuery.refetch()).data}
       isReloading={detailQuery.isFetching}
-      onNavigateNext={(nextId) => {
-        const target = instituteSubmissionPath(nextId);
+      onNavigateNext={(nextId, nextSource) => {
+        const target = isAdminRoute ? adminSubmissionPath(nextId) : instituteSubmissionPath(nextId);
+        const params = new URLSearchParams({ source: nextSource });
+        if (backHref !== (isAdminRoute ? ADMIN_SUBMISSIONS_PATH : INSTITUTE_SUBMISSIONS_PATH)) params.set("from", backHref);
         router.push(
-          backHref !== INSTITUTE_SUBMISSIONS_PATH
-            ? `${target}?from=${encodeURIComponent(backHref)}`
-            : target,
+          `${target}?${params.toString()}`,
         );
       }}
       onNavigateBack={() => router.push(backHref)}
@@ -145,12 +150,12 @@ function ReviewWorkspace({
   backHref: string;
   onReloadLatest: () => Promise<InstituteSubmissionDetailDto | undefined>;
   isReloading: boolean;
-  onNavigateNext: (nextId: string) => void;
+  onNavigateNext: (nextId: string, source: InstituteSubmissionSource) => void;
   onNavigateBack: () => void;
 }) {
   const { can } = useSession();
-  const gradeMutation = useGradeSubmissionMutation(detail.summary.submissionId);
-  const briefDownloadMutation = useDownloadInstituteBriefFileMutation(detail.summary.submissionId);
+  const gradeMutation = useGradeSubmissionMutation(detail.summary.submissionId, detail.summary.source);
+  const briefDownloadMutation = useDownloadInstituteBriefFileMutation(detail.summary.submissionId, detail.summary.source);
 
   const scoreInputRef = useRef<HTMLInputElement>(null);
   const feedbackInputRef = useRef<HTMLTextAreaElement>(null);
@@ -276,6 +281,7 @@ function ReviewWorkspace({
       const nextId = await fetchNextInstituteSubmission({
         cohortId: listState.cohortId,
         programmeCourseId: listState.programmeCourseId,
+        contestId: listState.contestId,
         workItemType: listState.workItemType,
         search: listState.search.trim() || undefined,
         studentSearch: listState.studentSearch.trim() || undefined,
@@ -286,8 +292,8 @@ function ReviewWorkspace({
         sortDirection: listState.sortDirection,
         excludeSubmissionId: detail.summary.submissionId,
       });
-      if (nextId) {
-        onNavigateNext(nextId);
+      if (nextId.submissionId) {
+        onNavigateNext(nextId.submissionId, nextId.source ?? "LearnerWork");
       } else {
         toast.success("You’re all caught up! No more submissions need grading.");
         onNavigateBack();
@@ -310,6 +316,7 @@ function ReviewWorkspace({
 
     try {
       const updated = await gradeMutation.mutateAsync({
+        source: detail.summary.source,
         attemptId: detail.countedAttemptId,
         expectedVersion: loadedVersion,
         score: parsedScore,

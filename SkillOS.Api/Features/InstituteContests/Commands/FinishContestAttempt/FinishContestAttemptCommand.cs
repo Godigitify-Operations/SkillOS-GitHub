@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -22,6 +23,7 @@ public sealed class FinishContestAttemptHandler(
     IUserRepository users,
     ILearnerRepository learners,
     IStudentInvitationRepository invitations,
+    ApplicationDbContext db,
     IStringLocalizer localizer,
     UserContext userContext)
     : IRequestHandler<FinishContestAttemptCommand, ErrorOr<bool>>
@@ -49,6 +51,18 @@ public sealed class FinishContestAttemptHandler(
 
         var (contest, participant) = accessResult.Value;
         var nowUtc = DateTime.UtcNow;
+
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        var participantQuery = db.Set<SkillOS.Domain.InstituteContests.InstituteContestParticipant>()
+            .Where(p => p.Id == participant.Id && !p.IsDeleted);
+        var lockAcquired = await participantQuery.ExecuteUpdateAsync(
+            setters => setters.SetProperty(p => p.LastActiveAtUtc, p => p.LastActiveAtUtc), cancellationToken);
+        if (lockAcquired == 0)
+            return Error.NotFound(ErrorCodes.Contest.ParticipantNotFound, localizer[ErrorCodes.Contest.ParticipantNotFound]);
+
+        var trackedParticipant = await participantQuery.FirstAsync(cancellationToken);
+        await db.Entry(trackedParticipant).ReloadAsync(cancellationToken);
+        participant = trackedParticipant;
 
         var effectiveStatus = ContestStatusRules.ResolveEffectiveStatus(contest, nowUtc);
         if (string.Equals(effectiveStatus, "upcoming", StringComparison.OrdinalIgnoreCase) ||
@@ -91,30 +105,23 @@ public sealed class FinishContestAttemptHandler(
                 "Tab switch limit exceeded. Submissions are locked until an administrator approves re-entry.");
         }
 
-        var claimed = await participants.TryClaimCompletionAsync(participant.Id, nowUtc, cancellationToken);
-        if (!claimed)
-        {
-            var latest = await participants.Get()
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == participant.Id && !p.IsDeleted, cancellationToken);
-            if (latest?.State == SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
-            {
-                return Error.Validation(
-                    ErrorCodes.Contest.NotAcceptingLiveActivity,
-                    latest.CancellationReason ?? latest.IntegrityNote);
-            }
-
-            return true;
-        }
-
+        string? finalDraftsJson = null;
+        var hasFinalDraftSnapshot = false;
         if (request.Drafts is { Count: > 0 })
         {
             var serialized = ContestAutoSubmitHelper.SerializeDrafts(request.Drafts);
-            if (serialized is not null)
-            {
-                participant.DraftsJson = serialized;
-            }
+            if (serialized is null)
+                return Error.Validation(ErrorCodes.Contest.SourceTooLarge, localizer[ErrorCodes.Contest.SourceTooLarge]);
+            finalDraftsJson = serialized;
+            hasFinalDraftSnapshot = true;
         }
+
+        if (hasFinalDraftSnapshot)
+            participant.DraftsJson = finalDraftsJson;
+        participant.LastActiveAtUtc = nowUtc;
+        participant.UpdatedAt = nowUtc;
+        participant.UpdatedBy = userContext.UserId;
+        await db.SaveChangesAsync(cancellationToken);
 
         await ContestAutoSubmitHelper.SubmitUnsentDraftsAsync(
             contest,
@@ -124,6 +131,18 @@ public sealed class FinishContestAttemptHandler(
             nowUtc,
             cancellationToken);
 
+        // The participant row lock makes concurrent finish requests serialize. Keep the
+        // completion flag and every generated submission in the same database transaction.
+        var claimed = await participants.TryClaimCompletionAsync(participant.Id, nowUtc, cancellationToken);
+        if (!claimed)
+        {
+            var latest = await participants.Get().AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == participant.Id && !p.IsDeleted, cancellationToken);
+            if (latest?.CompletedAtUtc == null)
+                return Error.Conflict(ErrorCodes.Contest.NotAcceptingLiveActivity, "Contest attempt could not be completed. Please retry.");
+        }
+
+        await tx.CommitAsync(cancellationToken);
         return true;
     }
 }

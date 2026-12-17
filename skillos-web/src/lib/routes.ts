@@ -101,6 +101,10 @@ export const ADMIN_COURSES_PATH = "/admin/courses";
 export const ADMIN_PROGRAMMES_PATH = "/admin/programmes";
 export const ADMIN_STUDENTS_PATH = "/admin/students";
 export const ADMIN_CONTESTS_PATH = "/admin/contests";
+export const ADMIN_SUBMISSIONS_PATH = "/admin/submissions";
+export function adminSubmissionPath(id: string): string {
+  return `${ADMIN_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
+}
 export const ADMIN_INSTITUTES_PATH = "/admin/institutes";
 export const ADMIN_NEW_INSTITUTE_PATH = "/admin/institutes/new";
 export function adminInstitutePath(id: string): string {

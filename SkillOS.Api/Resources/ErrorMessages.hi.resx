@@ -743,6 +743,18 @@
   <data name="SUB_017" xml:space="preserve">
     <value>सबमिशन की गणना किए गए प्रयास की स्थिति अमान्य है और इसके मिलान की आवश्यकता है।</value>
   </data>
+  <data name="SUB_018" xml:space="preserve">
+    <value>स्कोर 0 और {0} के बीच होना चाहिए।</value>
+  </data>
+  <data name="SUB_019" xml:space="preserve">
+    <value>प्रतियोगिता स्कोर पूर्ण अंकों में होने चाहिए।</value>
+  </data>
+  <data name="SUB_020" xml:space="preserve">
+    <value>इस प्रतियोगिता के स्कोरिंग नियमों के अनुसार आंशिक स्कोर की अनुमति नहीं है।</value>
+  </data>
+  <data name="SUB_021" xml:space="preserve">
+    <value>प्रतियोगिता सबमिशन के लिए फ़ीडबैक नोट्स समर्थित नहीं हैं।</value>
+  </data>
   <data name="LCRS_001" xml:space="preserve">
     <value>अपने पाठ्यक्रम देखने के लिए साइन इन करें।</value>
   </data>

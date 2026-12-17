@@ -1,4 +1,4 @@
-import { INSTITUTE_SUBMISSIONS_PATH } from "@/lib/routes";
+import { ADMIN_SUBMISSIONS_PATH, INSTITUTE_SUBMISSIONS_PATH } from "@/lib/routes";
 import type {
   GetInstituteSubmissionsParams,
   InstituteSubmissionSortDirection,
@@ -45,6 +45,7 @@ export function isValidGuid(value: string): boolean {
 export interface ListUrlState {
   cohortId?: string;
   programmeCourseId?: string;
+  contestId?: string;
   status?: InstituteSubmissionStatus;
   workItemType?: InstituteSubmissionWorkItemType;
   search: string;
@@ -53,6 +54,7 @@ export interface ListUrlState {
   submittedFrom?: string;
   submittedTo?: string;
   sortDirection: InstituteSubmissionSortDirection;
+  sortBy: "lastSubmittedAt" | "learnerName" | "score";
   page: number;
   pageSize: number;
 }
@@ -64,17 +66,20 @@ const VALID_PAGE_SIZES = new Set([10, 20, 50]);
 export function parseListSearchParams(searchParams: URLSearchParams): ListUrlState {
   const rawCohort = searchParams.get("cohortId") ?? undefined;
   const rawCourse = searchParams.get("programmeCourseId") ?? undefined;
+  const rawContest = searchParams.get("contestId") ?? undefined;
   const rawStatus = searchParams.get("status") as InstituteSubmissionStatus | null;
   const rawType = searchParams.get("workItemType") as InstituteSubmissionWorkItemType | null;
   const rawFrom = searchParams.get("submittedFrom") ?? undefined;
   const rawTo = searchParams.get("submittedTo") ?? undefined;
   const rawSort = searchParams.get("sortDirection");
+  const rawSortBy = searchParams.get("sortBy");
   const rawPage = Number(searchParams.get("page") ?? "1");
   const rawPageSize = Number(searchParams.get("pageSize") ?? "20");
 
   return {
     cohortId: rawCohort && isValidGuid(rawCohort) ? rawCohort : undefined,
     programmeCourseId: rawCourse && isValidGuid(rawCourse) ? rawCourse : undefined,
+    contestId: rawContest && isValidGuid(rawContest) ? rawContest : undefined,
     status: rawStatus && VALID_STATUSES.has(rawStatus) ? rawStatus : undefined,
     workItemType: rawType && VALID_TYPES.has(rawType) ? rawType : undefined,
     search: searchParams.get("search") ?? "",
@@ -83,6 +88,7 @@ export function parseListSearchParams(searchParams: URLSearchParams): ListUrlSta
     submittedFrom: rawFrom && !Number.isNaN(Date.parse(rawFrom)) ? rawFrom : undefined,
     submittedTo: rawTo && !Number.isNaN(Date.parse(rawTo)) ? rawTo : undefined,
     sortDirection: rawSort === "asc" ? "asc" : "desc",
+    sortBy: rawSortBy === "learnerName" || rawSortBy === "score" ? rawSortBy : "lastSubmittedAt",
     page: Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1,
     pageSize: VALID_PAGE_SIZES.has(rawPageSize) ? rawPageSize : 20,
   };
@@ -92,6 +98,7 @@ export function buildListQueryString(state: Partial<ListUrlState>): string {
   const params = new URLSearchParams();
   if (state.cohortId) params.set("cohortId", state.cohortId);
   if (state.programmeCourseId) params.set("programmeCourseId", state.programmeCourseId);
+  if (state.contestId) params.set("contestId", state.contestId);
   if (state.status) params.set("status", state.status);
   if (state.workItemType) params.set("workItemType", state.workItemType);
   if (state.search?.trim()) params.set("search", state.search.trim());
@@ -102,6 +109,7 @@ export function buildListQueryString(state: Partial<ListUrlState>): string {
   if (state.sortDirection && state.sortDirection !== "desc") {
     params.set("sortDirection", state.sortDirection);
   }
+  if (state.sortBy && state.sortBy !== "lastSubmittedAt") params.set("sortBy", state.sortBy);
   if (state.page && state.page > 1) params.set("page", String(state.page));
   if (state.pageSize && state.pageSize !== 20) params.set("pageSize", String(state.pageSize));
   return params.toString();
@@ -111,6 +119,7 @@ export function toListApiParams(state: ListUrlState, debouncedSearch: string): G
   return {
     cohortId: state.cohortId,
     programmeCourseId: state.programmeCourseId,
+    contestId: state.contestId,
     status: state.status,
     workItemType: state.workItemType,
     search: debouncedSearch.trim() || undefined,
@@ -118,7 +127,7 @@ export function toListApiParams(state: ListUrlState, debouncedSearch: string): G
     workItemSearch: state.workItemSearch.trim() || undefined,
     submittedFrom: state.submittedFrom,
     submittedTo: state.submittedTo,
-    sortBy: "lastSubmittedAt",
+    sortBy: state.sortBy,
     sortDirection: state.sortDirection,
     page: state.page,
     pageSize: state.pageSize,
@@ -128,10 +137,7 @@ export function toListApiParams(state: ListUrlState, debouncedSearch: string): G
 export function validateSafeReturnPath(raw: string | null | undefined): string {
   if (!raw) return INSTITUTE_SUBMISSIONS_PATH;
   const trimmed = raw.trim();
-  if (
-    trimmed === INSTITUTE_SUBMISSIONS_PATH ||
-    trimmed.startsWith(`${INSTITUTE_SUBMISSIONS_PATH}?`)
-  ) {
+  if ([INSTITUTE_SUBMISSIONS_PATH, ADMIN_SUBMISSIONS_PATH].some(path => trimmed === path || trimmed.startsWith(`${path}?`))) {
     return trimmed;
   }
   return INSTITUTE_SUBMISSIONS_PATH;

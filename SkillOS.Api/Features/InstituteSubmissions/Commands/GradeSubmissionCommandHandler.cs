@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteSubmissions.Queries;
+using SkillOS.Api.Features.InstituteSubmissions.Sources.Contest;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.Submissions;
@@ -111,14 +112,21 @@ public sealed class GradeSubmissionCommandHandler(
     IUserRepository users,
     ILearnerSubmissionRepository submissions,
     ICohortMentorRepository cohortMentors,
+    IContestSubmissionReviewSource contestSource,
     UserContext user,
     IMediator mediator,
     IStringLocalizer localizer)
     : IRequestHandler<GradeSubmissionCommand, ErrorOr<InstituteSubmissionDetailDto>>
 {
-    public Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GradeSubmissionCommand request, CancellationToken ct)
+    public async Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GradeSubmissionCommand request, CancellationToken ct)
     {
-        return SubmissionReviewTransactionHelper.ExecuteReviewMutationAsync(
+        if (string.Equals(request.Source, InstituteSubmissionSources.Contest, StringComparison.OrdinalIgnoreCase))
+            return await contestSource.GradeAsync(request, ct);
+
+        if (!string.Equals(request.Source, InstituteSubmissionSources.LearnerWork, StringComparison.OrdinalIgnoreCase))
+            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "Unsupported submission source.");
+
+        return await SubmissionReviewTransactionHelper.ExecuteReviewMutationAsync(
             users,
             submissions,
             cohortMentors,

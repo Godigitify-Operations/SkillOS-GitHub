@@ -12,6 +12,7 @@ public sealed class DownloadInstituteSubmissionAttemptRequest
 {
     public Guid SubmissionId { get; set; }
     public Guid AttemptId { get; set; }
+    public string Source { get; set; } = InstituteSubmissionSources.LearnerWork;
 }
 
 [SkillOSAccess(MenuTypes.InstituteSubmissions, PermissionType.View)]
@@ -27,6 +28,6 @@ public sealed class DownloadInstituteSubmissionAttemptEndpoint(IMediator mediato
     public override async Task<Results<Ok<ApiResponse<InstituteSubmissionDownloadDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(DownloadInstituteSubmissionAttemptRequest req, CancellationToken ct)
     {
         HttpContext.Response.Headers.CacheControl = "private, no-store";
-        return ResponseHandler.ProcessErrorOrOk(await mediator.Send(new DownloadInstituteSubmissionAttemptQuery(req.SubmissionId, req.AttemptId), ct));
+        return ResponseHandler.ProcessErrorOrOk(await mediator.Send(new DownloadInstituteSubmissionAttemptQuery(req.SubmissionId, req.AttemptId, req.Source), ct));
     }
 }
