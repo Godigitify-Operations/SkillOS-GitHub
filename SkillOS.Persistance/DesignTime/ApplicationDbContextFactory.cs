@@ -61,6 +61,7 @@ public sealed class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Ap
 
     private sealed class NoOpDomainEventEnqueuer : IDomainEventEnqueuer
     {
-        public void Enqueue(IReadOnlyList<IDomainEvent> events) { }
+        public Task EnqueueAsync(IReadOnlyList<IDomainEvent> events, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 }

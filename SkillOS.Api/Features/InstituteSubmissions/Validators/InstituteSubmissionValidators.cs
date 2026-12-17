@@ -108,9 +108,10 @@ public sealed class GetInstituteSubmissionFiltersQueryValidator : LocalizedValid
     {
         RuleFor(x => x.Kind)
             .Must(k => string.Equals(k, "cohort", StringComparison.OrdinalIgnoreCase) ||
-                       string.Equals(k, "programmeCourse", StringComparison.OrdinalIgnoreCase))
+                       string.Equals(k, "programmeCourse", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(k, "contest", StringComparison.OrdinalIgnoreCase))
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat)
-            .WithMessage("Kind must be 'cohort' or 'programmeCourse'.");
+            .WithMessage("Kind must be 'cohort', 'programmeCourse', or 'contest'.");
 
         RuleFor(x => x.Page)
             .GreaterThan(0)

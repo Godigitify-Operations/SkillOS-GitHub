@@ -27,7 +27,7 @@ public sealed class SchedularDomainEventEnqueuer : IDomainEventEnqueuer
         _userContext = userContext;
     }
 
-    public void Enqueue(IReadOnlyList<IDomainEvent> events)
+    public async Task EnqueueAsync(IReadOnlyList<IDomainEvent> events, CancellationToken cancellationToken = default)
     {
         if (events == null || events.Count == 0) return;
 
@@ -58,6 +58,6 @@ public sealed class SchedularDomainEventEnqueuer : IDomainEventEnqueuer
             ["EnvelopesJson"] = envelopesJson
         };
 
-        _ = _schedular.RunNow(JobConstants.DomainEventDispatcherJob, data);
+        await _schedular.RunNow(JobConstants.DomainEventDispatcherJob, data).ConfigureAwait(false);
     }
 }

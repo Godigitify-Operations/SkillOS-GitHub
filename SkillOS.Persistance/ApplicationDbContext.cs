@@ -124,16 +124,13 @@ public class ApplicationDbContext : DbContext
             .SelectMany(e => e.GetDomainEvents())
             .ToList();
 
-        foreach (var entity in domainEntities)
-            entity.ClearDomainEvents();
-
         var result = await base.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         if (domainEvents.Count > 0)
         {
             try
             {
-                _enqueuer.Enqueue(domainEvents);
+                await _enqueuer.EnqueueAsync(domainEvents, cancellationToken).ConfigureAwait(false);
                 _logger?.LogDebug("Enqueued {Count} domain event(s)", domainEvents.Count);
             }
             catch (Exception ex)
@@ -142,6 +139,9 @@ public class ApplicationDbContext : DbContext
                 throw;
             }
         }
+
+        foreach (var entity in domainEntities)
+            entity.ClearDomainEvents();
 
         return result;
     }

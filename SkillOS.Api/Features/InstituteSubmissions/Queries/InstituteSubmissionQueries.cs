@@ -8,6 +8,7 @@ using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.LearnerSubmissions;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
+using SkillOS.Domain.InstituteContests;
 using SkillOS.Domain.Submissions;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
@@ -139,6 +140,7 @@ internal static class InstituteSubmissionAccess
     public static readonly Expression<Func<LearnerSubmission, InstituteSubmissionRowDto>> RowProjection = x => new InstituteSubmissionRowDto
     {
         SubmissionId = x.Id,
+        Source = InstituteSubmissionSources.LearnerWork,
         LearnerId = x.LearnerId,
         LearnerName = x.Learner != null && x.Learner.User != null ? x.Learner.User.UserName ?? "Learner" : "Learner",
         LearnerEmail = x.Learner != null && x.Learner.User != null ? x.Learner.User.Email ?? string.Empty : string.Empty,
@@ -179,11 +181,132 @@ internal static class InstituteSubmissionAccess
         normalized = uri.ToString();
         return true;
     }
+
+    public static async Task<IQueryable<InstituteContestSubmission>?> ScopeContestSubmissionsAsync(
+        IUserRepository users,
+        IInstituteContestSubmissionRepository contestSubmissions,
+        Guid userId,
+        CancellationToken ct)
+    {
+        var account = await users.Get()
+            .Include(x => x.UserRoles)
+            .FirstOrDefaultAsync(x => x.Id == userId && x.IsActive, ct);
+        if (account == null) return null;
+
+        var roles = account.UserRoles.Where(x => x.IsActive).Select(x => x.RoleId).ToList();
+        var baseQuery = contestSubmissions.Get()
+            .Where(x => !x.IsDeleted && x.Contest != null && !x.Contest.IsDeleted);
+
+        if (roles.Contains(SystemRoles.Administrator))
+            return baseQuery;
+
+        if ((roles.Contains(SystemRoles.InstituteAdmin) || roles.Contains(SystemRoles.Instructor)) &&
+            account.UniversityId.HasValue)
+        {
+            return baseQuery.Where(x => x.Contest!.UniversityId == account.UniversityId.Value);
+        }
+
+        return null;
+    }
+
+    public static IQueryable<InstituteContestSubmission> ApplyContestFilters(
+        IQueryable<InstituteContestSubmission> query,
+        Guid? contestId,
+        string? search,
+        LearnerSubmissionStatus? status = null,
+        string? studentSearch = null,
+        string? workItemSearch = null,
+        DateTime? submittedFrom = null,
+        DateTime? submittedTo = null)
+    {
+        if (contestId.HasValue)
+            query = query.Where(x => x.ContestId == contestId.Value);
+
+        if (status.HasValue)
+        {
+            if (status.Value == LearnerSubmissionStatus.Submitted)
+                query = query.Where(x => x.Verdict == "Pending");
+            else
+                query = query.Where(x => x.Verdict != "Pending");
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(x =>
+                (x.Participant != null &&
+                    (x.Participant.StudentNameSnapshot.ToLower().Contains(term) ||
+                     x.Participant.RollNumberSnapshot.ToLower().Contains(term))) ||
+                x.ProblemCodeSnapshot.ToLower().Contains(term) ||
+                x.ProblemTitleSnapshot.ToLower().Contains(term) ||
+                (x.Contest != null &&
+                    (x.Contest.Title.ToLower().Contains(term) ||
+                     x.Contest.Code.ToLower().Contains(term))));
+        }
+
+        if (!string.IsNullOrWhiteSpace(studentSearch))
+        {
+            var term = studentSearch.Trim().ToLowerInvariant();
+            query = query.Where(x =>
+                x.Participant != null &&
+                (x.Participant.StudentNameSnapshot.ToLower().Contains(term) ||
+                 x.Participant.RollNumberSnapshot.ToLower().Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(workItemSearch))
+        {
+            var term = workItemSearch.Trim().ToLowerInvariant();
+            query = query.Where(x =>
+                x.ProblemCodeSnapshot.ToLower().Contains(term) ||
+                x.ProblemTitleSnapshot.ToLower().Contains(term));
+        }
+
+        if (submittedFrom.HasValue)
+            query = query.Where(x => x.SubmittedAtUtc >= submittedFrom.Value);
+        if (submittedTo.HasValue)
+            query = query.Where(x => x.SubmittedAtUtc <= submittedTo.Value);
+
+        return query;
+    }
+
+    public static readonly Expression<Func<InstituteContestSubmission, InstituteSubmissionRowDto>> ContestRowProjection = x => new InstituteSubmissionRowDto
+    {
+        SubmissionId = x.Id,
+        Source = InstituteSubmissionSources.Contest,
+        LearnerId = x.UserId,
+        LearnerName = x.Participant != null && !string.IsNullOrEmpty(x.Participant.StudentNameSnapshot)
+            ? x.Participant.StudentNameSnapshot
+            : "Participant",
+        LearnerEmail = string.Empty,
+        RollNumber = x.Participant != null ? x.Participant.RollNumberSnapshot : null,
+        CohortId = null,
+        ProgrammeCourseId = x.ContestId,
+        CourseCode = x.Contest != null ? x.Contest.Code : string.Empty,
+        CourseTitle = x.Contest != null ? x.Contest.Title : string.Empty,
+        BatchName = x.Participant != null ? x.Participant.SectionSnapshot : string.Empty,
+        Semester = 0,
+        WorkItemId = x.ProblemId,
+        WorkItemCode = x.ProblemCodeSnapshot,
+        WorkItemTitle = x.ProblemTitleSnapshot,
+        WorkItemType = "Contest",
+        Status = x.Verdict == "Pending" ? "Submitted" : "Graded",
+        AttemptCount = 1,
+        CountedAttemptId = x.Id,
+        IsLate = false,
+        LastSubmittedAt = x.SubmittedAtUtc,
+        Score = x.Verdict == "Pending" ? null : (decimal?)x.Score,
+        MaxPoints = x.Problem != null ? x.Problem.Points : 100,
+        GradedAt = x.Verdict == "Pending" ? null : (x.UpdatedAt ?? x.SubmittedAtUtc),
+        GradedByName = null,
+        IsEdited = x.UpdatedBy != null,
+        RuntimeMs = x.RuntimeMs,
+    };
 }
 
 public sealed class GetInstituteSubmissionsHandler(
     IUserRepository users,
     ILearnerSubmissionRepository submissions,
+    IInstituteContestSubmissionRepository contestSubmissions,
     ICohortMentorRepository cohortMentors,
     UserContext user)
     : IRequestHandler<GetInstituteSubmissionsQuery, ErrorOr<PagedResult<InstituteSubmissionRowDto>>>
@@ -194,32 +317,97 @@ public sealed class GetInstituteSubmissionsHandler(
         if (scoped == null)
             return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
 
-        scoped = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search);
-
-        if (request.Status.HasValue)
-            scoped = scoped.Where(x => x.Status == request.Status.Value);
-
-        scoped = InstituteSubmissionAccess.ApplyQueueFilters(
-            scoped,
-            request.WorkItemType,
-            request.StudentSearch,
-            request.WorkItemSearch,
-            request.SubmittedFrom,
-            request.SubmittedTo);
-
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
-        var total = await scoped.CountAsync(ct);
+        var asc = string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase);
 
-        var rows = await InstituteSubmissionAccess.ApplySort(scoped, request.SortBy, request.SortDirection)
-            .Skip((page - 1) * pageSize)
+        var includeLearnerSubmissions = !request.ContestId.HasValue;
+        var includeContestSubmissions = !request.CohortId.HasValue &&
+            !request.ProgrammeCourseId.HasValue &&
+            !request.WorkItemType.HasValue;
+
+        var learnerQuery = scoped.Where(_ => false);
+        var contestQuery = contestSubmissions.Get().Where(_ => false);
+        var learnerTotal = 0;
+        var contestTotal = 0;
+
+        if (includeLearnerSubmissions)
+        {
+            learnerQuery = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search);
+            if (request.Status.HasValue)
+                learnerQuery = learnerQuery.Where(x => x.Status == request.Status.Value);
+
+            learnerQuery = InstituteSubmissionAccess.ApplyQueueFilters(
+                learnerQuery,
+                request.WorkItemType,
+                request.StudentSearch,
+                request.WorkItemSearch,
+                request.SubmittedFrom,
+                request.SubmittedTo);
+
+            learnerTotal = await learnerQuery.CountAsync(ct);
+        }
+
+        if (includeContestSubmissions)
+        {
+            var scopedContests = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
+            if (scopedContests != null)
+            {
+                contestQuery = InstituteSubmissionAccess.ApplyContestFilters(
+                    scopedContests,
+                    request.ContestId,
+                    request.Search,
+                    request.Status,
+                    request.StudentSearch,
+                    request.WorkItemSearch,
+                    request.SubmittedFrom,
+                    request.SubmittedTo);
+
+                contestTotal = await contestQuery.CountAsync(ct);
+            }
+        }
+
+        var total = learnerTotal + contestTotal;
+        var offset = (long)(page - 1) * pageSize;
+        if (offset >= total)
+        {
+            return new PagedResult<InstituteSubmissionRowDto>
+            {
+                Items = [], TotalCount = total, Page = page, PageSize = pageSize,
+            };
+        }
+
+        // Taking the first offset+pageSize rows from each source is sufficient to produce
+        // the globally sorted page, while keeping materialization bounded.
+        var candidates = new List<InstituteSubmissionRowDto>();
+        var candidateCount = (int)Math.Min(total, offset + pageSize);
+        candidates.AddRange(await InstituteSubmissionAccess.ApplySort(learnerQuery, request.SortBy, request.SortDirection)
+            .Take(candidateCount).Select(InstituteSubmissionAccess.RowProjection).ToListAsync(ct));
+        candidates.AddRange(await (asc
+                ? contestQuery.OrderBy(x => x.SubmittedAtUtc).ThenBy(x => x.Id)
+                : contestQuery.OrderByDescending(x => x.SubmittedAtUtc).ThenByDescending(x => x.Id))
+            .Take(candidateCount).Select(InstituteSubmissionAccess.ContestRowProjection).ToListAsync(ct));
+
+        if (candidates.Count > 0)
+        {
+            var userIds = candidates.Select(r => r.LearnerId).Distinct().ToList();
+            var userEmails = await users.Get().AsNoTracking().Where(u => userIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.Email ?? string.Empty, ct);
+            foreach (var row in candidates)
+                if (userEmails.TryGetValue(row.LearnerId, out var email)) row.LearnerEmail = email;
+        }
+
+        var ordered = asc
+            ? candidates.OrderBy(x => x.LastSubmittedAt).ThenBy(x => x.SubmissionId).ToList()
+            : candidates.OrderByDescending(x => x.LastSubmittedAt).ThenByDescending(x => x.SubmissionId).ToList();
+        var items = ordered
+            .Skip((int)offset)
             .Take(pageSize)
-            .Select(InstituteSubmissionAccess.RowProjection)
-            .ToListAsync(ct);
+            .ToList();
 
         return new PagedResult<InstituteSubmissionRowDto>
         {
-            Items = rows,
+            Items = items,
             TotalCount = total,
             Page = page,
             PageSize = pageSize,
@@ -230,6 +418,7 @@ public sealed class GetInstituteSubmissionsHandler(
 public sealed class GetInstituteSubmissionsSummaryHandler(
     IUserRepository users,
     ILearnerSubmissionRepository submissions,
+    IInstituteContestSubmissionRepository contestSubmissions,
     ICohortMentorRepository cohortMentors,
     UserContext user)
     : IRequestHandler<GetInstituteSubmissionsSummaryQuery, ErrorOr<InstituteSubmissionSummaryDto>>
@@ -240,27 +429,67 @@ public sealed class GetInstituteSubmissionsSummaryHandler(
         if (scoped == null)
             return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
 
-        scoped = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search);
+        var summary = new InstituteSubmissionSummaryDto();
 
-        var summary = await scoped
-            .GroupBy(_ => 1)
-            .Select(g => new InstituteSubmissionSummaryDto
+        if (!request.ContestId.HasValue)
+        {
+            var learnerQuery = InstituteSubmissionAccess.ApplyScopeFilters(scoped, request.CohortId, request.ProgrammeCourseId, request.Search);
+            var learnerSummary = await learnerQuery
+                .GroupBy(_ => 1)
+                .Select(g => new InstituteSubmissionSummaryDto
+                {
+                    Total = g.Count(),
+                    NeedsGrading = g.Count(x => x.Status == LearnerSubmissionStatus.Submitted),
+                    Graded = g.Count(x => x.Status == LearnerSubmissionStatus.Graded),
+                    Labs = g.Count(x => x.WorkItemType == SubmissionWorkItemType.Lab),
+                    Assignments = g.Count(x => x.WorkItemType == SubmissionWorkItemType.Assignment),
+                })
+                .FirstOrDefaultAsync(ct);
+
+            if (learnerSummary != null)
             {
-                Total = g.Count(),
-                NeedsGrading = g.Count(x => x.Status == LearnerSubmissionStatus.Submitted),
-                Graded = g.Count(x => x.Status == LearnerSubmissionStatus.Graded),
-                Labs = g.Count(x => x.WorkItemType == SubmissionWorkItemType.Lab),
-                Assignments = g.Count(x => x.WorkItemType == SubmissionWorkItemType.Assignment),
-            })
-            .FirstOrDefaultAsync(ct);
+                summary.Total += learnerSummary.Total;
+                summary.NeedsGrading += learnerSummary.NeedsGrading;
+                summary.Graded += learnerSummary.Graded;
+                summary.Labs += learnerSummary.Labs;
+                summary.Assignments += learnerSummary.Assignments;
+            }
+        }
 
-        return summary ?? new InstituteSubmissionSummaryDto();
+        if (!request.CohortId.HasValue && !request.ProgrammeCourseId.HasValue)
+        {
+            var scopedContests = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
+            if (scopedContests != null)
+            {
+                var contestQuery = InstituteSubmissionAccess.ApplyContestFilters(scopedContests, request.ContestId, request.Search);
+                var contestSummary = await contestQuery
+                    .GroupBy(_ => 1)
+                    .Select(g => new
+                    {
+                        Total = g.Count(),
+                        NeedsGrading = g.Count(x => x.Verdict == "Pending"),
+                        Graded = g.Count(x => x.Verdict != "Pending"),
+                    })
+                    .FirstOrDefaultAsync(ct);
+
+                if (contestSummary != null)
+                {
+                    summary.Total += contestSummary.Total;
+                    summary.NeedsGrading += contestSummary.NeedsGrading;
+                    summary.Graded += contestSummary.Graded;
+                    summary.Contests = contestSummary.Total;
+                }
+            }
+        }
+
+        return summary;
     }
 }
 
 public sealed class GetInstituteSubmissionFiltersHandler(
     IUserRepository users,
     ILearnerSubmissionRepository submissions,
+    IInstituteContestRepository contests,
     ICohortMentorRepository cohortMentors,
     UserContext user)
     : IRequestHandler<GetInstituteSubmissionFiltersQuery, ErrorOr<PagedResult<InstituteSubmissionFilterOptionDto>>>
@@ -304,9 +533,28 @@ public sealed class GetInstituteSubmissionFiltersHandler(
                 })
                 .Distinct();
         }
+        else if (string.Equals(request.Kind, "contest", StringComparison.OrdinalIgnoreCase))
+        {
+            var account = await users.Get()
+                .Include(x => x.UserRoles)
+                .FirstOrDefaultAsync(x => x.Id == user.UserId && x.IsActive, ct);
+
+            var isAdmin = account != null && account.UserRoles.Any(r => r.IsActive && r.RoleId == SystemRoles.Administrator);
+            var contestQuery = contests.Get().Where(c => !c.IsDeleted);
+            if (!isAdmin)
+                contestQuery = account?.UniversityId is Guid universityId
+                    ? contestQuery.Where(c => c.UniversityId == universityId)
+                    : contestQuery.Where(_ => false);
+
+            optionsQuery = contestQuery.Select(c => new InstituteSubmissionFilterOptionDto
+            {
+                Id = c.Id,
+                Label = c.Title,
+            });
+        }
         else
         {
-            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "Unsupported filter kind. Use 'cohort' or 'programmeCourse'.");
+            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "Unsupported filter kind. Use 'cohort', 'programmeCourse', or 'contest'.");
         }
 
         if (search != null)
@@ -333,12 +581,35 @@ public sealed class GetInstituteSubmissionFiltersHandler(
 public sealed class GetNextInstituteSubmissionHandler(
     IUserRepository users,
     ILearnerSubmissionRepository submissions,
+    IInstituteContestSubmissionRepository contestSubmissions,
     ICohortMentorRepository cohortMentors,
     UserContext user)
     : IRequestHandler<GetNextInstituteSubmissionQuery, ErrorOr<InstituteNextSubmissionDto>>
 {
     public async Task<ErrorOr<InstituteNextSubmissionDto>> Handle(GetNextInstituteSubmissionQuery request, CancellationToken ct)
     {
+        if (request.ContestId.HasValue)
+        {
+            var scopedContests = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
+            if (scopedContests == null)
+                return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
+
+            var contestQuery = InstituteSubmissionAccess.ApplyContestFilters(
+                scopedContests, request.ContestId, request.Search, LearnerSubmissionStatus.Submitted,
+                request.StudentSearch, request.WorkItemSearch, request.SubmittedFrom, request.SubmittedTo);
+            if (request.ExcludeSubmissionId.HasValue)
+                contestQuery = contestQuery.Where(x => x.Id != request.ExcludeSubmissionId.Value);
+            var contestNextId = await (string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase)
+                    ? contestQuery.OrderBy(x => x.SubmittedAtUtc).ThenBy(x => x.Id)
+                    : contestQuery.OrderByDescending(x => x.SubmittedAtUtc).ThenByDescending(x => x.Id))
+                .Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
+            return new InstituteNextSubmissionDto
+            {
+                SubmissionId = contestNextId,
+                Source = contestNextId.HasValue ? InstituteSubmissionSources.Contest : null,
+            };
+        }
+
         var scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
         if (scoped == null)
             return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
@@ -361,13 +632,19 @@ public sealed class GetNextInstituteSubmissionHandler(
             .Select(x => (Guid?)x.Id)
             .FirstOrDefaultAsync(ct);
 
-        return new InstituteNextSubmissionDto { SubmissionId = nextId };
+        return new InstituteNextSubmissionDto
+        {
+            SubmissionId = nextId,
+            Source = nextId.HasValue ? InstituteSubmissionSources.LearnerWork : null,
+        };
     }
 }
 
 public sealed class GetInstituteSubmissionDetailHandler(
     IUserRepository users,
     ILearnerSubmissionRepository submissions,
+    IInstituteContestSubmissionRepository contestSubmissions,
+    IInstituteContestProblemTestCaseRepository contestTestCases,
     ICohortMentorRepository cohortMentors,
     ICourseResourceRepository resources,
     UserContext user,
@@ -378,19 +655,198 @@ public sealed class GetInstituteSubmissionDetailHandler(
 {
     public async Task<ErrorOr<InstituteSubmissionDetailDto>> Handle(GetInstituteSubmissionDetailQuery request, CancellationToken ct)
     {
-        var scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
-        if (scoped == null)
-            return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
+        IQueryable<LearnerSubmission>? scoped = null;
+        InstituteSubmissionRowDto? summary = null;
+        if (string.Equals(request.Source, InstituteSubmissionSources.LearnerWork, StringComparison.OrdinalIgnoreCase))
+        {
+            scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
+            if (scoped == null)
+                return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
+            summary = await scoped.Where(x => x.Id == request.SubmissionId)
+                .Select(InstituteSubmissionAccess.RowProjection).FirstOrDefaultAsync(ct);
+        }
+        else if (!string.Equals(request.Source, InstituteSubmissionSources.Contest, StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Validation(ErrorCodes.Validation.InvalidFormat, "Unsupported submission source.");
+        }
 
-        var summary = await scoped
-            .Where(x => x.Id == request.SubmissionId)
-            .Select(InstituteSubmissionAccess.RowProjection)
-            .FirstOrDefaultAsync(ct);
+        if (string.Equals(request.Source, InstituteSubmissionSources.Contest, StringComparison.OrdinalIgnoreCase))
+        {
+            var scopedContests = await InstituteSubmissionAccess.ScopeContestSubmissionsAsync(users, contestSubmissions, user.UserId, ct);
+            if (scopedContests != null)
+            {
+                var contestSub = await scopedContests
+                    .AsNoTracking()
+                    .Include(x => x.Contest)
+                    .Include(x => x.Problem)
+                    .Include(x => x.Participant)
+                    .FirstOrDefaultAsync(x => x.Id == request.SubmissionId, ct);
+
+                if (contestSub != null)
+                {
+                    var learnerAccount = await users.Get()
+                        .AsNoTracking()
+                        .Where(u => u.Id == contestSub.UserId)
+                        .Select(u => new { u.UserName, u.Email })
+                        .FirstOrDefaultAsync(ct);
+
+                    var problemCases = await contestTestCases.Get()
+                        .AsNoTracking()
+                        .Where(tc => tc.ProblemId == contestSub.ProblemId && !tc.IsDeleted)
+                        .OrderBy(tc => tc.OrderIndex)
+                        .ToListAsync(ct);
+
+                    var isAccepted = string.Equals(contestSub.Verdict, "Accepted", StringComparison.OrdinalIgnoreCase);
+
+                    List<InstituteSubmissionTestResultDto> testResults;
+                    int? passedCount;
+
+                    var recordedResults = ParseContestTestResults(contestSub.TestResultsJson);
+                    if (recordedResults is { Count: > 0 })
+                    {
+                        var byId = recordedResults.ToDictionary(r => r.TestCaseId, StringComparer.OrdinalIgnoreCase);
+                        testResults = problemCases.Select((tc, idx) =>
+                        {
+                            byId.TryGetValue(tc.Id.ToString(), out var rec);
+                            return new InstituteSubmissionTestResultDto
+                            {
+                                Name = string.IsNullOrWhiteSpace(tc.Title) ? $"Case #{idx + 1}" : tc.Title,
+                                Passed = rec?.Passed,
+                                Verdict = rec?.Verdict,
+                                RuntimeMs = rec?.RuntimeMs ?? contestSub.RuntimeMs,
+                                IsHidden = tc.IsHidden,
+                                Input = tc.IsHidden ? "(hidden)" : (tc.Input ?? string.Empty),
+                                ExpectedOutput = tc.IsHidden ? "(hidden)" : tc.ExpectedOutput,
+                                ActualOutput = tc.IsHidden
+                                    ? "(hidden)"
+                                    : (!string.IsNullOrWhiteSpace(rec?.ActualOutput)
+                                        ? rec.ActualOutput
+                                        : rec?.Verdict ?? "Not recorded"),
+                            };
+                        }).ToList();
+                        passedCount = testResults.All(t => t.Passed.HasValue)
+                            ? testResults.Count(t => t.Passed == true)
+                            : null;
+                    }
+                    else
+                    {
+                        // A total score cannot reveal which individual cases passed. Only an
+                        // Accepted verdict proves that every case passed; for partial or failed
+                        // legacy submissions the individual result is unknown until rejudged.
+                        passedCount = isAccepted ? problemCases.Count : null;
+
+                        testResults = problemCases.Select((tc, idx) => new InstituteSubmissionTestResultDto
+                        {
+                            Name = string.IsNullOrWhiteSpace(tc.Title) ? $"Case #{idx + 1}" : tc.Title,
+                            Passed = isAccepted ? true : null,
+                            Verdict = isAccepted ? "Accepted" : null,
+                            RuntimeMs = contestSub.RuntimeMs,
+                            IsHidden = tc.IsHidden,
+                            Input = tc.IsHidden ? "(hidden)" : (tc.Input ?? string.Empty),
+                            ExpectedOutput = tc.IsHidden ? "(hidden)" : tc.ExpectedOutput,
+                            ActualOutput = isAccepted
+                                ? (tc.IsHidden ? "(hidden)" : tc.ExpectedOutput)
+                                : (tc.IsHidden ? "(hidden)" : "Not recorded"),
+                        }).ToList();
+                    }
+
+                    var reviewHistory = new List<InstituteSubmissionReviewHistoryDto>();
+                    if (contestSub.UpdatedBy.HasValue && contestSub.UpdatedAt.HasValue)
+                    {
+                        var reviewerName = await users.Get()
+                            .AsNoTracking()
+                            .Where(u => u.Id == contestSub.UpdatedBy.Value)
+                            .Select(u => u.UserName)
+                            .FirstOrDefaultAsync(ct);
+
+                        reviewHistory.Add(new InstituteSubmissionReviewHistoryDto
+                        {
+                            Id = contestSub.Id,
+                            AttemptId = contestSub.Id,
+                            Action = "Graded",
+                            Score = contestSub.Score,
+                            MaxPoints = contestSub.Problem?.Points ?? 100,
+                            ReviewerName = reviewerName ?? "Reviewer",
+                            ReviewedAt = contestSub.UpdatedAt.Value,
+                            IsLegacyOrigin = false,
+                        });
+                    }
+
+                    var contestSummary = new InstituteSubmissionRowDto
+                    {
+                        SubmissionId = contestSub.Id,
+                        Source = InstituteSubmissionSources.Contest,
+                        LearnerId = contestSub.UserId,
+                        LearnerName = contestSub.Participant?.StudentNameSnapshot ?? learnerAccount?.UserName ?? "Participant",
+                        LearnerEmail = learnerAccount?.Email ?? string.Empty,
+                        RollNumber = contestSub.Participant?.RollNumberSnapshot,
+                        CohortId = null,
+                        ProgrammeCourseId = contestSub.ContestId,
+                        CourseCode = contestSub.Contest?.Code ?? string.Empty,
+                        CourseTitle = contestSub.Contest?.Title ?? string.Empty,
+                        BatchName = contestSub.Participant?.SectionSnapshot ?? string.Empty,
+                        Semester = 0,
+                        WorkItemId = contestSub.ProblemId,
+                        WorkItemCode = contestSub.ProblemCodeSnapshot,
+                        WorkItemTitle = contestSub.ProblemTitleSnapshot,
+                        WorkItemType = "Contest",
+                        Status = contestSub.Verdict == "Pending" ? "Submitted" : "Graded",
+                        AttemptCount = 1,
+                        CountedAttemptId = contestSub.Id,
+                        IsLate = false,
+                        LastSubmittedAt = contestSub.SubmittedAtUtc,
+                        Score = contestSub.Verdict == "Pending" ? null : contestSub.Score,
+                        MaxPoints = contestSub.Problem?.Points ?? 100,
+                        GradedAt = contestSub.Verdict == "Pending" ? null : (contestSub.UpdatedAt ?? contestSub.SubmittedAtUtc),
+                        IsEdited = contestSub.UpdatedBy != null,
+                        RuntimeMs = contestSub.RuntimeMs,
+                    };
+
+                    return new InstituteSubmissionDetailDto
+                    {
+                        Summary = contestSummary,
+                        Version = (contestSub.UpdatedAt ?? contestSub.CreatedAt).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        CountedAttemptId = contestSub.Id,
+                        ReviewedAttemptId = contestSub.Id,
+                        Brief = new InstituteSubmissionBriefDto
+                        {
+                            Title = contestSub.ProblemTitleSnapshot,
+                            Content = contestSub.Problem?.Description ?? string.Empty,
+                            ContentFormat = "markdown",
+                            DueAt = contestSub.Contest?.EndAtUtc,
+                            Files = [],
+                        },
+                        ReviewHistory = reviewHistory,
+                        Attempts =
+                        [
+                            new InstituteSubmissionAttemptDto
+                            {
+                                AttemptId = contestSub.Id,
+                                AttemptNumber = 1,
+                                Kind = "Code",
+                                SubmittedAt = contestSub.SubmittedAtUtc,
+                                IsLate = false,
+                                Language = contestSub.Language,
+                                SourceCode = contestSub.SourceCode,
+                                TestsPassed = passedCount,
+                                TestsTotal = problemCases.Count,
+                                AutoScore = contestSub.Score,
+                                ExecutionTimeMs = contestSub.RuntimeMs,
+                                TestResults = testResults,
+                                IsCountedForGrade = true,
+                            },
+                        ],
+                    };
+                }
+            }
+
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
+        }
 
         if (summary == null)
             return Error.NotFound(ErrorCodes.Submission.NotFound, "Submission not found.");
 
-        var sub = await scoped
+        var sub = await scoped!
             .AsNoTracking()
             .Include(x => x.GradedByUser)
             .Include(x => x.CourseLab!).ThenInclude(l => l.Attachments.Where(a => a.IsActive).OrderBy(a => a.OrderIndex))
@@ -547,6 +1003,30 @@ public sealed class GetInstituteSubmissionDetailHandler(
         }).ToList();
     }
 
+    private sealed record RecordedContestTestResult(
+        string TestCaseId,
+        bool Passed,
+        string? Verdict,
+        int? RuntimeMs,
+        string? ActualOutput,
+        string? ErrorOutput,
+        bool IsHidden);
+
+    private static List<RecordedContestTestResult>? ParseContestTestResults(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<RecordedContestTestResult>>(
+                json,
+                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static int? TryParseRuntimeMs(string? time)
     {
         if (string.IsNullOrWhiteSpace(time)) return null;
@@ -566,6 +1046,9 @@ public sealed class DownloadInstituteSubmissionAttemptHandler(
 {
     public async Task<ErrorOr<InstituteSubmissionDownloadDto>> Handle(DownloadInstituteSubmissionAttemptQuery request, CancellationToken ct)
     {
+        if (!string.Equals(request.Source, InstituteSubmissionSources.LearnerWork, StringComparison.OrdinalIgnoreCase))
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "This submission source does not provide downloadable attempts.");
+
         var scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
         if (scoped == null)
             return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");
@@ -617,6 +1100,9 @@ public sealed class DownloadInstituteSubmissionBriefFileHandler(
 {
     public async Task<ErrorOr<InstituteSubmissionDownloadDto>> Handle(DownloadInstituteSubmissionBriefFileQuery request, CancellationToken ct)
     {
+        if (!string.Equals(request.Source, InstituteSubmissionSources.LearnerWork, StringComparison.OrdinalIgnoreCase))
+            return Error.NotFound(ErrorCodes.Submission.NotFound, "This submission source does not provide downloadable brief files.");
+
         var scoped = await InstituteSubmissionAccess.ScopeSubmissionsAsync(users, submissions, cohortMentors, user.UserId, ct);
         if (scoped == null)
             return Error.Forbidden(ErrorCodes.User.Forbidden, "You do not have access to institute submissions.");

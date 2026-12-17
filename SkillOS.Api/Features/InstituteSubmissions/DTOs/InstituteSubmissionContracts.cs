@@ -5,10 +5,17 @@ using SkillOS.Domain.Enum;
 
 namespace SkillOS.Api.Features.InstituteSubmissions;
 
+public static class InstituteSubmissionSources
+{
+    public const string LearnerWork = "LearnerWork";
+    public const string Contest = "Contest";
+}
+
 public sealed class GetInstituteSubmissionsQuery : IRequest<ErrorOr<PagedResult<InstituteSubmissionRowDto>>>
 {
     public Guid? CohortId { get; set; }
     public Guid? ProgrammeCourseId { get; set; }
+    public Guid? ContestId { get; set; }
     public LearnerSubmissionStatus? Status { get; set; }
     public SubmissionWorkItemType? WorkItemType { get; set; }
     public string? Search { get; set; }
@@ -26,6 +33,7 @@ public sealed class GetInstituteSubmissionsSummaryQuery : IRequest<ErrorOr<Insti
 {
     public Guid? CohortId { get; set; }
     public Guid? ProgrammeCourseId { get; set; }
+    public Guid? ContestId { get; set; }
     public string? Search { get; set; }
 }
 
@@ -42,6 +50,7 @@ public sealed class GetNextInstituteSubmissionQuery : IRequest<ErrorOr<Institute
 {
     public Guid? CohortId { get; set; }
     public Guid? ProgrammeCourseId { get; set; }
+    public Guid? ContestId { get; set; }
     public SubmissionWorkItemType? WorkItemType { get; set; }
     public string? Search { get; set; }
     public string? StudentSearch { get; set; }
@@ -53,28 +62,31 @@ public sealed class GetNextInstituteSubmissionQuery : IRequest<ErrorOr<Institute
     public Guid? ExcludeSubmissionId { get; set; }
 }
 
-public sealed record GetInstituteSubmissionDetailQuery(Guid SubmissionId) : IRequest<ErrorOr<InstituteSubmissionDetailDto>>;
+public sealed record GetInstituteSubmissionDetailQuery(Guid SubmissionId, string Source = InstituteSubmissionSources.LearnerWork) : IRequest<ErrorOr<InstituteSubmissionDetailDto>>;
 
 public sealed record GradeSubmissionCommand(
     Guid SubmissionId,
     Guid AttemptId,
     string ExpectedVersion,
     decimal Score,
-    string? FeedbackText)
+    string? FeedbackText,
+    string Source = InstituteSubmissionSources.LearnerWork)
     : IRequest<ErrorOr<InstituteSubmissionDetailDto>>;
 
-public sealed record DownloadInstituteSubmissionAttemptQuery(Guid SubmissionId, Guid AttemptId)
+public sealed record DownloadInstituteSubmissionAttemptQuery(Guid SubmissionId, Guid AttemptId, string Source = InstituteSubmissionSources.LearnerWork)
     : IRequest<ErrorOr<InstituteSubmissionDownloadDto>>;
 
-public sealed record DownloadInstituteSubmissionBriefFileQuery(Guid SubmissionId, Guid FileId)
+public sealed record DownloadInstituteSubmissionBriefFileQuery(Guid SubmissionId, Guid FileId, string Source = InstituteSubmissionSources.LearnerWork)
     : IRequest<ErrorOr<InstituteSubmissionDownloadDto>>;
 
 public sealed class InstituteSubmissionRowDto
 {
     public Guid SubmissionId { get; set; }
+    public string Source { get; set; } = InstituteSubmissionSources.LearnerWork;
     public Guid LearnerId { get; set; }
     public string LearnerName { get; set; } = string.Empty;
     public string LearnerEmail { get; set; } = string.Empty;
+    public string? RollNumber { get; set; }
     public Guid? CohortId { get; set; }
     public Guid ProgrammeCourseId { get; set; }
     public string CourseCode { get; set; } = string.Empty;
@@ -94,6 +106,8 @@ public sealed class InstituteSubmissionRowDto
     public int MaxPoints { get; set; }
     public DateTime? GradedAt { get; set; }
     public string? GradedByName { get; set; }
+    public bool IsEdited { get; set; }
+    public int? RuntimeMs { get; set; }
 }
 
 public sealed class InstituteSubmissionSummaryDto
@@ -103,6 +117,7 @@ public sealed class InstituteSubmissionSummaryDto
     public int Graded { get; set; }
     public int Labs { get; set; }
     public int Assignments { get; set; }
+    public int Contests { get; set; }
 }
 
 public sealed class InstituteSubmissionFilterOptionDto
@@ -114,6 +129,7 @@ public sealed class InstituteSubmissionFilterOptionDto
 public sealed class InstituteNextSubmissionDto
 {
     public Guid? SubmissionId { get; set; }
+    public string? Source { get; set; }
 }
 
 public sealed class InstituteSubmissionBriefFileDto
@@ -155,11 +171,14 @@ public sealed class InstituteSubmissionReviewHistoryDto
 public sealed class InstituteSubmissionTestResultDto
 {
     public string Name { get; set; } = string.Empty;
-    public bool Passed { get; set; }
+    public bool? Passed { get; set; }
     public string? Verdict { get; set; }
     public int? RuntimeMs { get; set; }
     public bool IsHidden { get; set; }
     public string? Details { get; set; }
+    public string? Input { get; set; }
+    public string? ExpectedOutput { get; set; }
+    public string? ActualOutput { get; set; }
 }
 
 public sealed class InstituteSubmissionAttemptDto

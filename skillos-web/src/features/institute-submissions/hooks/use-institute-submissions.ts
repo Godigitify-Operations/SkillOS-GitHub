@@ -53,22 +53,23 @@ export function useInstituteSubmissionFiltersQuery(params: GetInstituteSubmissio
   });
 }
 
-export function useInstituteSubmissionDetailQuery(submissionId: string) {
+export function useInstituteSubmissionDetailQuery(submissionId: string, source: "LearnerWork" | "Contest" = "LearnerWork") {
   return useQuery({
-    queryKey: queryKeys.instituteSubmissions.detail(submissionId),
+    queryKey: queryKeys.instituteSubmissions.detail(`${source}:${submissionId}`),
     queryFn: async ({ signal }) => {
-      const res = await api.instituteSubmissions.detail(submissionId, signal);
+      const res = await api.instituteSubmissions.detail(submissionId, source, signal);
       return res.data;
     },
+    enabled: Boolean(submissionId),
     staleTime: 15_000,
   });
 }
 
-function useSubmissionReviewMutationSuccess(submissionId: string) {
+function useSubmissionReviewMutationSuccess(submissionId: string, source: "LearnerWork" | "Contest") {
   const queryClient = useQueryClient();
 
   return (updated: InstituteSubmissionDetailDto) => {
-    queryClient.setQueryData(queryKeys.instituteSubmissions.detail(submissionId), updated);
+    queryClient.setQueryData(queryKeys.instituteSubmissions.detail(`${source}:${submissionId}`), updated);
     void queryClient.invalidateQueries({ queryKey: queryKeys.instituteSubmissions.lists() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.instituteSubmissions.summaries() });
     void queryClient.invalidateQueries({ queryKey: [...queryKeys.instituteSubmissions.all(), "next"] });
@@ -76,8 +77,8 @@ function useSubmissionReviewMutationSuccess(submissionId: string) {
   };
 }
 
-export function useGradeSubmissionMutation(submissionId: string) {
-  const onSuccess = useSubmissionReviewMutationSuccess(submissionId);
+export function useGradeSubmissionMutation(submissionId: string, source: "LearnerWork" | "Contest" = "LearnerWork") {
+  const onSuccess = useSubmissionReviewMutationSuccess(submissionId, source);
 
   return useMutation({
     mutationFn: async (payload: GradeSubmissionPayload) => {
@@ -93,22 +94,22 @@ export async function fetchNextInstituteSubmission(
   signal?: AbortSignal,
 ) {
   const res = await api.instituteSubmissions.next(params, signal);
-  return res.data.submissionId;
+  return res.data;
 }
 
-export function useDownloadInstituteAttemptMutation(submissionId: string) {
+export function useDownloadInstituteAttemptMutation(submissionId: string, source: "LearnerWork" | "Contest" = "LearnerWork") {
   return useMutation({
     mutationFn: async (attemptId: string) => {
-      const res = await api.instituteSubmissions.downloadAttempt(submissionId, attemptId);
+      const res = await api.instituteSubmissions.downloadAttempt(submissionId, attemptId, source);
       return res.data;
     },
   });
 }
 
-export function useDownloadInstituteBriefFileMutation(submissionId: string) {
+export function useDownloadInstituteBriefFileMutation(submissionId: string, source: "LearnerWork" | "Contest" = "LearnerWork") {
   return useMutation({
     mutationFn: async (fileId: string) => {
-      const res = await api.instituteSubmissions.downloadBriefFile(submissionId, fileId);
+      const res = await api.instituteSubmissions.downloadBriefFile(submissionId, fileId, source);
       return res.data;
     },
   });

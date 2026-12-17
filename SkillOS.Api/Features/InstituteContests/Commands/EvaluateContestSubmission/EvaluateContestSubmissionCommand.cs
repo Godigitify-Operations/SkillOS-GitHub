@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Persistance;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -32,7 +33,7 @@ public sealed class EvaluateContestSubmissionHandler
 
     private readonly IInstituteContestRepository _contests;
     private readonly IInstituteContestSubmissionRepository _submissions;
-    private readonly IInstituteContestParticipantRepository _participants;
+    private readonly ApplicationDbContext _db;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly IStringLocalizer _localizer;
@@ -41,7 +42,7 @@ public sealed class EvaluateContestSubmissionHandler
     public EvaluateContestSubmissionHandler(
         IInstituteContestRepository contests,
         IInstituteContestSubmissionRepository submissions,
-        IInstituteContestParticipantRepository participants,
+        ApplicationDbContext db,
         IUserRepository users,
         IUserRoleRepository userRoles,
         IStringLocalizer localizer,
@@ -49,7 +50,7 @@ public sealed class EvaluateContestSubmissionHandler
     {
         _contests = contests;
         _submissions = submissions;
-        _participants = participants;
+        _db = db;
         _users = users;
         _userRoles = userRoles;
         _localizer = localizer;
@@ -97,7 +98,9 @@ public sealed class EvaluateContestSubmissionHandler
 
         var contest = contestResult.Value;
 
-        var submission = await _submissions.Get()
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var submission = await _db.Set<SkillOS.Domain.InstituteContests.InstituteContestSubmission>()
             .FirstOrDefaultAsync(
                 s => s.Id == request.SubmissionId && s.ContestId == contest.Id && !s.IsDeleted,
                 cancellationToken);
@@ -107,7 +110,15 @@ public sealed class EvaluateContestSubmissionHandler
             return Error.NotFound(ErrorCodes.Contest.SubmissionNotFound, _localizer[ErrorCodes.Contest.SubmissionNotFound]);
         }
 
-        var participant = await _participants.Get()
+        var participantExists = await _db.Set<SkillOS.Domain.InstituteContests.InstituteContestParticipant>()
+            .Where(p => p.Id == submission.ParticipantId && p.ContestId == contest.Id && !p.IsDeleted)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.TotalScore, p => p.TotalScore), cancellationToken);
+        if (participantExists == 0)
+        {
+            return Error.NotFound(ErrorCodes.Contest.ParticipantNotFound, _localizer[ErrorCodes.Contest.ParticipantNotFound]);
+        }
+
+        var participant = await _db.Set<SkillOS.Domain.InstituteContests.InstituteContestParticipant>()
             .FirstOrDefaultAsync(
                 p => p.Id == submission.ParticipantId && p.ContestId == contest.Id && !p.IsDeleted,
                 cancellationToken);
@@ -118,12 +129,27 @@ public sealed class EvaluateContestSubmissionHandler
         }
 
         var problem = contest.Problems.FirstOrDefault(p => p.Id == submission.ProblemId && !p.IsDeleted);
-        var maxPoints = problem?.Points ?? 100;
+        if (problem is null)
+            return Error.NotFound(ErrorCodes.Contest.ProblemNotFound, _localizer[ErrorCodes.Contest.ProblemNotFound]);
+
+        var maxPoints = problem.Points;
+        if (request.Score > maxPoints)
+            return Error.Validation(ErrorCodes.Validation.InvalidRange, $"Score cannot exceed {maxPoints} points.");
+        if (string.Equals(verdict, "Partial", StringComparison.OrdinalIgnoreCase) &&
+            (!contest.PartialCreditEvaluation ||
+             string.Equals(contest.ScoringStyle, "passfail", StringComparison.OrdinalIgnoreCase) ||
+             request.Score == 0))
+        {
+            return Error.Validation(ErrorCodes.Submission.InvalidScore, "Partial verdict is not allowed by this contest's scoring rules.");
+        }
 
         submission.Verdict = verdict;
         submission.Score = ContestStatusRules.ComputeSubmissionScore(contest.ScoringStyle, verdict, request.Score, maxPoints);
         submission.RuntimeMs = Math.Max(0, request.RuntimeMs);
+        submission.UpdatedAt = DateTime.UtcNow;
+        submission.UpdatedBy = _userContext.UserId;
 
+        // Save inside the open transaction so the standings query includes this evaluation.
         await _submissions.SaveChangesAsync(cancellationToken);
 
         // Recalculate participant's total score (best score per problem) and penalty seconds per contest ScoringStyle.
@@ -132,7 +158,10 @@ public sealed class EvaluateContestSubmissionHandler
             contest,
             participant,
             cancellationToken);
-        await _participants.SaveChangesAsync(cancellationToken);
+        participant.UpdatedAt = DateTime.UtcNow;
+        participant.UpdatedBy = _userContext.UserId;
+        await _submissions.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
 
         return new ContestSubmissionRowDto(
             submission.Id,

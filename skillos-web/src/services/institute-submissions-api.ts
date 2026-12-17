@@ -11,6 +11,7 @@ import type {
   InstituteSubmissionDownloadDto,
   InstituteSubmissionFilterOptionDto,
   InstituteSubmissionRowDto,
+  InstituteSubmissionSource,
   InstituteSubmissionSummaryDto,
 } from "./types/institute-submissions";
 import { API_PATH } from "./apipath";
@@ -56,10 +57,10 @@ export function createInstituteSubmissionsApi(http: Http) {
         signal,
       ),
 
-    detail: (submissionId: string, signal?: AbortSignal) =>
+    detail: (submissionId: string, source: InstituteSubmissionSource = "LearnerWork", signal?: AbortSignal) =>
       http.get<InstituteSubmissionDetailDto>(
         API_PATH.INSTITUTE_SUBMISSIONS.DETAIL.replace("{submissionId}", submissionId),
-        undefined,
+        { source },
         signal,
       ),
 
@@ -69,18 +70,20 @@ export function createInstituteSubmissionsApi(http: Http) {
         payload,
       ),
 
-    downloadAttempt: (submissionId: string, attemptId: string) =>
+    downloadAttempt: (submissionId: string, attemptId: string, source: InstituteSubmissionSource = "LearnerWork") =>
       http.get<InstituteSubmissionDownloadDto>(
         API_PATH.INSTITUTE_SUBMISSIONS.DOWNLOAD_ATTEMPT
           .replace("{submissionId}", submissionId)
           .replace("{attemptId}", attemptId),
+        { source },
       ),
 
-    downloadBriefFile: (submissionId: string, fileId: string) =>
+    downloadBriefFile: (submissionId: string, fileId: string, source: InstituteSubmissionSource = "LearnerWork") =>
       http.get<InstituteSubmissionDownloadDto>(
         API_PATH.INSTITUTE_SUBMISSIONS.DOWNLOAD_BRIEF_FILE
           .replace("{submissionId}", submissionId)
           .replace("{fileId}", fileId),
+        { source },
       ),
   };
 }

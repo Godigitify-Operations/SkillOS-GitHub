@@ -21,10 +21,12 @@ import {
   ADMIN_CONTESTS_PATH,
   ADMIN_COURSES_PATH,
   ADMIN_PROGRAMMES_PATH,
+  ADMIN_SUBMISSIONS_PATH,
   INSTITUTE_CONTESTS_PATH,
   INSTITUTE_COURSES_PATH,
   INSTITUTE_PROGRAMMES_PATH,
   INSTITUTE_STUDENTS_PATH,
+  INSTITUTE_SUBMISSIONS_PATH,
 } from "@/lib/routes";
 import { MenuType } from "@/services/types/enums";
 import type { NavRow } from "@/lib/auth/navigation";
@@ -60,6 +62,7 @@ const SUPER_ADMIN_MENU_ORDER: readonly number[] = [
   MenuType.InstituteProgrammes,
   MenuType.InstituteCourses,
   MenuType.InstituteContests,
+  MenuType.InstituteSubmissions,
   MenuType.ManageRoles,
   MenuType.ActivityLogs,
 ];
@@ -245,7 +248,9 @@ export function SidebarNav({ onNavigate }: Props) {
               ? ADMIN_COURSES_PATH
               : isSuperAdmin && row.route === INSTITUTE_CONTESTS_PATH
                 ? ADMIN_CONTESTS_PATH
-                : row.route,
+                : isSuperAdmin && row.route === INSTITUTE_SUBMISSIONS_PATH
+                  ? ADMIN_SUBMISSIONS_PATH
+                  : row.route,
         children: resolveRows(row.children),
       }));
 
@@ -293,6 +298,15 @@ export function SidebarNav({ onNavigate }: Props) {
     ...resolvedNavigation.console.flatMap((group) => group.rows),
   ];
   if (isSuperAdmin) {
+    if (!mainRows.some((row) => row.menuId === MenuType.InstituteSubmissions || row.route === ADMIN_SUBMISSIONS_PATH)) {
+      mainRows.push({
+        menuId: MenuType.InstituteSubmissions,
+        label: "Submissions",
+        icon: "FileText",
+        route: ADMIN_SUBMISSIONS_PATH,
+        children: [],
+      });
+    }
     // Array.prototype.sort is stable, so unlisted rows keep their API order at the end.
     mainRows.sort((a, b) => superAdminRank(a) - superAdminRank(b));
   }

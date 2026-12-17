@@ -26,6 +26,7 @@ public class InstituteContestSubmission : AuditableGuidBase
     public int RuntimeMs { get; set; }
     public int MinutesElapsed { get; set; }
     public DateTime SubmittedAtUtc { get; set; }
+    public string? TestResultsJson { get; set; }
 
     public override string? GetEntityName() => $"{ProblemCodeSnapshot}:{Verdict}";
 }

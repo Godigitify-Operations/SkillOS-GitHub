@@ -154,9 +154,11 @@ export function InstituteSubmissionsPage() {
     ? `${INSTITUTE_SUBMISSIONS_PATH}?${currentListQueryString}`
     : INSTITUTE_SUBMISSIONS_PATH;
 
-  function buildReviewHref(submissionId: string) {
+  function buildReviewHref(submissionId: string, source: "LearnerWork" | "Contest" = "LearnerWork") {
     const base = instituteSubmissionPath(submissionId);
-    return currentListQueryString ? `${base}?from=${encodeURIComponent(currentListHref)}` : base;
+    const params = new URLSearchParams({ source });
+    if (currentListHref) params.set("from", currentListHref);
+    return `${base}?${params.toString()}`;
   }
 
   const hasFilters = Boolean(
@@ -192,7 +194,7 @@ export function InstituteSubmissionsPage() {
     if (!canEdit || startingNext) return;
     setStartingNext(true);
     try {
-      const nextId = await fetchNextInstituteSubmission({
+      const next = await fetchNextInstituteSubmission({
         cohortId: urlState.cohortId,
         programmeCourseId: urlState.programmeCourseId,
         workItemType: urlState.workItemType,
@@ -204,11 +206,11 @@ export function InstituteSubmissionsPage() {
         sortBy: "lastSubmittedAt",
         sortDirection: urlState.sortDirection,
       });
-      if (!nextId) {
+      if (!next.submissionId) {
         toast.info("All submissions in this scope are already graded.");
         return;
       }
-      router.push(buildReviewHref(nextId));
+      router.push(buildReviewHref(next.submissionId, next.source ?? "LearnerWork"));
     } catch {
       toast.error("Unable to load the next submission right now. Please try again.");
     } finally {
@@ -465,7 +467,7 @@ export function InstituteSubmissionsPage() {
               <Button
                 variant={needsGrading && canEdit ? "outline" : "ghost"}
                 size="sm"
-                render={<Link href={buildReviewHref(item.submissionId)} />}
+                render={<Link href={buildReviewHref(item.submissionId, item.source)} />}
                 aria-label={`${needsGrading && canEdit ? "Grade" : "Review"} ${item.learnerName}'s ${item.workItemType.toLowerCase()}`}
                 className={cn(
                   "h-8 min-w-20 gap-1.5 rounded-lg text-xs font-semibold",
@@ -785,7 +787,7 @@ export function InstituteSubmissionsPage() {
                 pageSize: next.pageSize,
               });
             }}
-            onRowClick={(row) => router.push(buildReviewHref(row.submissionId))}
+            onRowClick={(row) => router.push(buildReviewHref(row.submissionId, row.source))}
             getRowId={(row) => row.submissionId}
             itemLabel="submissions"
             isLoading={listQuery.isLoading}

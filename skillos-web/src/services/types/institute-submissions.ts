@@ -1,5 +1,6 @@
 export type InstituteSubmissionStatus = "Submitted" | "Graded";
-export type InstituteSubmissionWorkItemType = "Lab" | "Assignment";
+export type InstituteSubmissionWorkItemType = "Lab" | "Assignment" | "Contest";
+export type InstituteSubmissionSource = "LearnerWork" | "Contest";
 export type InstituteSubmissionAttemptKind = "Code" | "File" | "Link" | "FileAndLink";
 export type InstituteSubmissionReviewAction = "Graded";
 export type InstituteSubmissionSortDirection = "desc" | "asc";
@@ -20,9 +21,11 @@ export function formatSubmissionStatusLabel(
 
 export interface InstituteSubmissionRowDto {
   submissionId: string;
+  source: InstituteSubmissionSource;
   learnerId: string;
   learnerName: string;
   learnerEmail: string;
+  rollNumber?: string | null;
   cohortId: string | null;
   programmeCourseId: string;
   courseCode: string;
@@ -42,6 +45,8 @@ export interface InstituteSubmissionRowDto {
   maxPoints: number;
   gradedAt: string | null;
   gradedByName: string | null;
+  isEdited?: boolean;
+  runtimeMs?: number | null;
 }
 
 export interface InstituteSubmissionSummaryDto {
@@ -50,6 +55,7 @@ export interface InstituteSubmissionSummaryDto {
   graded: number;
   labs: number;
   assignments: number;
+  contests?: number;
 }
 
 export interface InstituteSubmissionFilterOptionDto {
@@ -59,6 +65,7 @@ export interface InstituteSubmissionFilterOptionDto {
 
 export interface InstituteNextSubmissionDto {
   submissionId: string | null;
+  source?: InstituteSubmissionSource | null;
 }
 
 export interface InstituteSubmissionBriefFileDto {
@@ -95,11 +102,14 @@ export interface InstituteSubmissionReviewHistoryDto {
 
 export interface InstituteSubmissionTestResultDto {
   name: string;
-  passed: boolean;
+  passed: boolean | null;
   verdict: string | null;
   runtimeMs: number | null;
   isHidden: boolean;
   details: string | null;
+  input?: string | null;
+  expectedOutput?: string | null;
+  actualOutput?: string | null;
 }
 
 export interface InstituteSubmissionAttemptDto {
@@ -143,6 +153,7 @@ export interface InstituteSubmissionDownloadDto {
 export interface GetInstituteSubmissionsParams {
   cohortId?: string;
   programmeCourseId?: string;
+  contestId?: string;
   status?: InstituteSubmissionStatus;
   workItemType?: InstituteSubmissionWorkItemType;
   search?: string;
@@ -159,11 +170,12 @@ export interface GetInstituteSubmissionsParams {
 export interface GetInstituteSubmissionsSummaryParams {
   cohortId?: string;
   programmeCourseId?: string;
+  contestId?: string;
   search?: string;
 }
 
 export interface GetInstituteSubmissionFiltersParams {
-  kind: "cohort" | "programmeCourse";
+  kind: "cohort" | "programmeCourse" | "contest";
   search?: string;
   cohortId?: string;
   page?: number;
@@ -173,6 +185,7 @@ export interface GetInstituteSubmissionFiltersParams {
 export interface GetNextInstituteSubmissionParams {
   cohortId?: string;
   programmeCourseId?: string;
+  contestId?: string;
   workItemType?: InstituteSubmissionWorkItemType;
   search?: string;
   studentSearch?: string;
@@ -185,6 +198,7 @@ export interface GetNextInstituteSubmissionParams {
 }
 
 export interface GradeSubmissionPayload {
+  source: InstituteSubmissionSource;
   attemptId: string;
   expectedVersion: string;
   score: number;

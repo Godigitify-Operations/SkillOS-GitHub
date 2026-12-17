@@ -12,6 +12,7 @@ public sealed class DownloadInstituteSubmissionBriefFileRequest
 {
     public Guid SubmissionId { get; set; }
     public Guid FileId { get; set; }
+    public string Source { get; set; } = InstituteSubmissionSources.LearnerWork;
 }
 
 [SkillOSAccess(MenuTypes.InstituteSubmissions, PermissionType.View)]
@@ -27,6 +28,6 @@ public sealed class DownloadInstituteSubmissionBriefFileEndpoint(IMediator media
     public override async Task<Results<Ok<ApiResponse<InstituteSubmissionDownloadDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>> ExecuteAsync(DownloadInstituteSubmissionBriefFileRequest req, CancellationToken ct)
     {
         HttpContext.Response.Headers.CacheControl = "private, no-store";
-        return ResponseHandler.ProcessErrorOrOk(await mediator.Send(new DownloadInstituteSubmissionBriefFileQuery(req.SubmissionId, req.FileId), ct));
+        return ResponseHandler.ProcessErrorOrOk(await mediator.Send(new DownloadInstituteSubmissionBriefFileQuery(req.SubmissionId, req.FileId, req.Source), ct));
     }
 }

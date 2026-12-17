@@ -103,6 +103,8 @@ public static class ScrutorServiceCollectionExtensions
     {
         services.AddScoped<SkillOS.Api.Features.LearnerCourses.LearnerCourseAccessService>();
         services.AddScoped<SkillOS.Api.Features.SkillPassports.Shared.SkillGraphCourseCompletionService>();
+        services.AddScoped<SkillOS.Api.Features.InstituteSubmissions.Sources.Contest.IContestSubmissionReviewSource,
+            SkillOS.Api.Features.InstituteSubmissions.Sources.Contest.ContestSubmissionReviewSource>();
         services.AddHttpContextAccessor();
         services.AddScoped<UserContext>();
         services.AddScoped<SkillOS.Api.Utilities.UserContextService>();

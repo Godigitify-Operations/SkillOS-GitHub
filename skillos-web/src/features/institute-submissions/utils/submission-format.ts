@@ -45,6 +45,7 @@ export function isValidGuid(value: string): boolean {
 export interface ListUrlState {
   cohortId?: string;
   programmeCourseId?: string;
+  contestId?: string;
   status?: InstituteSubmissionStatus;
   workItemType?: InstituteSubmissionWorkItemType;
   search: string;
@@ -64,6 +65,7 @@ const VALID_PAGE_SIZES = new Set([10, 20, 50]);
 export function parseListSearchParams(searchParams: URLSearchParams): ListUrlState {
   const rawCohort = searchParams.get("cohortId") ?? undefined;
   const rawCourse = searchParams.get("programmeCourseId") ?? undefined;
+  const rawContest = searchParams.get("contestId") ?? undefined;
   const rawStatus = searchParams.get("status") as InstituteSubmissionStatus | null;
   const rawType = searchParams.get("workItemType") as InstituteSubmissionWorkItemType | null;
   const rawFrom = searchParams.get("submittedFrom") ?? undefined;
@@ -75,6 +77,7 @@ export function parseListSearchParams(searchParams: URLSearchParams): ListUrlSta
   return {
     cohortId: rawCohort && isValidGuid(rawCohort) ? rawCohort : undefined,
     programmeCourseId: rawCourse && isValidGuid(rawCourse) ? rawCourse : undefined,
+    contestId: rawContest && isValidGuid(rawContest) ? rawContest : undefined,
     status: rawStatus && VALID_STATUSES.has(rawStatus) ? rawStatus : undefined,
     workItemType: rawType && VALID_TYPES.has(rawType) ? rawType : undefined,
     search: searchParams.get("search") ?? "",
@@ -92,6 +95,7 @@ export function buildListQueryString(state: Partial<ListUrlState>): string {
   const params = new URLSearchParams();
   if (state.cohortId) params.set("cohortId", state.cohortId);
   if (state.programmeCourseId) params.set("programmeCourseId", state.programmeCourseId);
+  if (state.contestId) params.set("contestId", state.contestId);
   if (state.status) params.set("status", state.status);
   if (state.workItemType) params.set("workItemType", state.workItemType);
   if (state.search?.trim()) params.set("search", state.search.trim());
@@ -111,6 +115,7 @@ export function toListApiParams(state: ListUrlState, debouncedSearch: string): G
   return {
     cohortId: state.cohortId,
     programmeCourseId: state.programmeCourseId,
+    contestId: state.contestId,
     status: state.status,
     workItemType: state.workItemType,
     search: debouncedSearch.trim() || undefined,
