@@ -298,15 +298,6 @@ export function SidebarNav({ onNavigate }: Props) {
     ...resolvedNavigation.console.flatMap((group) => group.rows),
   ];
   if (isSuperAdmin) {
-    if (!mainRows.some((row) => row.menuId === MenuType.InstituteSubmissions || row.route === ADMIN_SUBMISSIONS_PATH)) {
-      mainRows.push({
-        menuId: MenuType.InstituteSubmissions,
-        label: "Submissions",
-        icon: "FileText",
-        route: ADMIN_SUBMISSIONS_PATH,
-        children: [],
-      });
-    }
     // Array.prototype.sort is stable, so unlisted rows keep their API order at the end.
     mainRows.sort((a, b) => superAdminRank(a) - superAdminRank(b));
   }

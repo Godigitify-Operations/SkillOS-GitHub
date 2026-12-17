@@ -25,6 +25,7 @@ public class ApplicationDbContext : DbContext
     private readonly IDomainEventEnqueuer _enqueuer;
     private readonly ILogger<ApplicationDbContext>? _logger;
     private readonly UserContext _userContext;
+    private readonly List<IDomainEvent> _pendingTransactionEvents = [];
 
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options,
@@ -128,15 +129,13 @@ public class ApplicationDbContext : DbContext
 
         if (domainEvents.Count > 0)
         {
-            try
+            if (Database.CurrentTransaction is not null)
             {
-                await _enqueuer.EnqueueAsync(domainEvents, cancellationToken).ConfigureAwait(false);
-                _logger?.LogDebug("Enqueued {Count} domain event(s)", domainEvents.Count);
+                _pendingTransactionEvents.AddRange(domainEvents);
             }
-            catch (Exception ex)
+            else
             {
-                _logger?.LogError(ex, "Failed to enqueue domain events after save");
-                throw;
+                await EnqueueDomainEventsAsync(domainEvents, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -144,6 +143,32 @@ public class ApplicationDbContext : DbContext
             entity.ClearDomainEvents();
 
         return result;
+    }
+
+    internal async Task FlushPendingDomainEventsAsync(CancellationToken cancellationToken)
+    {
+        if (_pendingTransactionEvents.Count == 0)
+            return;
+
+        var eventsToFlush = _pendingTransactionEvents.ToList();
+        _pendingTransactionEvents.Clear();
+        await EnqueueDomainEventsAsync(eventsToFlush, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal void ClearPendingDomainEvents() => _pendingTransactionEvents.Clear();
+
+    private async Task EnqueueDomainEventsAsync(IReadOnlyList<IDomainEvent> domainEvents, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _enqueuer.EnqueueAsync(domainEvents, cancellationToken).ConfigureAwait(false);
+            _logger?.LogDebug("Enqueued {Count} domain event(s)", domainEvents.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to enqueue domain events after save");
+            throw;
+        }
     }
 
     private void GenerateEntityChangeEvents()

@@ -1,17 +1,17 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SubmissionsGradingWorkspace } from "@/features/institute-submissions/components/submissions-grading-workspace";
+import { InstituteSubmissionsPage } from "@/features/institute-submissions/components/institute-submissions-page";
 import { InstituteSubmissionsSkeleton } from "@/features/institute-submissions/components/institute-submissions-skeletons";
 
 export const metadata: Metadata = {
-  title: "Submissions & Grading",
-  description: "Review student submissions, view auto-grading results, and update scores if needed.",
+  title: "Submissions",
+  description: "Review and grade lab and assignment submissions.",
 };
 
 export default function Page() {
   return (
     <Suspense fallback={<InstituteSubmissionsSkeleton />}>
-      <SubmissionsGradingWorkspace />
+      <InstituteSubmissionsPage />
     </Suspense>
   );
 }

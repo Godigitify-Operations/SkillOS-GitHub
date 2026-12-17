@@ -1,4 +1,4 @@
-import { INSTITUTE_SUBMISSIONS_PATH } from "@/lib/routes";
+import { ADMIN_SUBMISSIONS_PATH, INSTITUTE_SUBMISSIONS_PATH } from "@/lib/routes";
 import type {
   GetInstituteSubmissionsParams,
   InstituteSubmissionSortDirection,
@@ -137,7 +137,7 @@ export function toListApiParams(state: ListUrlState, debouncedSearch: string): G
 export function validateSafeReturnPath(raw: string | null | undefined): string {
   if (!raw) return INSTITUTE_SUBMISSIONS_PATH;
   const trimmed = raw.trim();
-  if ([INSTITUTE_SUBMISSIONS_PATH, "/admin/submissions"].some(path => trimmed === path || trimmed.startsWith(`${path}?`))) {
+  if ([INSTITUTE_SUBMISSIONS_PATH, ADMIN_SUBMISSIONS_PATH].some(path => trimmed === path || trimmed.startsWith(`${path}?`))) {
     return trimmed;
   }
   return INSTITUTE_SUBMISSIONS_PATH;

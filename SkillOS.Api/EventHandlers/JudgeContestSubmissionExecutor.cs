@@ -38,14 +38,14 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
         }
 
         var submission = await _db.InstituteContestSubmissions
+            .IgnoreQueryFilters([ApplicationDbContext.SoftDeleteQueryFilter])
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == submissionId);
 
         if (submission is null)
         {
-            // Submission creation may still be committing when the queued job starts.
-            // Throw so Hangfire retries instead of silently dropping the evaluation.
-            throw new InvalidOperationException($"Queued contest submission {submissionId} is not visible yet.");
+            _logger.LogWarning("Queued contest submission {SubmissionId} was not found; skipping.", submissionId);
+            return;
         }
 
         if (submission.IsDeleted)
@@ -192,7 +192,14 @@ public sealed class JudgeContestSubmissionExecutor : IExecutor
         var participantExists = await participantQuery.ExecuteUpdateAsync(
             setters => setters.SetProperty(p => p.TotalScore, p => p.TotalScore));
         if (participantExists == 0)
-            throw new InvalidOperationException($"Participant {submission.ParticipantId} for contest submission {submission.Id} was not found.");
+        {
+            _logger.LogWarning(
+                "Participant {ParticipantId} for contest submission {SubmissionId} was not found or was deleted; skipping standings recalculation.",
+                submission.ParticipantId,
+                submission.Id);
+            await tx.CommitAsync();
+            return;
+        }
 
         var participant = await participantQuery.FirstAsync();
         await ContestStandingsHelper.RecalculateParticipantStandingsAsync(

@@ -5,8 +5,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace SkillOS.Persistance.Migrations
 {
-    /// <inheritdoc />
-    public partial class AddContestSubmissionTestResultsJson : Migration
+    /// <summary>
+    /// Seeds SuperAdmin (Administrator) permission for Submissions (MenuId 404)
+    /// and adds test_results_json to tbl_institute_contest_submissions.
+    /// </summary>
+    public partial class AddSuperAdminSubmissionsPermissionAndTestResultsJson : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

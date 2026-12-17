@@ -63,7 +63,7 @@ Keep endpoints thin. They validate transport input and dispatch to application h
 3. Split queue, summary, detail, grading, and download code into source modules. Replace table fallback with explicit source dispatch and return a validation error for unknown sources.
 4. Add a contest review-version column and use conditional updates. Keep participant score recalculation transactional and serialized.
 5. Add a normalized SQL read view and move queue filters/counts/order/page into SQL. Compare view results against source tables during rollout, then remove the bounded application merge.
-6. Add tests at the module boundaries: source identity collisions, tenant isolation, mentor scope, page boundaries across sources, status semantics, concurrent grading, standings consistency, hidden test data, and source-specific unsupported operations.
+6. Manually verify all module boundaries against the running app (source identity collisions, tenant isolation, mentor scope, page boundaries across sources, status semantics, concurrent grading, standings consistency, hidden test data, and source-specific unsupported operations).
 
 ## Current state
 

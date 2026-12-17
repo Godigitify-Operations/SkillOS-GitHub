@@ -361,6 +361,10 @@ public static class ErrorCodes
         public const string AttemptSuperseded = "SUB_015";
         public const string InvalidFeedback = "SUB_016";
         public const string CountedAttemptInvariant = "SUB_017";
+        public const string ScoreOutOfRange = "SUB_018";
+        public const string ScoreNotWhole = "SUB_019";
+        public const string PartialNotAllowed = "SUB_020";
+        public const string ContestFeedbackNotSupported = "SUB_021";
     }
 
     public static class LearnerCourse

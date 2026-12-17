@@ -17,8 +17,8 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261216191247_AddContestSubmissionTestResultsJson")]
-    partial class AddContestSubmissionTestResultsJson
+    [Migration("20261216191247_AddSuperAdminSubmissionsPermissionAndTestResultsJson")]
+    partial class AddSuperAdminSubmissionsPermissionAndTestResultsJson
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

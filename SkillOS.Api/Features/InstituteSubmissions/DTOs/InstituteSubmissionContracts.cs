@@ -115,6 +115,8 @@ public sealed class InstituteSubmissionSummaryDto
     public int Total { get; set; }
     public int NeedsGrading { get; set; }
     public int Graded { get; set; }
+    public int AutoGraded { get; set; }
+    public int DistinctLearners { get; set; }
     public int Labs { get; set; }
     public int Assignments { get; set; }
     public int Contests { get; set; }

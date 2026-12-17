@@ -53,6 +53,8 @@ export interface InstituteSubmissionSummaryDto {
   total: number;
   needsGrading: number;
   graded: number;
+  autoGraded?: number;
+  distinctLearners?: number;
   labs: number;
   assignments: number;
   contests?: number;
