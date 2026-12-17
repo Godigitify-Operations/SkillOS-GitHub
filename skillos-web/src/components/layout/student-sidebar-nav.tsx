@@ -62,7 +62,7 @@ const CORE_STUDENT_ITEMS: StudentNavItem[] = [
   },
   {
     id: "courses",
-    label: "Course",
+    label: "Courses",
     route: COURSES_PATH,
     icon: FileText,
   },
@@ -104,7 +104,7 @@ const SETTINGS_ITEM: StudentNavItem = {
 
 /**
  * Dedicated Student Portal SidebarNav:
- * - Guarantees access to core Student Portal pages (Dashboard, Course, Submissions, Contests,
+ * - Guarantees access to core Student Portal pages (Dashboard, Courses, Submissions, Contests,
  *   Skill Passport), with Settings pinned to the bottom
  * - Code Studio and Collaborate are reached from within courses/labs, not the sidebar
  * - Shows only these fixed items; other portal menus from the API are not listed here
