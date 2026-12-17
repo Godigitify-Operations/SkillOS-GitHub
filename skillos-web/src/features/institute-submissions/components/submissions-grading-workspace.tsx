@@ -1470,10 +1470,16 @@ export function SubmissionsGradingWorkspace() {
                     </div>
 
                     {detail?.brief.content ? (
-                      <div
-                        className="prose prose-sm dark:prose-invert mt-4 max-w-none text-sm leading-relaxed text-[#475569]"
-                        dangerouslySetInnerHTML={{ __html: detail.brief.content }}
-                      />
+                      detail.brief.contentFormat === "html" ? (
+                        <div
+                          className="prose prose-sm dark:prose-invert mt-4 max-w-none text-sm leading-relaxed text-[#475569]"
+                          dangerouslySetInnerHTML={{ __html: detail.brief.content }}
+                        />
+                      ) : (
+                        <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#475569]">
+                          {detail.brief.content}
+                        </div>
+                      )
                     ) : (
                       <p className="mt-4 text-sm text-[#475569]">
                         No description provided.

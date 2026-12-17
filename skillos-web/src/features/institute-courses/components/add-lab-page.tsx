@@ -481,6 +481,10 @@ export function AddLabPage({ slug, labId }: Props) {
         toast.error("Function name must be a valid non-reserved identifier (letters, digits, underscores).");
         return;
       }
+      if (runnerParams.length > 16) {
+        toast.error("Function signature supports up to 16 parameters.");
+        return;
+      }
       const seenParamNames = new Set<string>();
       for (const param of runnerParams) {
         const trimmedName = param.name.trim();
@@ -493,6 +497,11 @@ export function AddLabPage({ slug, labId }: Props) {
           return;
         }
         seenParamNames.add(trimmedName);
+      }
+
+      if (allowedLanguages.includes("sql")) {
+        toast.error("SQL is not supported in Function Signature mode (uncheck SQL or switch to STDIN / STDOUT).");
+        return;
       }
 
       if (allowedLanguages.includes("csharp") && !customRunnerTemplates.csharp?.trim()) {
@@ -1239,11 +1248,16 @@ export function AddLabPage({ slug, labId }: Props) {
                           type="button"
                           variant="outline"
                           size="sm"
+                          disabled={runnerParams.length >= 16}
                           onClick={() =>
-                            setRunnerParams((prev) => [
-                              ...prev,
-                              { id: `rp-${Date.now()}-${prev.length + 1}`, name: `arg${prev.length + 1}`, type: "int" },
-                            ])
+                            setRunnerParams((prev) =>
+                              prev.length >= 16
+                                ? prev
+                                : [
+                                    ...prev,
+                                    { id: `rp-${Date.now()}-${prev.length + 1}`, name: `arg${prev.length + 1}`, type: "int" },
+                                  ],
+                            )
                           }
                           className="h-7 gap-1 rounded-full px-2.5 text-xs font-semibold cursor-pointer"
                         >

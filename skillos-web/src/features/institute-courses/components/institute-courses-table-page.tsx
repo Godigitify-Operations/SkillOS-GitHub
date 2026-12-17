@@ -324,7 +324,7 @@ export function InstituteCoursesTablePage() {
               >
                 <Pencil className="size-4" />
               </Link>
-              {canDelete && (
+              {canDelete && (isAdminView || !(course.isSkillOsCourse || course.semester === 0)) && (
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(course)}
