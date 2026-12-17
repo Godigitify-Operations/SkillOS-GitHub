@@ -141,6 +141,15 @@ const ALLOWED_LAB_LANGUAGES: readonly { id: string; name: string }[] = [
   { id: "sql", name: "SQL" },
 ];
 
+const FUNCTION_RUNNER_LANGS = new Set([
+  "python",
+  "cpp",
+  "java",
+  "go",
+  "javascript",
+  "typescript",
+]);
+
 const VISIBILITY_OPTIONS: readonly { value: ContentVisibility; label: string }[] = [
   { value: ContentVisibility.VisibleToStudents, label: "Visible to Students" },
   { value: ContentVisibility.Draft, label: "Draft" },
@@ -499,13 +508,11 @@ export function AddLabPage({ slug, labId }: Props) {
         seenParamNames.add(trimmedName);
       }
 
-      if (allowedLanguages.includes("sql")) {
-        toast.error("SQL is not supported in Function Signature mode (uncheck SQL or switch to STDIN / STDOUT).");
-        return;
-      }
-
-      if (allowedLanguages.includes("csharp") && !customRunnerTemplates.csharp?.trim()) {
-        toast.error("C# requires a custom judge driver in Function Signature mode (or uncheck C#).");
+      const unsupported = allowedLanguages.filter((l) => !FUNCTION_RUNNER_LANGS.has(l));
+      if (unsupported.length > 0) {
+        toast.error(
+          `Function Signature mode doesn't support: ${unsupported.join(", ")}. Uncheck them or switch to STDIN / STDOUT.`,
+        );
         return;
       }
 
@@ -1175,8 +1182,8 @@ export function AddLabPage({ slug, labId }: Props) {
                     type="button"
                     onClick={() => setExecutionMode("stdin")}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${executionMode === "stdin"
-                        ? "bg-brand text-white"
-                        : "text-muted-foreground hover:text-foreground"
+                      ? "bg-brand text-white"
+                      : "text-muted-foreground hover:text-foreground"
                       }`}
                   >
                     STDIN / STDOUT
@@ -1185,8 +1192,8 @@ export function AddLabPage({ slug, labId }: Props) {
                     type="button"
                     onClick={() => setExecutionMode("function")}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${executionMode === "function"
-                        ? "bg-brand text-white"
-                        : "text-muted-foreground hover:text-foreground"
+                      ? "bg-brand text-white"
+                      : "text-muted-foreground hover:text-foreground"
                       }`}
                   >
                     Function Signature
@@ -1254,9 +1261,9 @@ export function AddLabPage({ slug, labId }: Props) {
                               prev.length >= 16
                                 ? prev
                                 : [
-                                    ...prev,
-                                    { id: `rp-${Date.now()}-${prev.length + 1}`, name: `arg${prev.length + 1}`, type: "int" },
-                                  ],
+                                  ...prev,
+                                  { id: `rp-${Date.now()}-${prev.length + 1}`, name: `arg${prev.length + 1}`, type: "int" },
+                                ],
                             )
                           }
                           className="h-7 gap-1 rounded-full px-2.5 text-xs font-semibold cursor-pointer"
@@ -1350,8 +1357,8 @@ export function AddLabPage({ slug, labId }: Props) {
                                   type="button"
                                   onClick={() => setActiveRunnerLang(language)}
                                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${isActive
-                                      ? "bg-brand text-white"
-                                      : "border border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                    ? "bg-brand text-white"
+                                    : "border border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                                     }`}
                                 >
                                   {language.toUpperCase()}
@@ -1454,7 +1461,14 @@ export function AddLabPage({ slug, labId }: Props) {
                 {category === LabCategory.Practice && (
                   <button
                     type="button"
-                    onClick={() => setAllowedLanguages(ALLOWED_LAB_LANGUAGES.map((l) => l.id))}
+                    onClick={() =>
+                      setAllowedLanguages(
+                        (executionMode === "function"
+                          ? ALLOWED_LAB_LANGUAGES.filter((l) => FUNCTION_RUNNER_LANGS.has(l.id))
+                          : ALLOWED_LAB_LANGUAGES
+                        ).map((l) => l.id),
+                      )
+                    }
                     className="shrink-0 text-xs font-semibold text-brand hover:underline cursor-pointer"
                   >
                     Select All
@@ -1472,8 +1486,8 @@ export function AddLabPage({ slug, labId }: Props) {
                         <label
                           key={lang.id}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-all ${checked
-                              ? "border-brand/35 bg-brand/5"
-                              : "border-border bg-card hover:bg-muted/30"
+                            ? "border-brand/35 bg-brand/5"
+                            : "border-border bg-card hover:bg-muted/30"
                             }`}
                         >
                           <div className="min-w-0">

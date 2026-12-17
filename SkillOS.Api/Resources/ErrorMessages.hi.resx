@@ -794,6 +794,21 @@
   <data name="COURSE_020" xml:space="preserve">
     <value>असमर्थित भाषा '{0}'। अनुमत भाषाएँ: {1}।</value>
   </data>
+  <data name="COURSE_021" xml:space="preserve">
+    <value>इस पाठ्यक्रम को हटाया नहीं जा सकता क्योंकि इसमें सक्रिय शिक्षार्थी नामांकन हैं।</value>
+  </data>
+  <data name="COURSE_022" xml:space="preserve">
+    <value>प्रैक्टिस लैब के लिए कम से कम एक टेस्ट केस आवश्यक है।</value>
+  </data>
+  <data name="COURSE_023" xml:space="preserve">
+    <value>प्रत्येक रनर टेम्पलेट 131,072 वर्णों या उससे कम का होना चाहिए और इसमें {{USER_CODE}} शामिल होना चाहिए।</value>
+  </data>
+  <data name="COURSE_024" xml:space="preserve">
+    <value>फ़ंक्शन सिग्नेचर में एक मान्य फ़ंक्शन नाम, रिटर्न प्रकार और अधिकतम 16 टाइप्ड पैरामीटर होने चाहिए।</value>
+  </data>
+  <data name="COURSE_025" xml:space="preserve">
+    <value>फ़ंक्शन-आधारित लैब केवल Python, C++, Java, Go, JavaScript और TypeScript का समर्थन करते हैं; रनर ओवरराइड अनुमत भाषाओं से मेल खाने चाहिए।</value>
+  </data>
   <data name="INSTITUTE_005" xml:space="preserve">
     <value>यह कोड पहले से किसी अन्य संस्थान द्वारा उपयोग किया जा रहा है।</value>
   </data>

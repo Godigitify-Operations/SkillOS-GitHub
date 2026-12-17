@@ -13,6 +13,7 @@ public sealed class DeleteInstituteCourseHandler : IRequestHandler<DeleteInstitu
 {
     private readonly ICourseDetailRepository _courses;
     private readonly IProgrammeCourseRepository _programmeCourses;
+    private readonly ILearnerCourseEnrollmentRepository _enrollments;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly UserContext _userContext;
@@ -21,6 +22,7 @@ public sealed class DeleteInstituteCourseHandler : IRequestHandler<DeleteInstitu
     public DeleteInstituteCourseHandler(
         ICourseDetailRepository courses,
         IProgrammeCourseRepository programmeCourses,
+        ILearnerCourseEnrollmentRepository enrollments,
         IUserRepository users,
         IUserRoleRepository userRoles,
         UserContext userContext,
@@ -28,6 +30,7 @@ public sealed class DeleteInstituteCourseHandler : IRequestHandler<DeleteInstitu
     {
         _courses = courses;
         _programmeCourses = programmeCourses;
+        _enrollments = enrollments;
         _users = users;
         _userRoles = userRoles;
         _userContext = userContext;
@@ -82,6 +85,13 @@ public sealed class DeleteInstituteCourseHandler : IRequestHandler<DeleteInstitu
             return Error.Forbidden(
                 ErrorCodes.Tenant.AccountNotAssociatedWithInstitute,
                 _localizer[ErrorCodes.Tenant.AccountNotAssociatedWithInstitute]);
+        }
+
+        if (await _enrollments.ExistsAsync(e => e.CourseId == course.Id && !e.IsDeleted, cancellationToken))
+        {
+            return Error.Conflict(
+                ErrorCodes.Course.HasActiveEnrollments,
+                _localizer[ErrorCodes.Course.HasActiveEnrollments]);
         }
 
         if (activeProgrammeCourses.Count > 0)

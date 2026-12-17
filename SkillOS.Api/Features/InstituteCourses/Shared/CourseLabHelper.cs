@@ -1,7 +1,11 @@
+using System.Linq.Expressions;
+using FluentValidation;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Domain.Enum;
 using SkillOS.Domain.InstituteContests;
+using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteCourses.Shared;
 
@@ -49,7 +53,7 @@ internal static class CourseLabHelper
             ? ContestStarterTemplates.MapFunctionSignature(requestedFunctionSignature)
             : null;
 
-        var runnerOverrides = isPractice && functionSignature is not null
+        var runnerOverrides = isPractice
             ? ContestStarterTemplates.GetExplicitRunnerOverrides(requestedRunnerOverrides, functionSignature) is { } explicitOverrides
                 ? new Dictionary<string, string>(explicitOverrides, StringComparer.OrdinalIgnoreCase)
                 : null
@@ -83,4 +87,33 @@ internal static class CourseLabHelper
         IReadOnlyDictionary<string, string>? runnerOverrides) =>
         ContestStarterTemplates.RunnerOverridesMatchLanguages(runnerOverrides, allowedLanguages, "algorithms")
         && ContestStarterTemplates.CanRunFunctionProblem(signature, allowedLanguages, "algorithms", runnerOverrides);
+
+    public static void AddPracticeFunctionRules<T>(
+        AbstractValidator<T> validator,
+        IStringLocalizer localizer,
+        Func<T, LabCategory> categoryGetter,
+        Expression<Func<T, Dictionary<string, string>?>> runnerOverridesSelector,
+        Expression<Func<T, ProblemFunctionSignatureDto?>> functionSignatureSelector,
+        Func<T, IReadOnlyList<string>?> allowedLanguagesGetter,
+        Func<T, IReadOnlyDictionary<string, string>?> runnerOverridesGetter,
+        Func<T, ProblemFunctionSignatureDto?> functionSignatureGetter)
+    {
+        validator.RuleFor(runnerOverridesSelector)
+            .Must(AreValidRunnerOverrides)
+            .When(x => categoryGetter(x) == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Course.InvalidRunnerTemplateOverride)
+            .WithMessage(_ => localizer[ErrorCodes.Course.InvalidRunnerTemplateOverride]);
+
+        validator.RuleFor(functionSignatureSelector)
+            .Must(IsValidFunctionSignature)
+            .When(x => categoryGetter(x) == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Course.InvalidFunctionSignature)
+            .WithMessage(_ => localizer[ErrorCodes.Course.InvalidFunctionSignature]);
+
+        validator.RuleFor(x => x)
+            .Must(x => CanRunFunctionLab(functionSignatureGetter(x), allowedLanguagesGetter(x), runnerOverridesGetter(x)))
+            .When(x => categoryGetter(x) == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Course.InvalidFunctionLabConfiguration)
+            .WithMessage(_ => localizer[ErrorCodes.Course.InvalidFunctionLabConfiguration]);
+    }
 }

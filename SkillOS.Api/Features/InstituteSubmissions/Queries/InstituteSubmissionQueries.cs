@@ -817,7 +817,9 @@ public sealed class GetInstituteSubmissionDetailHandler(
                         Brief = new InstituteSubmissionBriefDto
                         {
                             Title = contestSub.ProblemTitleSnapshot,
-                            Content = contestSub.Problem?.Description ?? string.Empty,
+                            Content = string.IsNullOrWhiteSpace(contestSub.Problem?.Description)
+                                ? string.Empty
+                                : new HtmlSanitizer().Sanitize(contestSub.Problem.Description),
                             ContentFormat = "markdown",
                             DueAt = contestSub.Contest?.EndAtUtc,
                             Files = [],

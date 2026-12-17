@@ -794,6 +794,21 @@
   <data name="COURSE_020" xml:space="preserve">
     <value>Unsupported language '{0}'. Allowed languages: {1}.</value>
   </data>
+  <data name="COURSE_021" xml:space="preserve">
+    <value>This course cannot be deleted because it has active learner enrollments.</value>
+  </data>
+  <data name="COURSE_022" xml:space="preserve">
+    <value>Practice labs require at least one test case.</value>
+  </data>
+  <data name="COURSE_023" xml:space="preserve">
+    <value>Each runner template must be 131,072 characters or fewer and include {{USER_CODE}}.</value>
+  </data>
+  <data name="COURSE_024" xml:space="preserve">
+    <value>Function signature must specify a valid function name, return type, and up to 16 typed parameters.</value>
+  </data>
+  <data name="COURSE_025" xml:space="preserve">
+    <value>Function-based labs support Python, C++, Java, Go, JavaScript, and TypeScript only; runner overrides must match allowed languages.</value>
+  </data>
   <data name="INSTITUTE_005" xml:space="preserve">
     <value>Another institute already uses this code.</value>
   </data>
