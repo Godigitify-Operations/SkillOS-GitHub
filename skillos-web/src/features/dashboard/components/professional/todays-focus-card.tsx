@@ -66,13 +66,7 @@ export function TodaysFocusCard({ tasks }: Props) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => comingSoon("Today's Focus tasks")}
-            className="whitespace-nowrap shrink-0 text-xs font-semibold text-[#3749E8] transition-colors hover:underline cursor-pointer"
-          >
-            View All →
-          </button>
+
         </div>
 
         {/* Divider */}

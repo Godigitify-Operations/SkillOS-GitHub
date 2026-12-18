@@ -187,12 +187,23 @@ export function LabSubmitPanel({
     return DEFAULT_LAB_LANGUAGES;
   }, [detail.allowedLanguages, detail.language]);
 
+  const resolveStarterCode = (lang: string): string => {
+    const templates = detail.starterTemplates;
+    if (templates) {
+      const exact = templates[lang];
+      if (typeof exact === "string" && exact.length > 0) return exact;
+      const lower = templates[lang.toLowerCase()];
+      if (typeof lower === "string" && lower.length > 0) return lower;
+    }
+    return getStarterCode(lang);
+  };
+
   const previousLanguage = detail.code?.language?.toLowerCase();
   const matchedPreviousLanguage = previousLanguage
     ? availableLanguages.find((l) => l.toLowerCase() === previousLanguage)
     : undefined;
   const defaultLanguage = matchedPreviousLanguage ?? availableLanguages[0] ?? "python";
-  const initialSource = detail.code?.source ?? editableStarter?.content ?? getStarterCode(defaultLanguage);
+  const initialSource = detail.code?.source ?? editableStarter?.content ?? resolveStarterCode(defaultLanguage);
 
   const [language, setLanguage] = useState(defaultLanguage);
   const [sourceCode, setSourceCode] = useState(initialSource);
@@ -396,15 +407,14 @@ export function LabSubmitPanel({
                           onClick={() => {
                             const prevLang = language;
                             setLanguage(lang);
-                            if (!sourceCode.trim() || sourceCode.trim() === getStarterCode(prevLang).trim()) {
-                              setSourceCode(getStarterCode(lang));
+                            if (!sourceCode.trim() || sourceCode.trim() === resolveStarterCode(prevLang).trim()) {
+                              setSourceCode(resolveStarterCode(lang));
                             }
                           }}
-                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-[13px] font-medium transition-colors focus:bg-[#232B4D] focus:text-white ${
-                            isSelected
+                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-[13px] font-medium transition-colors focus:bg-[#232B4D] focus:text-white ${isSelected
                               ? "bg-[#3546CA]/25 text-white"
                               : "text-[#CBD5E1] hover:bg-[#232B4D]"
-                          }`}
+                            }`}
                         >
                           <span className="flex items-center gap-2">
                             <LanguageIcon language={lang} />
@@ -420,7 +430,7 @@ export function LabSubmitPanel({
                 {!editableStarter && (
                   <button
                     type="button"
-                    onClick={() => setSourceCode(getStarterCode(language))}
+                    onClick={() => setSourceCode(resolveStarterCode(language))}
                     title="Reset to starter template"
                     className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-xs font-medium text-[#94A3B8] transition-colors hover:bg-[#1E293B] hover:text-white"
                   >
@@ -583,11 +593,10 @@ export function LabSubmitPanel({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
-                                allPassed
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${allPassed
                                   ? "bg-emerald-500/15 text-emerald-300"
                                   : "bg-red-500/15 text-red-300"
-                              }`}
+                                }`}
                             >
                               {sampleResult!.verdict}
                             </span>
@@ -615,11 +624,10 @@ export function LabSubmitPanel({
                           {sampleResult!.cases.map((tc) => (
                             <div
                               key={tc.testCaseId}
-                              className={`rounded-[8px] border p-2.5 text-[12px] ${
-                                tc.passed
+                              className={`rounded-[8px] border p-2.5 text-[12px] ${tc.passed
                                   ? "border-emerald-500/30 bg-emerald-500/5"
                                   : "border-red-500/30 bg-red-500/5"
-                              }`}
+                                }`}
                             >
                               <div className="mb-1 flex items-center justify-between gap-2">
                                 <span className="font-medium text-white">{tc.title}</span>

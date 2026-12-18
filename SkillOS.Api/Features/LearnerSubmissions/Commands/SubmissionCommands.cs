@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using SkillOS.Api.Features.InstituteContests.Shared;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.LearnerCourses;
 using SkillOS.Api.Features.SkillPassports.Shared;
@@ -421,12 +422,20 @@ public sealed class SubmitLabCommandHandler(
                 .OrderBy(tc => tc.OrderIndex)
                 .ToList();
 
+            var composedSource = lab.Category == LabCategory.Practice
+                ? ContestStarterTemplates.ComposeSource(
+                    lab.RunnerTemplateOverrides,
+                    judgeLang!,
+                    sourceCode!,
+                    lab.FunctionSignature)
+                : sourceCode!;
+
             try
             {
                 var judgeResponse = await judgeBox.EvaluateAsync(
                     new JudgeBoxEvaluateRequest(
                         Language: judgeLang!,
-                        SourceCode: sourceCode!,
+                        SourceCode: composedSource,
                         TestCases: LabJudgeHelper.ToJudgeBoxTestCases(orderedCases, includeHidden: true),
                         SetupSql: lab.SetupSql),
                     JudgeBoxCaller.Practice,

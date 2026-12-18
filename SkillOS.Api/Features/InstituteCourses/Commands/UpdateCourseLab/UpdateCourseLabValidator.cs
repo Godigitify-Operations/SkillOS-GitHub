@@ -95,6 +95,22 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
                 .MaximumLength(1000).WithErrorCode(ErrorCodes.Validation.MaxLength);
         });
 
+        RuleFor(x => x.TestCases)
+            .Must(tc => tc is null || tc.Count > 0)
+            .When(x => x.Category == LabCategory.Practice)
+            .WithErrorCode(ErrorCodes.Course.PracticeLabTestCaseRequired)
+            .WithMessage(_ => localizer[ErrorCodes.Course.PracticeLabTestCaseRequired]);
+
+        CourseLabHelper.AddPracticeFunctionRules(
+            this,
+            localizer,
+            x => x.Category,
+            x => x.RunnerTemplateOverrides,
+            x => x.FunctionSignature,
+            x => x.AllowedLanguages,
+            x => x.RunnerTemplateOverrides,
+            x => x.FunctionSignature);
+
         RuleFor(x => x.TestCases!.Count).LessThanOrEqualTo(MaxTestCases)
             .When(x => x.TestCases is not null).WithErrorCode(ErrorCodes.Validation.InvalidRange);
         RuleForEach(x => x.TestCases).ChildRules(testCase =>

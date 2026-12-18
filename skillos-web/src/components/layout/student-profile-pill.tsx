@@ -82,7 +82,7 @@ export function StudentProfilePill() {
         sideOffset={8}
         className="w-64 rounded-xl border border-slate-200/80 bg-white p-2 shadow-lg"
       >
-        <AccountMenuItems name={name} />
+        <AccountMenuItems name={name} isStudent />
       </DropdownMenuContent>
     </DropdownMenu>
   );

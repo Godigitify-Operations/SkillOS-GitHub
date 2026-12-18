@@ -179,6 +179,11 @@ public static class ErrorCodes
         public const string ProjectLabCodeNotSupported = "COURSE_018";
         public const string PracticeLabLanguageRequired = "COURSE_019";
         public const string UnsupportedLabLanguage = "COURSE_020";
+        public const string HasActiveEnrollments = "COURSE_021";
+        public const string PracticeLabTestCaseRequired = "COURSE_022";
+        public const string InvalidRunnerTemplateOverride = "COURSE_023";
+        public const string InvalidFunctionSignature = "COURSE_024";
+        public const string InvalidFunctionLabConfiguration = "COURSE_025";
     }
 
     // Institute and Student Invitation errors

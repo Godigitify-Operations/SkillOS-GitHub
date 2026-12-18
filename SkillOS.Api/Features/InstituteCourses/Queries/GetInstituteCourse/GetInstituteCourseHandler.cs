@@ -237,6 +237,15 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                     RuntimeLanguage = lab.RuntimeLanguage,
                     AllowedLanguages = lab.AllowedLanguages,
                     SetupSql = lab.SetupSql,
+                    RunnerTemplateOverrides = lab.RunnerTemplateOverrides,
+                    FunctionSignature = lab.FunctionSignature is null
+                        ? null
+                        : new SkillOS.Api.Features.InstituteContests.DTOs.ProblemFunctionSignatureDto(
+                            lab.FunctionSignature.FunctionName,
+                            lab.FunctionSignature.ReturnType,
+                            lab.FunctionSignature.Parameters
+                                .Select(param => new SkillOS.Api.Features.InstituteContests.DTOs.ProblemFunctionParameterDto(param.Name, param.Type))
+                                .ToList()),
                     Visibility = lab.Visibility,
                     Points = lab.TotalPoints,
                     PassPoints = lab.PassPoints,

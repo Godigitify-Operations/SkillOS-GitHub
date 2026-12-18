@@ -986,16 +986,20 @@ export function CourseContentManagerPage({ slug }: Props) {
                 <h4 className="text-base font-semibold text-foreground">Course Overview</h4>
               </div>
               <div className="divide-y divide-border/60 text-sm">
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <span className="shrink-0 text-xs font-medium text-muted-foreground">Course Code</span>
-                  <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-brand">
-                    {course?.courseCode || "N/A"}
-                  </span>
-                </div>
-                <div className="flex items-start justify-between gap-4 py-3">
-                  <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Department</span>
-                  <span className="text-right font-medium text-foreground">{course?.departmentName || "—"}</span>
-                </div>
+                {Boolean(course?.programmeCourseId) && (
+                  <>
+                    <div className="flex items-center justify-between gap-4 py-3">
+                      <span className="shrink-0 text-xs font-medium text-muted-foreground">Course Code</span>
+                      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-brand">
+                        {course?.courseCode || "N/A"}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-4 py-3">
+                      <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Department</span>
+                      <span className="text-right font-medium text-foreground">{course?.departmentName || "—"}</span>
+                    </div>
+                  </>
+                )}
                 {semester > 0 && (
                   <div className="flex items-center justify-between gap-4 py-3">
                     <span className="shrink-0 text-xs font-medium text-muted-foreground">Semester</span>
