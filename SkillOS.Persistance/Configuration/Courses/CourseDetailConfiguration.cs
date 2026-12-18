@@ -16,6 +16,7 @@ public class CourseDetailConfiguration : IEntityTypeConfiguration<CourseDetail>
 
         builder.Property(x => x.Title).IsRequired().HasMaxLength(300);
         builder.Property(x => x.Slug).IsRequired().HasMaxLength(200);
+        builder.Property(x => x.CourseCode).HasMaxLength(50);
         builder.Property(x => x.Subtitle).IsRequired().HasMaxLength(1000);
         builder.Property(x => x.BadgeText).HasMaxLength(100);
         builder.Property(x => x.Language)
@@ -35,6 +36,7 @@ public class CourseDetailConfiguration : IEntityTypeConfiguration<CourseDetail>
             .HasColumnType("jsonb");
 
         builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.CourseCode).IsUnique().HasFilter("course_code IS NOT NULL AND is_deleted = false");
         builder.HasIndex(x => x.Category);
 
         builder.HasOne(x => x.Instructor)

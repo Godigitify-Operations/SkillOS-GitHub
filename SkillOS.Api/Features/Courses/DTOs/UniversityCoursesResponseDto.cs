@@ -5,7 +5,7 @@ namespace SkillOS.Api.Features.Courses.DTOs;
 public class UniversityCourseSummaryDto : CourseSummaryDto
 {
     public int Semester { get; set; }
-    public string CourseCode { get; set; } = string.Empty;
+    public new string CourseCode { get; set; } = string.Empty;
     public string? CourseClassification { get; set; }
     public decimal? Credits { get; set; }
     public int DisplayOrder { get; set; }

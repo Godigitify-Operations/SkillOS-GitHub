@@ -10,7 +10,7 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ProfileSection } from "./profile-section";
+import { PortalProfileSection, ProfileSection } from "./profile-section";
 import { SecuritySection } from "./security-section";
 import { LearningSection } from "./learning-section";
 import { NotificationsSection } from "./notifications-section";
@@ -78,12 +78,24 @@ function isSectionKey(value: string | null): value is SectionKey {
  * Student Settings. Sections that have an API behind them save for real (headline, learning
  * profile, passport visibility); the rest say "coming soon" rather than pretend to save.
  */
-export function SettingsPage() {
+export function SettingsPage({ portalMode = false }: { portalMode?: boolean } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const visibleSections = portalMode
+    ? SECTIONS.filter(
+      (s) => s.key !== "learning" && s.key !== "privacy" && s.key !== "notify" && s.key !== "language",
+    ).map((s) => {
+      if (s.key === "profile") return { ...s, render: () => <PortalProfileSection /> };
+      if (s.key === "security") return { ...s, render: () => <SecuritySection portalMode /> };
+      return s;
+    })
+    : SECTIONS;
   const tabParam = searchParams.get("tab");
-  const active: SectionKey = isSectionKey(tabParam) ? tabParam : "profile";
-  const current = SECTIONS.find((s) => s.key === active) ?? SECTIONS[0];
+  const active: SectionKey =
+    isSectionKey(tabParam) && visibleSections.some((s) => s.key === tabParam)
+      ? tabParam
+      : "profile";
+  const current = visibleSections.find((s) => s.key === active) ?? visibleSections[0];
 
   const handleSelect = (key: SectionKey) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -101,10 +113,12 @@ export function SettingsPage() {
       {/* Header */}
       <div className="min-w-0">
         <h1 className="m-0 text-2xl font-extrabold tracking-[-0.02em] text-slate-900 sm:text-[28px]">
-          Settings
+          {portalMode ? "Profile & Settings" : "Settings"}
         </h1>
         <p className="mt-1 mb-0 text-xs text-slate-600 sm:text-sm">
-          Manage your profile, sign-in security, learning goals, and privacy.
+          {portalMode
+            ? "Manage your profile and sign-in security."
+            : "Manage your profile, sign-in security, learning goals, and privacy."}
         </p>
       </div>
 
@@ -114,7 +128,7 @@ export function SettingsPage() {
           aria-label="Settings sections"
           className="flex flex-col gap-1 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xs md:sticky md:top-24"
         >
-          {SECTIONS.map((section) => {
+          {visibleSections.map((section) => {
             const on = section.key === active;
             const Icon = section.Icon;
             return (

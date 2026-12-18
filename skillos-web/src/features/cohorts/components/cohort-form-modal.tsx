@@ -213,8 +213,12 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
       status: detailCohort?.status ?? CohortStatus.Open,
       universityId: effectiveUniversityId || null,
       programmeId: values.programmeId ? Number(values.programmeId) : null,
-      startYear: existingDetail?.startYear ?? null,
-      endYear: existingDetail?.endYear ?? null,
+      startYear:
+        existingDetail?.startYear ??
+        (values.startDate ? new Date(values.startDate).getFullYear() : null),
+      endYear:
+        existingDetail?.endYear ??
+        (values.endDate ? new Date(values.endDate).getFullYear() : null),
       department: existingDetail?.department ?? null,
       section: existingDetail?.section ?? null,
       currentSemester: sortedSemesters.length > 0 ? sortedSemesters[0] : null,

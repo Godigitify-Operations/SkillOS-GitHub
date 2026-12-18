@@ -37,6 +37,7 @@ export interface InstituteCourseTableRowDto {
   totalResources: number;
   totalAssignments: number;
   isActive: boolean;
+  isPublished: boolean;
 }
 
 export interface InstituteCoursesQueryParams {

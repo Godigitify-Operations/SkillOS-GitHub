@@ -59,7 +59,7 @@ export function ProgrammeFormModal({
 
   const formKey = programme
     ? `edit-${programme.id}`
-    : `create-${lookups?.universities?.[0]?.id ?? "none"}`;
+    : "create-programme";
 
   return (
     <ProgrammeFormModalInner
@@ -84,7 +84,7 @@ function ProgrammeFormModalInner({
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   const [universityId, setUniversityId] = useState<string>(
-    programme ? programme.universityId : (lookups?.universities?.[0]?.id ?? ""),
+    programme ? programme.universityId : "",
   );
   const [name, setName] = useState(programme?.name ?? "");
   const [code, setCode] = useState(programme?.code ?? "");
@@ -121,7 +121,7 @@ function ProgrammeFormModalInner({
       return;
     }
 
-    if (!isEditing && lookups?.isSuperAdmin && !universityId) {
+    if (lookups?.isSuperAdmin && !universityId) {
       toast.error("Please select a university.");
       return;
     }
@@ -154,7 +154,10 @@ function ProgrammeFormModalInner({
       if (isEditing && programme) {
         await updateMutation.mutateAsync({
           id: programme.id,
-          payload: commonPayload,
+          payload: {
+            ...commonPayload,
+            universityId: lookups?.isSuperAdmin ? universityId : undefined,
+          },
         });
         toast.success("Programme updated successfully.");
       } else {
@@ -192,7 +195,7 @@ function ProgrammeFormModalInner({
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-4">
-          {!isEditing && lookups?.isSuperAdmin && (
+          {lookups?.isSuperAdmin && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="prog-university" className={LABEL_CLASS}>
                 University *

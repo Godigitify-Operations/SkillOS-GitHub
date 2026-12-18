@@ -45,6 +45,7 @@ public class GetCoursesHandler : IRequestHandler<GetCoursesQuery, ErrorOr<PagedR
             {
                 query = query.Where(c =>
                     c.Title.ToLower().Contains(token) ||
+                    (c.CourseCode != null && c.CourseCode.ToLower().Contains(token)) ||
                     c.Subtitle.ToLower().Contains(token) ||
                     (c.Instructor != null && c.Instructor.Name.ToLower().Contains(token)));
             }

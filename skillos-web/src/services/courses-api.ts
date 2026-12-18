@@ -114,6 +114,7 @@ export interface CourseSummaryDto {
   id: string;
   title: string;
   slug: string;
+  courseCode?: string | null;
   subtitle: string;
   category: string;
   difficultyLevel: string;
@@ -180,6 +181,7 @@ export interface CreatedCourseDto {
   courseId: string;
   title: string;
   slug: string;
+  courseCode?: string | null;
 }
 
 export interface CourseHighlightInputDto {
@@ -216,6 +218,7 @@ export interface AdminCourseDetailDto {
   courseId: string;
   title: string;
   slug: string;
+  courseCode?: string | null;
   subtitle: string;
   category: number | null;
   difficultyLevel: number;
@@ -243,6 +246,7 @@ export interface AdminCourseDetailDto {
 
 export interface CreateCourseRequest {
   title: string;
+  courseCode?: string | null;
   subtitle: string;
   category: number | null;
   difficultyLevel: number;

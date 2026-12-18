@@ -57,9 +57,13 @@ import {
 } from "@/services/institute-courses-api";
 import {
   useCourseContentManagerDetail,
+  useDeleteCourseAssignment,
+  useDeleteCourseLab,
+  useDeleteCourseResource,
   useUpdateCourseLecture,
   useUploadMedia,
 } from "../hooks/use-institute-courses";
+import { getErrorMessage } from "@/services/errors";
 
 interface Props {
   slug: string;
@@ -191,7 +195,39 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
   const updateLectureMutation = useUpdateCourseLecture(slug, targetLectureId);
   const uploadMediaMutation = useUploadMedia();
+  const deleteResourceMutation = useDeleteCourseResource(slug);
+  const deleteLabMutation = useDeleteCourseLab(slug);
+  const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
   const [isRemoveVideoDialogOpen, setIsRemoveVideoDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: "resource" | "lab" | "assignment";
+    id: string;
+    title: string;
+  } | null>(null);
+
+  const isDeletingItem =
+    deleteResourceMutation.isPending ||
+    deleteLabMutation.isPending ||
+    deleteAssignmentMutation.isPending;
+
+  const handleConfirmDeleteItem = async () => {
+    if (!deleteTarget) return;
+    try {
+      if (deleteTarget.type === "resource") {
+        await deleteResourceMutation.mutateAsync(deleteTarget.id);
+        toast.success("Resource deleted successfully");
+      } else if (deleteTarget.type === "lab") {
+        await deleteLabMutation.mutateAsync(deleteTarget.id);
+        toast.success("Lab deleted successfully");
+      } else if (deleteTarget.type === "assignment") {
+        await deleteAssignmentMutation.mutateAsync(deleteTarget.id);
+        toast.success("Assignment deleted successfully");
+      }
+      setDeleteTarget(null);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, `Failed to delete ${deleteTarget.type}`));
+    }
+  };
 
   const handleOpenAttachModal = () => {
     setVideoUrlInput("");
@@ -616,7 +652,7 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <a
                             href={resolveMediaUrl(isLink ? res.url : (res.downloadUrl || res.url))}
                             target={isLink ? "_blank" : undefined}
@@ -627,6 +663,28 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                             {isLink ? <ExternalLink className="size-3.5" /> : <Download className="size-3.5" />}
                             {isLink ? "Open Link" : "Download"}
                           </a>
+                          {res.id && (
+                            <>
+                              <Link
+                                href={`${coursesBasePath}/${encodeURIComponent(slug)}/resources/${encodeURIComponent(res.id)}/edit`}
+                                aria-label={`Replace ${res.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+                                title="Edit / Replace Resource"
+                              >
+                                <Pencil className="size-3.5" />
+                              </Link>
+                              <button
+                                type="button"
+                                disabled={isDeletingItem}
+                                onClick={() => setDeleteTarget({ type: "resource", id: res.id, title: res.title })}
+                                aria-label={`Delete ${res.title}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive cursor-pointer disabled:opacity-50"
+                                title="Delete Resource"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     );
@@ -699,12 +757,24 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Link
                           href={`${labUrl}/edit`}
-                          aria-label={`Edit ${lab.title}`}
-                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-brand hover:text-brand"
-                          title="Edit Lab"
+                          aria-label={`Edit or replace ${lab.title}`}
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+                          title="Edit / Replace Lab"
                         >
                           <Pencil className="size-3.5" />
                         </Link>
+                        {targetLabId && (
+                          <button
+                            type="button"
+                            disabled={isDeletingItem}
+                            onClick={() => setDeleteTarget({ type: "lab", id: targetLabId, title: lab.title })}
+                            aria-label={`Delete ${lab.title}`}
+                            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive cursor-pointer disabled:opacity-50"
+                            title="Delete Lab"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
                         <Link
                           href={labUrl}
                           className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:text-brand"
@@ -771,12 +841,24 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Link
                           href={`${assignmentUrl}/edit`}
-                          aria-label={`Edit ${assign.title}`}
-                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-brand hover:text-brand"
-                          title="Edit Assignment"
+                          aria-label={`Edit or replace ${assign.title}`}
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+                          title="Edit / Replace Assignment"
                         >
                           <Pencil className="size-3.5" />
                         </Link>
+                        {assign.id && (
+                          <button
+                            type="button"
+                            disabled={isDeletingItem}
+                            onClick={() => setDeleteTarget({ type: "assignment", id: assign.id, title: assign.title })}
+                            aria-label={`Delete ${assign.title}`}
+                            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive cursor-pointer disabled:opacity-50"
+                            title="Delete Assignment"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
                         <Link
                           href={assignmentUrl}
                           className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:text-brand"
@@ -1077,6 +1159,22 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
         confirmText="Remove"
         onConfirm={handleConfirmRemoveVideo}
         loading={updateLectureMutation.isPending}
+        closeOnConfirm={false}
+      />
+
+      {/* Delete Resource / Lab / Assignment Confirmation Modal */}
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingItem) {
+            setDeleteTarget(null);
+          }
+        }}
+        title={`Delete ${deleteTarget?.type === "lab" ? "Lab" : deleteTarget?.type === "assignment" ? "Assignment" : "Resource"}`}
+        description={`Are you sure you want to delete "${deleteTarget?.title ?? ""}"? This action cannot be undone.`}
+        confirmText="Delete"
+        onConfirm={handleConfirmDeleteItem}
+        loading={isDeletingItem}
         closeOnConfirm={false}
       />
     </div>

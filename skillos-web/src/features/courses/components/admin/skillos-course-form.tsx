@@ -59,6 +59,7 @@ const skillOsCourseSchema = z
       .trim()
       .min(3, "Course title must be at least 3 characters")
       .max(300, "Max 300 characters"),
+    courseCode: z.string().trim().max(50, "Max 50 characters"),
     subtitle: z
       .string()
       .trim()
@@ -157,6 +158,7 @@ type SkillOsCourseFormValues = z.infer<typeof skillOsCourseSchema>;
 
 const API_ERROR_FIELDS = [
   "title",
+  "courseCode",
   "subtitle",
   "badgeText",
   "durationWeeks",
@@ -210,6 +212,7 @@ export function SkillOsCourseForm({
     resolver: zodResolver(skillOsCourseSchema),
     defaultValues: {
       title: initialCourse?.title ?? "",
+      courseCode: initialCourse?.courseCode ?? "",
       subtitle: initialCourse?.subtitle ?? "",
       badgeText: initialCourse?.badgeText ?? "",
       category: String(initialCourse?.category ?? 1),
@@ -309,6 +312,7 @@ export function SkillOsCourseForm({
   const onSubmit = async (values: SkillOsCourseFormValues) => {
     const commonPayload = {
       title: values.title,
+      courseCode: values.courseCode.trim() ? values.courseCode.trim().toUpperCase() : null,
       subtitle: values.subtitle,
       category: Number(values.category),
       difficultyLevel: Number(values.difficulty),
@@ -510,7 +514,7 @@ export function SkillOsCourseForm({
               htmlFor="sk-title"
               required
               error={errors.title?.message}
-              className="md:col-span-8"
+              className="md:col-span-6"
             >
               <Input
                 id="sk-title"
@@ -521,11 +525,27 @@ export function SkillOsCourseForm({
             </Field>
 
             <Field
+              label="Course Code"
+              htmlFor="sk-course-code"
+              optional
+              error={errors.courseCode?.message}
+              className="md:col-span-3"
+            >
+              <Input
+                id="sk-course-code"
+                {...register("courseCode")}
+                {...fieldAria("sk-course-code", errors.courseCode?.message)}
+                placeholder="e.g. SK-AI-101"
+                className="uppercase"
+              />
+            </Field>
+
+            <Field
               label="Hero Badge Text"
               htmlFor="sk-badge"
               optional
               error={errors.badgeText?.message}
-              className="md:col-span-4"
+              className="md:col-span-3"
             >
               <Input
                 id="sk-badge"

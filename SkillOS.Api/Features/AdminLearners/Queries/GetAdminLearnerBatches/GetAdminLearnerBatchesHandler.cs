@@ -61,14 +61,14 @@ public class GetAdminLearnerBatchesHandler : IRequestHandler<GetAdminLearnerBatc
         var configuredCohorts = await _cohortRepository.Get()
             .AsNoTracking()
             .Where(c => !c.IsDeleted && c.IsActive &&
-                (selectedUniversityId.HasValue
-                    ? c.UniversityId == selectedUniversityId.Value
-                    : (c.UniversityId == null || c.CohortType == CohortType.Public)))
+                c.Status != CohortStatus.Cancelled &&
+                c.Status != CohortStatus.Completed &&
+                (!selectedUniversityId.HasValue || c.UniversityId == selectedUniversityId.Value))
             .OrderBy(c => c.Name)
             .ToListAsync(cancellationToken);
 
         var enrolledLearnerCounts = await _learnerRepository.Get()
-            .Where(l => l.UniversityId == selectedUniversityId && l.CohortId != null && !l.IsDeleted)
+            .Where(l => (!selectedUniversityId.HasValue || l.UniversityId == selectedUniversityId.Value) && l.CohortId != null && !l.IsDeleted)
             .GroupBy(l => l.CohortId!.Value)
             .Select(g => new { CohortId = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -95,8 +95,8 @@ public class GetAdminLearnerBatchesHandler : IRequestHandler<GetAdminLearnerBatc
                 Id = c.Id,
                 Name = c.Name,
                 Code = c.Code,
-                StartYear = c.StartYear,
-                EndYear = c.EndYear,
+                StartYear = c.StartYear ?? (c.StartDate != default ? c.StartDate.Year : null),
+                EndYear = c.EndYear ?? (c.EndDate != default ? c.EndDate.Year : null),
                 ProgrammeId = c.ProgrammeId,
                 CurrentSemester = c.CurrentSemester,
                 Semesters = c.Semesters?.OrderBy(s => s).ToList() ?? new List<int>(),

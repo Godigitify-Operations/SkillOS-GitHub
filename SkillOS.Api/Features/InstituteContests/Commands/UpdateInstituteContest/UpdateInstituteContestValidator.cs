@@ -44,7 +44,7 @@ public sealed class UpdateInstituteContestValidator : LocalizedValidatorBase<Upd
             .WithErrorCode(ErrorCodes.Contest.InvalidScoringStyle);
 
         RuleFor(x => x.DurationMinutes)
-            .InclusiveBetween(5, 1440)
+            .InclusiveBetween(1, 1440)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
         RuleFor(x => x.CohortIds).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
@@ -58,7 +58,9 @@ public sealed class UpdateInstituteContestValidator : LocalizedValidatorBase<Upd
             {
                 if (!end.HasValue) return true;
                 var effectiveStart = cmd.StartAtUtc == default ? DateTime.UtcNow : ContestStatusRules.NormalizeUtc(cmd.StartAtUtc);
-                return ContestStatusRules.NormalizeUtc(end.Value) > effectiveStart;
+                var normalizedEnd = ContestStatusRules.NormalizeUtc(end.Value);
+                return normalizedEnd > effectiveStart
+                    && (normalizedEnd - effectiveStart).TotalMinutes >= cmd.DurationMinutes;
             })
             .WithErrorCode(ErrorCodes.Contest.EndBeforeStart);
 

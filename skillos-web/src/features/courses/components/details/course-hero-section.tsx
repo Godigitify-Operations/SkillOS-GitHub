@@ -98,7 +98,7 @@ export function CourseHeroSection({ course }: CourseHeroSectionProps) {
                 </div>
               )}
 
-              {course.isUniversityCourse && course.courseCode && (
+              {course.courseCode && (
                 <div className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 shadow-2xs">
                   <span className="font-bold text-blue-700">
                     {course.courseCode}
@@ -106,7 +106,7 @@ export function CourseHeroSection({ course }: CourseHeroSectionProps) {
                 </div>
               )}
 
-              {course.isUniversityCourse && course.semester != null && (
+              {course.isUniversityCourse && course.semester != null && course.semester > 0 && (
                 <div className="inline-flex items-center rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 shadow-2xs">
                   <span className="font-semibold text-slate-800">
                     Semester {course.semester}

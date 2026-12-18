@@ -123,6 +123,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             DisplayOrder = pc.DisplayOrder,
             Credits = pc.Credits.HasValue ? (int)pc.Credits.Value : 0,
             IsActive = pc.IsActive && (pc.Course == null || pc.Course.IsActive),
+            IsPublished = pc.Course != null && pc.Course.IsPublished,
         });
 
         var skillOsQuery = _courses.Get()
@@ -134,6 +135,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             var searchPattern = $"%{request.Search.Trim()}%";
             skillOsQuery = skillOsQuery.Where(c =>
                 EF.Functions.ILike(c.Title, searchPattern) ||
+                (c.CourseCode != null && EF.Functions.ILike(c.CourseCode, searchPattern)) ||
                 EF.Functions.ILike(c.Slug, searchPattern));
         }
 
@@ -143,7 +145,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             ProgrammeCourseId = (Guid?)null,
             Title = c.Title,
             Slug = c.Slug,
-            CourseCode = "SKILLOS",
+            CourseCode = c.CourseCode ?? "SKILLOS",
             DepartmentName = "SkillOS",
             UniversityName = (string?)null,
             IsSkillOsCourse = true,
@@ -152,6 +154,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             DisplayOrder = 0,
             Credits = 0,
             IsActive = c.IsActive,
+            IsPublished = c.IsPublished,
         });
 
         var combinedQuery = includeUniversityCourses && includeStandaloneSkillOs
@@ -265,6 +268,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             TotalAssignments = assignmentCounts.GetValueOrDefault(row.Id, 0),
             TotalResources = resourceCounts.GetValueOrDefault(row.Id, 0),
             IsActive = row.IsActive,
+            IsPublished = row.IsPublished,
         }).ToList();
 
         return new PagedResult<InstituteCourseTableRowDto>

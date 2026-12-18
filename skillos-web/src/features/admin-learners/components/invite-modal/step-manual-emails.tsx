@@ -32,6 +32,8 @@ export function StepManualEmails({
   existingBatchEmails = [],
 }: Props) {
   const [emails, setEmails] = useState<string[]>([]);
+  const [rollNumbers, setRollNumbers] = useState<Record<string, string>>({});
+  const [fullNames, setFullNames] = useState<Record<string, string>>({});
   const [inputValue, setInputValue] = useState("");
   const [inputError, setInputError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,6 +121,18 @@ export function StepManualEmails({
 
   const removeEmail = (emailToRemove: string) => {
     setEmails((prev) => prev.filter((email) => email !== emailToRemove));
+    setRollNumbers((prev) => {
+      if (!(emailToRemove in prev)) return prev;
+      const next = { ...prev };
+      delete next[emailToRemove];
+      return next;
+    });
+    setFullNames((prev) => {
+      if (!(emailToRemove in prev)) return prev;
+      const next = { ...prev };
+      delete next[emailToRemove];
+      return next;
+    });
     inputRef.current?.focus();
   };
 
@@ -147,7 +161,17 @@ export function StepManualEmails({
 
   const handleSubmit = () => {
     if (invitableEmails.length === 0 || isSubmitting) return;
-    onSubmit(invitableEmails.map((email) => ({ email })));
+    onSubmit(
+      invitableEmails.map((email) => {
+        const roll = rollNumbers[email]?.trim();
+        const name = fullNames[email]?.trim();
+        return {
+          email,
+          ...(name ? { fullName: name } : {}),
+          ...(roll ? { rollNumber: roll } : {}),
+        };
+      }),
+    );
   };
 
   const count = invitableEmails.length;
@@ -178,7 +202,7 @@ export function StepManualEmails({
 
       <div
         onClick={() => inputRef.current?.focus()}
-        className="min-h-[140px] cursor-text rounded-2xl border-[1.5px] border-brand bg-muted/40 p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-brand/25"
+        className="min-h-[104px] cursor-text rounded-2xl border-[1.5px] border-brand bg-muted/40 p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-brand/25"
       >
         <div className="flex flex-wrap items-center gap-2">
           {emails.map((email) => {
@@ -233,6 +257,51 @@ export function StepManualEmails({
 
       {inputError && (
         <p className="-mt-3 text-xs font-medium text-rose-600 dark:text-rose-400">{inputError}</p>
+      )}
+
+      {invitableEmails.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground">
+              Optional Details (Full Name &amp; Roll Number)
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              Leave blank if not needed
+            </span>
+          </div>
+          <div className="max-h-52 space-y-2.5 overflow-y-auto pr-1">
+            {invitableEmails.map((email) => (
+              <div
+                key={email}
+                className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/30 p-3"
+              >
+                <span className="truncate text-xs font-semibold text-foreground" title={email}>
+                  {email}
+                </span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={fullNames[email] ?? ""}
+                    onChange={(e) => setFullNames((prev) => ({ ...prev, [email]: e.target.value }))}
+                    placeholder="Full name (optional)"
+                    disabled={isSubmitting}
+                    className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  />
+                  <input
+                    type="text"
+                    maxLength={50}
+                    value={rollNumbers[email] ?? ""}
+                    onChange={(e) => setRollNumbers((prev) => ({ ...prev, [email]: e.target.value }))}
+                    placeholder="Roll number (e.g. CS-001)"
+                    disabled={isSubmitting}
+                    className="h-9 w-full rounded-lg border border-input bg-background px-3 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {alreadyInBatchEmails.length > 0 && (

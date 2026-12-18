@@ -37,16 +37,16 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         GetCohortsQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
+        var scopeResult = await _tenantScope.ResolveTenantContextAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
         }
-        var scopedUniversityId = scopeResult.Value;
+        var tenant = scopeResult.Value;
 
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
+            .Where(c => !c.IsDeleted && (tenant.IsSuperAdmin || c.UniversityId == tenant.UniversityId));
 
         var statusCounts = await baseQuery
             .GroupBy(c => c.Status)
@@ -59,7 +59,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 m.Status == CohortMemberStatus.Active &&
                 m.Cohort != null &&
                 !m.Cohort.IsDeleted &&
-                m.Cohort.UniversityId == scopedUniversityId)
+                (tenant.IsSuperAdmin || m.Cohort.UniversityId == tenant.UniversityId))
             .CountAsync(cancellationToken);
         var leadInstructorIds = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)
@@ -71,7 +71,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .Where(cm => !cm.IsDeleted &&
                 cm.Cohort != null &&
                 !cm.Cohort.IsDeleted &&
-                cm.Cohort.UniversityId == scopedUniversityId)
+                (tenant.IsSuperAdmin || cm.Cohort.UniversityId == tenant.UniversityId))
             .Select(cm => cm.InstructorId)
             .Distinct()
             .ToListAsync(cancellationToken);

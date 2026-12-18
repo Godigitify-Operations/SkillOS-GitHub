@@ -73,6 +73,7 @@ export interface CreateProgrammeRequest {
 }
 
 export interface UpdateProgrammeRequest {
+  universityId?: string | null;
   name: string;
   code?: string | null;
   educationLevel: EducationLevel;

@@ -135,34 +135,11 @@ public static class InstituteContestTenantHelper
         int cohortCount,
         CancellationToken ct)
     {
-        if (cohortCount > 0)
-        {
-            return null;
-        }
-
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
         var isGlobal = !contest.UniversityId.HasValue;
-        if (isPublic || isGlobal)
+        if (cohortCount > 0 || isPublic || isGlobal)
         {
-            var roleUserIds = userRoles.Get()
-                .AsNoTracking()
-                .Where(ur => !ur.IsDeleted
-                          && ur.IsActive
-                          && ur.RoleId == SystemRoles.Learner
-                          && !ur.User.IsDeleted
-                          && ur.User.IsActive)
-                .Select(ur => ur.UserId);
-            var learnerUserIds = learners.Get()
-                .AsNoTracking()
-                .Where(l => !l.IsDeleted
-                         && l.IsActive
-                         && l.User != null
-                         && !l.User.IsDeleted
-                         && l.User.IsActive)
-                .Select(l => l.UserId);
-            return await roleUserIds
-                .Union(learnerUserIds)
-                .CountAsync(ct);
+            return null;
         }
 
         return await learners.Get()

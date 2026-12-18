@@ -171,12 +171,14 @@ interface DataTableFacetedFilterCompactProps<TData> {
   column: Column<TData, unknown>
   options: FacetOption[]
   placeholder?: string
+  showCounts?: boolean
 }
 
 export function DataTableFacetedFilterCompact<TData>({
   column,
   options,
   placeholder = "All",
+  showCounts = true,
 }: DataTableFacetedFilterCompactProps<TData>) {
   const [open, setOpen] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -297,7 +299,7 @@ export function DataTableFacetedFilterCompact<TData>({
                         <option.icon className="h-4 w-4 text-muted-foreground" />
                       )}
                       <span className="flex-1 text-xs">{option.label}</span>
-                      {count > 0 && (
+                      {showCounts && count > 0 && (
                         <Badge variant="secondary" className="ml-auto h-5 px-1 text-[10px] font-mono">
                           {count}
                         </Badge>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { browserTimeZone } from "@/lib/date-format";
 import { queryKeys } from "@/lib/query/keys";
@@ -50,5 +50,46 @@ export function useCheckAdminLearnersByEmail(universityId: string | undefined, e
     enabled: Boolean(universityId) && normalized.length > 0,
     staleTime: 30 * 1000,
     retry: false,
+  });
+}
+
+export function useResendAdminLearnerInviteMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.adminLearners.resendInvite(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.adminLearners.all() });
+    },
+  });
+}
+
+export function useRevokeAdminLearnerInviteMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.adminLearners.revokeInvite(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.adminLearners.all() });
+    },
+  });
+}
+
+export function useRemoveAdminLearnerMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.adminLearners.remove(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.adminLearners.all() });
+    },
+  });
+}
+
+export function useUpdateAdminLearnerRollNumberMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rollNumber }: { id: string; rollNumber: string | null }) =>
+      api.adminLearners.updateRollNumber(id, rollNumber),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.adminLearners.all() });
+    },
   });
 }

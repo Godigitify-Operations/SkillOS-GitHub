@@ -1,15 +1,37 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import {
+  Ban,
   Building2,
   Calendar,
   CheckCircle2,
   Clock,
+  Mail,
+  MoreVertical,
+  Send,
+  Trash2,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
   DataTable,
@@ -22,7 +44,14 @@ import type {
   AdminLearnerTableRowDto,
   AdminUniversityOptionDto,
 } from "@/services/admin-learners-api";
+import { getErrorMessage } from "@/services/errors";
 import { formatDisplayDate } from "@/lib/date-format";
+import {
+  useRemoveAdminLearnerMutation,
+  useResendAdminLearnerInviteMutation,
+  useRevokeAdminLearnerInviteMutation,
+  useUpdateAdminLearnerRollNumberMutation,
+} from "../data/queries";
 
 interface Props {
   students: AdminLearnerTableRowDto[];
@@ -51,6 +80,58 @@ export function StudentsRosterTable({
   onColumnFiltersChange,
   onOpenInviteModal,
 }: Props) {
+  const [selectedStudent, setSelectedStudent] = useState<AdminLearnerTableRowDto | null>(null);
+  const [rollDraft, setRollDraft] = useState("");
+  const [removeTarget, setRemoveTarget] = useState<AdminLearnerTableRowDto | null>(null);
+
+  const resendMutation = useResendAdminLearnerInviteMutation();
+  const revokeMutation = useRevokeAdminLearnerInviteMutation();
+  const removeMutation = useRemoveAdminLearnerMutation();
+  const updateRollMutation = useUpdateAdminLearnerRollNumberMutation();
+
+  const handleResend = useCallback(async (student: AdminLearnerTableRowDto) => {
+    try {
+      await resendMutation.mutateAsync(student.id);
+      toast.success(`Invitation resent to ${student.email}.`);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to resend invitation."));
+    }
+  }, [resendMutation]);
+
+  const handleRevoke = useCallback(async (student: AdminLearnerTableRowDto) => {
+    try {
+      await revokeMutation.mutateAsync(student.id);
+      toast.success(`Invitation revoked for ${student.email}.`);
+      setSelectedStudent((prev) => (prev?.id === student.id ? { ...prev, status: "Revoked" } : prev));
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to revoke invitation."));
+    }
+  }, [revokeMutation]);
+
+  const handleSaveRollNumber = useCallback(async () => {
+    if (!selectedStudent) return;
+    const nextRoll = rollDraft.trim() || null;
+    try {
+      await updateRollMutation.mutateAsync({ id: selectedStudent.id, rollNumber: nextRoll });
+      toast.success("Roll number updated.");
+      setSelectedStudent((prev) => (prev ? { ...prev, rollNumber: nextRoll } : prev));
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to update roll number."));
+    }
+  }, [rollDraft, selectedStudent, updateRollMutation]);
+
+  const handleConfirmRemove = useCallback(async () => {
+    if (!removeTarget) return;
+    try {
+      await removeMutation.mutateAsync(removeTarget.id);
+      toast.success(`Removed ${removeTarget.fullName || removeTarget.email}.`);
+      setSelectedStudent((prev) => (prev?.id === removeTarget.id ? null : prev));
+      setRemoveTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to remove student."));
+    }
+  }, [removeMutation, removeTarget]);
+
   const columns = useMemo<ColumnDef<AdminLearnerTableRowDto>[]>(
     () => [
       {
@@ -207,8 +288,59 @@ export function StudentsRosterTable({
           );
         },
       },
+      {
+        id: "actions",
+        header: () => <span className="sr-only">Actions</span>,
+        enableSorting: false,
+        cell: ({ row }) => {
+          const student = row.original;
+          const statusLower = student.status.toLowerCase();
+          const canResend = statusLower === "invited" || statusLower === "expired";
+          const canRevoke = statusLower === "invited";
+          return (
+            <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      aria-label={`Actions for ${student.fullName || student.email}`}
+                    />
+                  }
+                >
+                  <MoreVertical className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {canResend && (
+                    <DropdownMenuItem onClick={() => void handleResend(student)}>
+                      <Send className="mr-2 size-3.5" />
+                      Resend Invite
+                    </DropdownMenuItem>
+                  )}
+                  {canRevoke && (
+                    <DropdownMenuItem onClick={() => void handleRevoke(student)}>
+                      <Ban className="mr-2 size-3.5" />
+                      Revoke Invite
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => setRemoveTarget(student)}
+                  >
+                    <Trash2 className="mr-2 size-3.5" />
+                    Remove
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+      },
     ],
-    []
+    [handleResend, handleRevoke]
   );
 
   // Column filter configuration for all columns
@@ -240,6 +372,7 @@ export function StudentsRosterTable({
           { label: "Expired", value: "Expired" },
         ],
         placeholder: "All Statuses",
+        showCounts: false,
       },
       date: {
         type: "dateRange",
@@ -267,41 +400,185 @@ export function StudentsRosterTable({
   );
 
   return (
-    <DataTable
-      columns={columns}
-      data={students}
-      isLoading={isLoading}
-      manualPagination={true}
-      manualFiltering={true}
-      rowCount={totalCount}
-      pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
-      state={{ pagination, globalFilter, columnFilters }}
-      onPaginationChange={onPaginationChange}
-      onGlobalFilterChange={onGlobalFilterChange}
-      onColumnFiltersChange={onColumnFiltersChange}
-      header={tableHeader}
-      searchPlaceholder="Search student by name, email, or roll number..."
-      searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
-      enableColumnFilters={true}
-      initialShowColumnFilters={true}
-      columnFilterConfig={columnFilterConfig}
-      showToolbar={true}
-      showToolbarSearch={true}
-      showPagination={true}
-      pageSize={pagination.pageSize}
-      pageSizeOptions={[10, 20, 50, 100]}
-      showPageSizeSelect={true}
-      enableDensity={true}
-      defaultDensity="comfortable"
-      enableExport={true}
-      exportFilename="admin-students.csv"
-      className="rounded-2xl border-border shadow-xs [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_thead_tr:first-child_th]:!h-11 [&_thead_tr:first-child_th]:!text-[11px] [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!uppercase [&_thead_tr:first-child_th]:!tracking-wider [&_thead_tr:first-child_th]:!text-muted-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-md [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-md [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-md [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
-      headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
-      emptyStateEntityName="students"
-      emptyStateHeading="No students found"
-      emptyStateDescription="No students match the criteria or no invitations have been accepted yet."
-      emptyStateActionLabel="Invite Students"
-      onEmptyStateAction={onOpenInviteModal}
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={students}
+        isLoading={isLoading}
+        manualPagination={true}
+        manualFiltering={true}
+        rowCount={totalCount}
+        pageCount={Math.max(1, Math.ceil(totalCount / pagination.pageSize))}
+        state={{ pagination, globalFilter, columnFilters }}
+        onPaginationChange={onPaginationChange}
+        onGlobalFilterChange={onGlobalFilterChange}
+        onColumnFiltersChange={onColumnFiltersChange}
+        onRowClick={(row) => {
+          setSelectedStudent(row);
+          setRollDraft(row.rollNumber ?? "");
+        }}
+        header={tableHeader}
+        searchPlaceholder="Search student by name, email, or roll number..."
+        searchClassName="h-9 w-[280px] sm:w-[360px] lg:w-[440px]"
+        enableColumnFilters={true}
+        initialShowColumnFilters={true}
+        columnFilterConfig={columnFilterConfig}
+        showToolbar={true}
+        showToolbarSearch={true}
+        showPagination={true}
+        pageSize={pagination.pageSize}
+        pageSizeOptions={[10, 20, 50, 100]}
+        showPageSizeSelect={true}
+        enableDensity={true}
+        defaultDensity="comfortable"
+        enableExport={true}
+        exportFilename="admin-students.csv"
+        className="rounded-2xl border-border shadow-xs [&_th]:!px-3 [&_td]:!px-3 [&_td]:!py-3.5 [&_thead_tr:first-child_th]:!h-11 [&_thead_tr:first-child_th]:!text-[11px] [&_thead_tr:first-child_th]:!font-semibold [&_thead_tr:first-child_th]:!uppercase [&_thead_tr:first-child_th]:!tracking-wider [&_thead_tr:first-child_th]:!text-muted-foreground [&_thead_tr:nth-child(2)_th]:!bg-muted/25 [&_thead_tr:nth-child(2)_th]:!py-2 [&_thead_tr:nth-child(2)_input]:!h-8 [&_thead_tr:nth-child(2)_input]:!rounded-md [&_thead_tr:nth-child(2)_input]:!text-xs [&_thead_tr:nth-child(2)_button]:!h-8 [&_thead_tr:nth-child(2)_button]:!rounded-md [&_thead_tr:nth-child(2)_button]:!text-xs [&_thead_tr:nth-child(2)_[role=combobox]]:!h-8 [&_thead_tr:nth-child(2)_[role=combobox]]:!rounded-md [&_thead_tr:nth-child(2)_[role=combobox]]:!text-xs"
+        headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
+        emptyStateEntityName="students"
+        emptyStateHeading="No students found"
+        emptyStateDescription="No students match the criteria or no invitations have been accepted yet."
+        emptyStateActionLabel="Invite Students"
+        onEmptyStateAction={onOpenInviteModal}
+      />
+
+      <Dialog open={Boolean(selectedStudent)} onOpenChange={(open) => { if (!open) setSelectedStudent(null); }}>
+        <DialogContent className="w-full sm:max-w-[500px] rounded-2xl p-6">
+          {selectedStudent && (
+            <div className="flex flex-col gap-5">
+              <DialogHeader className="p-0 text-left">
+                <div className="flex items-start gap-3.5 pr-6">
+                  <Avatar className="size-12 shrink-0 ring-2 ring-brand/15">
+                    <AvatarImage src={selectedStudent.profileImageUrl ?? undefined} alt={selectedStudent.fullName} />
+                    <AvatarFallback className="bg-brand/10 text-sm font-bold text-brand">
+                      {(selectedStudent.fullName || selectedStudent.email).slice(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <DialogTitle className="truncate text-lg font-bold">
+                        {selectedStudent.fullName || selectedStudent.email}
+                      </DialogTitle>
+                      <Badge variant="secondary" className="text-[11px]">
+                        {selectedStudent.status}
+                      </Badge>
+                    </div>
+                    <DialogDescription className="mt-0.5 flex items-center gap-1.5 truncate text-xs">
+                      <Mail className="size-3.5 shrink-0" />
+                      <span className="truncate">{selectedStudent.email}</span>
+                    </DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-muted/20 p-4 text-sm sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <p className="text-xs text-muted-foreground">Institute</p>
+                  <p className="mt-0.5 font-semibold text-foreground">{selectedStudent.universityName || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Batch / Cohort</p>
+                  <p className="mt-0.5 font-semibold text-foreground">{selectedStudent.cohortName || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedStudent.status.toLowerCase() === "enrolled" ? "Enrolled Date" : "Invited Date"}
+                  </p>
+                  <p className="mt-0.5 font-semibold text-foreground">
+                    {formatDisplayDate(selectedStudent.activatedAt || selectedStudent.createdAt, "—")}
+                  </p>
+                </div>
+                <div className="sm:col-span-2 border-t border-border/60 pt-3">
+                  <label htmlFor="student-roll-input" className="text-xs font-medium text-muted-foreground">
+                    Roll Number
+                  </label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      id="student-roll-input"
+                      type="text"
+                      maxLength={100}
+                      value={rollDraft}
+                      onChange={(e) => setRollDraft(e.target.value)}
+                      placeholder="e.g. CS-2024-001"
+                      className="h-9 flex-1 rounded-lg border border-input bg-background px-3 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={updateRollMutation.isPending || rollDraft.trim() === (selectedStudent.rollNumber ?? "")}
+                      onClick={() => void handleSaveRollNumber()}
+                      className="h-9 rounded-lg bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
+                    >
+                      {updateRollMutation.isPending ? "Saving..." : "Save"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={removeMutation.isPending}
+                  onClick={() => setRemoveTarget(selectedStudent)}
+                  className="h-9 rounded-lg px-3.5 text-xs font-semibold"
+                >
+                  <Trash2 className="mr-1.5 size-3.5" />
+                  Remove
+                </Button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedStudent.status.toLowerCase() === "invited" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={revokeMutation.isPending}
+                      onClick={() => void handleRevoke(selectedStudent)}
+                      className="h-9 rounded-lg px-3.5 text-xs font-semibold"
+                    >
+                      <Ban className="mr-1.5 size-3.5" />
+                      Revoke Invite
+                    </Button>
+                  )}
+                  {(selectedStudent.status.toLowerCase() === "invited" || selectedStudent.status.toLowerCase() === "expired") && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={resendMutation.isPending}
+                      onClick={() => void handleResend(selectedStudent)}
+                      className="h-9 rounded-lg px-3.5 text-xs font-semibold"
+                    >
+                      <Send className="mr-1.5 size-3.5" />
+                      Resend Invite
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRemoveTarget(null);
+        }}
+        variant="danger"
+        title="Remove Student"
+        description={
+          removeTarget
+            ? `Are you sure you want to remove "${removeTarget.fullName || removeTarget.email}"?`
+            : undefined
+        }
+        confirmText="Remove"
+        loading={removeMutation.isPending}
+        closeOnConfirm={false}
+        onConfirm={handleConfirmRemove}
+      />
+    </>
   );
 }

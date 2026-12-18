@@ -100,8 +100,14 @@ export function InstituteDetailPage({ id }: { id: string }) {
         <div className="flex min-w-[220px] items-center gap-3">
           <InitialsAvatar name={row.original.fullName} className="size-9" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{row.original.fullName}</p>
-            <p className="truncate text-xs text-muted-foreground">{row.original.email}</p>
+            {row.original.fullName.trim().toLowerCase() !== row.original.email.trim().toLowerCase() ? (
+              <>
+                <p className="truncate text-sm font-semibold">{row.original.fullName}</p>
+                <p className="truncate text-xs text-muted-foreground">{row.original.email}</p>
+              </>
+            ) : (
+              <p className="truncate text-sm font-semibold">{row.original.email}</p>
+            )}
           </div>
         </div>
       ),
@@ -113,7 +119,13 @@ export function InstituteDetailPage({ id }: { id: string }) {
       header: "Invited",
       cell: ({ row }) => {
         const a = row.original;
-        if (!a.invitedAt) return <span className="text-sm text-muted-foreground">—</span>;
+        if (!a.invitedAt) {
+          return (
+            <span className="text-sm text-muted-foreground">
+              {a.userId ? "Direct access" : "—"}
+            </span>
+          );
+        }
         const tail = a.acceptedAt
           ? ` · joined ${formatDisplayDate(a.acceptedAt)}`
           : a.expiresAt ? ` · ${a.status === "Expired" ? "expired" : "expires"} ${formatDisplayDate(a.expiresAt)}` : "";

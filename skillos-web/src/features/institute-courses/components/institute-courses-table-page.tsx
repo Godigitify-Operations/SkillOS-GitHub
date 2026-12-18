@@ -290,13 +290,14 @@ export function InstituteCoursesTablePage() {
         },
       },
       {
-        accessorKey: "isActive",
+        accessorKey: "isPublished",
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Status" />
         ),
         cell: ({ row }) => {
-          const active = row.original.isActive;
-          return <StatusPill tone={active ? "positive" : "neutral"} label={active ? "Active" : "Inactive"} />;
+          const { isPublished, isActive } = row.original;
+          if (!isActive) return <StatusPill tone="neutral" label="Inactive" />;
+          return <StatusPill tone={isPublished ? "positive" : "neutral"} label={isPublished ? "Published" : "Draft"} />;
         },
       },
       {
@@ -431,9 +432,11 @@ export function InstituteCoursesTablePage() {
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
               {isAdminView ? "Courses" : "Institute Courses"}
             </h1>
-            <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
-              {isAdminView ? "Admin Portal" : "College Portal"}
-            </span>
+            {!isAdminView && (
+              <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                College Portal
+              </span>
+            )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {isAdminView
