@@ -18,6 +18,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
     private readonly IFieldOfStudyRepository _fieldsOfStudy;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeIntakeRepository _programmeIntakes;
+    private readonly ICohortRepository _cohorts;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly UserContext _userContext;
@@ -29,6 +30,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         IFieldOfStudyRepository fieldsOfStudy,
         IProgrammeCourseRepository programmeCourses,
         IProgrammeIntakeRepository programmeIntakes,
+        ICohortRepository cohorts,
         IUserRepository users,
         IUserRoleRepository userRoles,
         UserContext userContext,
@@ -39,6 +41,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         _fieldsOfStudy = fieldsOfStudy;
         _programmeCourses = programmeCourses;
         _programmeIntakes = programmeIntakes;
+        _cohorts = cohorts;
         _users = users;
         _userRoles = userRoles;
         _userContext = userContext;
@@ -81,6 +84,15 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         var targetUniversityName = entity.University?.Name ?? string.Empty;
         if (tenant.IsSuperAdmin && request.UniversityId.HasValue && request.UniversityId.Value != entity.UniversityId)
         {
+            var hasCohorts = await _cohorts.Get()
+                .AnyAsync(c => c.ProgrammeId == entity.Id && !c.IsDeleted, cancellationToken);
+            if (hasCohorts)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasCohorts,
+                    _localizer[ErrorCodes.Programme.HasCohorts]);
+            }
+
             var targetUniversity = await _universities.Get()
                 .AsNoTracking()
                 .Where(u => u.Id == request.UniversityId.Value && !u.IsDeleted)

@@ -3,7 +3,6 @@ using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
-using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
@@ -47,10 +46,6 @@ public class GetCourseDetailsHandler : IRequestHandler<GetCourseDetailsQuery, Er
             .Include(c => c.Reviews.Where(r => r.IsActive))
             .Include(c => c.Modules.Where(m => m.IsActive))
                 .ThenInclude(m => m.Lectures.Where(l => l.IsActive))
-            .Include(c => c.Modules.Where(m => m.IsActive))
-                .ThenInclude(m => m.Labs.Where(lab => !lab.IsDeleted && lab.IsActive && lab.Visibility == ContentVisibility.VisibleToStudents))
-            .Include(c => c.Modules.Where(m => m.IsActive))
-                .ThenInclude(m => m.Assignments.Where(a => !a.IsDeleted && a.IsActive && a.Visibility == ContentVisibility.VisibleToStudents))
             .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
                 .ThenInclude(pc => pc.Programme)
                     .ThenInclude(p => p!.University)
@@ -64,41 +59,6 @@ public class GetCourseDetailsHandler : IRequestHandler<GetCourseDetailsQuery, Er
         }
 
         var dto = course.Adapt<CourseDetailsDto>();
-        var activeModulesById = course.Modules
-            .Where(m => m.IsActive)
-            .ToDictionary(m => m.Id);
-        foreach (var moduleDto in dto.Modules)
-        {
-            if (!activeModulesById.TryGetValue(moduleDto.Id, out var moduleEntity))
-                continue;
-
-            foreach (var lab in moduleEntity.Labs.OrderBy(l => l.OrderIndex))
-            {
-                moduleDto.Lessons.Add(new LessonDto
-                {
-                    Id = lab.Id,
-                    LessonNumber = string.IsNullOrWhiteSpace(lab.LabCode) ? $"L{lab.OrderIndex + 1}" : lab.LabCode,
-                    Title = lab.Title,
-                    LessonType = "Lab",
-                    DurationFormatted = lab.TimeLimitMinutes.HasValue ? $"{lab.TimeLimitMinutes}m" : $"{lab.TotalPoints} pts",
-                    OrderIndex = 1000 + lab.OrderIndex,
-                });
-            }
-
-            foreach (var assignment in moduleEntity.Assignments.OrderBy(a => a.OrderIndex))
-            {
-                moduleDto.Lessons.Add(new LessonDto
-                {
-                    Id = assignment.Id,
-                    LessonNumber = string.IsNullOrWhiteSpace(assignment.AssignmentCode) ? $"A{assignment.OrderIndex + 1}" : assignment.AssignmentCode,
-                    Title = assignment.Title,
-                    LessonType = "Assignment",
-                    DurationFormatted = $"{assignment.TotalPoints} pts",
-                    OrderIndex = 2000 + assignment.OrderIndex,
-                });
-            }
-        }
-        dto.TotalLessons = dto.Modules.Sum(m => m.Lessons.Count);
         var firstMapping = course.ProgrammeCourses
             .OrderBy(pc => pc.Semester)
             .ThenBy(pc => pc.DisplayOrder)
