@@ -71,19 +71,19 @@ export function highlightCodeLine(line: string): ReactNode {
     const token = match[0];
     if (token.startsWith("#") || token.startsWith("//")) {
       parts.push(
-        <span key={`${idx}-c`} className="text-[#64748B]">
+        <span key={`${idx}-c`} className="text-muted-foreground">
           {token}
         </span>,
       );
     } else if (token.startsWith('"') || token.startsWith("'") || /^\d/.test(token)) {
       parts.push(
-        <span key={`${idx}-l`} className="text-[#FBBF24]">
+        <span key={`${idx}-l`} className="text-amber-400">
           {token}
         </span>,
       );
     } else if (KEYWORDS.has(token)) {
       parts.push(
-        <span key={`${idx}-k`} className="text-[#A7B7FF]">
+        <span key={`${idx}-k`} className="text-indigo-300">
           {token}
         </span>,
       );

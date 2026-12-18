@@ -17,8 +17,8 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261216180901_AddSuperAdminSubmissionsPermission")]
-    partial class AddSuperAdminSubmissionsPermission
+    [Migration("20261216191247_AddSuperAdminSubmissionsPermissionAndTestResultsJson")]
+    partial class AddSuperAdminSubmissionsPermissionAndTestResultsJson
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -10228,6 +10228,10 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<DateTime>("SubmittedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at_utc");
+
+                    b.Property<string>("TestResultsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("test_results_json");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

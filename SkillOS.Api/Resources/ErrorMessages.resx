@@ -743,6 +743,18 @@
   <data name="SUB_017" xml:space="preserve">
     <value>Submission has an invalid counted-attempt state and requires reconciliation.</value>
   </data>
+  <data name="SUB_018" xml:space="preserve">
+    <value>Score must be between 0 and {0}.</value>
+  </data>
+  <data name="SUB_019" xml:space="preserve">
+    <value>Contest scores must be whole points.</value>
+  </data>
+  <data name="SUB_020" xml:space="preserve">
+    <value>Partial scores are not allowed by this contest's scoring rules.</value>
+  </data>
+  <data name="SUB_021" xml:space="preserve">
+    <value>Feedback notes are not supported for contest submissions.</value>
+  </data>
   <data name="LCRS_001" xml:space="preserve">
     <value>Sign in to view your courses.</value>
   </data>

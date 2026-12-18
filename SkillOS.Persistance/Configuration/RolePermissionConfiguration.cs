@@ -17,7 +17,7 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
     private static readonly (int Id, Guid Role, MenuTypes Menu, List<PermissionType> Permissions)[] Grants =
     [
         // Administrator (super admin) holds exactly: Dashboard, Institutes, Students, Programmes,
-        // Courses, Contests, Roles & Permissions, Activity Log. Ids 1, 3, 4, 8-11 and 48
+        // Courses, Contests, Submissions, Roles & Permissions, Activity Log. Ids 1, 3, 4, 8-11 and 48
         // (Manage Users, Role/User Permissions, Settings, Code Studio) were removed on purpose.
         ( 2, SeedData.AdminRoleId,   MenuTypes.ManageRoles,           PermissionTypeExtensions.AllPermission),
         ( 5, SeedData.AdminRoleId,   MenuTypes.ActivityLogs,          PermissionTypeExtensions.ViewOnly),

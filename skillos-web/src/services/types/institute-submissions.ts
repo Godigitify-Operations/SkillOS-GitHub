@@ -53,6 +53,8 @@ export interface InstituteSubmissionSummaryDto {
   total: number;
   needsGrading: number;
   graded: number;
+  autoGraded?: number;
+  distinctLearners?: number;
   labs: number;
   assignments: number;
   contests?: number;
@@ -162,7 +164,7 @@ export interface GetInstituteSubmissionsParams {
   workItemSearch?: string;
   submittedFrom?: string;
   submittedTo?: string;
-  sortBy?: "lastSubmittedAt";
+  sortBy?: "lastSubmittedAt" | "learnerName" | "score";
   sortDirection?: InstituteSubmissionSortDirection;
   page?: number;
   pageSize?: number;
@@ -196,7 +198,7 @@ export interface GetNextInstituteSubmissionParams {
   workItemSearch?: string;
   submittedFrom?: string;
   submittedTo?: string;
-  sortBy?: "lastSubmittedAt";
+  sortBy?: "lastSubmittedAt" | "learnerName" | "score";
   sortDirection?: InstituteSubmissionSortDirection;
   excludeSubmissionId?: string;
 }

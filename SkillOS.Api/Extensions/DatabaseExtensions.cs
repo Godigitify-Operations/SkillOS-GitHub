@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Persistance;
+using SkillOS.Persistance.Interceptors;
 using SkillOS.Persistance.Seeding;
 using SkillOS.Services.Configuration;
 
@@ -11,7 +12,8 @@ public static class DatabaseExtensions
     {
         return services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(appConfig.ConnectionStrings.DefaultConnection, npgsql =>
-                npgsql.ConfigureDataSource(dataSource => dataSource.EnableDynamicJson())));
+                    npgsql.ConfigureDataSource(dataSource => dataSource.EnableDynamicJson()))
+                .AddInterceptors(DomainEventTransactionInterceptor.Instance));
     }
 
     public static void MigrateDatabase(this WebApplication app)

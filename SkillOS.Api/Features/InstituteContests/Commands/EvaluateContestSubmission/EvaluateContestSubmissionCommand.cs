@@ -133,14 +133,14 @@ public sealed class EvaluateContestSubmissionHandler
             return Error.NotFound(ErrorCodes.Contest.ProblemNotFound, _localizer[ErrorCodes.Contest.ProblemNotFound]);
 
         var maxPoints = problem.Points;
-        if (request.Score > maxPoints)
-            return Error.Validation(ErrorCodes.Validation.InvalidRange, $"Score cannot exceed {maxPoints} points.");
+        if (request.Score < 0 || request.Score > maxPoints)
+            return Error.Validation(ErrorCodes.Submission.ScoreOutOfRange, _localizer[ErrorCodes.Submission.ScoreOutOfRange, maxPoints]);
         if (string.Equals(verdict, "Partial", StringComparison.OrdinalIgnoreCase) &&
             (!contest.PartialCreditEvaluation ||
              string.Equals(contest.ScoringStyle, "passfail", StringComparison.OrdinalIgnoreCase) ||
              request.Score == 0))
         {
-            return Error.Validation(ErrorCodes.Submission.InvalidScore, "Partial verdict is not allowed by this contest's scoring rules.");
+            return Error.Validation(ErrorCodes.Submission.PartialNotAllowed, _localizer[ErrorCodes.Submission.PartialNotAllowed]);
         }
 
         submission.Verdict = verdict;
