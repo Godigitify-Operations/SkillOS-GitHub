@@ -290,20 +290,24 @@ export function CourseRelatedTopics({ topics }: { topics: string[] }) {
   if (topics.length === 0) return null;
 
   return (
-    <section>
-      <h2 className="font-sans text-sm font-bold tracking-tight text-foreground sm:text-base">
-        Explore related topics
+    <section aria-label="Topics you'll learn">
+      <h2 className="m-0 text-[20px] font-bold tracking-tight text-slate-900">
+        Topics you&apos;ll learn
       </h2>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {topics.map((topic) => (
-          <span
-            key={topic}
-            className="inline-flex items-center rounded-full border border-slate-200/90 bg-card px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-brand-soft-50 hover:bg-brand-soft/60 hover:text-brand"
-          >
-            {topic}
-          </span>
-        ))}
+      <div className="mt-3.5 flex flex-wrap gap-2.5">
+        {topics.map((topic) => {
+          const { Icon, colorClass } = resolveTechStackIcon(topic);
+          return (
+            <span
+              key={topic}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200/90 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-indigo-200 hover:bg-indigo-50/40"
+            >
+              <Icon className={`size-4 shrink-0 ${colorClass}`} aria-hidden="true" />
+              <span>{topic}</span>
+            </span>
+          );
+        })}
       </div>
     </section>
   );

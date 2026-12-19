@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 
-interface FAQItem {
+export interface FAQItem {
   id: string;
   question: string;
   answer: string;
@@ -53,8 +53,14 @@ const FAQS: FAQItem[] = [
  * Light-theme minimal horizontal divider list with centered heading
  * and circular + / × toggle buttons on the right.
  */
-export function ProfessionalFaqSection() {
-  const [openIds, setOpenIds] = useState<string[]>(["faq-1"]);
+export function ProfessionalFaqSection({
+  items = FAQS,
+  description = "Everything you need to know about SkillOS courses, verified certificates, and career tracks.",
+}: {
+  items?: FAQItem[];
+  description?: string;
+} = {}) {
+  const [openIds, setOpenIds] = useState<string[]>(items[0] ? [items[0].id] : []);
 
   const toggleItem = (id: string) => {
     setOpenIds((prev) =>
@@ -89,14 +95,13 @@ export function ProfessionalFaqSection() {
           </h2>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-slate-500">
-          Everything you need to know about SkillOS courses, verified certificates, and career
-          tracks.
+          {description}
         </p>
       </div>
 
       {/* Minimal Divider Accordion */}
       <div className="w-full divide-y divide-slate-200 border-y border-slate-200">
-        {FAQS.map((faq) => {
+        {items.map((faq) => {
           const isOpen = openIds.includes(faq.id);
 
           return (

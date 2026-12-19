@@ -12,7 +12,6 @@ import {
   Terminal,
   Trophy,
 } from "lucide-react";
-import { toast } from "sonner";
 import { SkillOSLogo } from "@/components/brand/skillos-logo";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSession } from "@/lib/auth/use-session";
@@ -23,6 +22,7 @@ import {
   COMPILER_PATH,
   COURSES_PATH,
   DASHBOARD_PATH,
+  NOTIFICATIONS_PATH,
   STUDENT_CONTESTS_PATH,
   STUDENT_LEADERBOARD_PATH,
   STUDENT_SUBMISSIONS_PATH,
@@ -106,14 +106,8 @@ export function StudentPageLayout({
         (item) => item.menuType === undefined || canSeeMenu(item.menuType),
       );
 
-  const handleNotificationsClick = () => {
-    toast.info("Notifications (Visual Demo): All caught up! No unread notifications.", {
-      description: "This is a prototype action demonstrating the student alert center.",
-    });
-  };
-
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-white font-sans text-slate-800 antialiased">
+    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white font-sans text-slate-800 antialiased">
       {/* Top Horizontal Navbar */}
       <header className="relative z-30 w-full shrink-0 border-b border-slate-200/80 bg-white py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.06)]">
         <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
@@ -225,16 +219,13 @@ export function StudentPageLayout({
 
           {/* Right: Notifications + Divider + Profile */}
           <div className="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={handleNotificationsClick}
-              title="Notifications (Visual Demo)"
-              className="relative flex size-9 cursor-pointer items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
+            <Link
+              href={NOTIFICATIONS_PATH}
+              className="relative flex size-9 items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
               aria-label="Notifications"
             >
               <Bell className="size-4 text-slate-700" strokeWidth={1.75} />
-              <span className="absolute right-2 top-2 size-1.5 rounded-full bg-red-500 ring-2 ring-white" />
-            </button>
+            </Link>
 
             <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true" />
 

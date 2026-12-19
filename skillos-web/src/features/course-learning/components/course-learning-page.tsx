@@ -1,296 +1,251 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { BookOpen, CalendarDays, Clock, Code2, Download, FileText, GraduationCap, PlayCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { LearnerCourseResponse } from "@/services/learner-courses-api";
-import { LessonPlayer } from "./lesson-player";
 import type { CourseDetailsDto, LessonDto } from "@/services/courses-api";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { useCourses, useUniversityCourses } from "@/features/courses/hooks/use-courses";
+import { ProfessionalFaqSection } from "@/features/courses/components/professional/professional-faq-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DotPill } from "@/components/shared/status-pill";
-import { ProgressRing } from "@/components/shared/progress-ring";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
-import { StatTile } from "@/components/shared/stat-tile";
-import { getInitials } from "@/lib/initials";
-import { COURSES_PATH } from "@/lib/routes";
-import type { CourseLearning } from "../data/types";
+import { COURSE_LEARNING_FAQS } from "../data/course-learning-faqs";
 import { useCourseLearningQuery } from "../hooks/use-course-learning";
-import { courseLessonTotals, gradeSummary, sortedLessons, sortedModules, upcomingItems } from "../utils/course-learning";
+import { sortedModules } from "../utils/course-learning";
+import { CourseCarouselSection, toCourseCardModel } from "./course-carousel-section";
+import { CourseHeroBanner } from "./course-hero-banner";
 import { CurriculumTab } from "./curriculum-tab";
 import { AnnouncementsTab, AssignmentsTab, GradesTab, LabsTab, ResourcesTab } from "./course-work-tabs";
-import { DeadlinesCard, InstructorCard, StudyBuddyCard, UpNextCard } from "./course-rail";
+import { FloatingCourseCard } from "./floating-course-card";
+import { LessonPlayer } from "./lesson-player";
+import { TestimonialsSection } from "./testimonials-section";
+import { WhatYouWillLearnBox } from "./what-you-will-learn-box";
 
 type TabKey = "curriculum" | "labs" | "assignments" | "resources" | "grades" | "announcements";
-
-function Meta({ icon: Icon, children }: { icon: typeof Clock; children: React.ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <Icon className="size-4" aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
-
-function Hero({ course, learning, onPlay }: { course: CourseDetailsDto; learning: CourseLearning | undefined; onPlay: (lesson: LessonDto) => void }) {
-  const modules = sortedModules(course.modules);
-  const totals = learning ? courseLessonTotals(modules, learning) : null;
-  const resumeLesson = learning?.resume
-    ? modules.flatMap(sortedLessons).find((l) => l.id === learning.resume?.lessonId)
-    : undefined;
-  const labs = learning?.items.filter((i) => i.kind === "lab").length ?? 0;
-  const assignments = learning?.items.filter((i) => i.kind === "assignment").length ?? 0;
-
-  return (
-    <Card className="flex-row flex-wrap items-center gap-6 rounded-2xl p-6">
-      <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-3.5">
-        <div className="flex flex-wrap gap-2">
-          {course.courseCode && <DotPill tone="info" label={course.courseCode} dot={false} className="font-semibold" />}
-          {(course.programmeName ?? course.category) && (
-            <DotPill tone="neutral" label={course.programmeName ?? course.category} dot={false} className="font-semibold" />
-          )}
-          {course.semester != null && <DotPill tone="neutral" label={`Semester ${course.semester}`} dot={false} className="font-semibold" />}
-          {course.credits != null && <DotPill tone="neutral" label={`${course.credits} credits`} dot={false} className="font-semibold" />}
-          {course.difficultyLevel && <DotPill tone="warning" label={course.difficultyLevel} dot={false} className="font-semibold" />}
-        </div>
-        <h1 className="m-0 text-[28px] leading-9 font-extrabold tracking-tight text-slate-900">{course.title}</h1>
-        {course.subtitle && <p className="m-0 max-w-[720px] text-sm leading-[22px] text-slate-600">{course.subtitle}</p>}
-        {course.instructor && (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-9">
-              {course.instructor.avatarUrl && <AvatarImage src={course.instructor.avatarUrl} alt="" />}
-              <AvatarFallback className="bg-orange-100 text-xs font-bold text-orange-800">
-                {getInitials(course.instructor.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="text-[13px]">
-              <div className="font-bold text-slate-900">{course.instructor.name}</div>
-              <div className="text-slate-500">
-                Lead instructor{learning?.coInstructor && ` · with ${learning.coInstructor}`}
-              </div>
-            </div>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-x-[18px] gap-y-2 text-[13px] text-slate-600">
-          {course.durationWeeks > 0 && <Meta icon={CalendarDays}>{course.durationWeeks} weeks</Meta>}
-          {course.totalHours > 0 && <Meta icon={Clock}>{course.totalHours} hours</Meta>}
-          <Meta icon={BookOpen}>
-            {modules.length} modules · {course.totalLessons || totals?.total || 0} lessons
-          </Meta>
-          {labs > 0 && <Meta icon={Code2}>{labs} labs</Meta>}
-          {assignments > 0 && <Meta icon={FileText}>{assignments} assignments</Meta>}
-          {learning && learning.resources.length > 0 && <Meta icon={Download}>{learning.resources.length} resources</Meta>}
-        </div>
-      </div>
-
-      {totals && (
-        <div className="flex flex-[1_1_260px] items-center gap-5 rounded-2xl border border-[#E8EDFF] bg-[#F6F9FE] p-5">
-          <ProgressRing
-            value={totals.pct}
-            size={96}
-            strokeWidth={8}
-            color="var(--color-primary)"
-            trackColor="#E2E8F0"
-            label="Course progress"
-            className="size-24"
-          >
-            <span className="text-xl font-extrabold text-slate-900">{totals.pct}%</span>
-            <span className="text-[10px] text-slate-500">complete</span>
-          </ProgressRing>
-          <div className="flex min-w-0 flex-col gap-2.5">
-            {resumeLesson ? (
-              <>
-                <div className="text-xs text-slate-500">Pick up where you left off</div>
-                <div className="text-sm leading-5 font-bold text-slate-900">
-                  Lesson {resumeLesson.lessonNumber} · {resumeLesson.title}
-                </div>
-                <Button size="lg" className="h-11 text-sm" onClick={() => onPlay(resumeLesson)}>
-                  <PlayCircle aria-hidden="true" />
-                  Resume at {learning?.resume?.position}
-                </Button>
-              </>
-            ) : (
-              <div className="text-sm font-bold text-slate-900">
-                {totals.pct === 100 ? "You've watched every lesson." : totals.total > 0 ? "Choose a lesson below to start learning." : "Lessons will appear here once published."}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function Stats({ course, learning }: { course: CourseDetailsDto; learning: CourseLearning }) {
-  const totals = courseLessonTotals(course.modules, learning);
-  const labs = learning.items.filter((i) => i.kind === "lab");
-  const passedLabs = labs.filter((i) => i.status === "graded").length;
-  const awaitingLabs = labs.filter((i) => i.status === "awaiting").length;
-  const assignments = learning.items.filter((i) => i.kind === "assignment");
-  const submittedAsg = assignments.filter((i) => i.status === "graded" || i.status === "awaiting").length;
-  const dueSoonAsg = assignments.filter((i) => i.status === "todo" && i.dueAt).length;
-  const overallPct = gradeSummary(learning.items).overallPct;
-
-  return (
-    <section aria-label="Your progress" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-      <StatTile icon={PlayCircle} tone="info" value={`${totals.watched} / ${totals.total}`} label="Lessons completed" />
-      <StatTile
-        icon={Code2}
-        tone="accent"
-        value={`${passedLabs} / ${labs.length}`}
-        label={`Labs passed${awaitingLabs > 0 ? ` · ${awaitingLabs} awaiting grade` : ""}`}
-      />
-      <StatTile
-        icon={FileText}
-        tone="warning"
-        value={`${submittedAsg} / ${assignments.length}`}
-        label={`Assignments submitted${dueSoonAsg > 0 ? ` · ${dueSoonAsg} due soon` : ""}`}
-      />
-      <StatTile
-        icon={GraduationCap}
-        tone="positive"
-        value={overallPct != null ? `${overallPct}%` : "—"}
-        label="Current score · graded work"
-      />
-    </section>
-  );
-}
 
 function BodySkeleton() {
   return (
     <SkeletonScreen label="Loading your progress" className="flex flex-col gap-4">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-[82px] rounded-2xl" />
-        ))}
-      </div>
-      <Skeleton className="h-12 rounded-2xl" />
-      <Skeleton className="h-64 rounded-2xl" />
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <Skeleton className="h-64 w-full rounded-2xl" />
     </SkeletonScreen>
   );
 }
 
-export function CourseLearningPage({ course, initial }: { course: CourseDetailsDto; initial?: LearnerCourseResponse }) {
+export function CourseLearningPage({
+  course,
+  initial,
+}: {
+  course: CourseDetailsDto;
+  initial?: LearnerCourseResponse;
+}) {
+  const isUniversity = Boolean(course.isUniversityCourse);
   const [playing, setPlaying] = useState<LessonDto | null>(null);
   const { data: learning, isPending, isError, isRefetching, refetch } = useCourseLearningQuery(course, initial);
+  const { data: skillOsCatalog } = useCourses({ page: 1, pageSize: 12 });
+  const { data: universityCatalog } = useUniversityCourses({ page: 1, pageSize: 12 }, isUniversity);
+
+  const recommendedSkillOsCourse = useMemo(() => {
+    const items = skillOsCatalog?.items ?? [];
+    return items.find((c) => c.slug !== course.slug) ?? items[0];
+  }, [skillOsCatalog, course.slug]);
+
+  const otherUniversityCourses = useMemo(() => {
+    const items = universityCatalog?.items?.items ?? [];
+    const uniName = universityCatalog?.universityName || course.universityName || "University";
+    return items
+      .filter((c) => c.slug !== course.slug)
+      .map((c) => toCourseCardModel(c, true, uniName));
+  }, [universityCatalog, course.slug, course.universityName]);
+
+  const skillOsCarouselCourses = useMemo(() => {
+    const items = skillOsCatalog?.items ?? [];
+    return items
+      .filter((c) => c.slug !== course.slug)
+      .map((c) => toCourseCardModel(c, false));
+  }, [skillOsCatalog, course.slug]);
+
   const [tab, setTab] = useState<TabKey>("curriculum");
   const modules = useMemo(() => sortedModules(course.modules), [course.modules]);
-  const upcoming = useMemo(() => (learning ? upcomingItems(learning.items) : []), [learning]);
 
-  const tabs: { key: TabKey; label: string; count: string }[] = learning
-    ? [
-      { key: "curriculum", label: "Curriculum", count: String(modules.length) },
-      { key: "labs", label: "Labs", count: String(learning.items.filter((i) => i.kind === "lab").length) },
-      { key: "assignments", label: "Assignments", count: String(learning.items.filter((i) => i.kind === "assignment").length) },
-      { key: "resources", label: "Resources", count: String(learning.resources.length) },
-      {
-        key: "grades",
-        label: "Grades",
-        count: (() => {
-          const pct = gradeSummary(learning.items).overallPct;
-          return pct == null ? "—" : `${pct}%`;
-        })(),
-      },
-      { key: "announcements", label: "Announcements", count: String(learning.announcements.length) },
-    ]
+  const labsCount = learning?.items.filter((i) => i.kind === "lab").length ?? 0;
+  const resourcesCount = learning?.resources.length ?? 0;
+
+  const tabs: { key: TabKey; label: string }[] = learning
+    ? isUniversity
+      ? [
+          { key: "curriculum", label: "Curriculum" },
+          { key: "labs", label: "Labs" },
+          { key: "assignments", label: "Assignments" },
+          { key: "resources", label: "Resources" },
+          { key: "grades", label: "Grades" },
+          { key: "announcements", label: "Announcements" },
+        ]
+      : [
+          { key: "curriculum", label: "Curriculum" },
+          ...(labsCount > 0 ? [{ key: "labs" as const, label: "Labs" }] : []),
+          ...(resourcesCount > 0 ? [{ key: "resources" as const, label: "Resources" }] : []),
+        ]
     : [];
 
-  return (
-    <div className="flex flex-col gap-[22px] pb-12">
-      <Breadcrumb>
-        <BreadcrumbList className="text-[13px]">
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href={COURSES_PATH} />}>Courses</BreadcrumbLink>
-          </BreadcrumbItem>
-          {course.semester != null && (
-            <>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink render={<Link href={COURSES_PATH} />}>Semester {course.semester}</BreadcrumbLink>
-              </BreadcrumbItem>
-            </>
-          )}
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold">{course.title}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+  useEffect(() => {
+    if (!playing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPlaying(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [playing]);
 
-      <Hero course={course} learning={learning} onPlay={setPlaying} />
-      {playing && learning && <LessonPlayer key={playing.id} lesson={playing} slug={course.slug} position={learning.positions?.[playing.id] ?? 0} onClose={() => setPlaying(null)} />}
+  return (
+    <div className="flex flex-col pb-12">
+      <CourseHeroBanner course={course} modulesCount={modules.length} />
+
+      {playing && learning && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm sm:p-6"
+          onClick={() => setPlaying(null)}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <LessonPlayer
+              key={playing.id}
+              lesson={playing}
+              slug={course.slug}
+              position={learning.positions?.[playing.id] ?? 0}
+              onClose={() => setPlaying(null)}
+            />
+          </div>
+        </div>
+      )}
 
       {isPending ? (
-        <BodySkeleton />
+        <div className="mx-auto w-full max-w-[1220px] px-4 pt-6 sm:px-6">
+          <BodySkeleton />
+        </div>
       ) : isError || !learning ? (
-        <QueryErrorState what="your progress in this course" onRetry={() => refetch()} isRetrying={isRefetching} />
+        <div className="mx-auto w-full max-w-[1220px] px-4 pt-6 sm:px-6">
+          <QueryErrorState what="your progress in this course" onRetry={() => refetch()} isRetrying={isRefetching} />
+        </div>
       ) : (
-        <>
-          <Stats course={course} learning={learning} />
-
-          <div className="flex flex-wrap items-start gap-6">
-            <Tabs
-              value={tab}
-              onValueChange={(value) => setTab(value as TabKey)}
-              className="min-w-0 flex-[999_1_560px] gap-4"
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value as TabKey)}
+          className="w-full gap-0"
+        >
+          {/* Full-width flat single-row underline tab bar */}
+          <div className="relative z-10 w-full bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,0.16)]">
+            <TabsList
+              variant="line"
+              aria-label="Course sections"
+              className="mx-auto flex h-auto w-full max-w-[1220px] flex-nowrap items-center justify-start gap-7 overflow-x-auto rounded-none border-0 bg-transparent px-4 py-0 shadow-none sm:px-6 group-data-horizontal/tabs:h-auto"
             >
-              <TabsList
-                aria-label="Course sections"
-                className="flex h-auto w-full flex-wrap items-center justify-start gap-1 rounded-[14px] border border-slate-200 bg-white p-1.5 group-data-horizontal/tabs:h-auto"
-              >
-                {tabs.map((t) => (
-                  <TabsTrigger
-                    key={t.key}
-                    value={t.key}
-                    className="group/tab h-10 shrink-0 flex-none gap-2 rounded-[10px] border-0 bg-transparent px-3.5 py-0 text-[13px] font-medium whitespace-nowrap text-slate-600 shadow-none transition-colors after:hidden hover:bg-slate-50 hover:text-slate-900 data-active:bg-[#364DD2] data-active:font-semibold data-active:text-white data-active:shadow-none"
-                  >
-                    <span>{t.label}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 group-data-active/tab:bg-white/20 group-data-active/tab:text-white">
-                      {t.count}
-                    </span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              <TabsContent value="curriculum">
+              {tabs.map((t) => (
+                <TabsTrigger
+                  key={t.key}
+                  value={t.key}
+                  className="group/tab relative h-13 shrink-0 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-0 text-[14px] font-medium whitespace-nowrap text-slate-600 shadow-none outline-none ring-0 transition-colors after:hidden hover:text-slate-900 focus-visible:ring-0 data-active:border-[#364DD2] data-active:border-t-0 data-active:border-x-0 data-active:bg-transparent data-active:font-semibold data-active:text-[#364DD2] data-active:shadow-none data-active:ring-0"
+                >
+                  {t.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+
+          <div className="mx-auto flex w-full max-w-[1220px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8">
+            <div className="min-w-0">
+              <TabsContent value="curriculum" className="mt-0 flex flex-col gap-7">
+                <WhatYouWillLearnBox course={course} />
                 <CurriculumTab modules={modules} learning={learning} onPlay={setPlaying} />
               </TabsContent>
-              <TabsContent value="labs">
+              <TabsContent value="labs" className="mt-0">
                 <LabsTab items={learning.items} />
               </TabsContent>
-              <TabsContent value="assignments">
+              <TabsContent value="assignments" className="mt-0">
                 <AssignmentsTab items={learning.items} />
               </TabsContent>
-              <TabsContent value="resources">
+              <TabsContent value="resources" className="mt-0">
                 <ResourcesTab resources={learning.resources} modules={modules} />
               </TabsContent>
-              <TabsContent value="grades">
+              <TabsContent value="grades" className="mt-0">
                 <GradesTab items={learning.items} />
               </TabsContent>
-              <TabsContent value="announcements">
+              <TabsContent value="announcements" className="mt-0">
                 <AnnouncementsTab announcements={learning.announcements} />
               </TabsContent>
-            </Tabs>
+            </div>
 
-            <aside aria-label="Course tools" className="flex max-w-[380px] flex-[1_1_300px] flex-col gap-4">
-              <UpNextCard item={upcoming[0]} />
-              <DeadlinesCard items={upcoming} />
-              <StudyBuddyCard />
-              {course.instructor && <InstructorCard instructor={course.instructor} officeHours={learning.officeHours} />}
+            <aside aria-label="Recommended course" className="relative z-20 flex w-full flex-col gap-4 lg:-mt-[330px] lg:self-stretch">
+              <FloatingCourseCard course={course} recommended={recommendedSkillOsCourse} />
             </aside>
           </div>
-        </>
+
+          {((isUniversity && otherUniversityCourses.length > 0) || skillOsCarouselCourses.length > 0) && (
+            <div className="mt-12 flex w-full flex-col">
+              {isUniversity && otherUniversityCourses.length > 0 && (
+                <div className="relative w-full overflow-hidden border-y border-indigo-100/80 py-8">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(118deg, #e9efff 0%, #f5f3ff 42%, #ffffff 68%, #fff1e6 100%)",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-24 -left-16 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-[18%] -bottom-24 h-64 w-64 rounded-full bg-violet-300/20 blur-3xl"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-16 -right-12 h-72 w-72 rounded-full bg-orange-300/25 blur-3xl"
+                  />
+                  <div className="relative mx-auto w-full max-w-[1220px] px-4 sm:px-6">
+                    <CourseCarouselSection
+                      titlePrefix="Other"
+                      titleHighlight="Courses"
+                      highlightClass="text-orange-500"
+                      subtitle="More courses from your university curriculum."
+                      courses={otherUniversityCourses}
+                      fallbackThumbnailUrl="/courses/default-course-banner-alt.jpg"
+                      logoUrl={universityCatalog?.universityLogoUrl}
+                      logoAlt={universityCatalog?.universityName || course.universityName || "University logo"}
+                    />
+                  </div>
+                </div>
+              )}
+              {skillOsCarouselCourses.length > 0 && (
+                <div className="w-full bg-white pt-8">
+                  <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6">
+                    <CourseCarouselSection
+                      titlePrefix="SkillOS"
+                      titleHighlight="Courses"
+                      highlightClass="text-[#364DD2]"
+                      subtitle="Industry-ready programs to level up your skills."
+                      courses={skillOsCarouselCourses}
+                      fallbackThumbnailUrl="/courses/default-course-banner.jpg"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <TestimonialsSection course={course} />
+
+          <div className="mx-auto w-full max-w-[1220px] px-4 pt-4 pb-6 sm:px-6">
+            <ProfessionalFaqSection
+              items={COURSE_LEARNING_FAQS}
+              description="Quick answers about lessons, hands-on labs, assignments, grades, and studying on SkillOS."
+            />
+          </div>
+        </Tabs>
       )}
     </div>
   );

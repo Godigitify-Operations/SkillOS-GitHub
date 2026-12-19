@@ -22,7 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { StudentPortalShell } from "@/components/layout/student-portal-shell";
+import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
 import { useSession } from "@/lib/auth/use-session";
 import { api } from "@/api/client";
@@ -781,15 +781,15 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
 
   if (detailQuery.isLoading) {
     return (
-      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+      <StudentPageLayout fullWidth noPadding>
         <div className="min-h-[calc(100vh-84px)] animate-pulse bg-[#F8FAFC] p-6" />
-      </StudentPortalShell>
+      </StudentPageLayout>
     );
   }
 
   if (detailQuery.isError || !contest) {
     return (
-      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+      <StudentPageLayout fullWidth noPadding>
         <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
           <div className="max-w-md rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
             <h1 className="text-[20px] font-semibold text-[#0F172A]">
@@ -807,13 +807,13 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
             </Link>
           </div>
         </div>
-      </StudentPortalShell>
+      </StudentPageLayout>
     );
   }
 
   if (proctoring.testCancelled || contest.isTestCancelled) {
     return (
-      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+      <StudentPageLayout fullWidth noPadding>
         <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
           <div className="max-w-md rounded-[16px] border border-[#EF4444]/30 bg-white p-8 text-center shadow-xs">
             <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626]">
@@ -839,13 +839,13 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
             </Link>
           </div>
         </div>
-      </StudentPortalShell>
+      </StudentPageLayout>
     );
   }
 
   if (contest.studentAction === "upcoming" || contest.studentAction === "enroll") {
     return (
-      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+      <StudentPageLayout fullWidth noPadding>
         <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
           <div className="max-w-md rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
             <h1 className="text-[20px] font-semibold text-[#0F172A]">
@@ -865,13 +865,13 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
             </Link>
           </div>
         </div>
-      </StudentPortalShell>
+      </StudentPageLayout>
     );
   }
 
   if (contest.phase === "ended" || contest.hasSubmitted) {
     return (
-      <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+      <StudentPageLayout fullWidth noPadding>
         <div className="flex min-h-[calc(100vh-84px)] items-center justify-center bg-[#F8FAFC] p-6">
           <div className="max-w-md rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
             <h1 className="text-[20px] font-semibold text-[#0F172A]">
@@ -901,12 +901,12 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
             </div>
           </div>
         </div>
-      </StudentPortalShell>
+      </StudentPageLayout>
     );
   }
 
   return (
-    <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+    <StudentPageLayout fullWidth noPadding>
       <div className="flex min-h-[calc(100vh-84px)] flex-col bg-[#F8FAFC] text-[#0F172A]">
         {/* Main Workspace */}
         <div className="grid flex-1 grid-cols-1 border-t border-[#D0D2D4] lg:grid-cols-12">
@@ -1562,6 +1562,6 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
           </div>
         )}
       </div>
-    </StudentPortalShell>
+    </StudentPageLayout>
   );
 }

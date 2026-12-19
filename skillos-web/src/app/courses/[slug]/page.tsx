@@ -77,7 +77,7 @@ export default async function CourseDetailsPage({
     }
     if (!enrolled) notFound();
     return (
-      <LearnerShell>
+      <LearnerShell fullWidth noPadding>
         <CourseLearningPage course={enrolled.course} initial={enrolled} />
       </LearnerShell>
     );
@@ -97,11 +97,15 @@ export default async function CourseDetailsPage({
 
   if (enrolled) {
     return (
-      <LearnerShell>
+      <LearnerShell fullWidth noPadding>
         <CourseLearningPage course={enrolled.course} initial={enrolled} />
       </LearnerShell>
     );
   }
 
-  return <CourseDetailsView course={course} />;
+  return (
+    <LearnerShell fullWidth noPadding>
+      <CourseDetailsView course={course} />
+    </LearnerShell>
+  );
 }

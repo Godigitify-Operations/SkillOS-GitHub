@@ -1,89 +1,206 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Code2, Download, FileText, PlayCircle } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, ChevronDown, Code2, Download, FileText } from "lucide-react";
 import type { LessonDto, ModuleDto } from "@/services/courses-api";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { IconTile } from "@/components/shared/icon-tile";
-import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import { ProgressBar } from "@/components/shared/progress-bar";
+import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import type { SubmissionItem } from "@/features/submissions/data/types";
-import { primaryAction, triesLabel } from "@/features/submissions/utils/submission-format";
+import { primaryAction } from "@/features/submissions/utils/submission-format";
 import { studentSubmissionPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { CourseLearning, CourseResource, LessonState } from "../data/types";
-import { itemsByModule, lessonState, moduleProgress, sortedLessons, workStatusPill, type ModuleState } from "../utils/course-learning";
+import {
+  itemsByModule,
+  lessonState,
+  moduleProgress,
+  sortedLessons,
+  workStatusPill,
+} from "../utils/course-learning";
 import { ResourceButton } from "./course-work-tabs";
 
 const LESSON_BADGE: Record<LessonState, { tone: StatusTone; label: string; action: string }> = {
-  watched: { tone: "positive", label: "Watched", action: "Rewatch" },
+  watched: { tone: "positive", label: "Completed", action: "Rewatch" },
   "in-progress": { tone: "info", label: "In progress", action: "Resume" },
   "not-started": { tone: "neutral", label: "Not started", action: "Watch" },
 };
 
-const MODULE_BADGE: Record<ModuleState, { tone: StatusTone; label: string } | null> = {
-  done: { tone: "positive", label: "Completed" },
-  active: { tone: "info", label: "In progress" },
-  "not-started": null,
-};
+function ChevronStack({ done }: { done?: boolean }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [count, setCount] = useState(2);
 
-function isVideo(lesson: LessonDto) {
-  return lesson.lessonType.toLowerCase().includes("video");
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const h = el.clientHeight;
+      if (h < 56) setCount(1);
+      else if (h < 130) setCount(2);
+      else setCount(3);
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative mt-1 flex w-[28px] flex-1 flex-col items-center">
+      <div className="flex h-full w-full flex-col -space-y-[6px]">
+        {Array.from({ length: count }, (_, idx) => (
+          <span
+            key={idx}
+            className={cn(
+              "block w-full flex-1",
+              done
+                ? idx % 2 === 0
+                  ? "bg-emerald-200/90"
+                  : "bg-emerald-100/90"
+                : idx % 2 === 0
+                  ? "bg-[#cdd8f8]"
+                  : "bg-[#e1e8fc]",
+            )}
+            style={{
+              clipPath:
+                "polygon(0 0, 50% 10px, 100% 0, 100% calc(100% - 10px), 50% 100%, 0 calc(100% - 10px))",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
-function Row({
-  icon,
+function RoadmapBlock({
+  icon: Icon,
   title,
-  meta,
-  badge,
-  action,
-  indent,
+  subtitle,
+  primaryButton,
+  done,
+  isLast,
+  children,
 }: {
-  icon: React.ReactNode;
+  icon: typeof BookOpen;
   title: string;
-  meta: string;
-  badge?: React.ReactNode;
-  action: React.ReactNode;
-  indent?: boolean;
+  subtitle: string;
+  primaryButton?: React.ReactNode;
+  done?: boolean;
+  isLast?: boolean;
+  children: React.ReactNode;
 }) {
   return (
-    <li
-      className={cn(
-        "flex flex-wrap items-center gap-3.5 border-b border-dashed border-[#EEF0F5] py-3 last:border-b-0",
-        indent && "sm:pl-11",
-      )}
-    >
-      {icon}
-      <div className="min-w-0 flex-1">
-        <div className="text-sm leading-5 font-semibold text-slate-900">{title}</div>
-        <div className="mt-0.5 text-xs text-slate-500">{meta}</div>
+    <div className="flex items-stretch gap-4">
+      {/* Left vertical stack of actual chevron arrow shapes */}
+      <div className="hidden w-12 shrink-0 flex-col items-center sm:flex" aria-hidden="true">
+        <span
+          className={cn(
+            "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-white ring-4 ring-white shadow-sm",
+            done ? "bg-emerald-600" : "bg-[#364DD2]",
+          )}
+        >
+          {done ? (
+            <Check className="size-5" strokeWidth={2.5} />
+          ) : (
+            <Icon className="size-5" strokeWidth={2} />
+          )}
+        </span>
+        <ChevronStack done={done} />
       </div>
-      {badge}
-      {action}
+
+      {/* Right white card */}
+      <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-slate-200/85 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "text-[16px] font-semibold",
+                  done ? "text-emerald-700" : "text-[#364DD2]",
+                )}
+              >
+                {title}
+              </span>
+              <span
+                className={cn(
+                  "flex size-5 items-center justify-center rounded-full",
+                  done ? "bg-emerald-50 text-emerald-600" : "bg-indigo-50 text-[#364DD2]",
+                )}
+              >
+                <ArrowUpRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="mt-0.5 text-[12.5px] font-medium text-slate-500">{subtitle}</div>
+          </div>
+          {primaryButton}
+        </div>
+
+        <ul className="m-0 list-none px-5 py-2.5">
+          {children}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function TimelineRow({
+  title,
+  badge,
+  action,
+}: {
+  dotState: "done" | "active" | "idle";
+  title: string;
+  badge?: React.ReactNode;
+  action: React.ReactNode;
+}) {
+  return (
+    <li className="group flex flex-wrap items-center gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-slate-50/80 sm:flex-nowrap">
+      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-slate-700 group-hover:text-slate-900">
+        {title}
+      </span>
+      <div className="flex shrink-0 items-center gap-2">
+        {badge}
+        {action}
+      </div>
     </li>
   );
 }
 
-function LessonRow({ lesson, state, onPlay }: { lesson: LessonDto; state: LessonState; onPlay: (lesson: LessonDto) => void }) {
+function LessonRow({
+  lesson,
+  state,
+  onPlay,
+}: {
+  lesson: LessonDto;
+  state: LessonState;
+  onPlay: (lesson: LessonDto) => void;
+}) {
   const badge = LESSON_BADGE[state];
+  const dotState = state === "watched" ? "done" : state === "in-progress" ? "active" : "idle";
   const resume = state === "in-progress";
-  const Icon = isVideo(lesson) ? PlayCircle : BookOpen;
+
   return (
-    <Row
-      icon={<IconTile icon={Icon} tone="info" size="sm" />}
+    <TimelineRow
+      dotState={dotState}
       title={`${lesson.lessonNumber} · ${lesson.title}`}
-      meta={[lesson.lessonType, lesson.durationFormatted].filter(Boolean).join(" · ")}
-      badge={<DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />}
+      badge={
+        state !== "not-started" ? (
+          <DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />
+        ) : undefined
+      }
       action={
         <Button
           size="sm"
-          variant={resume ? "default" : "outline"}
+          variant={resume ? "default" : "ghost"}
           className={cn(
-            "h-9 rounded-[10px] px-3.5 text-[13px] font-semibold",
-            !resume && "border-border text-primary hover:bg-muted",
+            "h-7.5 rounded-md px-2.5 text-[12px] font-semibold",
+            resume
+              ? "bg-[#3b6ff5] text-white hover:bg-[#2d5ce0]"
+              : "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
           )}
           onClick={() => onPlay(lesson)}
         >
@@ -95,30 +212,31 @@ function LessonRow({ lesson, state, onPlay }: { lesson: LessonDto; state: Lesson
 }
 
 function ItemRow({ item }: { item: SubmissionItem }) {
-  const isLab = item.kind === "lab";
   const badge = workStatusPill(item);
   const action = primaryAction(item);
-  const metaParts = [
-    `${item.points} pts`,
-    isLab ? triesLabel(item) : item.submissionFormat ?? "File or link",
-    item.testsPassed != null && item.testsTotal != null ? `auto-tests ${item.testsPassed}/${item.testsTotal}` : null,
-  ].filter(Boolean);
+  const dotState = item.status === "graded" ? "done" : item.status === "awaiting" ? "active" : "idle";
+  const showBadge = badge.label !== "No due date";
+  const highlightAction = item.status === "todo" && badge.label.toLowerCase().includes("missed");
 
   return (
-    <Row
-      indent={isLab}
-      icon={<IconTile icon={isLab ? Code2 : FileText} tone={isLab ? "accent" : "warning"} size="sm" />}
-      title={`${item.code} · ${item.title}`}
-      meta={metaParts.join(" · ")}
-      badge={<DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />}
+    <TimelineRow
+      dotState={dotState}
+      title={item.title}
+      badge={
+        showBadge ? (
+          <DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />
+        ) : undefined
+      }
       action={
         <Button
           size="sm"
           nativeButton={false}
-          variant={action.primary ? "default" : "outline"}
+          variant={highlightAction ? "default" : "ghost"}
           className={cn(
-            "h-9 rounded-[10px] px-3.5 text-[13px] font-semibold",
-            !action.primary && "border-border text-primary hover:bg-muted",
+            "h-7.5 rounded-md px-2.5 text-[12px] font-semibold",
+            highlightAction
+              ? "bg-[#3b6ff5] text-white hover:bg-[#2d5ce0]"
+              : "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
           )}
           render={<Link href={studentSubmissionPath(item.id)} />}
         >
@@ -131,98 +249,269 @@ function ItemRow({ item }: { item: SubmissionItem }) {
 
 function ResourceRow({ resource }: { resource: CourseResource }) {
   return (
-    <Row
-      icon={<IconTile icon={Download} tone="positive" size="sm" />}
+    <TimelineRow
+      dotState="idle"
       title={resource.title}
-      meta={resource.meta}
       action={<ResourceButton resource={resource} />}
     />
   );
 }
 
-export function CurriculumTab({ modules, learning, onPlay }: { modules: ModuleDto[]; learning: CourseLearning; onPlay: (lesson: LessonDto) => void }) {
-  const byModule = useMemo(() => itemsByModule(learning.items), [learning.items]);
+export function CurriculumTab({
+  modules,
+  learning,
+  onPlay,
+}: {
+  modules: ModuleDto[];
+  learning?: CourseLearning;
+  onPlay?: (lesson: LessonDto) => void;
+}) {
+  const byModule = useMemo(
+    () => (learning ? itemsByModule(learning.items) : new Map<number, SubmissionItem[]>()),
+    [learning],
+  );
   const activeId = useMemo(
-    () => modules.find((m) => moduleProgress(m, learning).state === "active")?.id ?? modules[0]?.id,
+    () =>
+      (learning
+        ? modules.find((m) => moduleProgress(m, learning).state === "active")?.id
+        : undefined) ?? modules[0]?.id,
     [modules, learning],
   );
   const [open, setOpen] = useState<string[]>(activeId ? [activeId] : []);
   const allOpen = modules.length > 0 && open.length === modules.length;
 
+  const toggleModule = (id: string) => {
+    setOpen((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
+
   if (modules.length === 0) {
     return (
-      <Card className="rounded-2xl p-6 text-sm text-slate-600">
+      <Card className="rounded-lg p-6 text-sm text-slate-600">
         Your instructor hasn&apos;t published the curriculum for this course yet.
       </Card>
     );
   }
 
+  const totalLessons = modules.reduce((sum, m) => sum + m.lessons.length, 0);
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="m-0 text-lg font-bold text-slate-900">Course curriculum</h2>
-          <p className="mt-0.5 mb-0 text-[13px] text-slate-500">Modules open as your instructor schedules them.</p>
+          <h2 className="m-0 text-[22px] font-bold tracking-tight text-slate-900">Course content</h2>
+          <p className="mt-1 mb-0 text-[13px] text-slate-500">
+            {modules.length} {modules.length === 1 ? "section" : "sections"} · {totalLessons}{" "}
+            {totalLessons === 1 ? "lecture" : "lectures"}
+          </p>
         </div>
-        <Button
-          variant="outline"
-          className="h-[38px] rounded-[10px] border-slate-200 bg-white px-3.5 text-[13px] font-semibold text-slate-700"
+        <button
+          type="button"
+          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[#364DD2] transition-colors hover:text-[#2838A6]"
           onClick={() => setOpen(allOpen ? [] : modules.map((m) => m.id))}
         >
-          {allOpen ? "Collapse all" : "Expand all"}
-        </Button>
+          {allOpen ? "Collapse all sections" : "Expand all sections"}
+        </button>
       </div>
 
-      <Accordion multiple value={open} onValueChange={(value) => setOpen(value as string[])} className="gap-3">
+      <div className="flex flex-col gap-3.5">
         {modules.map((module, index) => {
           const number = index + 1;
-          const progress = moduleProgress(module, learning);
-          const badge = MODULE_BADGE[progress.state];
+          const isOpen = open.includes(module.id);
+          const progress = learning ? moduleProgress(module, learning) : null;
+          const isDone = progress?.state === "done";
+          const lessons = sortedLessons(module);
+          const firstUnwatched =
+            learning
+              ? (lessons.find((l) => lessonState(learning, l.id) !== "watched") ?? lessons[0])
+              : undefined;
           const items = byModule.get(number) ?? [];
-          const labsCount = items.filter((i) => i.kind === "lab").length;
-          const asgCount = items.filter((i) => i.kind === "assignment").length;
-          const resources = learning.resources.filter((r) => r.moduleNumber === number);
+          const labs = items.filter((i) => i.kind === "lab");
+          const assignments = items.filter((i) => i.kind === "assignment");
+          const resources = learning?.resources.filter((r) => r.moduleNumber === number) ?? [];
 
           const metaParts = [
             module.lessonCountSummary ?? `${module.lessons.length} ${module.lessons.length === 1 ? "lesson" : "lessons"}`,
-            labsCount > 0 ? `${labsCount} ${labsCount === 1 ? "lab" : "labs"}` : null,
-            asgCount > 0 ? `${asgCount} ${asgCount === 1 ? "assignment" : "assignments"}` : null,
+            labs.length > 0 ? `${labs.length} ${labs.length === 1 ? "lab" : "labs"}` : null,
+            assignments.length > 0 ? `${assignments.length} ${assignments.length === 1 ? "assignment" : "assignments"}` : null,
             resources.length > 0 ? `${resources.length} ${resources.length === 1 ? "resource" : "resources"}` : null,
           ].filter(Boolean);
 
+          const hasLabs = labs.length > 0;
+          const hasAsg = assignments.length > 0;
+          const hasRes = resources.length > 0;
+
           return (
-            <AccordionItem key={module.id} value={module.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white not-last:border-b">
-              <AccordionTrigger className="items-center gap-3.5 rounded-none px-[18px] py-4 hover:no-underline">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E8EDFF] text-[15px] font-extrabold text-[#2838A6]">
-                  {String(number).padStart(2, "0")}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="text-[15px] font-bold text-slate-900">{module.title}</span>
-                  <span className="text-xs font-normal text-slate-500">{metaParts.join(" · ")}</span>
-                  <span className="flex max-w-[360px] items-center gap-2.5">
-                    <ProgressBar value={progress.pct} label={`${module.title} progress`} className="flex-1" />
-                    <span className="text-xs font-semibold text-slate-700">{progress.pct}%</span>
+            <section
+              key={module.id}
+              className={cn(
+                "overflow-hidden rounded-xl border bg-white transition-all",
+                isOpen
+                  ? "border-slate-200 shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]"
+                  : "border-slate-200/90 hover:shadow-[0_4px_16px_-10px_rgba(15,23,42,0.12)]",
+              )}
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => toggleModule(module.id)}
+                className="flex w-full cursor-pointer items-start justify-between gap-4 border-0 bg-white px-6 py-5 text-left transition-colors hover:bg-slate-50/40"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-5">
+                  <span
+                    className={cn(
+                      "flex size-12 shrink-0 items-center justify-center rounded-full text-[20px] font-bold tabular-nums",
+                      isDone
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-[#edf2fc] text-[#1e293b]",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {isDone ? <Check className="size-5" strokeWidth={2.5} /> : number}
                   </span>
-                </span>
-                {badge && <DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold" />}
-              </AccordionTrigger>
-              <AccordionContent className="border-t border-[#EEF0F5] px-[18px] pt-2 pb-3.5">
-                <ul className="m-0 list-none p-0">
-                  {sortedLessons(module).map((lesson) => (
-                    <LessonRow key={lesson.id} lesson={lesson} state={lessonState(learning, lesson.id)} onPlay={onPlay} />
-                  ))}
-                  {items.map((item) => (
-                    <ItemRow key={item.id} item={item} />
-                  ))}
-                  {resources.map((resource) => (
-                    <ResourceRow key={resource.id} resource={resource} />
-                  ))}
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[17px] leading-snug font-bold text-slate-900">
+                      {module.title}
+                    </div>
+                    <div className="mt-1 text-[13.5px] text-slate-500">
+                      {metaParts.join(" · ")}
+                    </div>
+                    {progress && (
+                      <div className="mt-2.5 flex items-center gap-3">
+                        <ProgressBar
+                          value={progress.pct}
+                          label={`${module.title} progress`}
+                          className="h-1.5 w-36 flex-none"
+                        />
+                        <span
+                          className={cn(
+                            "text-[12.5px] font-semibold tabular-nums",
+                            isDone ? "text-emerald-700" : "text-slate-700",
+                          )}
+                        >
+                          {progress.pct}% Completed
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <ChevronDown
+                  className={cn(
+                    "mt-1 size-4.5 shrink-0 text-slate-400 transition-transform duration-200",
+                    isOpen && "rotate-180",
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isOpen && (
+                <div className="flex flex-col gap-4 bg-white px-6 pt-1 pb-6">
+                  {lessons.length > 0 && (
+                    <RoadmapBlock
+                      icon={BookOpen}
+                      title="Lessons"
+                      subtitle={`${lessons.length} ${lessons.length === 1 ? "Lesson" : "Lessons"} · Video lectures`}
+                      done={isDone}
+                      isLast={!hasLabs && !hasAsg && !hasRes}
+                      primaryButton={
+                        onPlay && firstUnwatched ? (
+                          <Button
+                            size="sm"
+                            className="h-8.5 rounded-lg bg-[#364DD2] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2c3fb0]"
+                            onClick={() => onPlay(firstUnwatched)}
+                          >
+                            {progress?.state === "active"
+                              ? "Continue"
+                              : isDone
+                                ? "Review"
+                                : "Start"}
+                          </Button>
+                        ) : undefined
+                      }
+                    >
+                      {lessons.map((lesson) =>
+                        onPlay && learning ? (
+                          <LessonRow
+                            key={lesson.id}
+                            lesson={lesson}
+                            state={lessonState(learning, lesson.id)}
+                            onPlay={onPlay}
+                          />
+                        ) : (
+                          <TimelineRow
+                            key={lesson.id}
+                            dotState="idle"
+                            title={`${lesson.lessonNumber} · ${lesson.title}`}
+                            action={
+                              lesson.durationFormatted ? (
+                                <span className="text-[12px] font-medium text-slate-400 tabular-nums">
+                                  {lesson.durationFormatted}
+                                </span>
+                              ) : null
+                            }
+                          />
+                        ),
+                      )}
+                    </RoadmapBlock>
+                  )}
+
+                  {hasLabs && (
+                    <RoadmapBlock
+                      icon={Code2}
+                      title="Hands-on Labs"
+                      subtitle={`${labs.length} ${labs.length === 1 ? "Lab" : "Labs"} · Practice problems`}
+                      done={labs.every((l) => l.status === "graded")}
+                      isLast={!hasAsg && !hasRes}
+                      primaryButton={
+                        <Button
+                          size="sm"
+                          nativeButton={false}
+                          render={<Link href={studentSubmissionPath(labs[0].id)} />}
+                          className="h-8.5 rounded-lg bg-[#364DD2] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2c3fb0]"
+                        >
+                          Start
+                        </Button>
+                      }
+                    >
+                      {labs.map((item) => (
+                        <ItemRow key={item.id} item={item} />
+                      ))}
+                    </RoadmapBlock>
+                  )}
+
+                  {hasAsg && (
+                    <RoadmapBlock
+                      icon={FileText}
+                      title="Assignments"
+                      subtitle={`${assignments.length} ${assignments.length === 1 ? "Assignment" : "Assignments"} · Graded work`}
+                      done={assignments.every((a) => a.status === "graded")}
+                      isLast={!hasRes}
+                    >
+                      {assignments.map((item) => (
+                        <ItemRow key={item.id} item={item} />
+                      ))}
+                    </RoadmapBlock>
+                  )}
+
+                  {hasRes && (
+                    <RoadmapBlock
+                      icon={Download}
+                      title="Resources"
+                      subtitle={`${resources.length} ${resources.length === 1 ? "File" : "Files"} · Study notes & references`}
+                      isLast
+                    >
+                      {resources.map((resource) => (
+                        <ResourceRow key={resource.id} resource={resource} />
+                      ))}
+                    </RoadmapBlock>
+                  )}
+                </div>
+              )}
+            </section>
           );
         })}
-      </Accordion>
+      </div>
     </div>
   );
 }

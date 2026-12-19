@@ -39,6 +39,7 @@ export function UpNextCard({ item }: { item: SubmissionItem | undefined }) {
       <Button
         variant="secondary"
         className="mt-1 h-11 bg-white text-sm font-bold text-primary hover:bg-white/90"
+        nativeButton={false}
         render={<Link href={studentSubmissionPath(item.id)} />}
       >
         {primaryAction(item, now).label}

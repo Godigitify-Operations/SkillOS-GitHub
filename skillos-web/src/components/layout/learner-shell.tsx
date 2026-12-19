@@ -39,7 +39,15 @@ function useLearnerShellContext(): LearnerShellContextValue {
   return context;
 }
 
-export function LearnerShell({ children }: { children: React.ReactNode }) {
+export function LearnerShell({
+  children,
+  fullWidth,
+  noPadding,
+}: {
+  children: React.ReactNode;
+  fullWidth?: boolean;
+  noPadding?: boolean;
+}) {
   const pathname = usePathname();
   const [header, setHeader] = useState<LearnerHeaderConfig | null>(null);
   const [searchPlaceholder, setSearchPlaceholder] = useState<string | null>(null);
@@ -65,6 +73,8 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
         searchPlaceholder={searchPlaceholder ?? undefined}
         searchValue={search}
         onSearchChange={setSearch}
+        fullWidth={fullWidth}
+        noPadding={noPadding}
       >
         {children}
       </StudentPageLayout>

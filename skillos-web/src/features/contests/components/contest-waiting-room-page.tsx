@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { ContestNavButton } from "./contest-nav-button";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
-import { StudentPortalShell } from "@/components/layout/student-portal-shell";
+import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
 import { useLearnerContestDetailQuery } from "../hooks/use-learner-contests";
 
@@ -149,7 +149,7 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
   };
 
   return (
-    <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+    <StudentPageLayout fullWidth noPadding>
       <div className="relative flex min-h-[calc(100vh-84px)] flex-col justify-center bg-[#F8FAFC] text-[#0F172A]">
         <CornerWavesBackground />
 
@@ -486,6 +486,6 @@ export function ContestWaitingRoomPage({ slug }: { slug: string }) {
           )}
         </div>
       </div>
-    </StudentPortalShell>
+    </StudentPageLayout>
   );
 }

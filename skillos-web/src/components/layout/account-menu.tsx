@@ -11,6 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { STUDENT_SETTINGS_PATH, STUDENT_SKILL_PASSPORT_PATH } from "@/lib/routes";
 import { NAV_ICON, NAV_ROW, NAV_ROW_IDLE } from "./nav-row";
 
 /**
@@ -44,8 +45,8 @@ interface AccountMenuItem {
 }
 
 export const ACCOUNT_MENU_ITEMS: readonly AccountMenuItem[] = [
-  { label: "Account Centre", href: "/account", icon: UserCog, ready: false },
-  { label: "View Profile", href: "/profile", icon: User, ready: false },
+  { label: "Account Centre", href: STUDENT_SETTINGS_PATH, icon: UserCog, ready: true },
+  { label: "Skill Passport", href: STUDENT_SKILL_PASSPORT_PATH, icon: User, ready: true },
 ] as const;
 
 /**
