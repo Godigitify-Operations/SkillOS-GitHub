@@ -1,6 +1,6 @@
 "use client";
 
-import { User, MoreVertical } from "lucide-react";
+import { User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -23,12 +23,8 @@ export function StudentProfilePill() {
 
   if (isPending && isProfileLoading) {
     return (
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-11 rounded-full bg-[#D2DAFE]/60" />
-        <div className="hidden flex-col gap-1.5 sm:flex">
-          <Skeleton className="h-3.5 w-20" />
-          <Skeleton className="h-3 w-28" />
-        </div>
+      <div className="flex items-center gap-1.5">
+        <Skeleton className="size-9 rounded-full bg-[#D2DAFE]/60" />
       </div>
     );
   }
@@ -48,33 +44,28 @@ export function StudentProfilePill() {
     (user?.userName && !user.userName.includes("@") ? user.userName : null) ||
     parsedFallback;
 
-  const email =
-    profile?.email ||
-    (user?.userName?.includes("@") ? user.userName : "") ||
-    profile?.userName ||
-    "";
-
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         suppressHydrationWarning
-        className="group flex items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3546CA]/30 cursor-pointer"
+        className="group flex cursor-pointer items-center gap-1.5 rounded-full p-1 text-left transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3546CA]/30"
         aria-label="Student profile menu"
       >
         {/* Soft Blue Avatar Circle */}
-        <Avatar className="size-11 shadow-2xs">
+        <Avatar className="size-9 shadow-2xs">
           <AvatarImage src={profile?.profileImageUrl ?? undefined} alt={name} />
           <AvatarFallback className="bg-[#D2DAFE] text-[#3546CA]">
-            <User className="size-5" />
+            <User className="size-4" />
           </AvatarFallback>
         </Avatar>
-        <div className="hidden flex-col text-left sm:flex max-w-[160px]">
-          <span className="text-xs font-bold text-slate-900 leading-tight truncate">{name}</span>
-          <span className="text-[11px] font-medium text-slate-700 leading-tight truncate">{email || "No email"}</span>
-        </div>
-        <div className="p-1 text-slate-600 transition-colors group-hover:text-slate-900">
-          <MoreVertical className="size-4" />
-        </div>
+        <svg
+          viewBox="0 0 10 6"
+          className="h-1.5 w-2.5 shrink-0 text-slate-500 transition-transform duration-150 group-hover:text-slate-900 group-aria-[expanded=true]:rotate-180"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M0 0.5L5 5.5L10 0.5H0Z" />
+        </svg>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

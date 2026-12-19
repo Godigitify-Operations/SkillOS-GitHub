@@ -1,24 +1,36 @@
 "use client";
 
-import Image from "next/image";
+import { useState } from "react";
 import Link from "next/link";
-import { SkillOSLogo } from "@/components/brand/skillos-logo";
-import { Search, Bell } from "lucide-react";
-import { toast } from "sonner";
+import { usePathname } from "next/navigation";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarInset,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
-  useSidebar,
-} from "@/components/ui/sidebar";
-import { StudentSidebarNav } from "./student-sidebar-nav";
-import { StudentProfilePill } from "./student-profile-pill";
-import { DASHBOARD_PATH } from "@/lib/routes";
+  Bell,
+  FileCheck2,
+  FileText,
+  LayoutDashboard,
+  Menu,
+  Terminal,
+  Trophy,
+} from "lucide-react";
+import { toast } from "sonner";
+import { SkillOSLogo } from "@/components/brand/skillos-logo";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useSession } from "@/lib/auth/use-session";
+import { comingSoon } from "@/lib/coming-soon";
+import {
+  CODE_STUDIO_PATH,
+  COLLABORATE_PATH,
+  COMPILER_PATH,
+  COURSES_PATH,
+  DASHBOARD_PATH,
+  STUDENT_CONTESTS_PATH,
+  STUDENT_LEADERBOARD_PATH,
+  STUDENT_SUBMISSIONS_PATH,
+} from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { MenuType } from "@/services/types/enums";
+import { hasPage } from "./implemented-routes";
+import { StudentProfilePill } from "./student-profile-pill";
 
 interface StudentPageLayoutProps {
   children: React.ReactNode;
@@ -31,60 +43,69 @@ interface StudentPageLayoutProps {
   className?: string;
 }
 
-/**
- * Standard Student Portal Page Layout:
- * - Shared left sidebar (280px) with Techlearns brand logo and SidebarNav
- * - Responsive mobile drawer with backdrop and smooth translate transition
- * - Unified top navbar (#338:5857) with identical searchbar (#338:5858),
- *   notification bell with red dot badge (#338:5865), and student profile pill (#338:5873)
- * - Responsive content body with max-w-[1720px] space-y-8
- */
-function StudentBrandHeader() {
-  const { state, isMobile, setOpenMobile } = useSidebar();
-  const collapsed = state === "collapsed" && !isMobile;
-
-  return (
-    <div
-      className={cn(
-        "flex h-[72px] shrink-0 items-center border-b border-slate-200/70 lg:h-[84px]",
-        collapsed ? "justify-center px-2" : "px-5",
-      )}
-    >
-      <Link
-        href={DASHBOARD_PATH}
-        onClick={() => setOpenMobile(false)}
-        className="flex items-center transition-opacity hover:opacity-90"
-        aria-label="SkillOS — home"
-      >
-        {collapsed ? (
-          <div className="flex size-10 items-center justify-center rounded-xl bg-slate-100 ring-1 ring-slate-200/80 transition-colors hover:bg-slate-200/70">
-            <Image
-              src="/brand/skillos-mark.svg"
-              alt="SkillOS"
-              width={24}
-              height={24}
-              priority
-              className="size-6 object-contain"
-            />
-          </div>
-        ) : (
-          <SkillOSLogo className="h-9" />
-        )}
-      </Link>
-    </div>
-  );
+interface StudentNavItem {
+  id: string;
+  label: string;
+  route: string;
+  icon: React.ComponentType<{ className?: string }>;
+  menuType?: MenuType;
 }
 
+const STUDENT_NAV_ITEMS: StudentNavItem[] = [
+  { id: "dashboard", label: "Dashboard", route: DASHBOARD_PATH, icon: LayoutDashboard },
+  { id: "courses", label: "Courses", route: COURSES_PATH, icon: FileText },
+  { id: "submissions", label: "Submissions", route: STUDENT_SUBMISSIONS_PATH, icon: FileCheck2 },
+  {
+    id: "contests",
+    label: "Contests",
+    route: STUDENT_CONTESTS_PATH,
+    icon: Trophy,
+    menuType: MenuType.StudentContests,
+  },
+  { id: "compiler", label: "Compiler", route: COMPILER_PATH, icon: Terminal },
+];
+
+function isStudentRouteActive(pathname: string, route: string): boolean {
+  if (route === COURSES_PATH) {
+    return (
+      pathname.startsWith(COURSES_PATH) ||
+      pathname.startsWith(CODE_STUDIO_PATH) ||
+      pathname.startsWith(COLLABORATE_PATH)
+    );
+  }
+  if (route === STUDENT_CONTESTS_PATH) {
+    return (
+      pathname === STUDENT_CONTESTS_PATH ||
+      pathname.startsWith(`${STUDENT_CONTESTS_PATH}/`) ||
+      pathname.startsWith(STUDENT_LEADERBOARD_PATH)
+    );
+  }
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+/**
+ * Standard Student Portal Page Layout:
+ * - No left sidebar — clean horizontal top navbar with brand logo, primary nav links
+ *   (active link indicated by a bottom underline), notifications, and student profile menu.
+ * - Responsive content body with max-w-[1720px] space-y-6.
+ */
 export function StudentPageLayout({
   children,
-  searchPlaceholder = "Search",
-  searchValue,
-  onSearchChange,
   headerLeft,
   fullWidth = false,
   noPadding = false,
   className,
 }: StudentPageLayoutProps) {
+  const pathname = usePathname();
+  const { canSeeMenu, isLoading } = useSession();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const visibleNavItems = isLoading
+    ? STUDENT_NAV_ITEMS
+    : STUDENT_NAV_ITEMS.filter(
+        (item) => item.menuType === undefined || canSeeMenu(item.menuType),
+      );
+
   const handleNotificationsClick = () => {
     toast.info("Notifications (Visual Demo): All caught up! No unread notifications.", {
       description: "This is a prototype action demonstrating the student alert center.",
@@ -92,79 +113,150 @@ export function StudentPageLayout({
   };
 
   return (
-    <SidebarProvider>
-      <Sidebar collapsible="icon" tone="light">
-        <SidebarHeader className="p-0">
-          <StudentBrandHeader />
-        </SidebarHeader>
-        <SidebarContent>
-          <StudentSidebarNav />
-        </SidebarContent>
-        <SidebarRail />
-      </Sidebar>
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-white font-sans text-slate-800 antialiased">
+      {/* Top Horizontal Navbar */}
+      <header className="relative z-30 w-full shrink-0 border-b border-slate-200/80 bg-white py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.06)]">
+        <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
+          {/* Left: Mobile trigger + Brand Logo + Horizontal Nav Links */}
+          <div className="flex min-w-0 items-center gap-3 lg:gap-6">
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger
+                aria-label="Open navigation menu"
+                className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-100 lg:hidden"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 bg-white p-0">
+                <SheetHeader className="border-b border-slate-200/80 px-5 py-4">
+                  <SheetTitle className="flex items-center">
+                    <SkillOSLogo className="h-8" />
+                  </SheetTitle>
+                </SheetHeader>
+                <nav aria-label="Mobile Navigation" className="flex flex-col gap-1 p-3">
+                  {visibleNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = isStudentRouteActive(pathname, item.route);
+                    if (!hasPage(item.route)) {
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            comingSoon(item.label);
+                            setMobileOpen(false);
+                          }}
+                          className="flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <Icon className="size-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.route}
+                        onClick={() => setMobileOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
+                          active
+                            ? "border-l-2 border-[#3546CA] bg-[#EEF2FF]/60 font-semibold text-[#3546CA]"
+                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                        )}
+                      >
+                        <Icon className="size-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </SheetContent>
+            </Sheet>
 
-      <SidebarInset className="bg-[#F5F8FE] font-sans text-slate-800 antialiased">
-        {/* Top Navbar */}
-        <header className="sticky top-0 z-30 flex h-[64px] shrink-0 items-center justify-between bg-portal-canvas px-3 sm:h-[72px] sm:px-4 md:px-6 lg:h-[84px] lg:pl-14 lg:pr-[30px]">
-          <SidebarTrigger className="hidden lg:inline-flex absolute left-3 top-1/2 z-40 -translate-y-1/2 size-9 cursor-pointer rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-2xs hover:bg-slate-100 hover:text-slate-900" />
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <SidebarTrigger className="size-9 shrink-0 rounded-lg text-slate-600 hover:bg-slate-200/70 lg:hidden cursor-pointer" />
+            <Link
+              href={DASHBOARD_PATH}
+              className="flex shrink-0 items-center transition-opacity hover:opacity-90"
+              aria-label="SkillOS — home"
+            >
+              <SkillOSLogo className="h-8 sm:h-9" />
+            </Link>
 
-            {/* Custom header left content (e.g. breadcrumbs or title) or Searchbar (#338:5858) */}
             {headerLeft ? (
               <div className="min-w-0 flex-1">{headerLeft}</div>
             ) : (
-              <div className="relative hidden w-full max-w-[540px] md:block xl:max-w-[705px]">
-                <Search
-                  className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#9A9A9A]"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  placeholder={searchPlaceholder}
-                  value={searchValue}
-                  onChange={(e) => onSearchChange?.(e.target.value)}
-                  className="h-[50px] w-full rounded-xl border border-[#9A9A9A]/50 bg-portal-search-bg pl-12 pr-4 text-xs text-[#1E1E1E] placeholder:text-[#9A9A9A] transition-all focus:border-portal-theme-blue focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-portal-theme-blue/20"
-                />
-              </div>
+              <nav
+                aria-label="Student Navigation"
+                className="hidden items-center gap-5 lg:ml-6 lg:flex"
+              >
+                {visibleNavItems.map((item) => {
+                  const active = isStudentRouteActive(pathname, item.route);
+                  if (!hasPage(item.route)) {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => comingSoon(item.label)}
+                        className="inline-flex cursor-pointer items-center border-b-2 border-transparent px-1 py-1.5 text-[14px] font-medium whitespace-nowrap text-slate-600 transition-colors hover:text-[#3546CA]"
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  }
+                  return (
+                    <Link
+                      key={item.id}
+                      href={item.route}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "inline-flex items-center border-b-2 px-1 py-1.5 text-[14px] whitespace-nowrap transition-colors",
+                        active
+                          ? "border-[#3546CA] font-semibold text-[#3546CA]"
+                          : "border-transparent font-medium text-slate-600 hover:text-[#3546CA]",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
             )}
           </div>
 
-          {/* Right Action Widgets (#338:5865 - #338:5873) */}
-          <div className="flex items-center gap-4 sm:gap-6 shrink-0 pl-3">
-            {/* Notification Bell with Red Alert Dot (#338:5865) */}
+          {/* Right: Notifications + Divider + Profile */}
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={handleNotificationsClick}
               title="Notifications (Visual Demo)"
-              className="relative flex size-12 items-center justify-center rounded-xl bg-[#F5F7F9] text-slate-700 transition-colors hover:bg-slate-200/70 cursor-pointer"
+              className="relative flex size-9 cursor-pointer items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
               aria-label="Notifications"
             >
-              <Bell className="size-5 text-slate-800" strokeWidth={1.75} />
-              <span className="absolute right-3 top-3 size-2 rounded-full bg-red-500 ring-2 ring-[#F5F7F9]" />
+              <Bell className="size-4 text-slate-700" strokeWidth={1.75} />
+              <span className="absolute right-2 top-2 size-1.5 rounded-full bg-red-500 ring-2 ring-white" />
             </button>
 
-            {/* Student Profile Pill (#338:5873) */}
+            <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true" />
+
             <StudentProfilePill />
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* 3. Main Content Container */}
-        <main
-          className={cn(
-            "min-w-0 flex-1",
-            noPadding ? "" : "px-4 py-6 sm:px-[30px]",
-            className
-          )}
-        >
-          {fullWidth ? (
-            children
-          ) : (
-            <div className="mx-auto w-full max-w-[1720px] space-y-6">{children}</div>
-          )}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+      {/* Main Content Container */}
+      <main
+        className={cn(
+          "min-w-0 flex-1",
+          noPadding ? "" : "px-4 py-6 sm:px-6",
+          className,
+        )}
+      >
+        {fullWidth ? (
+          children
+        ) : (
+          <div className="mx-auto w-full max-w-[1160px] space-y-6">{children}</div>
+        )}
+      </main>
+    </div>
   );
 }

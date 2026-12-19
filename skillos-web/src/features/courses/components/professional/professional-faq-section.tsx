@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 
 interface FAQItem {
   id: string;
@@ -12,95 +12,140 @@ interface FAQItem {
 const FAQS: FAQItem[] = [
   {
     id: "faq-1",
-    question: "Is techlearns accredited, and are techlearns certificates recognized by employers?",
+    question: "Is Techlearns accredited, and are Techlearns certificates recognized by employers?",
     answer:
       "Yes, Techlearns partners with leading industry institutions, universities, and top tech enterprises. Certificates earned include cryptographically verifiable Skill Passports and badges with QR verification that you can export directly to LinkedIn, your resume, and hiring partners.",
   },
   {
     id: "faq-2",
-    question: "Is a techlearns certificate worth it?",
+    question: "Is a Techlearns certificate worth it?",
     answer:
       "Techlearns programs emphasize project-based, hands-on learning with production code, live cloud sandboxes, and AI-assisted coaching. Learners build full-stack portfolio projects reviewed by industry mentors, significantly accelerating career readiness and interview conversion.",
   },
   {
     id: "faq-3",
-    question: "What is techlearns, and is it worth it?",
+    question: "What is Techlearns, and is it worth it?",
     answer:
       "Techlearns is an intelligent career learning and skill mastery ecosystem designed for working professionals and university students. It combines role-focused curriculum, live code sandboxes, personalized AI feedback, and direct hiring pipelines to accelerate your trajectory in tech.",
   },
   {
     id: "faq-4",
-    question: "Does techlearns offer free online courses?",
+    question: "Does Techlearns offer free online courses?",
     answer:
       "Yes! Techlearns provides a rich collection of foundational courses, daily coding challenges in the Practice Arena, and public community resources at zero cost. Advanced specializations and industry capstone certifications are accessible via modular enrollment or enterprise sponsorship.",
   },
   {
     id: "faq-5",
-    question: "What are the most popular courses on techlearns?",
+    question: "What are the most popular courses on Techlearns?",
     answer:
       "Our highest-enrolled programs include AI Basics & Generative AI Systems, Full-Stack Python & React Architecture, Deep Learning Specialization, Cloud DevOps with Kubernetes, and Data Engineering with Modern Data Stacks.",
   },
   {
     id: "faq-6",
-    question: "How can techlearns help me get a job or advance my career?",
+    question: "How can Techlearns help me get a job or advance my career?",
     answer:
       "Techlearns features 1-on-1 AI Career Coaching, real-time code reviews, verified Skill Passports recognized by 500+ tech employers, dedicated job assistance, and an exclusive referral network to connect you directly with hiring engineering managers.",
   },
 ];
 
 /**
- * Working Professional FAQs Accordion Section
- * Matches Figma Node #314:5427 (Title), #314:5470 (happy-student/cuate SVG), #314:5439 (List)
+ * Working Professional FAQs Accordion Section:
+ * Light-theme minimal horizontal divider list with centered heading
+ * and circular + / × toggle buttons on the right.
  */
 export function ProfessionalFaqSection() {
   const [openIds, setOpenIds] = useState<string[]>(["faq-1"]);
 
   const toggleItem = (id: string) => {
     setOpenIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
   return (
-    <section className="space-y-8 pt-4 pb-12">
-      {/* Header (#314:5427) */}
-      <div className="flex flex-col items-center justify-center text-center">
-        <h2 className="text-2xl font-semibold tracking-tight text-[#0D0F12] sm:text-[30px] sm:leading-tight">
-          FAQs
-        </h2>
-        <p className="mt-2 text-sm text-[#48546E]">
-          Search courses, skills, or career paths to find your next opportunity
+    <section aria-label="Frequently Asked Questions" className="space-y-8 pt-4">
+      {/* Centered Header */}
+      <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+        <div className="inline-flex items-center gap-3">
+          <h2 className="text-2xl font-bold tracking-tight text-[#0D0F12] sm:text-[32px] sm:leading-tight">
+            Frequently Asked{" "}
+            <span className="relative inline-block">
+              Questions
+              <svg
+                viewBox="0 0 120 12"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-full -rotate-2 text-orange-500"
+              >
+                <path
+                  d="M2 10C38 3.5 82 2 118 6.5"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+          </h2>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-slate-500">
+          Everything you need to know about SkillOS courses, verified certificates, and career
+          tracks.
         </p>
       </div>
 
-      {/* Accordion Container Matching Page Layout Width */}
-      <div className="w-full divide-y divide-[#C1CBDB] border-y border-[#C1CBDB]">
+      {/* Minimal Divider Accordion */}
+      <div className="w-full divide-y divide-slate-200 border-y border-slate-200">
         {FAQS.map((faq) => {
           const isOpen = openIds.includes(faq.id);
 
           return (
-            <div key={faq.id} className="p-1 sm:p-2">
+            <div key={faq.id} className="transition-colors hover:bg-slate-50/50">
               <button
                 type="button"
                 onClick={() => toggleItem(faq.id)}
-                className="flex min-h-[47px] w-full items-center gap-4 px-2 py-3 text-left transition-colors hover:bg-slate-50 cursor-pointer sm:px-3"
+                className="group flex w-full cursor-pointer items-center justify-between gap-6 py-5 text-left sm:py-6"
                 aria-expanded={isOpen}
               >
-                <ChevronDown
-                  className={`size-5 shrink-0 text-[#0D0F12] transition-transform duration-200 ${
-                    isOpen ? "rotate-0" : "-rotate-90"
+                <span
+                  className={`text-[15px] font-semibold transition-colors sm:text-base ${
+                    isOpen
+                      ? "text-[#3546CA]"
+                      : "text-[#0D0F12] group-hover:text-[#3546CA]"
                   }`}
-                />
-                <span className="text-sm font-semibold text-[#0D0F12] sm:text-base">
+                >
                   {faq.question}
+                </span>
+
+                <span
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${
+                    isOpen
+                      ? "border-[#3546CA] bg-transparent text-[#3546CA]"
+                      : "border-slate-200 bg-transparent text-slate-500 group-hover:border-[#3546CA]/50 group-hover:text-[#3546CA]"
+                  }`}
+                >
+                  <Plus
+                    className={`size-4 transition-transform duration-200 ${
+                      isOpen ? "rotate-45" : "rotate-0"
+                    }`}
+                    strokeWidth={1.75}
+                  />
                 </span>
               </button>
 
-              {isOpen && (
-                <div className="px-4 pb-5 pl-13 pr-6 text-sm leading-relaxed text-[#48546E] sm:pl-15 sm:pr-8 sm:text-[15px]">
-                  {faq.answer}
+              <div
+                className={`grid transition-all duration-300 ease-out ${
+                  isOpen
+                    ? "grid-rows-[1fr] opacity-100"
+                    : "grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="pb-6 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                    {faq.answer}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}
@@ -108,4 +153,3 @@ export function ProfessionalFaqSection() {
     </section>
   );
 }
-

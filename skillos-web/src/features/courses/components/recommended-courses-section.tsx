@@ -1,6 +1,5 @@
 "use client";
 
-import { FluidArrowRight } from "@/utils/fluid_arrow";
 import { CourseCard } from "./course-card";
 import type { Course } from "../types/course";
 
@@ -11,11 +10,10 @@ interface RecommendedCoursesSectionProps {
 
 /**
  * RecommendedCoursesSection matching Figma Node #338:6330 & #338:6231:
- * - Header with "Recommended for You" title, subtitle, and "View All" action
- * - 3-column grid of curated recommended courses
+ * - Header with "Recommended for You" title and subtitle
+ * - 4-column grid of curated recommended courses
  */
 export function RecommendedCoursesSection({
-  onViewAll,
   courses,
 }: RecommendedCoursesSectionProps) {
   return (
@@ -23,30 +21,40 @@ export function RecommendedCoursesSection({
       {/* Header Row (#338:6330) */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col">
-          <h2 className="font-sans text-base sm:text-lg font-bold tracking-tight text-[#0F172A]">
-            Recommended for You
+          <h2 className="font-sans text-xl font-bold tracking-tight text-[#0D0F12] sm:text-2xl">
+            Recommended for{" "}
+            <span className="relative inline-block">
+              You
+              <svg
+                viewBox="0 0 120 12"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-full -rotate-2 text-orange-500"
+              >
+                <path
+                  d="M2 10C38 3.5 82 2 118 6.5"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </h2>
-          <p className="font-sans text-xs text-[#64748B]">
+          <p className="mt-1.5 font-sans text-xs text-slate-500">
             Based on your current semester and career interests.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="group inline-flex items-center gap-1.5 self-start text-xs font-bold text-[#2563EB] hover:text-blue-700 transition-colors cursor-pointer sm:self-auto"
-        >
-          <span>View All</span>
-          <FluidArrowRight size={14} strokeWidth={2.5} className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-        </button>
       </div>
 
       {/* Recommended Courses Grid (#338:6231) */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {courses.map((course) => (
-          <div key={course.id} className="flex justify-center">
-            <CourseCard course={course} />
-          </div>
+          <CourseCard
+            key={course.id}
+            course={course}
+            fallbackThumbnailUrl="/courses/default-course-banner.jpg"
+          />
         ))}
       </div>
     </section>

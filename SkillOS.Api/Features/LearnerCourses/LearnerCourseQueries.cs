@@ -211,3 +211,160 @@ public sealed class GetEnrolledCoursesHandler(
         return items;
     }
 }
+
+public sealed class GetLearningProgressSummaryHandler(
+    LearnerCourseAccessService access,
+    ILearnerLectureProgressRepository lectureProgress,
+    ILearnerCourseEnrollmentRepository enrollments,
+    ICourseAssignmentRepository assignmentsRepo)
+    : IRequestHandler<GetLearningProgressSummary, ErrorOr<LearningProgressSummaryDto>>
+{
+    public async Task<ErrorOr<LearningProgressSummaryDto>> Handle(
+        GetLearningProgressSummary request,
+        CancellationToken ct)
+    {
+        var learnerResult = await access.ResolveLearnerAsync(ct);
+        if (learnerResult.IsError) return learnerResult.Errors;
+        var learner = learnerResult.Value;
+
+        var semesterCoursesInfo = new List<(Guid ProgrammeCourseId, Guid CourseId, string Slug, string Title, string CourseCode, int LectureCount)>();
+        var academic = await access.ResolveAcademicContextAsync(learner, ct);
+        if (!academic.IsError)
+        {
+            var rawCourses = await access.Courses(academic.Value)
+                .Select(x => new
+                {
+                    x.Id,
+                    CourseId = x.CourseId!.Value,
+                    x.Course!.Slug,
+                    x.Course.Title,
+                    x.CourseCode,
+                    LectureCount = x.Course.Modules
+                        .Where(m => !m.IsDeleted && m.IsActive)
+                        .SelectMany(m => m.Lectures.Where(l => !l.IsDeleted && l.IsActive))
+                        .Count(),
+                })
+                .ToListAsync(ct);
+
+            semesterCoursesInfo = rawCourses
+                .Select(x => (x.Id, x.CourseId, x.Slug, x.Title, x.CourseCode, x.LectureCount))
+                .ToList();
+        }
+
+        var totalSemesterCourses = semesterCoursesInfo.Count;
+        var now = DateTime.UtcNow;
+        var windowStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5);
+
+        var progressRows = await lectureProgress.Get()
+            .AsNoTracking()
+            .Where(p => p.LearnerId == learner.Id && !p.IsDeleted && p.IsActive)
+            .Select(p => new
+            {
+                p.ProgrammeCourseId,
+                p.Status,
+                p.FurthestPositionSeconds,
+                p.LastAccessedAt,
+            })
+            .ToListAsync(ct);
+
+        var enrollmentRows = await enrollments.Get()
+            .AsNoTracking()
+            .Where(e => e.LearnerId == learner.Id && !e.IsDeleted && e.IsActive)
+            .Select(e => new { e.CourseId, e.CompletedAt })
+            .ToListAsync(ct);
+
+        var semesterCourseProgress = new List<SemesterCourseProgressDto>(semesterCoursesInfo.Count);
+        var completedSemesterCourses = 0;
+        foreach (var sc in semesterCoursesInfo)
+        {
+            var rows = progressRows.Where(p => p.ProgrammeCourseId == sc.ProgrammeCourseId).ToList();
+            var completedLectures = rows.Count(p => p.Status == LectureProgressStatus.Completed);
+            var status = sc.LectureCount > 0 && completedLectures >= sc.LectureCount
+                ? "Completed"
+                : rows.Count > 0
+                    ? "In Progress"
+                    : "Pending";
+            if (status == "Completed") completedSemesterCourses++;
+            semesterCourseProgress.Add(new SemesterCourseProgressDto(
+                sc.ProgrammeCourseId,
+                sc.Slug,
+                sc.Title,
+                sc.CourseCode,
+                status));
+        }
+
+        int coursesInProgress;
+        if (totalSemesterCourses > 0)
+        {
+            var semesterSet = semesterCoursesInfo.Select(s => s.ProgrammeCourseId).ToHashSet();
+            coursesInProgress = progressRows
+                .Where(p => p.ProgrammeCourseId.HasValue && semesterSet.Contains(p.ProgrammeCourseId.Value))
+                .Select(p => p.ProgrammeCourseId!.Value)
+                .Distinct()
+                .Count();
+        }
+        else
+        {
+            totalSemesterCourses = enrollmentRows.Count;
+            coursesInProgress = enrollmentRows.Count(e => e.CompletedAt == null);
+            completedSemesterCourses = enrollmentRows.Count(e => e.CompletedAt != null);
+        }
+
+        var progressPercent = totalSemesterCourses > 0
+            ? (int)Math.Round(100.0 * coursesInProgress / totalSemesterCourses)
+            : 0;
+
+        var certificatesEarned = enrollmentRows.Count(e => e.CompletedAt != null);
+
+        var totalSeconds = progressRows
+            .Where(p => p.LastAccessedAt >= windowStart)
+            .Sum(p => (long)Math.Max(0, p.FurthestPositionSeconds));
+        var learningHours = Math.Round(totalSeconds / 3600.0, 1);
+
+        var monthlyHours = new List<MonthlyLearningHoursDto>(6);
+        for (var i = 0; i < 6; i++)
+        {
+            var monthStart = windowStart.AddMonths(i);
+            var monthEnd = monthStart.AddMonths(1);
+            var seconds = progressRows
+                .Where(p => p.LastAccessedAt >= monthStart && p.LastAccessedAt < monthEnd)
+                .Sum(p => (long)Math.Max(0, p.FurthestPositionSeconds));
+            monthlyHours.Add(new MonthlyLearningHoursDto(
+                monthStart.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture),
+                Math.Round(seconds / 3600.0, 1)));
+        }
+
+        var courseIdList = semesterCoursesInfo.Select(s => s.CourseId).Distinct().ToList();
+        var upcomingDeadlines = courseIdList.Count == 0
+            ? new List<UpcomingDeadlineDto>()
+            : await assignmentsRepo.Get()
+                .AsNoTracking()
+                .Where(a => !a.IsDeleted
+                         && a.IsActive
+                         && a.Visibility == ContentVisibility.VisibleToStudents
+                         && a.DueDate != null
+                         && a.DueDate >= now
+                         && a.Module != null
+                         && courseIdList.Contains(a.Module.CourseId))
+                .OrderBy(a => a.DueDate)
+                .Take(3)
+                .Select(a => new UpcomingDeadlineDto(
+                    a.Id,
+                    a.Title,
+                    "Assignment",
+                    a.DueDate!.Value,
+                    a.Module!.Course!.Slug))
+                .ToListAsync(ct);
+
+        return new LearningProgressSummaryDto(
+            coursesInProgress,
+            totalSemesterCourses,
+            progressPercent,
+            certificatesEarned,
+            learningHours,
+            monthlyHours,
+            completedSemesterCourses,
+            semesterCourseProgress,
+            upcomingDeadlines);
+    }
+}

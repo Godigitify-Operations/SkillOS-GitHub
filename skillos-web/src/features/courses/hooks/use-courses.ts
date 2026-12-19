@@ -98,6 +98,16 @@ export function useEnrolledCourses(enabled = true) {
   });
 }
 
+export function useLearningProgressSummary(enabled = true) {
+  return useQuery({
+    queryKey: ["learnerCourses", "learning-progress"] as const,
+    queryFn: ({ signal }) => api.learnerCourses.learningProgress(signal),
+    select: (response) => response.data,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
 export function useEnrollCourse() {
   const router = useRouter();
   const queryClient = useQueryClient();

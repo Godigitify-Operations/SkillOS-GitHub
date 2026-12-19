@@ -24,6 +24,7 @@ export const API_PATH = {
     PLAYBACK: "learner/lectures/{id}/playback",
     DOWNLOAD: "learner/resources/{id}/download",
     PROGRESS: "learner/lectures/{id}/progress",
+    LEARNING_PROGRESS: "learner/learning-progress",
   },
   LEARNER_SUBMISSIONS: {
     OVERVIEW: "learner/submissions",

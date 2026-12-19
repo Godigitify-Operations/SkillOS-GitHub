@@ -1,14 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Building2 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Building2, GraduationCap } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProgrammeOptionDto } from "@/services/courses-api";
 
@@ -54,16 +47,12 @@ export function UniversityHeaderBanner({
 
   const activeProgramme =
     programmes.find((p) => p.id === selectedProgrammeId) ?? programmes[0];
-  const activeValue = activeProgramme ? String(activeProgramme.id) : "";
-  const activeLabel = activeProgramme
-    ? `${activeProgramme.name}${activeProgramme.courseCount > 0 ? ` (${activeProgramme.courseCount})` : ""}`
-    : "Select department";
 
   return (
-    <div className="flex w-full flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0px_1px_3px_rgba(0,0,0,0.02)] sm:flex-row sm:items-center sm:px-5 sm:py-3.5">
-      <div className="flex items-center gap-4">
+    <div className="flex w-full flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-gradient-to-r from-[#F8FAFF] via-white to-white p-4 shadow-xs sm:flex-row sm:items-center sm:px-5 sm:py-4">
+      <div className="flex items-center gap-3.5">
         {/* University Crest Box (#338:5921) */}
-        <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+        <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
           <Image
             src={logoUrl}
             alt={universityName}
@@ -76,46 +65,28 @@ export function UniversityHeaderBanner({
 
         {/* University & Department Details (#338:5917 - #338:5920) */}
         <div className="flex flex-col">
-          <h2 className="font-sans text-[15px] font-bold tracking-tight text-slate-900">
+          <h2 className="font-sans text-[15px] font-bold tracking-tight text-[#0D0F12]">
             {universityName}
           </h2>
-          <span className="text-xs font-semibold text-slate-700">{degreeName}</span>
+          <span className="mt-0.5 text-xs font-medium text-slate-600">{degreeName}</span>
         </div>
       </div>
 
-      {/* Department Dropdown Selector */}
-      {programmes.length > 0 && (
-        <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-2.5">
+      {/* Department Pill (static, no dropdown) or Catalogue Status */}
+      {activeProgramme ? (
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-slate-700">
-            <Building2 className="size-3.5 text-brand" />
+            <Building2 className="size-3.5 text-[#3546CA]" />
             <span>Department</span>
           </span>
-          <Select
-            value={activeValue}
-            onValueChange={(value) => {
-              if (value) onSelectProgramme?.(Number(value));
-            }}
-          >
-            <SelectTrigger
-              size="default"
-              aria-label="Select Department"
-              className="h-[38px] w-full min-w-[260px] rounded-xl border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 shadow-2xs sm:w-[320px]"
-            >
-              <SelectValue>{activeLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent align="end" className="w-auto min-w-[320px]">
-              {programmes.map((prog) => (
-                <SelectItem
-                  key={prog.id}
-                  value={String(prog.id)}
-                  className="pr-8 text-xs font-semibold"
-                >
-                  {prog.name}
-                  {prog.courseCount > 0 ? ` (${prog.courseCount})` : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <span className="inline-flex h-[38px] items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-900 shadow-2xs">
+            {activeProgramme.name}
+          </span>
+        </div>
+      ) : (
+        <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#3546CA]">
+          <GraduationCap className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Academic Catalogue</span>
         </div>
       )}
     </div>
