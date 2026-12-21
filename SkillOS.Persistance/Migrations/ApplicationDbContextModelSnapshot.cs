@@ -13386,6 +13386,20 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 109,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manage student batches and cohorts across institutes",
+                            DisplayOrder = 9,
+                            Icon = "Layers",
+                            IsDeleted = false,
+                            ModuleId = 1,
+                            Name = "Batches",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/admin/batches"
+                        },
+                        new
+                        {
                             Id = 201,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "The learner portal's landing screen",
@@ -14297,6 +14311,16 @@ namespace SkillOS.Persistance.Migrations
                             IsActive = true,
                             IsDeleted = false,
                             MenuId = 404,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 51,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 109,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });

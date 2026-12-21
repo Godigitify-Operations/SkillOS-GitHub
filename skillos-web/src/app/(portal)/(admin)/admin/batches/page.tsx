@@ -4,7 +4,7 @@ import { MenuType } from "@/services/types/enums";
 
 export default function AdminBatchesRoutePage() {
   return (
-    <AccessGate menu={MenuType.ManageLearners}>
+    <AccessGate menu={MenuType.ManageBatches}>
       <AdminBatchesPage />
     </AccessGate>
   );

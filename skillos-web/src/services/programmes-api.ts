@@ -95,6 +95,13 @@ export function createProgrammesApi(http: Http) {
         signal,
       ),
 
+    getById: (id: number, signal?: AbortSignal) =>
+      http.get<ProgrammeTableRowDto>(
+        API_PATH.INSTITUTE_PROGRAMMES.BY_ID.replace("{id}", String(id)),
+        undefined,
+        signal,
+      ),
+
     getLookups: (signal?: AbortSignal) =>
       http.get<ProgrammeLookupsDto>(API_PATH.INSTITUTE_PROGRAMMES.LOOKUPS, undefined, signal),
 

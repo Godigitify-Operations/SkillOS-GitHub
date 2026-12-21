@@ -1,7 +1,84 @@
+using System.Linq.Expressions;
+using SkillOS.Domain.InstituteContests;
+
 namespace SkillOS.Api.Features.InstituteContests.Shared;
 
 public static class ContestStatusRules
 {
+    public sealed record ContestStatusProjection(string Status, DateTime StartAtUtc, DateTime EffectiveEndAtUtc);
+
+    public static readonly Expression<Func<InstituteContest, DateTime>> EffectiveEndAtUtcExpression =
+        c => c.EndAtUtc ?? c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? DefaultGracePeriodMinutes : 0));
+
+    public static IQueryable<ContestStatusProjection> ProjectStatusWithEffectiveEnd(
+        this IQueryable<InstituteContest> query)
+    {
+        var param = EffectiveEndAtUtcExpression.Parameters[0];
+        var ctor = typeof(ContestStatusProjection).GetConstructor([typeof(string), typeof(DateTime), typeof(DateTime)])!;
+        var statusProp = Expression.Property(param, nameof(InstituteContest.Status));
+        var startProp = Expression.Property(param, nameof(InstituteContest.StartAtUtc));
+        var newExpr = Expression.New(
+            ctor,
+            [statusProp, startProp, EffectiveEndAtUtcExpression.Body],
+            [
+                typeof(ContestStatusProjection).GetProperty(nameof(ContestStatusProjection.Status))!,
+                typeof(ContestStatusProjection).GetProperty(nameof(ContestStatusProjection.StartAtUtc))!,
+                typeof(ContestStatusProjection).GetProperty(nameof(ContestStatusProjection.EffectiveEndAtUtc))!,
+            ]);
+        var selector = Expression.Lambda<Func<InstituteContest, ContestStatusProjection>>(newExpr, param);
+        return query.Select(selector);
+    }
+
+    public static Expression<Func<InstituteContest, bool>> IsEndedAt(DateTime nowUtc) =>
+        BuildContestPredicate(
+            (c, end) => Expression.OrElse(
+                Expression.Equal(Expression.Property(c, nameof(InstituteContest.Status)), Expression.Constant("ended")),
+                Expression.AndAlso(
+                    Expression.NotEqual(Expression.Property(c, nameof(InstituteContest.Status)), Expression.Constant("draft")),
+                    Expression.GreaterThanOrEqual(Expression.Constant(nowUtc), end))));
+
+    public static Expression<Func<InstituteContest, bool>> IsUpcomingAt(DateTime nowUtc) =>
+        BuildContestPredicate(
+            (c, end) => Expression.AndAlso(
+                Expression.Equal(Expression.Property(c, nameof(InstituteContest.Status)), Expression.Constant("upcoming")),
+                Expression.AndAlso(
+                    Expression.LessThan(Expression.Constant(nowUtc), Expression.Property(c, nameof(InstituteContest.StartAtUtc))),
+                    Expression.LessThan(Expression.Constant(nowUtc), end))));
+
+    public static Expression<Func<InstituteContest, bool>> IsLiveAt(DateTime nowUtc) =>
+        BuildContestPredicate(
+            (c, end) => Expression.AndAlso(
+                Expression.OrElse(
+                    Expression.Equal(Expression.Property(c, nameof(InstituteContest.Status)), Expression.Constant("live")),
+                    Expression.AndAlso(
+                        Expression.Equal(Expression.Property(c, nameof(InstituteContest.Status)), Expression.Constant("upcoming")),
+                        Expression.GreaterThanOrEqual(Expression.Constant(nowUtc), Expression.Property(c, nameof(InstituteContest.StartAtUtc))))),
+                Expression.LessThan(Expression.Constant(nowUtc), end)));
+
+    public static Expression<Func<InstituteContestParticipant, bool>> IsParticipantContestLive(DateTime nowUtc)
+    {
+        var liveExpr = IsLiveAt(nowUtc);
+        var pParam = Expression.Parameter(typeof(InstituteContestParticipant), "p");
+        var contestProp = Expression.Property(pParam, nameof(InstituteContestParticipant.Contest));
+        var replaced = new ReplaceExpressionVisitor(liveExpr.Parameters[0], contestProp).Visit(liveExpr.Body)!;
+        return Expression.Lambda<Func<InstituteContestParticipant, bool>>(replaced, pParam);
+    }
+
+    private static Expression<Func<InstituteContest, bool>> BuildContestPredicate(
+        Func<ParameterExpression, Expression, Expression> bodyFactory)
+    {
+        var param = EffectiveEndAtUtcExpression.Parameters[0];
+        return Expression.Lambda<Func<InstituteContest, bool>>(
+            bodyFactory(param, EffectiveEndAtUtcExpression.Body),
+            param);
+    }
+
+    private sealed class ReplaceExpressionVisitor(Expression from, Expression to) : ExpressionVisitor
+    {
+        public override Expression? Visit(Expression? node) =>
+            node == from ? to : base.Visit(node);
+    }
+
     public const int MaxSourceCodeLength = 100_000;
     public const int MaxTestCasesPerProblem = 50;
     public const int MaxTestCaseTextLength = 4_096;
