@@ -842,4 +842,22 @@
   <data name="INSTITUTE_011" xml:space="preserve">
     <value>This account already has another role on SkillOS, so it cannot be made an institute admin.</value>
   </data>
+  <data name="ADMLRN_001" xml:space="preserve">
+    <value>Student invitation not found.</value>
+  </data>
+  <data name="ADMLRN_002" xml:space="preserve">
+    <value>Student invitation has already been accepted.</value>
+  </data>
+  <data name="ADMLRN_003" xml:space="preserve">
+    <value>Student invitation has been revoked.</value>
+  </data>
+  <data name="ADMLRN_004" xml:space="preserve">
+    <value>Student record not found.</value>
+  </data>
+  <data name="ADMLRN_005" xml:space="preserve">
+    <value>Roll number must be 100 characters or fewer.</value>
+  </data>
+  <data name="ADMLRN_006" xml:space="preserve">
+    <value>Roll number can only be assigned to institute-invited students.</value>
+  </data>
 </root>

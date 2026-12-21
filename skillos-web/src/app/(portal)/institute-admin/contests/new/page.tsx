@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AccessGate } from "@/components/shared/access-gate";
 import { CreateContestPage } from "@/features/institute-contests/components/create-contest-page";
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <AccessGate menu={MenuType.InstituteContests} permission={PermissionType.Add}>
-      <CreateContestPage />
+      <Suspense fallback={null}>
+        <CreateContestPage />
+      </Suspense>
     </AccessGate>
   );
 }

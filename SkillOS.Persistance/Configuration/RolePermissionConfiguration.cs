@@ -12,7 +12,7 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
     /// <summary>
     /// Every seeded permission row, with its id spelled out. Ids are never reused or renumbered: a
     /// removed grant leaves a gap (the migration deletes that row), and a new one takes the next
-    /// unused id. Highest id in use: 50.
+    /// unused id. Highest id in use: 51.
     /// </summary>
     private static readonly (int Id, Guid Role, MenuTypes Menu, List<PermissionType> Permissions)[] Grants =
     [
@@ -85,6 +85,9 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // id 50: SuperAdmin — Submissions
         (50, SeedData.AdminRoleId,      MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
+
+        // id 51: SuperAdmin — Batches
+        (51, SeedData.AdminRoleId,      MenuTypes.ManageBatches,        PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

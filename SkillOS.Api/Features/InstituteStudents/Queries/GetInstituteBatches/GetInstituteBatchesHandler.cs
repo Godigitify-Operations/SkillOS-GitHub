@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteStudents.DTOs;
 using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -81,7 +82,9 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
 
         // 2. Fetch configured cohorts from tbl_cohorts
         var configuredCohorts = await _cohortRepository.Get()
-            .Where(c => c.UniversityId == university.Id && !c.IsDeleted && c.IsActive)
+            .Where(c => c.UniversityId == university.Id && !c.IsDeleted && c.IsActive &&
+                c.Status != CohortStatus.Cancelled &&
+                c.Status != CohortStatus.Completed)
             .OrderBy(c => c.Name)
             .ToListAsync(cancellationToken);
 
@@ -124,8 +127,8 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
                 Id = c.Id,
                 Name = c.Name,
                 Code = c.Code,
-                StartYear = c.StartYear,
-                EndYear = c.EndYear,
+                StartYear = c.StartYear ?? (c.StartDate != default ? c.StartDate.Year : null),
+                EndYear = c.EndYear ?? (c.EndDate != default ? c.EndDate.Year : null),
                 ProgrammeId = c.ProgrammeId,
                 CurrentSemester = c.CurrentSemester,
                 Semesters = c.Semesters?.OrderBy(s => s).ToList() ?? new List<int>(),

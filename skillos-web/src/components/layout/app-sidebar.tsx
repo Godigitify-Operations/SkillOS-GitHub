@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -9,9 +10,40 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { HOME_PATH } from "@/lib/routes";
+import { useSession } from "@/lib/auth/use-session";
+import { ADMIN_PATH, HOME_PATH, INSTITUTE_ADMIN_PATH } from "@/lib/routes";
+import { MenuType, PermissionType } from "@/services/types/enums";
 import { cn } from "@/lib/utils";
+import { hasPage } from "./implemented-routes";
 import { SidebarNav } from "./sidebar-nav";
+
+function usePortalHomePath(): string {
+  const pathname = usePathname();
+  const { can, navigation, user } = useSession();
+
+  if (user) {
+    if (can(MenuType.AdminDashboard, PermissionType.View)) {
+      return ADMIN_PATH;
+    }
+
+    const consoleRoute = navigation.console
+      .flatMap((group) => group.rows)
+      .find((row) => hasPage(row.route))?.route;
+    if (consoleRoute) {
+      return consoleRoute;
+    }
+
+    return HOME_PATH;
+  }
+
+  if (pathname?.startsWith(ADMIN_PATH)) {
+    return ADMIN_PATH;
+  }
+  if (pathname?.startsWith(INSTITUTE_ADMIN_PATH)) {
+    return INSTITUTE_ADMIN_PATH;
+  }
+  return HOME_PATH;
+}
 
 function BrandHeader({
   onNavigate,
@@ -21,6 +53,7 @@ function BrandHeader({
   allowCollapseMark?: boolean;
 }) {
   const { state } = useSidebar();
+  const homeHref = usePortalHomePath();
   const collapsed = state === "collapsed" && allowCollapseMark;
 
   return (
@@ -30,7 +63,7 @@ function BrandHeader({
         collapsed ? "justify-center px-2" : "px-6",
       )}
     >
-      <Link href={HOME_PATH} onClick={onNavigate} aria-label="SkillOS — home">
+      <Link href={homeHref} onClick={onNavigate} aria-label="SkillOS — home">
         {collapsed ? (
           <div className="flex size-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 transition-colors hover:bg-white/20">
             <Image

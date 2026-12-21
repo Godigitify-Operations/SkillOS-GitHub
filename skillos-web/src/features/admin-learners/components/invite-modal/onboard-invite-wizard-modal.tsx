@@ -47,24 +47,37 @@ export function OnboardInviteWizardModal({
   const [dispatchedLinks, setDispatchedLinks] = useState<StudentInvitationDto[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const defaultOption = batchData?.batches?.[0];
-  const selectedBatch = selectedBatchOverride ?? defaultOption?.name ?? "";
-  const selectedCohortId = selectedCohortIdOverride !== undefined ? (selectedCohortIdOverride ?? undefined) : (defaultOption?.id ?? undefined);
-  const selectedBatchOption = batchData?.batches?.find(
-    (b) => (selectedCohortId && b.id === selectedCohortId) || b.name === selectedBatch,
-  );
-  const availableSemesters = Array.from(
-    new Set([
-      ...(selectedBatchOption?.semesters ?? []),
-      ...(selectedBatchOption?.currentSemester ? [selectedBatchOption.currentSemester] : []),
-    ]),
-  ).sort((a, b) => a - b);
+  const hasUniversitySelector = Array.isArray(batchData?.universities);
+  const needsInstituteFirst = hasUniversitySelector && !selectedUniversityId;
+  const scopedBatchData = batchData && needsInstituteFirst
+    ? { ...batchData, batches: [] }
+    : batchData;
+
+  const defaultOption = needsInstituteFirst ? undefined : batchData?.batches?.[0];
+  const selectedBatch = needsInstituteFirst ? "" : (selectedBatchOverride ?? defaultOption?.name ?? "");
+  const selectedCohortId = needsInstituteFirst
+    ? undefined
+    : (selectedCohortIdOverride !== undefined ? (selectedCohortIdOverride ?? undefined) : (defaultOption?.id ?? undefined));
+  const selectedBatchOption = needsInstituteFirst
+    ? undefined
+    : batchData?.batches?.find(
+        (b) => (selectedCohortId && b.id === selectedCohortId) || b.name === selectedBatch,
+      );
+  const availableSemesters = needsInstituteFirst
+    ? []
+    : Array.from(
+        new Set([
+          ...(selectedBatchOption?.semesters ?? []),
+          ...(selectedBatchOption?.currentSemester ? [selectedBatchOption.currentSemester] : []),
+        ]),
+      ).sort((a, b) => a - b);
   const defaultSemester =
     selectedBatchOption?.currentSemester && availableSemesters.includes(selectedBatchOption.currentSemester)
       ? selectedBatchOption.currentSemester
       : availableSemesters[0];
-  const selectedSemester =
-    selectedSemesterOverride !== undefined ? (selectedSemesterOverride ?? undefined) : defaultSemester;
+  const selectedSemester = needsInstituteFirst
+    ? undefined
+    : (selectedSemesterOverride !== undefined ? (selectedSemesterOverride ?? undefined) : defaultSemester);
 
   const handleSelectUniversity = (universityId: string) => {
     setSelectedUniversityId(universityId);
@@ -138,7 +151,7 @@ export function OnboardInviteWizardModal({
       <DialogContent className="w-full sm:max-w-[512px] max-h-[90vh] overflow-y-auto rounded-[14px] p-6 sm:p-9 bg-card text-card-foreground border border-border shadow-2xl">
         {step === 1 && (
           <StepSelectInstitutionBatch
-            batchData={batchData}
+            batchData={scopedBatchData}
             isLoading={isBatchLoading}
             selectedUniversityId={selectedUniversityId}
             onSelectUniversity={handleSelectUniversity}

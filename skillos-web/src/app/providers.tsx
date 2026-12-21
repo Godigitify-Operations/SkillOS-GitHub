@@ -22,7 +22,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         {children}
-        <Toaster position="top-right" expand={false} offset={{ top: 38, right: 24 }} richColors={false} />
+        <Toaster
+          position="bottom-right"
+          expand={false}
+          duration={4000}
+          visibleToasts={3}
+          closeButton
+          offset={{ bottom: 24, right: 24 }}
+          richColors={false}
+        />
         {process.env.NODE_ENV !== "production" && <ReactQueryDevtools initialIsOpen={false} />}
       </TooltipProvider>
     </QueryClientProvider>

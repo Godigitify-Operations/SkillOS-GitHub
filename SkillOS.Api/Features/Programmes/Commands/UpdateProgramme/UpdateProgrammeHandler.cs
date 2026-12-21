@@ -14,9 +14,12 @@ namespace SkillOS.Api.Features.Programmes.Commands.UpdateProgramme;
 public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, ErrorOr<ProgrammeTableRowDto>>
 {
     private readonly IProgrammeRepository _programmes;
+    private readonly IUniversityRepository _universities;
     private readonly IFieldOfStudyRepository _fieldsOfStudy;
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeIntakeRepository _programmeIntakes;
+    private readonly ICohortRepository _cohorts;
+    private readonly IStudentInvitationRepository _studentInvitations;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly UserContext _userContext;
@@ -24,18 +27,24 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
 
     public UpdateProgrammeHandler(
         IProgrammeRepository programmes,
+        IUniversityRepository universities,
         IFieldOfStudyRepository fieldsOfStudy,
         IProgrammeCourseRepository programmeCourses,
         IProgrammeIntakeRepository programmeIntakes,
+        ICohortRepository cohorts,
+        IStudentInvitationRepository studentInvitations,
         IUserRepository users,
         IUserRoleRepository userRoles,
         UserContext userContext,
         IStringLocalizer localizer)
     {
         _programmes = programmes;
+        _universities = universities;
         _fieldsOfStudy = fieldsOfStudy;
         _programmeCourses = programmeCourses;
         _programmeIntakes = programmeIntakes;
+        _cohorts = cohorts;
+        _studentInvitations = studentInvitations;
         _users = users;
         _userRoles = userRoles;
         _userContext = userContext;
@@ -74,6 +83,63 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
                 _localizer[ErrorCodes.Tenant.AccountNotAssociatedWithInstitute]);
         }
 
+        var targetUniversityId = entity.UniversityId;
+        var targetUniversityName = entity.University?.Name ?? string.Empty;
+        if (tenant.IsSuperAdmin && request.UniversityId.HasValue && request.UniversityId.Value != entity.UniversityId)
+        {
+            var hasCohorts = await _cohorts.Get()
+                .AnyAsync(c => c.ProgrammeId == entity.Id && !c.IsDeleted, cancellationToken);
+            if (hasCohorts)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasCohorts,
+                    _localizer[ErrorCodes.Programme.HasCohorts]);
+            }
+
+            var hasCourses = await _programmeCourses.Get()
+                .AnyAsync(pc => pc.ProgrammeId == entity.Id && !pc.IsDeleted, cancellationToken);
+            if (hasCourses)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasCourses,
+                    _localizer[ErrorCodes.Programme.HasCourses]);
+            }
+
+            var hasIntakes = await _programmeIntakes.Get()
+                .AnyAsync(i => i.ProgrammeId == entity.Id && !i.IsDeleted, cancellationToken);
+            if (hasIntakes)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasIntakes,
+                    _localizer[ErrorCodes.Programme.HasIntakes]);
+            }
+
+            var hasInvitations = await _studentInvitations.Get()
+                .AnyAsync(si => si.ProgrammeId == entity.Id && !si.IsDeleted, cancellationToken);
+            if (hasInvitations)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasCohorts,
+                    "Cannot move programme to another institute while student invitations reference it.");
+            }
+
+            var targetUniversity = await _universities.Get()
+                .AsNoTracking()
+                .Where(u => u.Id == request.UniversityId.Value && !u.IsDeleted)
+                .Select(u => new { u.Id, u.Name })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (targetUniversity is null)
+            {
+                return Error.NotFound(
+                    ErrorCodes.Institute.NotFound,
+                    _localizer[ErrorCodes.Institute.NotFound]);
+            }
+
+            targetUniversityId = targetUniversity.Id;
+            targetUniversityName = targetUniversity.Name;
+        }
+
         var fieldOfStudyResult = await ProgrammeHelper.ResolveFieldOfStudyNameAsync(
             _fieldsOfStudy, request.FieldOfStudyId, _localizer, cancellationToken);
         if (fieldOfStudyResult.IsError)
@@ -83,7 +149,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         var fieldOfStudyName = fieldOfStudyResult.Value;
 
         var codeResult = await ProgrammeHelper.EnsureUniqueCodeAsync(
-            _programmes, entity.UniversityId, request.Code, entity.Id, _localizer, cancellationToken);
+            _programmes, targetUniversityId, request.Code, entity.Id, _localizer, cancellationToken);
         if (codeResult.IsError)
         {
             return codeResult.Errors;
@@ -91,12 +157,14 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         var normalizedCode = codeResult.Value;
 
         var trimmedName = request.Name.Trim();
-        if (!string.Equals(entity.Name, trimmedName, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(entity.Name, trimmedName, StringComparison.OrdinalIgnoreCase)
+            || targetUniversityId != entity.UniversityId)
         {
             entity.Slug = await ProgrammeHelper.GenerateUniqueSlugAsync(
-                _programmes, entity.UniversityId, trimmedName, entity.Id, cancellationToken);
+                _programmes, targetUniversityId, trimmedName, entity.Id, cancellationToken);
         }
 
+        entity.UniversityId = targetUniversityId;
         entity.Name = trimmedName;
         entity.Code = normalizedCode;
         entity.EducationLevel = request.EducationLevel;
@@ -121,7 +189,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
 
         return ProgrammeHelper.ToRowDto(
             entity,
-            entity.University?.Name ?? string.Empty,
+            targetUniversityName,
             fieldOfStudyName,
             coursesCount,
             intakesCount);

@@ -8,6 +8,7 @@ namespace SkillOS.Api.Features.Programmes.Commands.UpdateProgramme;
 public class UpdateProgrammeCommand : IRequest<ErrorOr<ProgrammeTableRowDto>>
 {
     public int Id { get; set; }
+    public Guid? UniversityId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Code { get; set; }
     public EducationLevel EducationLevel { get; set; } = EducationLevel.UnderGraduate;

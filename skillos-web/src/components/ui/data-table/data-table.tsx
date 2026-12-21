@@ -159,6 +159,7 @@ export interface ColumnFilterConfig {
   type: ColumnFilterType
   options?: ColumnFilterOption[]
   placeholder?: string
+  showCounts?: boolean
 }
 
 export interface TableAction {
@@ -2002,6 +2003,7 @@ export function DataTable<TData, TValue>({
                                 filterType={config?.type}
                                 filterOptions={config?.options}
                                 placeholder={config?.placeholder}
+                                showCounts={config?.showCounts}
                               />
                             )}
                           </TableHead>

@@ -106,7 +106,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_activity_logs", (string)null);
+                    b.ToTable("tbl_activity_logs");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Catalog.BadgeDefinition", b =>
@@ -411,7 +411,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_courses", (string)null);
+                    b.ToTable("tbl_courses");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Catalog.Institution", b =>
@@ -496,7 +496,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_institutions", (string)null);
+                    b.ToTable("tbl_institutions");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Catalog.SkillCatalogItem", b =>
@@ -7916,7 +7916,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_tech_roles", (string)null);
+                    b.ToTable("tbl_tech_roles");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseAnnouncement", b =>
@@ -7993,7 +7993,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("ProgrammeCourseId", "IsPublished", "PublishedAt");
 
-                    b.ToTable("tbl_course_announcements", (string)null);
+                    b.ToTable("tbl_course_announcements");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseAssignment", b =>
@@ -8086,7 +8086,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_course_assignments", (string)null);
+                    b.ToTable("tbl_course_assignments");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseCareerOutcome", b =>
@@ -8152,7 +8152,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("CourseId", "OrderIndex");
 
-                    b.ToTable("tbl_course_career_outcomes", (string)null);
+                    b.ToTable("tbl_course_career_outcomes");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLecture", b =>
@@ -8297,7 +8297,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("CourseId", "OrderIndex");
 
-                    b.ToTable("tbl_course_curriculum_modules", (string)null);
+                    b.ToTable("tbl_course_curriculum_modules");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseDetail", b =>
@@ -8325,6 +8325,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Property<int?>("Category")
                         .HasColumnType("integer")
                         .HasColumnName("category");
+
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("course_code");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -8441,6 +8446,10 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("Category");
 
+                    b.HasIndex("CourseCode")
+                        .IsUnique()
+                        .HasFilter("course_code IS NOT NULL AND is_deleted = false");
+
                     b.HasIndex("CreatedBy");
 
                     b.HasIndex("InstructorId")
@@ -8452,7 +8461,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_courses_detail", null, t =>
+                    b.ToTable("tbl_courses_detail", t =>
                         {
                             t.HasCheckConstraint("ck_tbl_courses_detail_slug_lowercase", "slug = lower(slug)");
                         });
@@ -8526,7 +8535,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("CourseId", "Type", "OrderIndex");
 
-                    b.ToTable("tbl_course_highlights", (string)null);
+                    b.ToTable("tbl_course_highlights");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseLab", b =>
@@ -8760,7 +8769,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("CourseId", "OrderIndex");
 
-                    b.ToTable("tbl_course_projects", (string)null);
+                    b.ToTable("tbl_course_projects");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseResource", b =>
@@ -8847,7 +8856,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_course_resources", (string)null);
+                    b.ToTable("tbl_course_resources");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseReview", b =>
@@ -8925,7 +8934,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_course_reviews", (string)null);
+                    b.ToTable("tbl_course_reviews");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.Instructor", b =>
@@ -9018,7 +9027,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_tbl_instructors_user_id");
 
-                    b.ToTable("tbl_instructors", (string)null);
+                    b.ToTable("tbl_instructors");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.LabAttachment", b =>
@@ -9091,7 +9100,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_lab_attachments", (string)null);
+                    b.ToTable("tbl_lab_attachments");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.LabStarterFile", b =>
@@ -9157,7 +9166,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("is_deleted = false");
 
-                    b.ToTable("tbl_lab_starter_files", (string)null);
+                    b.ToTable("tbl_lab_starter_files");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.LabTestCase", b =>
@@ -9234,7 +9243,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("LabId", "OrderIndex");
 
-                    b.ToTable("tbl_lab_test_cases", (string)null);
+                    b.ToTable("tbl_lab_test_cases");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.LearnerCourseEnrollment", b =>
@@ -9296,7 +9305,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("LearnerId", "CourseId")
                         .IsUnique();
 
-                    b.ToTable("tbl_learner_course_enrollments", (string)null);
+                    b.ToTable("tbl_learner_course_enrollments");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.LearnerLectureProgress", b =>
@@ -9385,7 +9394,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("LearnerId", "ProgrammeCourseId", "LectureId")
                         .IsUnique();
 
-                    b.ToTable("tbl_learner_lecture_progress", null, t =>
+                    b.ToTable("tbl_learner_lecture_progress", t =>
                         {
                             t.HasCheckConstraint("ck_lecture_progress_positions", "last_position_seconds >= 0 AND furthest_position_seconds >= last_position_seconds");
                         });
@@ -10392,7 +10401,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UserId", "Channel", "CreatedAt")
                         .IsDescending(false, false, true);
 
-                    b.ToTable("tbl_notification_logs", (string)null);
+                    b.ToTable("tbl_notification_logs");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Notification.NotificationTemplate", b =>
@@ -10527,7 +10536,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_notification_templates", (string)null);
+                    b.ToTable("tbl_notification_templates");
 
                     b.HasData(
                         new
@@ -10667,7 +10676,7 @@ namespace SkillOS.Persistance.Migrations
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "TemplateKey"), false);
 
-                    b.ToTable("tbl_user_notification_preferences", (string)null);
+                    b.ToTable("tbl_user_notification_preferences");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.SkillPassport.LearnerBadge", b =>
@@ -11748,7 +11757,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("university_id IS NOT NULL AND is_deleted = false");
 
-                    b.ToTable("tbl_cohorts", (string)null);
+                    b.ToTable("tbl_cohorts");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.CohortMember", b =>
@@ -11840,7 +11849,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("status = 1 AND is_deleted = false");
 
-                    b.ToTable("tbl_cohort_members", (string)null);
+                    b.ToTable("tbl_cohort_members");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.CohortMentor", b =>
@@ -11910,7 +11919,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("is_deleted = false");
 
-                    b.ToTable("tbl_cohort_mentors", (string)null);
+                    b.ToTable("tbl_cohort_mentors");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.FieldOfStudy", b =>
@@ -11973,7 +11982,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_fields_of_study", (string)null);
+                    b.ToTable("tbl_fields_of_study");
 
                     b.HasData(
                         new
@@ -12278,7 +12287,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("status = 1 AND is_deleted = false");
 
-                    b.ToTable("tbl_institute_admin_invitations", (string)null);
+                    b.ToTable("tbl_institute_admin_invitations");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.MentorInvitation", b =>
@@ -12389,7 +12398,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("CohortId", "Email");
 
-                    b.ToTable("tbl_mentor_invitations", (string)null);
+                    b.ToTable("tbl_mentor_invitations");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.Programme", b =>
@@ -12508,7 +12517,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("is_deleted = false");
 
-                    b.ToTable("tbl_programmes", (string)null);
+                    b.ToTable("tbl_programmes");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.ProgrammeCourse", b =>
@@ -12601,7 +12610,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("cohort_id IS NULL AND is_deleted = false");
 
-                    b.ToTable("tbl_programme_courses", (string)null);
+                    b.ToTable("tbl_programme_courses");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.ProgrammeIntake", b =>
@@ -12678,7 +12687,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_programme_intakes", (string)null);
+                    b.ToTable("tbl_programme_intakes");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.StudentInvitation", b =>
@@ -12806,7 +12815,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UniversityId", "Email");
 
-                    b.ToTable("tbl_student_invitations", (string)null);
+                    b.ToTable("tbl_student_invitations");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Universities.University", b =>
@@ -12963,7 +12972,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_universities", null, t =>
+                    b.ToTable("tbl_universities", t =>
                         {
                             t.HasCheckConstraint("ck_tbl_universities_slug_lowercase", "slug = lower(slug)");
                         });
@@ -13023,7 +13032,7 @@ namespace SkillOS.Persistance.Migrations
                         .IsUnique()
                         .HasFilter("is_deleted = false");
 
-                    b.ToTable("tbl_university_fields_of_study", (string)null);
+                    b.ToTable("tbl_university_fields_of_study");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.User.Learner", b =>
@@ -13186,7 +13195,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("tbl_learners", (string)null);
+                    b.ToTable("tbl_learners");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.User.Menu", b =>
@@ -13260,7 +13269,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("ParentMenuId")
                         .HasDatabaseName("ix_tbl_menus_parent_menu_id");
 
-                    b.ToTable("tbl_menus", (string)null);
+                    b.ToTable("tbl_menus");
 
                     b.HasData(
                         new
@@ -13374,6 +13383,20 @@ namespace SkillOS.Persistance.Migrations
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
                             Route = "/admin/institutes"
+                        },
+                        new
+                        {
+                            Id = 109,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manage student batches and cohorts across institutes",
+                            DisplayOrder = 9,
+                            Icon = "Layers",
+                            IsDeleted = false,
+                            ModuleId = 1,
+                            Name = "Batches",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/admin/batches"
                         },
                         new
                         {
@@ -13680,7 +13703,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("tbl_modules", (string)null);
+                    b.ToTable("tbl_modules");
 
                     b.HasData(
                         new
@@ -13769,7 +13792,7 @@ namespace SkillOS.Persistance.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("tbl_roles", (string)null);
+                    b.ToTable("tbl_roles");
 
                     b.HasData(
                         new
@@ -13868,7 +13891,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("RoleId", "MenuId")
                         .IsUnique();
 
-                    b.ToTable("tbl_role_permissions", (string)null);
+                    b.ToTable("tbl_role_permissions");
 
                     b.HasData(
                         new
@@ -14290,6 +14313,16 @@ namespace SkillOS.Persistance.Migrations
                             MenuId = 404,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 51,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 109,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });
                 });
 
@@ -14411,7 +14444,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UserName")
                         .IsUnique();
 
-                    b.ToTable("tbl_users", (string)null);
+                    b.ToTable("tbl_users");
 
                     b.HasData(
                         new
@@ -14485,7 +14518,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UserId", "MenuId")
                         .IsUnique();
 
-                    b.ToTable("tbl_user_permissions", (string)null);
+                    b.ToTable("tbl_user_permissions");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.User.UserRole", b =>
@@ -14541,7 +14574,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UserId", "RoleId")
                         .IsUnique();
 
-                    b.ToTable("tbl_user_roles", (string)null);
+                    b.ToTable("tbl_user_roles");
 
                     b.HasData(
                         new
@@ -14644,7 +14677,7 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("Channel", "Destination", "CreatedAt")
                         .IsDescending(false, false, true);
 
-                    b.ToTable("tbl_verification_codes", (string)null);
+                    b.ToTable("tbl_verification_codes");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Audit.ActivityLog", b =>

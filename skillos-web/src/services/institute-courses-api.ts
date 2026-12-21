@@ -37,11 +37,13 @@ export interface InstituteCourseTableRowDto {
   totalResources: number;
   totalAssignments: number;
   isActive: boolean;
+  isPublished: boolean;
 }
 
 export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
+  programmeId?: number;
   universityId?: string;
   semester?: number;
   courseType?: "all" | "skillos" | "university";

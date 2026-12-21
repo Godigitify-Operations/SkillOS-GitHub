@@ -59,6 +59,7 @@ const SUPER_ADMIN_MENU_ORDER: readonly number[] = [
   MenuType.AdminDashboard,
   MenuType.ManageInstitutes,
   MenuType.ManageLearners,
+  MenuType.ManageBatches,
   MenuType.InstituteProgrammes,
   MenuType.InstituteCourses,
   MenuType.InstituteContests,

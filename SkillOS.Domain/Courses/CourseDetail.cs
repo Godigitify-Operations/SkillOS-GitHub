@@ -10,6 +10,7 @@ public class CourseDetail : AuditableGuidBase
 {
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
     public string Subtitle { get; set; } = string.Empty;
     public CourseLanguage Language { get; set; } = CourseLanguage.English;
     public CourseCategory? Category { get; set; }

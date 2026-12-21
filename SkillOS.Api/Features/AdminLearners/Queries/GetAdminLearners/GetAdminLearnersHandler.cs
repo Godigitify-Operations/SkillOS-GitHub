@@ -268,7 +268,16 @@ public class GetAdminLearnersHandler : IRequestHandler<GetAdminLearnersQuery, Er
 
         var totalPending = await _studentInvitationRepository.Get()
             .AsNoTracking()
-            .CountAsync(si => !si.IsDeleted && si.Status == InvitationStatus.Pending && si.ExpiresAt >= now, cancellationToken);
+            .CountAsync(si =>
+                !si.IsDeleted
+                && si.Status == InvitationStatus.Pending
+                && si.ExpiresAt >= now
+                && !_learnerRepository.Get().Any(l =>
+                    !l.IsDeleted
+                    && l.User != null
+                    && l.User.Email != null
+                    && l.User.Email.ToLower() == si.Email.ToLower()),
+                cancellationToken);
 
         return new AdminLearnersPagedResult
         {

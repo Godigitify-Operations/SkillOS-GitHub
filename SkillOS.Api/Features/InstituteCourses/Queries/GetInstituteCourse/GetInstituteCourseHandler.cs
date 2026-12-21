@@ -329,7 +329,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             IsPublished = course.IsPublished,
             Title = course.Title,
             Slug = course.Slug,
-            CourseCode = programmeMapping?.CourseCode ?? string.Empty,
+            CourseCode = programmeMapping?.CourseCode ?? course.CourseCode ?? "SKILLOS",
             DepartmentId = programmeMapping?.ProgrammeId ?? 0,
             DepartmentName = programmeMapping?.Programme?.Name ?? programmeMapping?.Programme?.FieldOfStudy?.Name ?? string.Empty,
             CohortId = programmeMapping?.CohortId,

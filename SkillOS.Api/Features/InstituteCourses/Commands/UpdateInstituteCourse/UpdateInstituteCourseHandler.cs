@@ -71,8 +71,21 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
             }
         }
         var normalizedCode = string.IsNullOrWhiteSpace(request.CourseCode)
-            ? "SKILLOS"
+            ? (isStandaloneSkillOs ? (course.CourseCode ?? "SKILLOS") : "SKILLOS")
             : request.CourseCode.Trim().ToUpperInvariant();
+
+        if (isStandaloneSkillOs && !string.IsNullOrWhiteSpace(request.CourseCode))
+        {
+            var codeExists = await _courses.ExistsAsync(
+                c => c.Id != course.Id && c.CourseCode != null && c.CourseCode.ToUpper() == normalizedCode && !c.IsDeleted,
+                cancellationToken);
+            if (codeExists)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Course.CourseCodeAlreadyExists,
+                    _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
+            }
+        }
 
         Programme? programme = null;
         Cohort? cohort = null;
@@ -162,6 +175,10 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         }
 
         course.Title = request.Title.Trim();
+        if (isStandaloneSkillOs && !string.IsNullOrWhiteSpace(request.CourseCode))
+        {
+            course.CourseCode = normalizedCode;
+        }
         if (request.Subtitle != null)
         {
             course.Subtitle = request.Subtitle.Trim();

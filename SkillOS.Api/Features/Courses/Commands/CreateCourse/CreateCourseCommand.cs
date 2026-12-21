@@ -9,6 +9,7 @@ namespace SkillOS.Api.Features.Courses.Commands.CreateCourse;
 public class CreateCourseCommand : ISkillOsCourseCommand, IRequest<ErrorOr<CreatedCourseDto>>
 {
     public string Title { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
     public string Subtitle { get; set; } = string.Empty;
     public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;

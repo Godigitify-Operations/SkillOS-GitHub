@@ -73,6 +73,7 @@ export interface CreateProgrammeRequest {
 }
 
 export interface UpdateProgrammeRequest {
+  universityId?: string | null;
   name: string;
   code?: string | null;
   educationLevel: EducationLevel;
@@ -91,6 +92,13 @@ export function createProgrammesApi(http: Http) {
       http.get<PagedResult<ProgrammeTableRowDto>>(
         API_PATH.INSTITUTE_PROGRAMMES.LIST,
         params as Record<string, string | number | boolean | undefined>,
+        signal,
+      ),
+
+    getById: (id: number, signal?: AbortSignal) =>
+      http.get<ProgrammeTableRowDto>(
+        API_PATH.INSTITUTE_PROGRAMMES.BY_ID.replace("{id}", String(id)),
+        undefined,
         signal,
       ),
 

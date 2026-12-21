@@ -20,4 +20,5 @@ public class InstituteCourseTableRowDto
     public int TotalResources { get; set; }
     public int TotalAssignments { get; set; }
     public bool IsActive { get; set; }
+    public bool IsPublished { get; set; }
 }

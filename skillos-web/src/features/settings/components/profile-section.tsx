@@ -121,10 +121,14 @@ function ProfileForm({
   profile,
   headline,
   headlineAvailable,
+  showHeadline = true,
+  portalMode = false,
 }: {
   profile: UserResponse;
   headline: string;
   headlineAvailable: boolean;
+  showHeadline?: boolean;
+  portalMode?: boolean;
 }) {
   const ids = {
     first: useId(),
@@ -293,9 +297,11 @@ function ProfileForm({
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <CardTitle>Profile picture</CardTitle>
-            <CardDescription>
-              Shown on your Skill Passport, leaderboards and to your instructors. JPG, PNG or WebP, up to 5 MB.
-            </CardDescription>
+            {!portalMode && (
+              <CardDescription>
+                Shown on your Skill Passport, leaderboards and to your instructors. JPG, PNG or WebP, up to 5 MB.
+              </CardDescription>
+            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -382,12 +388,16 @@ function ProfileForm({
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
-            <Field label="First name" htmlFor={ids.first}>
-              <Input id={ids.first} className={CONTROL_SIZE} value={form.first} onChange={set("first")} maxLength={NAME_MAX} autoComplete="given-name" />
-            </Field>
-            <Field label="Last name" htmlFor={ids.last}>
-              <Input id={ids.last} className={CONTROL_SIZE} value={form.last} onChange={set("last")} maxLength={NAME_MAX} autoComplete="family-name" />
-            </Field>
+            {!portalMode && (
+              <>
+                <Field label="First name" htmlFor={ids.first}>
+                  <Input id={ids.first} className={CONTROL_SIZE} value={form.first} onChange={set("first")} maxLength={NAME_MAX} autoComplete="given-name" />
+                </Field>
+                <Field label="Last name" htmlFor={ids.last}>
+                  <Input id={ids.last} className={CONTROL_SIZE} value={form.last} onChange={set("last")} maxLength={NAME_MAX} autoComplete="family-name" />
+                </Field>
+              </>
+            )}
             <Field
               label="Email"
               htmlFor={ids.email}
@@ -401,11 +411,13 @@ function ProfileForm({
                 {...fieldAria(ids.email, undefined, EMAIL_HELP)}
               />
             </Field>
-            <Field
-              label="Phone"
-              htmlFor={ids.phone}
-              description={PHONE_HELP}
-            >
+            {!portalMode && (
+              <>
+                <Field
+                  label="Phone"
+                  htmlFor={ids.phone}
+                  description={PHONE_HELP}
+                >
               <Input
                 id={ids.phone}
                 type="tel"
@@ -595,51 +607,77 @@ function ProfileForm({
                 </PopoverContent>
               </Popover>
             </Field>
-            <div className="sm:col-span-2">
-              <Field
-                label={
-                  <>
-                    Headline <span className="font-normal text-muted-foreground">(on your Skill Passport)</span>
-                  </>
-                }
-                htmlFor={ids.headline}
-                description={headlineHelp}
-              >
-                <Input
-                  id={ids.headline}
-                  className={CONTROL_SIZE}
-                  value={form.headline}
-                  onChange={set("headline")}
-                  maxLength={HEADLINE_MAX}
-                  disabled={!headlineAvailable}
-                  {...fieldAria(ids.headline, undefined, headlineHelp)}
-                />
-              </Field>
-            </div>
+            {showHeadline && (
+              <div className="sm:col-span-2">
+                <Field
+                  label={
+                    <>
+                      Headline <span className="font-normal text-muted-foreground">(on your Skill Passport)</span>
+                    </>
+                  }
+                  htmlFor={ids.headline}
+                  description={headlineHelp}
+                >
+                  <Input
+                    id={ids.headline}
+                    className={CONTROL_SIZE}
+                    value={form.headline}
+                    onChange={set("headline")}
+                    maxLength={HEADLINE_MAX}
+                    disabled={!headlineAvailable}
+                    {...fieldAria(ids.headline, undefined, headlineHelp)}
+                  />
+                </Field>
+              </div>
+            )}
+              </>
+            )}
           </div>
 
-          <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-lg px-5 text-sm"
-              onClick={() => setForm(base)}
-              disabled={!dirty || isSaving}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              className="h-10 rounded-lg px-5 text-sm"
-              onClick={() => void save()}
-              disabled={!dirty || isSaving}
-            >
-              {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
-            </Button>
-          </div>
+          {!portalMode && (
+            <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 rounded-lg px-5 text-sm"
+                onClick={() => setForm(base)}
+                disabled={!dirty || isSaving}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                className="h-10 rounded-lg px-5 text-sm"
+                onClick={() => void save()}
+                disabled={!dirty || isSaving}
+              >
+                {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </>
+  );
+}
+
+export function PortalProfileSection() {
+  const profile = useMyProfile();
+
+  if (profile.isPending) return <SettingsSectionSkeleton />;
+  if (profile.isError || !profile.data) {
+    return <QueryErrorState what="your profile" onRetry={() => profile.refetch()} isRetrying={profile.isFetching} />;
+  }
+
+  return (
+    <ProfileForm
+      key={profile.data.id}
+      profile={profile.data}
+      headline=""
+      headlineAvailable={false}
+      showHeadline={false}
+      portalMode
+    />
   );
 }
 

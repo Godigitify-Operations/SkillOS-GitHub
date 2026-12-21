@@ -137,7 +137,7 @@ public static class InstituteContestMapper
         var scheduleSummary = effectiveStatus switch
         {
             "draft" => "Not Scheduled (Draft)",
-            "ended" => "Ended",
+            "ended" => (contest.EndAtUtc ?? contest.StartAtUtc).ToString("MMM dd, HH:mm 'UTC'", CultureInfo.InvariantCulture),
             "live" => "Live Now",
             _ => contest.StartAtUtc.ToString("MMM dd, HH:mm 'UTC'", CultureInfo.InvariantCulture),
         };

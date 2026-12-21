@@ -75,25 +75,36 @@ public sealed class GetInstituteContestsHandler
             .AsNoTracking()
             .Where(c => !c.IsDeleted && (filterUniversityId.HasValue ? c.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin));
 
+        var nowUtc = DateTime.UtcNow;
+
         var statusCounts = await baseQuery
-            .GroupBy(c => c.Status)
+            .ProjectStatusWithEffectiveEnd()
+            .Select(x =>
+                x.Status == "draft" ? "draft" :
+                x.Status == "ended" || nowUtc >= x.EffectiveEndAtUtc ? "ended" :
+                x.Status == "upcoming" && nowUtc < x.StartAtUtc ? "upcoming" :
+                x.Status == "live" || x.Status == "upcoming" ? "live" :
+                x.Status)
+            .GroupBy(s => s)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
 
         int CountFor(string s) =>
             statusCounts.FirstOrDefault(x => string.Equals(x.Status, s, StringComparison.OrdinalIgnoreCase))?.Count ?? 0;
 
+        var totalAll = statusCounts.Sum(x => x.Count);
+
         var liveParticipants = await _participants.Get()
             .AsNoTracking()
             .Where(p => !p.IsDeleted
                      && p.Contest != null
                      && !p.Contest.IsDeleted
-                     && p.Contest.Status == "live"
                      && (filterUniversityId.HasValue ? p.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin))
+            .Where(ContestStatusRules.IsParticipantContestLive(nowUtc))
             .CountAsync(cancellationToken);
 
         var nextUpcomingTitle = await baseQuery
-            .Where(c => c.Status == "upcoming")
+            .Where(ContestStatusRules.IsUpcomingAt(nowUtc))
             .OrderBy(c => c.StartAtUtc)
             .Select(c => c.Title)
             .FirstOrDefaultAsync(cancellationToken);
@@ -160,21 +171,53 @@ public sealed class GetInstituteContestsHandler
 
         var totalEnrolled = cohortTargetedEnrolled + globalPublicEnrolled + universityWideEnrolled;
 
-        var avgIntegrityRaw = await _participants.Get()
+        var contestParticipantTotals = await _participants.Get()
             .AsNoTracking()
             .Where(p => !p.IsDeleted
                      && p.Contest != null
                      && !p.Contest.IsDeleted
                      && (filterUniversityId.HasValue ? p.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin))
             .GroupBy(p => p.ContestId)
-            .Select(g => (double?)(100.0 * g.Count(p => p.TabSwitches == 0) / g.Count()))
-            .AverageAsync(cancellationToken);
-        var avgIntegrity = avgIntegrityRaw.HasValue
-            ? Math.Round(avgIntegrityRaw.Value, 1)
-            : 100.0;
+            .Select(g => new
+            {
+                ContestId = g.Key,
+                Total = g.Count(),
+                CandidateClean = g.Count(p =>
+                    p.TabSwitches == 0
+                    && p.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled),
+            })
+            .ToListAsync(cancellationToken);
+
+        var alertedCandidateCounts = contestParticipantTotals.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _alerts.Get()
+                .AsNoTracking()
+                .Where(a => !a.IsDeleted
+                         && !a.IsResolved
+                         && a.Participant != null
+                         && !a.Participant.IsDeleted
+                         && a.Participant.TabSwitches == 0
+                         && a.Participant.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled
+                         && a.Contest != null
+                         && !a.Contest.IsDeleted
+                         && (filterUniversityId.HasValue ? a.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin))
+                .GroupBy(a => a.ContestId)
+                .Select(g => new { ContestId = g.Key, Count = g.Select(a => a.ParticipantId).Distinct().Count() })
+                .ToDictionaryAsync(x => x.ContestId, x => x.Count, cancellationToken);
+
+        var avgIntegrity = contestParticipantTotals.Count == 0
+            ? 100.0
+            : Math.Round(
+                contestParticipantTotals.Average(x =>
+                {
+                    alertedCandidateCounts.TryGetValue(x.ContestId, out var alertedCount);
+                    var clean = Math.Max(0, x.CandidateClean - alertedCount);
+                    return 100.0 * clean / x.Total;
+                }),
+                1);
 
         var summary = new InstituteContestsSummaryDto(
-            TotalAll: statusCounts.Sum(x => x.Count),
+            TotalAll: totalAll,
             LiveCount: CountFor("live"),
             UpcomingCount: CountFor("upcoming"),
             DraftCount: CountFor("draft"),
@@ -193,7 +236,14 @@ public sealed class GetInstituteContestsHandler
         if (!string.IsNullOrWhiteSpace(request.Status) && !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
         {
             var status = request.Status.Trim().ToLowerInvariant();
-            query = query.Where(c => c.Status == status);
+            query = status switch
+            {
+                "draft" => query.Where(c => c.Status == "draft"),
+                "ended" => query.Where(ContestStatusRules.IsEndedAt(nowUtc)),
+                "upcoming" => query.Where(ContestStatusRules.IsUpcomingAt(nowUtc)),
+                "live" => query.Where(ContestStatusRules.IsLiveAt(nowUtc)),
+                _ => query.Where(c => c.Status == status),
+            };
         }
 
         if (!string.IsNullOrWhiteSpace(request.Category) && !string.Equals(request.Category, "all", StringComparison.OrdinalIgnoreCase))
@@ -256,7 +306,7 @@ public sealed class GetInstituteContestsHandler
             ? new Dictionary<Guid, int>()
             : await _learners.Get()
                 .AsNoTracking()
-                .Where(l => !l.IsDeleted && l.CohortId.HasValue && pageCohortIds.Contains(l.CohortId.Value)
+                .Where(l => !l.IsDeleted && l.IsActive && l.User != null && !l.User.IsDeleted && l.User.IsActive && l.CohortId.HasValue && pageCohortIds.Contains(l.CohortId.Value)
                          && (!filterUniversityId.HasValue || l.UniversityId == filterUniversityId.Value))
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
@@ -273,13 +323,18 @@ public sealed class GetInstituteContestsHandler
             ? new Dictionary<Guid, int>()
             : await _learners.Get()
                 .AsNoTracking()
-                .Where(l => !l.IsDeleted && l.UniversityId.HasValue && pageUniversityIds.Contains(l.UniversityId.Value))
+                .Where(l => !l.IsDeleted && l.IsActive && l.User != null && !l.User.IsDeleted && l.User.IsActive && l.UniversityId.HasValue && pageUniversityIds.Contains(l.UniversityId.Value))
                 .GroupBy(l => l.UniversityId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 
-        var pageParticipantStats = contestIds.Count == 0
-            ? new Dictionary<Guid, (int Total, int Clean)>()
-            : (await _participants.Get()
+        Dictionary<Guid, (int Total, int Clean)> pageParticipantStats;
+        if (contestIds.Count == 0)
+        {
+            pageParticipantStats = new Dictionary<Guid, (int Total, int Clean)>();
+        }
+        else
+        {
+            var pageTotals = await _participants.Get()
                 .AsNoTracking()
                 .Where(p => !p.IsDeleted && contestIds.Contains(p.ContestId))
                 .GroupBy(p => p.ContestId)
@@ -287,10 +342,33 @@ public sealed class GetInstituteContestsHandler
                 {
                     ContestId = g.Key,
                     Total = g.Count(),
-                    Clean = g.Count(p => p.TabSwitches == 0),
+                    CandidateClean = g.Count(p =>
+                        p.TabSwitches == 0
+                        && p.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled),
                 })
-                .ToListAsync(cancellationToken))
-                .ToDictionary(x => x.ContestId, x => (x.Total, x.Clean));
+                .ToListAsync(cancellationToken);
+
+            var pageAlertedClean = await _alerts.Get()
+                .AsNoTracking()
+                .Where(a => !a.IsDeleted
+                         && !a.IsResolved
+                         && contestIds.Contains(a.ContestId)
+                         && a.Participant != null
+                         && !a.Participant.IsDeleted
+                         && a.Participant.TabSwitches == 0
+                         && a.Participant.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
+                .GroupBy(a => a.ContestId)
+                .Select(g => new { ContestId = g.Key, Count = g.Select(a => a.ParticipantId).Distinct().Count() })
+                .ToDictionaryAsync(x => x.ContestId, x => x.Count, cancellationToken);
+
+            pageParticipantStats = pageTotals.ToDictionary(
+                x => x.ContestId,
+                x =>
+                {
+                    pageAlertedClean.TryGetValue(x.ContestId, out var alerted);
+                    return (x.Total, Math.Max(0, x.CandidateClean - alerted));
+                });
+        }
 
         var submissionStats = contestIds.Count == 0
             ? new Dictionary<Guid, (int Total, int Accepted)>()

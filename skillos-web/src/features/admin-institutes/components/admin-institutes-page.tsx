@@ -202,7 +202,7 @@ export function AdminInstitutesPage({ initial }: { initial: InstitutesListState 
       },
       code: {
         type: "text",
-        placeholder: "Filter code...",
+        placeholder: "Code...",
       },
       location: {
         type: "select",

@@ -112,8 +112,10 @@ function AccountMenu() {
     );
   }
 
-  const name = user?.userName ?? profile?.userName ?? "User";
   const email = profile?.email ?? user?.userName ?? "";
+  const rawName = profile?.fullName?.trim() || user?.userName || profile?.userName || "User";
+  const name = rawName;
+  const showEmail = Boolean(email) && email.toLowerCase() !== name.toLowerCase();
 
   return (
     <DropdownMenu modal={false}>
@@ -137,9 +139,11 @@ function AccountMenu() {
           <span className="text-xs font-semibold text-[#1E1E1E] leading-tight line-clamp-1 font-sans">
             {name}
           </span>
-          <span className="text-[11px] text-[#9A9A9A] leading-tight line-clamp-1 font-sans">
-            {email}
-          </span>
+          {showEmail && (
+            <span className="text-[11px] text-[#9A9A9A] leading-tight line-clamp-1 font-sans">
+              {email}
+            </span>
+          )}
         </div>
 
         {/* 3-dots icon matching Figma node #338:5884 */}

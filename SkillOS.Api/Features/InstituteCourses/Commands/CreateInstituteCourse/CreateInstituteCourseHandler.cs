@@ -62,6 +62,17 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
             {
                 return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
             }
+
+            var skillOsCode = request.CourseCode.Trim().ToUpperInvariant();
+            var codeExists = await _courses.ExistsAsync(
+                c => c.CourseCode != null && c.CourseCode.ToUpper() == skillOsCode && !c.IsDeleted,
+                cancellationToken);
+            if (codeExists)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Course.CourseCodeAlreadyExists,
+                    _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, skillOsCode]);
+            }
         }
 
         Programme? programme = null;
@@ -158,6 +169,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         {
             Title = request.Title.Trim(),
             Slug = slug,
+            CourseCode = request.IsSkillOsCourse ? normalizedCode : null,
             Subtitle = request.Subtitle?.Trim() ?? string.Empty,
             Language = request.Language,
             Category = request.IsSkillOsCourse ? request.Category : null,

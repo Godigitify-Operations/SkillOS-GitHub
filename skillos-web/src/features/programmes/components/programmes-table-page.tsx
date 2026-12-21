@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
   Filter,
@@ -54,6 +54,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
 
 export function ProgrammesTablePage() {
+  const router = useRouter();
   const pathname = usePathname();
   const basePath = pathname.startsWith(ADMIN_PROGRAMMES_PATH)
     ? ADMIN_PROGRAMMES_PATH
@@ -271,7 +272,10 @@ export function ProgrammesTablePage() {
                       variant="ghost"
                       size="icon"
                       className="size-8"
-                      onClick={() => openEditModal(p)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(p);
+                      }}
                       aria-label={`Edit ${p.name}`}
                     >
                       <Pencil className="size-4" />
@@ -283,7 +287,10 @@ export function ProgrammesTablePage() {
                       variant="ghost"
                       size="icon"
                       className="size-8 text-destructive hover:text-destructive"
-                      onClick={() => setDeleteTarget(p)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget(p);
+                      }}
                       aria-label={`Delete ${p.name}`}
                     >
                       <Trash2 className="size-4" />
@@ -325,7 +332,7 @@ export function ProgrammesTablePage() {
 
   const toolbarActions = (
     <div className="flex flex-wrap items-center gap-2.5">
-      <div className="relative min-w-[260px] flex-1 sm:max-w-sm">
+      <div className="relative min-w-[280px] flex-1 sm:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
@@ -333,7 +340,7 @@ export function ProgrammesTablePage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="Search by name, code, or degree..."
+          placeholder="Search name, code, or degree..."
           className="h-9 rounded-md pl-9"
         />
       </div>
@@ -428,6 +435,7 @@ export function ProgrammesTablePage() {
           onEmptyStateAction={
             hasActiveFilters ? resetFilters : canAdd ? openAddModal : undefined
           }
+          onRowClick={(row) => router.push(`${basePath}/${encodeURIComponent(String(row.id))}`)}
           className="rounded-2xl shadow-2xs"
         />
       )}

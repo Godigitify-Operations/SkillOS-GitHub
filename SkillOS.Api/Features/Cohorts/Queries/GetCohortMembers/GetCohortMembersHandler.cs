@@ -36,12 +36,12 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
         GetCohortMembersQuery request,
         CancellationToken cancellationToken)
     {
-        var scopeResult = await _tenantScope.ResolveUniversityIdAsync(cancellationToken);
+        var scopeResult = await _tenantScope.ResolveTenantContextAsync(cancellationToken);
         if (scopeResult.IsError)
         {
             return scopeResult.Errors;
         }
-        var scopedUniversityId = scopeResult.Value;
+        var tenant = scopeResult.Value;
 
         var cohort = await _cohortRepository.Get()
             .AsNoTracking()
@@ -49,7 +49,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             .Select(c => new { c.Id, c.UniversityId })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (cohort == null || cohort.UniversityId != scopedUniversityId)
+        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId))
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }

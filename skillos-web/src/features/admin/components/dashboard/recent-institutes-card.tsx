@@ -91,7 +91,7 @@ export function RecentInstitutesCard() {
                     <TableCell>
                       <StatusPill tone={status.tone} label={status.label} />
                     </TableCell>
-                    <TableCell className="pr-6 text-muted-foreground">{formatDisplayDate(institute.createdAt)}</TableCell>
+                    <TableCell className="pr-6 whitespace-nowrap text-muted-foreground">{formatDisplayDate(institute.createdAt)}</TableCell>
                   </TableRow>
                 );
               })}

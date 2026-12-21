@@ -94,6 +94,9 @@ internal static partial class SkillOsCourseHelper
         }
     }
 
+    public static string? NormalizeCourseCode(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? null : code.Trim().ToUpperInvariant();
+
     public static string GenerateSlug(string input)
     {
         var slug = input.ToLowerInvariant()

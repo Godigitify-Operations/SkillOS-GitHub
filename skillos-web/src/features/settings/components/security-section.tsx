@@ -403,7 +403,7 @@ function SignedInDevices() {
   );
 }
 
-export function SecuritySection() {
+export function SecuritySection({ portalMode = false }: { portalMode?: boolean } = {}) {
   const profile = useMyProfile();
 
   if (profile.isPending) {
@@ -424,10 +424,14 @@ export function SecuritySection() {
   return (
     <div className="flex flex-col gap-5">
       <PasswordCard />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {portalMode ? (
         <AuthenticationMethods signUpProvider={profile.data.signUpProvider ?? "password"} />
-        <ConnectedAccounts profile={profile.data} />
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <AuthenticationMethods signUpProvider={profile.data.signUpProvider ?? "password"} />
+          <ConnectedAccounts profile={profile.data} />
+        </div>
+      )}
       <SignedInDevices />
     </div>
   );

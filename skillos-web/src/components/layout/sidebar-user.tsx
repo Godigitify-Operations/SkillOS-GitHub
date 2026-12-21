@@ -41,7 +41,9 @@ export function SidebarUser() {
     );
   }
 
-  const name = user?.userName ?? "Learner";
+  const email = profile?.email ?? "";
+  const name = profile?.fullName?.trim() || user?.userName || "Learner";
+  const showEmail = Boolean(email) && email.toLowerCase() !== name.toLowerCase();
 
   return (
     <DropdownMenu>
@@ -54,9 +56,11 @@ export function SidebarUser() {
         </Avatar>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-bold text-foreground">{name}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {profile?.email ?? " "}
-          </span>
+          {showEmail && (
+            <span className="truncate text-xs text-muted-foreground">
+              {email}
+            </span>
+          )}
         </div>
       </DropdownMenuTrigger>
 

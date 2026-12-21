@@ -100,6 +100,7 @@ export const ADMIN_PATH = "/admin";
 export const ADMIN_COURSES_PATH = "/admin/courses";
 export const ADMIN_PROGRAMMES_PATH = "/admin/programmes";
 export const ADMIN_STUDENTS_PATH = "/admin/students";
+export const ADMIN_BATCHES_PATH = "/admin/batches";
 export const ADMIN_CONTESTS_PATH = "/admin/contests";
 export const ADMIN_SUBMISSIONS_PATH = "/admin/submissions";
 export function adminSubmissionPath(id: string): string {

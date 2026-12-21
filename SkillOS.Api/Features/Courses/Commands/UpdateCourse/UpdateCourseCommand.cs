@@ -10,6 +10,7 @@ public class UpdateCourseCommand : ISkillOsCourseCommand, IRequest<ErrorOr<Creat
 {
     public string Slug { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
     public string Subtitle { get; set; } = string.Empty;
     public CourseCategory Category { get; set; } = CourseCategory.ArtificialIntelligence;
     public CourseDifficulty DifficultyLevel { get; set; } = CourseDifficulty.Intermediate;

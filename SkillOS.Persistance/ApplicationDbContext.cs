@@ -215,7 +215,8 @@ public class ApplicationDbContext : DbContext
                             typeName, entityId, ResolveStatusAction(entry), entityName) { Changes = changes });
                         break;
                     }
-                    entity.AddDomainEvent(new EntityUpdatedEvent(typeName, entityId, entityName) { Changes = changes });
+                    if (changes is { Count: > 0 })
+                        entity.AddDomainEvent(new EntityUpdatedEvent(typeName, entityId, entityName) { Changes = changes });
                     break;
 
                 case EntityState.Deleted:
@@ -241,7 +242,7 @@ public class ApplicationDbContext : DbContext
     private static readonly HashSet<string> _sensitiveFieldNames =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "PasswordHash", "PasswordSalt", "RefreshToken", "CodeHash", "CodeSalt"
+            "PasswordHash", "PasswordSalt", "RefreshToken", "RefreshTokenExpiresAt", "TokensRevokedBefore", "CodeHash", "CodeSalt"
         };
 
     private static List<FieldChange>? BuildFieldChanges(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)

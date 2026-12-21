@@ -1,4 +1,5 @@
 import type { Http } from "@/api/core/http";
+import type { PathWithId } from "@/api/core/transport";
 import type { QueryParams } from "@/services/utils/list-query-params";
 import type {
   GetInstituteBatchesResponseDto,
@@ -91,6 +92,28 @@ export function createAdminLearnersApi(http: Http) {
       http.post<{ email: string; found: boolean; learnerId?: string | null; fullName?: string | null }[]>(
         API_PATH.ADMIN_LEARNERS.CHECK_LEARNERS,
         { universityId, emails },
+      ),
+
+    resendInvite: (id: string) =>
+      http.post<unknown>(
+        API_PATH.ADMIN_LEARNERS.RESEND_INVITE.replace("{id}", encodeURIComponent(id)),
+        {},
+      ),
+
+    revokeInvite: (id: string) =>
+      http.post<unknown>(
+        API_PATH.ADMIN_LEARNERS.REVOKE_INVITE.replace("{id}", encodeURIComponent(id)),
+        {},
+      ),
+
+    remove: (id: string) =>
+      http.del(API_PATH.ADMIN_LEARNERS.BY_ID as PathWithId, id),
+
+    updateRollNumber: (id: string, rollNumber: string | null) =>
+      http.patch<unknown>(
+        API_PATH.ADMIN_LEARNERS.ROLL_NUMBER as PathWithId,
+        id,
+        { rollNumber },
       ),
   };
 }
