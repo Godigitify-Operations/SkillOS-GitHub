@@ -59,6 +59,8 @@ export interface CohortListItemDto {
   maxSeats?: number | null;
   minSeats?: number | null;
   enrolledCount: number;
+  pendingInviteCount?: number;
+  hasAttachedData?: boolean;
   seatsLeft?: number | null;
   enrollmentState: string;
   progressLabel?: string | null;
@@ -101,6 +103,7 @@ export interface CohortMemberDto {
   learnerId: string;
   fullName: string;
   email: string;
+  rollNumber?: string | null;
   avatarUrl?: string | null;
   status: CohortMemberStatus;
   joinedAt: string;
@@ -186,7 +189,7 @@ export interface CohortLookupsDto {
   universities: {
     id: string;
     name: string;
-    programmes: { id: number; name: string; code?: string | null }[];
+    programmes: { id: number; name: string; code?: string | null; durationYears?: number; maxSemesters?: number }[];
   }[];
   courses: { id: string; title: string; slug?: string | null }[];
   instructors: { id: string; name: string; title: string }[];

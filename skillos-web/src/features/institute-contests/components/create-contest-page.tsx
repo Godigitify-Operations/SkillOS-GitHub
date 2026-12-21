@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { FluidArrowLeft, FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
@@ -398,10 +399,11 @@ export function CreateContestPage({
     : (batchesData?.universityName || "Your Institution");
 
   const [step1Errors, setStep1Errors] = useState<Record<string, string>>({});
+  const [step2Errors, setStep2Errors] = useState<Record<string, string>>({});
 
   const patchState = (patch: Partial<ContestWizardState>) => {
     setState((prev) => ({ ...prev, ...patch }));
-    setStep1Errors((prev) => {
+    const clearKeys = (prev: Record<string, string>) => {
       const next = { ...prev };
       let changed = false;
       for (const key of Object.keys(patch)) {
@@ -411,7 +413,9 @@ export function CreateContestPage({
         }
       }
       return changed ? next : prev;
-    });
+    };
+    setStep1Errors(clearKeys);
+    setStep2Errors(clearKeys);
   };
 
   const stepMeta = WIZARD_STEPS[currentStep - 1];
@@ -430,20 +434,36 @@ export function CreateContestPage({
     if (!schema) return true;
     const result = schema.safeParse(state);
     if (!result.success) {
-      if (step === 1) {
-        const nextErrors: Record<string, string> = {};
-        for (const issue of result.error.issues) {
-          const key = String(issue.path[0] ?? "");
-          if (key && !nextErrors[key]) {
-            nextErrors[key] = issue.message;
-          }
+      const nextErrors: Record<string, string> = {};
+      for (const issue of result.error.issues) {
+        const key = String(issue.path[0] ?? "");
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message;
         }
+      }
+      if (step === 1) {
         setStep1Errors(nextErrors);
         const firstKey = String(result.error.issues[0]?.path[0] ?? "");
         const fieldIdMap: Record<string, string> = {
           title: "wiz-title",
           contestCode: "wiz-contest-code",
           guidelines: "wiz-guidelines",
+          selectedCohortIds: "wiz-cohorts",
+        };
+        const targetId = fieldIdMap[firstKey];
+        if (targetId) {
+          requestAnimationFrame(() => {
+            const el = document.getElementById(targetId);
+            el?.scrollIntoView({ behavior: "smooth", block: "center" });
+            el?.focus();
+          });
+        }
+      } else if (step === 2) {
+        setStep2Errors(nextErrors);
+        const firstKey = String(result.error.issues[0]?.path[0] ?? "");
+        const fieldIdMap: Record<string, string> = {
+          startDateTime: "wiz-start",
+          endDateTime: "wiz-end",
         };
         const targetId = fieldIdMap[firstKey];
         if (targetId) {
@@ -458,6 +478,7 @@ export function CreateContestPage({
       return false;
     }
     if (step === 1) setStep1Errors({});
+    if (step === 2) setStep2Errors({});
     return true;
   };
 
@@ -487,10 +508,30 @@ export function CreateContestPage({
     setCurrentStep((s) => Math.max(1, s - 1));
   };
 
-  const handleNextOrPublish = () => {
+  const handleNextOrPublish = async () => {
     if (!validateCurrentStep()) return;
+    if (currentStep === 1) {
+      const code = state.contestCode.trim();
+      try {
+        const res = await api.instituteContests.checkCode(
+          code,
+          isAdminConsole ? state.universityId : undefined,
+          editContestId ?? existingContest?.id,
+        );
+        if (res.data && !res.data.available) {
+          const msg = `Contest code "${code}" is already in use. Please choose a different code.`;
+          setStep1Errors((prev) => ({ ...prev, contestCode: msg }));
+          toast.error(msg);
+          return;
+        }
+      } catch {
+        // If check-code fails transiently, fall back to server-side check on submit
+      }
+    }
     if (currentStep < 5) {
-      setCurrentStep((s) => s + 1);
+      const nextStep = currentStep + 1;
+      setMaxReachedStep((prev) => Math.max(prev, nextStep));
+      setCurrentStep(nextStep);
       return;
     }
     void saveContest("upcoming");
@@ -644,8 +685,11 @@ export function CreateContestPage({
     }
   };
 
-  const completedSteps = WIZARD_STEPS.filter((item) => item.step <= currentStep);
-  const upcomingSteps = WIZARD_STEPS.filter((item) => item.step > currentStep);
+  const [maxReachedStep, setMaxReachedStep] = useState(isEditMode ? 5 : 1);
+  const effectiveMaxReachedStep = Math.max(maxReachedStep, currentStep);
+
+  const completedSteps = WIZARD_STEPS.filter((item) => item.step <= effectiveMaxReachedStep);
+  const upcomingSteps = WIZARD_STEPS.filter((item) => item.step > effectiveMaxReachedStep);
   const isSubmitting = createContestMutation.isPending || updateContestMutation.isPending;
 
   if (isEditMode && existingContestLoading) {
@@ -722,20 +766,21 @@ export function CreateContestPage({
         <div className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-white p-1.5 shadow-[0px_2px_10px_0px_rgba(77,51,204,0.06)] md:hidden">
           {WIZARD_STEPS.map((item) => {
             const isCurrent = item.step === currentStep;
+            const isReachable = item.step <= effectiveMaxReachedStep && !isCurrent;
             const isCompleted = item.step < currentStep;
-            const isUpcoming = item.step > currentStep;
+            const isUpcoming = item.step > effectiveMaxReachedStep;
             return (
               <button
                 key={item.step}
                 type="button"
                 disabled={isCurrent || isUpcoming}
                 onClick={() => {
-                  if (isCompleted) setCurrentStep(item.step);
+                  if (isReachable) setCurrentStep(item.step);
                 }}
                 className={cn(
                   "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors",
                   isCurrent && "bg-brand-tint font-bold text-brand",
-                  isCompleted && "cursor-pointer text-emerald-700 hover:bg-emerald-50/70",
+                  isReachable && "cursor-pointer text-emerald-700 hover:bg-emerald-50/70",
                   isUpcoming && "cursor-not-allowed text-muted-foreground/80",
                 )}
               >
@@ -743,7 +788,7 @@ export function CreateContestPage({
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
                     isCurrent && "bg-brand text-white",
-                    isCompleted && "bg-emerald-600 text-white",
+                    (isCompleted || isReachable) && !isCurrent && "bg-emerald-600 text-white",
                     isUpcoming && "bg-brand-tint text-muted-foreground/80",
                   )}
                 >
@@ -832,7 +877,7 @@ export function CreateContestPage({
           errors={step1Errors}
         />
       )}
-      {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} />}
+      {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} errors={step2Errors} />}
       {currentStep === 3 && <Step3Challenges state={state} onChange={patchState} />}
       {currentStep === 4 && <Step4Scoring state={state} onChange={patchState} />}
       {currentStep === 5 && (

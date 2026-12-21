@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Landmark, MoreVertical } from "lucide-react";
-import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
+import { useActivityLogs } from "@/features/activity-logs/data/queries";
 import { useMyProfile } from "@/features/account/data/queries";
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
 import { INSTITUTE_ADMIN_PATH } from "@/lib/routes";
@@ -51,13 +52,60 @@ export function Topbar() {
 /* ---------------------------------------------------------------- controls */
 
 function NotificationsButton() {
+  const pathname = usePathname();
+  const isInstitutePortal = pathname?.startsWith(INSTITUTE_ADMIN_PATH) ?? false;
+  const { data } = useActivityLogs({ page: 1, pageSize: 5 });
+  const items = data?.items ?? [];
+
   return (
-    <TopbarIconButton
-      label="Notifications"
-      icon={Bell}
-      unread={1}
-      onClick={() => comingSoon("Notifications")}
-    />
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Notifications"
+        className="relative inline-flex size-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground cursor-pointer"
+      >
+        <Bell className="size-4.5" />
+        {items.length > 0 && (
+          <span className="absolute right-2 top-2 size-2 rounded-full bg-rose-500" />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80 p-0">
+        <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+          <span className="text-xs font-bold text-foreground">Notifications &amp; Activity</span>
+          <Link
+            href="/settings/notifications"
+            className="text-[11px] font-semibold text-brand hover:underline"
+          >
+            Preferences
+          </Link>
+        </div>
+        <div className="max-h-64 divide-y divide-border/60 overflow-y-auto">
+          {items.length === 0 ? (
+            <div className="px-3.5 py-6 text-center text-xs text-muted-foreground">
+              No recent notifications.
+            </div>
+          ) : (
+            items.map((item) => (
+              <div key={item.id} className="px-3.5 py-2.5 text-xs">
+                <p className="font-medium text-foreground">
+                  {item.actorName} {item.action.toLowerCase()} {item.entityType}
+                  {item.entityName ? ` "${item.entityName}"` : ""}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+        {isInstitutePortal && (
+          <div className="border-t border-border px-3.5 py-2 text-center">
+            <Link
+              href="/institute-admin/activity"
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              View all activity →
+            </Link>
+          </div>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -78,13 +126,14 @@ function InstitutePill() {
   if (!isInstitutePortal || !name) return null;
 
   return (
-    <div
-      className="hidden md:inline-flex h-[50px] max-w-[242px] shrink-0 items-center gap-2.5 rounded-xl border border-brand bg-[#E9F3FF] px-4 text-base font-semibold text-brand"
-      title={name}
+    <Link
+      href="/institute-admin/settings"
+      className="hidden md:inline-flex h-[50px] max-w-[242px] shrink-0 items-center gap-2.5 rounded-xl border border-brand bg-[#E9F3FF] px-4 text-base font-semibold text-brand transition-colors hover:bg-[#dcebff]"
+      title={`${name} — Institute Settings`}
     >
       <Landmark className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span className="truncate">{name}</span>
-    </div>
+    </Link>
   );
 }
 

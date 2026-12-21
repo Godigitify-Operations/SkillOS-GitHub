@@ -663,14 +663,27 @@ export function Step1BasicInfo({
         </Card>
 
         {/* Target Student Cohorts */}
-        <Card className="gap-3.5 rounded-[18px] border border-[#EDEBF8] bg-white py-5 ring-0 shadow-none">
+        <Card
+          id="wiz-cohorts"
+          className={cn(
+            "gap-3.5 rounded-[18px] border bg-white py-5 ring-0 shadow-none",
+            errors?.selectedCohortIds ? "border-destructive" : "border-[#EDEBF8]",
+          )}
+        >
           <CardHeader className="flex flex-row items-center gap-3 space-y-0 px-5">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand text-white shadow-xs">
               <Users className="size-4" />
             </div>
-            <CardTitle className="text-[17px] font-bold text-foreground">
-              Target Student Cohorts
-            </CardTitle>
+            <div>
+              <CardTitle className="text-[17px] font-bold text-foreground">
+                Target Student Cohorts
+              </CardTitle>
+              {errors?.selectedCohortIds && (
+                <p className="mt-0.5 text-xs font-medium text-destructive">
+                  {errors.selectedCohortIds}
+                </p>
+              )}
+            </div>
           </CardHeader>
 
           <CardContent className="flex flex-col gap-2.5 px-5">

@@ -313,6 +313,7 @@ export function BatchesDataTable({
           const isReadOnly = isCancelled || isCompleted;
           const canDelete =
             Boolean(onDeleteBatch) &&
+            !item.hasAttachedData &&
             item.enrolledCount === 0 &&
             !isInProgress &&
             !isCompleted;
@@ -494,6 +495,8 @@ export function BatchesDataTable({
       enableColumnFilters={true}
       initialShowColumnFilters={true}
       columnFilterConfig={columnFilterConfig}
+      enableColumnPinning={true}
+      initialColumnPinning={{ right: ["actions"] }}
       showToolbar={true}
       showToolbarSearch={true}
       showPagination={true}

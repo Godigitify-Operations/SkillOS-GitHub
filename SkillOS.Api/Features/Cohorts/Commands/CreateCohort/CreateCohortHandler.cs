@@ -68,11 +68,26 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
 
         if (request.CohortType == CohortType.University && targetUniversityId.HasValue && request.ProgrammeId.HasValue)
         {
-            var programmeBelongs = await _programmeRepository.Get()
-                .AnyAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == targetUniversityId.Value && !p.IsDeleted, cancellationToken);
-            if (!programmeBelongs)
+            var programme = await _programmeRepository.Get()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == request.ProgrammeId.Value && p.UniversityId == targetUniversityId.Value && !p.IsDeleted, cancellationToken);
+            if (programme == null)
             {
                 return Error.Validation(ErrorCodes.Cohort.ProgrammeUniversityMismatch, _localizer[ErrorCodes.Cohort.ProgrammeUniversityMismatch]);
+            }
+            if (programme.Status != ProgrammeStatus.Active)
+            {
+                return Error.Validation("Cohort.ProgrammeNotActive", "Select an active programme before creating a batch.");
+            }
+            var maxProgrammeSemesters = programme.DurationYears.HasValue
+                ? Math.Clamp((int)Math.Ceiling(programme.DurationYears.Value * 2m), 1, CohortMapper.MaxSemester)
+                : CohortMapper.MaxSemester;
+            if ((request.CurrentSemester.HasValue && request.CurrentSemester.Value > maxProgrammeSemesters) ||
+                (request.Semesters != null && request.Semesters.Any(s => s > maxProgrammeSemesters)))
+            {
+                return Error.Validation(
+                    ErrorCodes.Validation.InvalidRange,
+                    $"Selected semesters cannot exceed {maxProgrammeSemesters} for a {programme.DurationYears:0.#}-year programme.");
             }
         }
 

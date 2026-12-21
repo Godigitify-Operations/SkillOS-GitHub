@@ -37,7 +37,7 @@ public static partial class ContestStarterTemplates
         "using", "var", "virtual", "void", "volatile", "while", "yield",
     };
 
-    private static readonly HashSet<string> FunctionRunnerLanguages = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> FunctionRunnerLanguages = new(StringComparer.OrdinalIgnoreCase)
     {
         "python", "cpp", "java", "go", "javascript", "typescript",
     };

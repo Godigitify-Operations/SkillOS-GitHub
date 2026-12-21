@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
   ArrowLeft,
@@ -43,7 +44,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmDialog } from "@/components/ui/confirm-dialog";
-import { resolveMediaUrl } from "../lib/media-url";
+import { isValidVideoSource, resolveMediaUrl } from "../lib/media-url";
 import {
   formatVideoDurationLabel,
   getVideoDurationSeconds,
@@ -59,6 +60,7 @@ import {
   useCourseContentManagerDetail,
   useDeleteCourseAssignment,
   useDeleteCourseLab,
+  useDeleteCourseLecture,
   useDeleteCourseResource,
   useUpdateCourseLecture,
   useUploadMedia,
@@ -193,14 +195,16 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
     ? String(currentLecture.lectureId || currentLecture.lessonId || lectureId)
     : lectureId;
 
+  const router = useRouter();
   const updateLectureMutation = useUpdateCourseLecture(slug, targetLectureId);
   const uploadMediaMutation = useUploadMedia();
   const deleteResourceMutation = useDeleteCourseResource(slug);
   const deleteLabMutation = useDeleteCourseLab(slug);
   const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
+  const deleteLectureMutation = useDeleteCourseLecture(slug);
   const [isRemoveVideoDialogOpen, setIsRemoveVideoDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
-    type: "resource" | "lab" | "assignment";
+    type: "resource" | "lab" | "assignment" | "lecture";
     id: string;
     title: string;
   } | null>(null);
@@ -208,7 +212,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
   const isDeletingItem =
     deleteResourceMutation.isPending ||
     deleteLabMutation.isPending ||
-    deleteAssignmentMutation.isPending;
+    deleteAssignmentMutation.isPending ||
+    deleteLectureMutation.isPending;
 
   const handleConfirmDeleteItem = async () => {
     if (!deleteTarget) return;
@@ -222,6 +227,12 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
       } else if (deleteTarget.type === "assignment") {
         await deleteAssignmentMutation.mutateAsync(deleteTarget.id);
         toast.success("Assignment deleted successfully");
+      } else if (deleteTarget.type === "lecture") {
+        await deleteLectureMutation.mutateAsync(deleteTarget.id);
+        toast.success("Lecture deleted successfully");
+        setDeleteTarget(null);
+        router.push(`${coursesBasePath}/${encodeURIComponent(slug)}`);
+        return;
       }
       setDeleteTarget(null);
     } catch (err: unknown) {
@@ -238,8 +249,8 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
 
   const handleSaveVideoUrl = async () => {
     const trimmedUrl = videoUrlInput.trim();
-    if (!trimmedUrl) {
-      toast.error("Please enter a valid video link or streaming URL");
+    if (!trimmedUrl || !isValidVideoSource(trimmedUrl)) {
+      toast.error("Please enter a valid http(s) video link or streaming URL");
       return;
     }
     try {
@@ -374,7 +385,12 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             Curriculum
           </Link>
           <span>/</span>
-          <span className="truncate max-w-[180px] sm:max-w-xs">{course.title}</span>
+          <Link
+            href={`${coursesBasePath}/${encodeURIComponent(slug)}`}
+            className="truncate max-w-[180px] sm:max-w-xs hover:text-foreground transition-colors"
+          >
+            {course.title}
+          </Link>
           <span>/</span>
           <span className="text-foreground font-medium truncate max-w-[200px]">
             {currentModule?.title || "Module"}
@@ -466,6 +482,21 @@ export function LectureDetailPage({ slug, lectureId }: Props) {
             >
                 <Pencil className="size-4" />
                 Edit Lecture
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setDeleteTarget({
+                  type: "lecture",
+                  id: targetLectureId,
+                  title: currentLecture.title,
+                })
+              }
+              className="h-10 gap-2 rounded-full border-border px-5 text-[15px] font-semibold text-rose-600 hover:border-rose-300 hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="size-4" />
+              Delete Lecture
             </Button>
           </div>
         </div>

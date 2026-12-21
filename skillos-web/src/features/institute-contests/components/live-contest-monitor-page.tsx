@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { formatLocalScheduleSummary } from "@/lib/date-format";
 import {
   Activity,
   AlertTriangle,
@@ -740,14 +741,16 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                         : `${pad(hrs)}:${pad(mins)}:${pad(secs)} remaining`;
                     }
                     if (contest.flexibleStartWindow) {
-                      return `Flexible (${formatClockMinutes(contest.durationMinutes)})`;
+                      return `Flexible (${contest.durationMinutes} mins)`;
                     }
                   }
-                  return `${formatClockMinutes(contest.durationMinutes)} duration`;
+                  return `${contest.durationMinutes} mins duration`;
                 })()}
               </span>
               <span>•</span>
-              <span>{contest.scheduleSummary}</span>
+              <span>
+                {formatLocalScheduleSummary(contest.startIso, contest.endIso, contest.scheduleSummary)}
+              </span>
             </div>
           </div>
 

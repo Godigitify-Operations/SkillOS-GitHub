@@ -79,9 +79,11 @@ internal static class InstituteSubmissionAccess
 
             query = query.Where(x =>
                 (isGuid && x.Id == submissionGuid) ||
-                (x.Learner != null && x.Learner.User != null &&
-                    ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
-                     (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term)))) ||
+                (x.Learner != null &&
+                    ((x.Learner.FullName != null && x.Learner.FullName.ToLower().Contains(term)) ||
+                     (x.Learner.User != null &&
+                        ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
+                         (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term)))))) ||
                 (x.CourseLab != null && (x.CourseLab.Title.ToLower().Contains(term) || x.CourseLab.LabCode.ToLower().Contains(term))) ||
                 (x.CourseAssignment != null && (x.CourseAssignment.Title.ToLower().Contains(term) || x.CourseAssignment.AssignmentCode.ToLower().Contains(term))) ||
                 (x.ProgrammeCourse != null &&
@@ -107,9 +109,11 @@ internal static class InstituteSubmissionAccess
         {
             var term = studentSearch.Trim().ToLowerInvariant();
             query = query.Where(x =>
-                x.Learner != null && x.Learner.User != null &&
-                ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
-                 (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))));
+                x.Learner != null &&
+                ((x.Learner.FullName != null && x.Learner.FullName.ToLower().Contains(term)) ||
+                 (x.Learner.User != null &&
+                    ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
+                     (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))))));
         }
 
         if (!string.IsNullOrWhiteSpace(workItemSearch))
@@ -137,8 +141,8 @@ internal static class InstituteSubmissionAccess
         return (sortBy ?? "lastSubmittedAt").ToLowerInvariant() switch
         {
             "learnername" => asc
-                ? query.OrderBy(x => EF.Functions.Collate(x.Learner!.User!.UserName ?? "Learner", "C")).ThenBy(x => x.Id)
-                : query.OrderByDescending(x => EF.Functions.Collate(x.Learner!.User!.UserName ?? "Learner", "C")).ThenByDescending(x => x.Id),
+                ? query.OrderBy(x => EF.Functions.Collate(x.Learner!.FullName != "" ? x.Learner!.FullName : (x.Learner!.User!.UserName ?? "Learner"), "C")).ThenBy(x => x.Id)
+                : query.OrderByDescending(x => EF.Functions.Collate(x.Learner!.FullName != "" ? x.Learner!.FullName : (x.Learner!.User!.UserName ?? "Learner"), "C")).ThenByDescending(x => x.Id),
             "score" => asc
                 ? query.OrderBy(x => x.Score == null ? 1 : 0).ThenBy(x => x.Score).ThenBy(x => x.Id)
                 : query.OrderBy(x => x.Score == null ? 1 : 0).ThenByDescending(x => x.Score).ThenByDescending(x => x.Id),
@@ -153,7 +157,11 @@ internal static class InstituteSubmissionAccess
         SubmissionId = x.Id,
         Source = InstituteSubmissionSources.LearnerWork,
         LearnerId = x.LearnerId,
-        LearnerName = x.Learner != null && x.Learner.User != null ? x.Learner.User.UserName ?? "Learner" : "Learner",
+        LearnerName = x.Learner != null
+            ? (!string.IsNullOrWhiteSpace(x.Learner.FullName)
+                ? x.Learner.FullName
+                : (x.Learner.User != null ? x.Learner.User.UserName ?? "Learner" : "Learner"))
+            : "Learner",
         LearnerEmail = x.Learner != null && x.Learner.User != null ? x.Learner.User.Email ?? string.Empty : string.Empty,
         CohortId = x.ProgrammeCourse != null ? x.ProgrammeCourse.CohortId : null,
         ProgrammeCourseId = x.ProgrammeCourseId ?? Guid.Empty,

@@ -78,12 +78,18 @@ function isSectionKey(value: string | null): value is SectionKey {
  * Student Settings. Sections that have an API behind them save for real (headline, learning
  * profile, passport visibility); the rest say "coming soon" rather than pretend to save.
  */
-export function SettingsPage({ portalMode = false }: { portalMode?: boolean } = {}) {
+export function SettingsPage({
+  portalMode = false,
+  defaultTab = "profile",
+}: {
+  portalMode?: boolean;
+  defaultTab?: SectionKey;
+} = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const visibleSections = portalMode
     ? SECTIONS.filter(
-      (s) => s.key !== "learning" && s.key !== "privacy" && s.key !== "notify" && s.key !== "language",
+      (s) => s.key !== "learning" && s.key !== "privacy" && s.key !== "language",
     ).map((s) => {
       if (s.key === "profile") return { ...s, render: () => <PortalProfileSection /> };
       if (s.key === "security") return { ...s, render: () => <SecuritySection portalMode /> };
@@ -94,7 +100,9 @@ export function SettingsPage({ portalMode = false }: { portalMode?: boolean } = 
   const active: SectionKey =
     isSectionKey(tabParam) && visibleSections.some((s) => s.key === tabParam)
       ? tabParam
-      : "profile";
+      : visibleSections.some((s) => s.key === defaultTab)
+        ? defaultTab
+        : "profile";
   const current = visibleSections.find((s) => s.key === active) ?? visibleSections[0];
 
   const handleSelect = (key: SectionKey) => {

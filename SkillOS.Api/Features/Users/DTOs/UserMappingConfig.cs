@@ -12,15 +12,39 @@ public class UserMappingConfig : IRegister
             .Map(dest => dest.FullName,
                  src => src.Learner != null && !string.IsNullOrEmpty(src.Learner.FullName)
                      ? src.Learner.FullName
-                     : null)
+                     : (!string.IsNullOrEmpty(src.UserName) && !src.UserName.Contains('@') ? src.UserName : null))
             .Map(dest => dest.FirstName,
                  src => src.Learner != null ? src.Learner.FirstName : null)
             .Map(dest => dest.LastName,
                  src => src.Learner != null ? src.Learner.LastName : null)
             .Map(dest => dest.Location,
-                 src => src.Learner != null ? src.Learner.Location : null)
+                 src => src.Learner != null
+                     ? src.Learner.Location
+                     : (src.University != null ? src.University.City : null))
             .Map(dest => dest.State,
-                 src => src.Learner != null ? src.Learner.State : null)
+                 src => src.Learner != null
+                     ? src.Learner.State
+                     : (src.University != null ? src.University.Region : null))
+            .Map(dest => dest.Institute,
+                 src => src.University != null
+                     ? new InstituteProfileDto
+                     {
+                         Id = src.University.Id,
+                         Name = src.University.Name,
+                         ShortName = src.University.ShortName,
+                         Code = src.University.Code,
+                         ShortDescription = src.University.ShortDescription,
+                         WebsiteUrl = src.University.WebsiteUrl,
+                         LogoUrl = src.University.LogoUrl,
+                         City = src.University.City,
+                         Region = src.University.Region,
+                         Country = src.University.Country,
+                         Address = src.University.Address,
+                         FoundedYear = src.University.FoundedYear,
+                         ContactEmail = src.University.ContactEmail,
+                         ContactPhone = src.University.ContactPhone,
+                     }
+                     : null)
             .Map(dest => dest.ProfileImageBlobKey,
                  src => src.ProfileImageBlobKey)
             .Ignore(dest => dest.ProfileImageUrl!)

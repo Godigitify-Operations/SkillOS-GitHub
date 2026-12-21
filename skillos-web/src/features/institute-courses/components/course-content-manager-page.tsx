@@ -57,6 +57,8 @@ import {
   useCourseContentManagerDetail,
   useDeleteCourseAssignment,
   useDeleteCourseLab,
+  useDeleteCourseLecture,
+  useDeleteCourseModule,
   useDeleteCourseResource,
 } from "../hooks/use-institute-courses";
 import { ContentVisibility } from "@/services/types/enums";
@@ -231,9 +233,11 @@ export function CourseContentManagerPage({ slug }: Props) {
   const deleteAssignmentMutation = useDeleteCourseAssignment(slug);
   const deleteResourceMutation = useDeleteCourseResource(slug);
   const deleteLabMutation = useDeleteCourseLab(slug);
+  const deleteModuleMutation = useDeleteCourseModule(slug);
+  const deleteLectureMutation = useDeleteCourseLecture(slug);
 
   const [deleteTarget, setDeleteTarget] = useState<{
-    type: "assignment" | "resource" | "lab";
+    type: "assignment" | "resource" | "lab" | "module" | "lecture";
     id: string;
     title: string;
   } | null>(null);
@@ -241,7 +245,9 @@ export function CourseContentManagerPage({ slug }: Props) {
   const isDeletingItem =
     deleteAssignmentMutation.isPending ||
     deleteResourceMutation.isPending ||
-    deleteLabMutation.isPending;
+    deleteLabMutation.isPending ||
+    deleteModuleMutation.isPending ||
+    deleteLectureMutation.isPending;
 
   const handleDeleteAssignment = (assignmentId: string, title: string) => {
     setDeleteTarget({ type: "assignment", id: assignmentId, title });
@@ -253,6 +259,14 @@ export function CourseContentManagerPage({ slug }: Props) {
 
   const handleDeleteLab = (labId: string, title: string) => {
     setDeleteTarget({ type: "lab", id: labId, title });
+  };
+
+  const handleDeleteModule = (moduleId: string, title: string) => {
+    setDeleteTarget({ type: "module", id: moduleId, title });
+  };
+
+  const handleDeleteLecture = (lectureId: string, title: string) => {
+    setDeleteTarget({ type: "lecture", id: lectureId, title });
   };
 
   const handleConfirmDelete = async () => {
@@ -267,6 +281,12 @@ export function CourseContentManagerPage({ slug }: Props) {
       } else if (deleteTarget.type === "lab") {
         await deleteLabMutation.mutateAsync(deleteTarget.id);
         toast.success("Lab deleted successfully");
+      } else if (deleteTarget.type === "module") {
+        await deleteModuleMutation.mutateAsync(deleteTarget.id);
+        toast.success("Module deleted successfully");
+      } else if (deleteTarget.type === "lecture") {
+        await deleteLectureMutation.mutateAsync(deleteTarget.id);
+        toast.success("Lecture deleted successfully");
       }
       setDeleteTarget(null);
     } catch (err: unknown) {
@@ -690,53 +710,66 @@ export function CourseContentManagerPage({ slug }: Props) {
                       className="rounded-xl border border-border bg-card shadow-xs transition-all overflow-hidden"
                     >
                       {/* Module Header Bar */}
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        onClick={() => toggleModule(moduleId, idx)}
-                        className="flex w-full items-center justify-between px-4 py-3.5 text-left cursor-pointer hover:bg-muted/40 transition-colors select-none"
-                      >
-                        <div className="flex items-center gap-3">
-                          <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
-                          <Folder className="size-5 text-brand" />
-                          <span className="text-sm font-semibold text-foreground">
-                            {module.title || `Module ${idx + 1}`}
-                          </span>
-                        </div>
+                      <div className="flex items-center justify-between hover:bg-muted/40 transition-colors">
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() => toggleModule(moduleId, idx)}
+                          className="flex flex-1 items-center justify-between px-4 py-3.5 text-left cursor-pointer select-none"
+                        >
+                          <div className="flex items-center gap-3">
+                            <GripVertical className="size-4 text-muted-foreground/60 cursor-grab" />
+                            <Folder className="size-5 text-brand" />
+                            <span className="text-sm font-semibold text-foreground">
+                              {module.title || `Module ${idx + 1}`}
+                            </span>
+                          </div>
 
-                        <div className="flex items-center gap-3">
-                          <Badge
-                            variant="outline"
-                            className="h-7 gap-1.5 rounded-full border-brand/20 bg-brand-soft px-3.5 py-1 text-[13px] font-semibold text-brand [&>svg]:size-3!"
-                          >
-                            <BookOpen />
-                            {lectures.length} {lectures.length === 1 ? "Lecture" : "Lectures"}
-                          </Badge>
-                          <Badge
-                            variant="outline"
-                            className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
-                          >
-                            <Code2 />
-                            {labCount} {labCount === 1 ? "Lab" : "Labs"}
-                          </Badge>
-                          {assignmentCount > 0 && (
+                          <div className="flex items-center gap-3">
+                            <Badge
+                              variant="outline"
+                              className="h-7 gap-1.5 rounded-full border-brand/20 bg-brand-soft px-3.5 py-1 text-[13px] font-semibold text-brand [&>svg]:size-3!"
+                            >
+                              <BookOpen />
+                              {lectures.length} {lectures.length === 1 ? "Lecture" : "Lectures"}
+                            </Badge>
                             <Badge
                               variant="outline"
                               className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
                             >
-                              <FileText />
-                              {assignmentCount} {assignmentCount === 1 ? "Assignment" : "Assignments"}
+                              <Code2 />
+                              {labCount} {labCount === 1 ? "Lab" : "Labs"}
                             </Badge>
-                          )}
-                          <div className="text-muted-foreground">
-                            {isExpanded ? (
-                              <ChevronUp className="size-4" />
-                            ) : (
-                              <ChevronDown className="size-4" />
+                            {assignmentCount > 0 && (
+                              <Badge
+                                variant="outline"
+                                className="h-7 gap-1.5 rounded-full border-border bg-muted/50 px-3.5 py-1 text-[13px] font-semibold text-muted-foreground [&>svg]:size-3!"
+                              >
+                                <FileText />
+                                {assignmentCount} {assignmentCount === 1 ? "Assignment" : "Assignments"}
+                              </Badge>
                             )}
+                            <div className="text-muted-foreground">
+                              {isExpanded ? (
+                                <ChevronUp className="size-4" />
+                              ) : (
+                                <ChevronDown className="size-4" />
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </button>
+                        </button>
+                        {module.moduleId && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteModule(module.moduleId!, module.title || `Module ${idx + 1}`)}
+                            aria-label={`Delete ${module.title || `Module ${idx + 1}`}`}
+                            title="Delete Module"
+                            className="mr-3 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        )}
+                      </div>
 
                       {/* Module Body: Lectures list */}
                       {isExpanded && (
@@ -816,6 +849,17 @@ export function CourseContentManagerPage({ slug }: Props) {
                                         >
                                           <Pencil className="size-4" />
                                         </Link>
+                                        {lectureId && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeleteLecture(lectureId, lec.title)}
+                                            aria-label={`Delete ${lec.title}`}
+                                            title="Delete Lecture"
+                                            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                                          >
+                                            <Trash2 className="size-4" />
+                                          </button>
+                                        )}
                                         <Link
                                           href={lectureUrl}
                                           className="flex items-center gap-1 group-hover:text-brand transition-colors"
@@ -996,7 +1040,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                       </span>
                     </div>
                     <div className="flex items-start justify-between gap-4 py-3">
-                      <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Department</span>
+                      <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Programme</span>
                       <span className="text-right font-medium text-foreground">{course?.departmentName || "—"}</span>
                     </div>
                   </>
@@ -1129,7 +1173,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 variant="secondary"
                 className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
               >
-                {modulesWithLabs.length} Modules • {totalLabs} Labs{semester > 0 ? ` • Semester ${semester}` : ""}
+                {totalModules} {totalModules === 1 ? "Module" : "Modules"} • {totalLabs} {totalLabs === 1 ? "Lab" : "Labs"}{semester > 0 ? ` • Semester ${semester}` : ""}
               </Badge>
             </div>
 
@@ -1244,7 +1288,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                             <table className="w-full text-left text-sm">
                               <thead className="border-b border-border/80 bg-muted/40 text-xs text-muted-foreground font-semibold">
                                 <tr>
-                                  <th className="py-2.5 pl-4 pr-2 w-12">#</th>
+                                  <th className="py-2.5 pl-4 pr-2 whitespace-nowrap">Code</th>
                                   <th className="py-2.5 px-3 font-semibold">Lab Title</th>
                                   <th className="py-2.5 px-3">Type</th>
                                   <th className="py-2.5 px-3">Points</th>
@@ -1267,7 +1311,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                                       key={lab.labId || lab.lessonId || lIdx}
                                       className="hover:bg-brand-tint/15 transition-colors group"
                                     >
-                                      <td className="py-3 pl-4 pr-2 font-mono text-xs text-muted-foreground font-medium group-hover:text-brand transition-colors">
+                                      <td className="py-3 pl-4 pr-2 font-mono text-xs text-muted-foreground font-medium whitespace-nowrap group-hover:text-brand transition-colors">
                                         {lab.labNumber || `1.${lIdx + 1}`}
                                       </td>
                                       <td className="py-3 px-3 text-sm font-medium text-foreground">

@@ -78,6 +78,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         }
 
         var programmeMapping = course.ProgrammeCourses
+            .Where(pc => !pc.IsDeleted)
             .OrderBy(pc => pc.Semester)
             .ThenBy(pc => pc.DisplayOrder)
             .FirstOrDefault();

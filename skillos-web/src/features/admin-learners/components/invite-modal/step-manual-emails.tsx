@@ -32,6 +32,7 @@ export function StepManualEmails({
   existingBatchEmails = [],
 }: Props) {
   const [emails, setEmails] = useState<string[]>([]);
+  const [invalidEmails, setInvalidEmails] = useState<string[]>([]);
   const [rollNumbers, setRollNumbers] = useState<Record<string, string>>({});
   const [fullNames, setFullNames] = useState<Record<string, string>>({});
   const [inputValue, setInputValue] = useState("");
@@ -57,11 +58,12 @@ export function StepManualEmails({
     }
 
     if (invalidTokens.length > 0) {
-      setInputValue(invalidTokens.join(", "));
+      setInvalidEmails((prev) => Array.from(new Set([...prev, ...invalidTokens])));
+      setInputValue(remainingDraft);
       setInputError(
         invalidTokens.length === 1
-          ? `"${invalidTokens[0]}" is not a valid email address.`
-          : `Invalid email addresses: ${invalidTokens.join(", ")}`,
+          ? `"${invalidTokens[0]}" is not a valid email address. Remove the red chip to continue.`
+          : `Invalid email addresses: ${invalidTokens.join(", ")}. Remove the red chips to continue.`,
       );
     } else {
       setInputValue(remainingDraft);
@@ -114,9 +116,18 @@ export function StepManualEmails({
 
   const handleBlur = () => {
     const trimmed = normalizeEmail(inputValue);
-    if (trimmed && EMAIL_REGEX.test(trimmed)) {
+    if (trimmed) {
       commitTokens([trimmed]);
     }
+  };
+
+  const removeInvalidEmail = (invalidToRemove: string) => {
+    setInvalidEmails((prev) => {
+      const next = prev.filter((item) => item !== invalidToRemove);
+      if (next.length === 0) setInputError(null);
+      return next;
+    });
+    inputRef.current?.focus();
   };
 
   const removeEmail = (emailToRemove: string) => {
@@ -236,6 +247,28 @@ export function StepManualEmails({
               </span>
             );
           })}
+          {invalidEmails.map((bad) => (
+            <span
+              key={`invalid-${bad}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <span>{bad}</span>
+              <span className="rounded-full bg-rose-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900 dark:bg-rose-900/60 dark:text-rose-200">
+                Invalid
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeInvalidEmail(bad);
+                }}
+                aria-label={`Remove invalid ${bad}`}
+                className="rounded-full p-0.5 text-rose-600 transition-colors hover:bg-rose-200/60 cursor-pointer"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
           <input
             ref={inputRef}
             type="text"
@@ -279,7 +312,29 @@ export function StepManualEmails({
                   {email}
                 </span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <input
+                  {invalidEmails.map((bad) => (
+            <span
+              key={`invalid-${bad}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <span>{bad}</span>
+              <span className="rounded-full bg-rose-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900 dark:bg-rose-900/60 dark:text-rose-200">
+                Invalid
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeInvalidEmail(bad);
+                }}
+                aria-label={`Remove invalid ${bad}`}
+                className="rounded-full p-0.5 text-rose-600 transition-colors hover:bg-rose-200/60 cursor-pointer"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+          <input
                     type="text"
                     maxLength={100}
                     value={fullNames[email] ?? ""}
@@ -288,7 +343,29 @@ export function StepManualEmails({
                     disabled={isSubmitting}
                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
-                  <input
+                  {invalidEmails.map((bad) => (
+            <span
+              key={`invalid-${bad}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <span>{bad}</span>
+              <span className="rounded-full bg-rose-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900 dark:bg-rose-900/60 dark:text-rose-200">
+                Invalid
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeInvalidEmail(bad);
+                }}
+                aria-label={`Remove invalid ${bad}`}
+                className="rounded-full p-0.5 text-rose-600 transition-colors hover:bg-rose-200/60 cursor-pointer"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+          <input
                     type="text"
                     maxLength={50}
                     value={rollNumbers[email] ?? ""}
@@ -348,7 +425,7 @@ export function StepManualEmails({
         </Button>
         <Button
           type="button"
-          disabled={count === 0 || isSubmitting}
+          disabled={count === 0 || invalidEmails.length > 0 || isSubmitting}
           onClick={handleSubmit}
           className="h-10 rounded-full bg-brand px-6 text-white shadow-md hover:bg-brand/90 cursor-pointer"
         >

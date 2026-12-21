@@ -95,11 +95,7 @@ function createCohortFormSchema(isEditing: boolean, today: string) {
       startDate: z
         .string()
         .min(1, "Start date is required.")
-        .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date.")
-        .refine(
-          (val) => isEditing || val >= today,
-          "Start date must be today or a future date.",
-        ),
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date."),
       endDate: z
         .string()
         .min(1, "End date is required.")
@@ -186,6 +182,8 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
   const watchedStartDate = form.watch("startDate");
   const watchedProgrammeId = form.watch("programmeId");
   const selectedProgramme = programmes.find((p) => String(p.id) === watchedProgrammeId);
+  const maxProgrammeSemester = selectedProgramme?.maxSemesters ?? MAX_SEMESTER;
+  const semesterOptions = Array.from({ length: maxProgrammeSemester }, (_, i) => i + 1);
   const effectiveUniversityId = selectedProgramme?.universityId ?? selectedUniversity?.id ?? "";
 
   const onSubmit = async (values: CohortFormValues) => {
@@ -269,7 +267,8 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
             {isEditing ? "Edit Academic Batch" : "Create Academic Batch"}
           </h2>
           <p className="text-sm text-muted-foreground">
-            New Student Batch/Cohort in {selectedUniversity?.name || "Institution"}
+            {isEditing ? "Update Student Batch/Cohort" : "New Student Batch/Cohort"} in{" "}
+            {selectedUniversity?.name || "Institution"}
           </p>
         </div>
 
@@ -390,7 +389,6 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                     id="cohort-startDate"
                     date={parseLocalDate(field.value)}
                     onDateChange={(d) => field.onChange(d ? formatLocalDate(d) : "")}
-                    minDate={isEditing ? undefined : parseLocalDate(today)}
                     maxDate={new Date(2099, 11, 31)}
                     maxYear={2099}
                     placeholder="Select start date"
@@ -478,7 +476,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => field.onChange([...SEMESTER_OPTIONS])}
+                              onClick={() => field.onChange([...semesterOptions])}
                               className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                             >
                               Select all
@@ -495,7 +493,7 @@ export function CohortFormModal({ open, onOpenChange, cohort, onSuccess }: Props
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-1 pt-1">
-                          {SEMESTER_OPTIONS.map((sem) => {
+                          {semesterOptions.map((sem) => {
                             const checked = selected.includes(sem);
                             return (
                               <label

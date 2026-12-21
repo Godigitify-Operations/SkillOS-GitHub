@@ -130,6 +130,12 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
                 PointsWeight = t.PointsWeight,
             }).ToList();
         }
+        else if (request.Category == LabCategory.Practice && !lab.TestCases.Any(tc => !tc.IsDeleted))
+        {
+            return Error.Validation(
+                ErrorCodes.Course.PracticeLabTestCaseRequired,
+                _localizer[ErrorCodes.Course.PracticeLabTestCaseRequired]);
+        }
 
         await _labs.UpdateLabWithChildrenAsync(lab, starterFiles, attachments, testCases, cancellationToken);
 

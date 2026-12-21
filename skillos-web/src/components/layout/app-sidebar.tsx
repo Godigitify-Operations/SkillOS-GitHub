@@ -26,6 +26,13 @@ function usePortalHomePath(): string {
       return ADMIN_PATH;
     }
 
+    if (
+      can(MenuType.InstituteDashboard, PermissionType.View) ||
+      pathname?.startsWith(INSTITUTE_ADMIN_PATH)
+    ) {
+      return INSTITUTE_ADMIN_PATH;
+    }
+
     const consoleRoute = navigation.console
       .flatMap((group) => group.rows)
       .find((row) => hasPage(row.route))?.route;

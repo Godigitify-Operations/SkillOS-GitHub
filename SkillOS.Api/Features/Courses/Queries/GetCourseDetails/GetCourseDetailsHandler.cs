@@ -60,6 +60,7 @@ public class GetCourseDetailsHandler : IRequestHandler<GetCourseDetailsQuery, Er
 
         var dto = course.Adapt<CourseDetailsDto>();
         var firstMapping = course.ProgrammeCourses
+            .Where(pc => !pc.IsDeleted)
             .OrderBy(pc => pc.Semester)
             .ThenBy(pc => pc.DisplayOrder)
             .FirstOrDefault();

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { INSTITUTE_STUDENTS_PATH } from "@/lib/routes";
 import { GraduationCap } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -35,6 +37,7 @@ interface Props {
   cohortName: string;
   existingMembers?: CohortMemberDto[];
   onSuccess?: () => void;
+  onViewRoster?: () => void;
 }
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -46,7 +49,9 @@ export function AddCohortStudentsModal({
   cohortName,
   existingMembers = [],
   onSuccess,
+  onViewRoster,
 }: Props) {
+  const router = useRouter();
   const [step, setStep] = useState<WizardStep>(1);
   const [method, setMethod] = useState<InviteMethod>("csv");
   const [semesterOverride, setSemesterOverride] = useState<string>("");
@@ -80,11 +85,15 @@ export function AddCohortStudentsModal({
   const existingBatchEmails = useMemo(
     () =>
       existingMembers
-        .filter((m) => m.status === CohortMemberStatus.Active)
+        .filter((m) => m.status === CohortMemberStatus.Active || m.isPendingInvite)
         .map((m) => m.email.trim().toLowerCase())
         .filter(Boolean),
     [existingMembers],
   );
+
+  const seatsLeft = cohortDetail?.seatsLeft ?? null;
+  const maxSeats = cohortDetail?.maxSeats ?? null;
+  const isBatchFull = maxSeats != null && seatsLeft !== null && seatsLeft <= 0;
 
   const inviteMutation = useInviteCohortStudentsMutation(cohortId, resolvedCohortName);
 
@@ -104,6 +113,25 @@ export function AddCohortStudentsModal({
   const handleSubmitInvitations = async (studentsOverride?: StudentInviteItemDto[]) => {
     const payloadStudents = studentsOverride ?? students;
     if (payloadStudents.length === 0 || !cohortId) return;
+
+    if (maxSeats != null && seatsLeft !== null) {
+      const existingSet = new Set(existingBatchEmails);
+      const netNewCount = new Set(
+        payloadStudents
+          .map((s) => s.email.trim().toLowerCase())
+          .filter((e) => e && !existingSet.has(e)),
+      ).size;
+
+      if (netNewCount > seatsLeft) {
+        setSubmitError(
+          seatsLeft <= 0
+            ? `${resolvedCohortName} is at full capacity (${maxSeats}/${maxSeats} seats occupied). Remove or revoke existing entries before inviting more students.`
+            : `${resolvedCohortName} only has ${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} remaining (max ${maxSeats}), but you selected ${netNewCount} new student${netNewCount === 1 ? "" : "s"}.`,
+        );
+        return;
+      }
+    }
+
     setSubmitError(null);
     setPreSubmitBatchEmails(existingBatchEmails);
 
@@ -130,6 +158,7 @@ export function AddCohortStudentsModal({
   const canProceedStep1 =
     Boolean(cohortId) &&
     !isDetailLoading &&
+    !isBatchFull &&
     (availableSemesters.length === 0 || Boolean(selectedSemester));
 
   const batchDisplayLabel = selectedSemester
@@ -154,7 +183,23 @@ export function AddCohortStudentsModal({
                   <span>Target Batch:</span>
                   <span className="font-semibold text-foreground">{resolvedCohortName}</span>
                 </div>
+                {maxSeats != null && seatsLeft !== null && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      isBatchFull
+                        ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    }`}
+                  >
+                    {isBatchFull ? "Batch full (0 seats left)" : `${seatsLeft} of ${maxSeats} seats left`}
+                  </span>
+                )}
               </div>
+              {isBatchFull && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+                  This batch has reached its maximum capacity of {maxSeats} student{maxSeats === 1 ? "" : "s"}. Increase batch capacity or remove/revoke existing students before inviting more.
+                </div>
+              )}
 
               <div className="flex flex-col gap-2">
                 <Label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -246,7 +291,14 @@ export function AddCohortStudentsModal({
             batchName={batchDisplayLabel}
             existingBatchEmails={preSubmitBatchEmails}
             onInviteMore={handleReset}
-            onDone={() => handleClose(false)}
+            onDone={() => {
+              handleClose(false);
+              if (onViewRoster) {
+                onViewRoster();
+              } else {
+                router.push(`${INSTITUTE_STUDENTS_PATH}?tab=roster`);
+              }
+            }}
           />
         )}
       </DialogContent>

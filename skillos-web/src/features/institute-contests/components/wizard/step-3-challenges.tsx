@@ -61,7 +61,7 @@ import {
   type RunnerParamType,
   type RunnerReturnType,
 } from "../../utils/runner-template-generator";
-import type { ContestWizardState } from "./contest-wizard-types";
+import { WIZARD_LANGUAGES, type ContestWizardState } from "./contest-wizard-types";
 
 interface Step3Props {
   state: ContestWizardState;
@@ -334,6 +334,11 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
       toast.error("Please enter a problem title.");
       return;
     }
+    const strippedDescription = customDescription.replace(/<[^>]*>/g, " ").trim();
+    if (!strippedDescription) {
+      toast.error("Please enter a problem description.");
+      return;
+    }
     if (!Number.isFinite(customPoints) || customPoints < 10 || customPoints > 500) {
       toast.error("Problem points must be between 10 and 500.");
       return;
@@ -345,6 +350,11 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
     const invalidCase = customTestCases.find((tc) => !tc.title.trim());
     if (invalidCase) {
       toast.error("Every test case needs a title.");
+      return;
+    }
+    const blankOutputCase = customTestCases.find((tc) => !tc.expectedOutput.trim());
+    if (blankOutputCase) {
+      toast.error("Every test case must have a non-empty expected output.");
       return;
     }
     let nextFunctionSignature: ContestProblemConfig["functionSignature"] = null;
@@ -650,19 +660,33 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Code2 className="size-3.5 text-muted-foreground" />
-                    C++, Java, Python, Rust
+                    {state.languages.length > 0
+                      ? state.languages
+                          .map((id) => WIZARD_LANGUAGES.find((l) => l.id === id)?.name ?? id)
+                          .join(", ")
+                      : "No languages selected"}
                   </span>
                 </div>
 
                 {/* Footer actions */}
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs">
-                  <span className={cn(
-                    "inline-flex items-center gap-1.5 text-[11px] font-semibold",
-                    testCases.length > 0 ? "text-emerald-600" : "text-amber-700",
-                  )}>
-                    <span className={cn("size-1.5 rounded-full", testCases.length > 0 ? "bg-emerald-500" : "bg-amber-500")} />
-                    {testCases.length > 0 ? `${testCases.length} cases ready for grading` : "Add cases before publishing"}
-                  </span>
+                  {(() => {
+                    const readyCases = testCases.filter((tc) => tc.expectedOutput.trim().length > 0).length;
+                    const isReady = readyCases > 0 && readyCases === testCases.length;
+                    return (
+                      <span className={cn(
+                        "inline-flex items-center gap-1.5 text-[11px] font-semibold",
+                        isReady ? "text-emerald-600" : "text-amber-700",
+                      )}>
+                        <span className={cn("size-1.5 rounded-full", isReady ? "bg-emerald-500" : "bg-amber-500")} />
+                        {readyCases === 0
+                          ? "Add expected output to cases before publishing"
+                          : isReady
+                            ? `${readyCases} ${readyCases === 1 ? "case" : "cases"} ready for grading`
+                            : `${readyCases}/${testCases.length} cases have expected output`}
+                      </span>
+                    );
+                  })()}
 
                   <div className="flex items-center gap-1.5">
                     <Button
@@ -913,13 +937,6 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
                     </span>
                     <span className="text-right text-xs font-semibold text-foreground">JudgeBox service default</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-3">
-                    <span className="inline-flex items-center gap-2 text-muted-foreground">
-                      <Monitor className="size-3.5 text-muted-foreground" />
-                      Enabled languages
-                    </span>
-                    <span className="font-mono text-sm font-bold text-foreground">{state.languages.length}</span>
-                  </div>
                 </div>
               </div>
             </CardContent>
@@ -946,7 +963,7 @@ export function Step3Challenges({ state, onChange }: Step3Props) {
           if (!open) resetCustomForm();
         }}
       >
-        <DialogContent className="inset-0 top-0 left-0 translate-x-0 translate-y-0 flex h-dvh w-screen max-w-none sm:max-w-none flex-col gap-0 rounded-none border-0 bg-background p-0 shadow-none">
+        <DialogContent className="flex max-h-[88vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-background p-0 shadow-2xl sm:max-w-5xl">
           <DialogHeader className="shrink-0 gap-1.5 px-6 pt-5 pb-1">
             <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pr-10">
               <div>

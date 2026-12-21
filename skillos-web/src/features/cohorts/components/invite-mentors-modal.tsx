@@ -232,6 +232,24 @@ export function InviteMentorsModal({
         semester: selectedSemester ? Number(selectedSemester) : null,
       });
       if (response.data) {
+        const anyDispatched = response.data.some(
+          (item) =>
+            item.dispatchStatus === MentorInviteDispatchStatus.Sent ||
+            item.dispatchStatus === MentorInviteDispatchStatus.AddedToBatch,
+        );
+        const skippedItems = response.data.filter(
+          (item) => item.dispatchStatus === MentorInviteDispatchStatus.Skipped,
+        );
+
+        if (!anyDispatched && skippedItems.length > 0) {
+          setSubmitError(
+            skippedItems
+              .map((item) => `${item.email}: ${item.message || "Skipped"}`)
+              .join(" • "),
+          );
+          return;
+        }
+
         setDispatched(response.data);
         setStep("dispatched");
         onSuccess?.();

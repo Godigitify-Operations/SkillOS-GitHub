@@ -103,6 +103,21 @@ export function createInstituteStudentsApi(http: Http) {
 
     inviteStudents: (payload: InviteStudentsRequestDto) =>
       http.post<StudentInvitationDto[]>(API_PATH.INSTITUTE_STUDENTS.INVITE, payload),
+
+    updateRollNumber: (id: string, rollNumber: string | null) =>
+      http.patch<unknown>(API_PATH.INSTITUTE_STUDENTS.UPDATE_ROLL_NUMBER, id, { rollNumber }),
+
+    resendInvite: (id: string) =>
+      http.post<unknown>(API_PATH.INSTITUTE_STUDENTS.RESEND_INVITE(id), {}),
+
+    revokeInvite: (id: string) =>
+      http.post<unknown>(API_PATH.INSTITUTE_STUDENTS.REVOKE(id), {}),
+
+    removeStudent: (id: string) =>
+      http.del(API_PATH.INSTITUTE_STUDENTS.REMOVE, id),
+
+    moveBatch: (id: string, targetCohortId: string) =>
+      http.post<unknown>(API_PATH.INSTITUTE_STUDENTS.MOVE_BATCH(id), { targetCohortId }),
   };
 }
 

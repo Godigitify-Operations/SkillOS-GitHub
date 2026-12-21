@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatLocalScheduleSummary } from "@/lib/date-format";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { PaginationBar } from "@/components/shared/pagination-bar";
@@ -212,7 +213,9 @@ export function InstituteContestsCatalogPage() {
               </Link>
               <span className="inline-flex items-center gap-1 truncate text-xs text-muted-foreground">
                 <Clock className="size-3 shrink-0" />
-                <span className="truncate">{contest.scheduleSummary}</span>
+                <span className="truncate">
+                  {formatLocalScheduleSummary(contest.startIso, contest.endIso, contest.scheduleSummary)}
+                </span>
               </span>
             </div>
           );
@@ -784,13 +787,14 @@ export function InstituteContestsCatalogPage() {
               <div>
                 <h3 className="text-sm font-semibold text-foreground">{contest.title}</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {contest.cohortName} • {contest.scheduleSummary}
+                  {contest.cohortName} •{" "}
+                  {formatLocalScheduleSummary(contest.startIso, contest.endIso, contest.scheduleSummary)}
                 </p>
               </div>
 
               <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
                 <span>
-                  {contest.problemsCount} problems • {contest.durationMinutes}m
+                  {contest.problemsCount} problems • {contest.durationMinutes} mins
                 </span>
                 <span className="font-semibold text-brand">Open Monitor →</span>
               </div>

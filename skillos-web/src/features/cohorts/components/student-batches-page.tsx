@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { ColumnFiltersState, PaginationState } from "@tanstack/react-table";
 import {
   AlertCircle,
@@ -21,6 +21,7 @@ import { instituteBatchDetailPath } from "@/lib/routes";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useCohorts } from "../data/queries";
 import { useDeleteCohort, useUpdateCohortStatus } from "../data/mutations";
+import { useInstituteStudents } from "@/features/institute-students/data/queries";
 import { localDayEndExclusiveIso, localDayStartIso } from "@/lib/date-range";
 import { BatchesDataTable } from "./batches-data-table";
 import { CohortFormModal } from "./cohort-form-modal";
@@ -34,8 +35,25 @@ type TabKey = "overview" | "batches" | "roster" | "mentors";
 
 export function StudentBatchesPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabKey>("batches");
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const actionParam = searchParams.get("action");
+  const urlTab: TabKey | null =
+    tabParam === "overview" || tabParam === "batches" || tabParam === "roster" || tabParam === "mentors"
+      ? tabParam
+      : null;
+
+  const [tabOverride, setTabOverride] = useState<{ forParam: string | null; tab: TabKey } | null>(null);
+  const activeTab: TabKey =
+    tabOverride && tabOverride.forParam === tabParam ? tabOverride.tab : (urlTab ?? "batches");
+  const setActiveTab = (tab: TabKey) => setTabOverride({ forParam: tabParam, tab });
+
+  const [createOverride, setCreateOverride] = useState<{ forAction: string | null; open: boolean } | null>(null);
+  const isCreateOpen =
+    createOverride && createOverride.forAction === actionParam
+      ? createOverride.open
+      : actionParam === "new-batch";
+  const setIsCreateOpen = (open: boolean) => setCreateOverride({ forAction: actionParam, open });
   const [editingCohort, setEditingCohort] = useState<CohortListItemDto | null>(null);
   const [addStudentTarget, setAddStudentTarget] = useState<CohortListItemDto | null>(null);
   const [inviteMentorTarget, setInviteMentorTarget] = useState<CohortListItemDto | null>(null);
@@ -47,6 +65,7 @@ export function StudentBatchesPage() {
 
   const updateStatusMutation = useUpdateCohortStatus();
   const deleteCohortMutation = useDeleteCohort();
+  const { data: rosterCountData } = useInstituteStudents({ page: 1, pageSize: 1 });
 
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
   const [globalFilter, setGlobalFilter] = useState("");
@@ -140,7 +159,7 @@ export function StudentBatchesPage() {
   const tabs: { key: TabKey; label: string }[] = [
     { key: "overview", label: "Overview" },
     { key: "batches", label: `Student Batches (${summary?.totalBatches ?? totalCount})` },
-    { key: "roster", label: `Student Roster (${summary?.totalStudents ?? 0})` },
+    { key: "roster", label: `Student Roster (${rosterCountData?.totalCount ?? summary?.totalStudents ?? 0})` },
     { key: "mentors", label: `Faculty Mentors (${summary?.assignedFaculty ?? 0})` },
   ];
 
@@ -285,6 +304,10 @@ export function StudentBatchesPage() {
           onOpenChange={(o) => !o && setAddStudentTarget(null)}
           cohortId={addStudentTarget.id}
           cohortName={addStudentTarget.name}
+          onViewRoster={() => {
+            setAddStudentTarget(null);
+            setActiveTab("roster");
+          }}
         />
       )}
 

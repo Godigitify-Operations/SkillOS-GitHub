@@ -40,7 +40,7 @@ public sealed class GetAdminInstitutesHandler
             && u.UniversityId != null
             && u.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin && !r.IsDeleted));
         var pending = _invitations.Get().Where(i => i.Status == InvitationStatus.Pending && i.ExpiresAt >= now);
-        var learners = _learners.Get();
+        var learners = _learners.Get().Where(l => !l.IsDeleted);
 
         var query = _universities.Get().Where(u => !u.IsDeleted);
 

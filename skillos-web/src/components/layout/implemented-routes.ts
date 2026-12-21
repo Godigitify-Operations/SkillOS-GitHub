@@ -71,8 +71,15 @@ export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([
   INSTITUTE_CONTESTS_PATH,
   INSTITUTE_REPORTS_PATH,
   INSTITUTE_SUBMISSIONS_PATH,
+  "/institute-admin/settings",
+  "/institute-admin/activity",
+  "/settings/account",
+  "/settings/notifications",
+  "/settings/privacy",
 ]);
 
 export function hasPage(route: string | null): route is string {
-  return route !== null && IMPLEMENTED_ROUTES.has(route);
+  if (route === null) return false;
+  const basePath = route.split("?")[0] ?? route;
+  return IMPLEMENTED_ROUTES.has(basePath);
 }

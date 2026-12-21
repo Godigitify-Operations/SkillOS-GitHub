@@ -49,3 +49,17 @@ export function useSaveCourseAnnouncement(mappingId: string) {
     },
   });
 }
+
+export function useDeleteCourseAnnouncement(mappingId: string) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (announcementId: string) => api.instituteCourses.deleteAnnouncement(announcementId),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.instituteCourses.announcements(mappingId) }),
+        client.invalidateQueries({ queryKey: queryKeys.courseLearning.all() }),
+      ]);
+    },
+  });
+}
