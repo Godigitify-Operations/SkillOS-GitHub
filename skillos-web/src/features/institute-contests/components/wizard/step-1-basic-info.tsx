@@ -47,6 +47,7 @@ interface Step1Props {
   globalLearnerCount?: number;
   allowPublicScope?: boolean;
   contestCodeEditable?: boolean;
+  errors?: Record<string, string>;
 }
 
 const TIERS: CompetencyTier[] = ["Beginner", "Intermediate", "Advanced"];
@@ -65,6 +66,7 @@ export function Step1BasicInfo({
   globalLearnerCount = 0,
   allowPublicScope = false,
   contestCodeEditable = true,
+  errors = {},
 }: Step1Props) {
   const [customDomainInput, setCustomDomainInput] = useState("");
 
@@ -139,9 +141,13 @@ export function Step1BasicInfo({
                 maxLength={100}
                 value={state.title}
                 onChange={(e) => onChange({ title: e.target.value })}
-                placeholder="e.g., Annual Collegiate Coding Sprint 2025"
+                placeholder="e.g., Annual Collegiate Coding Sprint 2026"
+                aria-invalid={Boolean(errors.title)}
                 className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF]"
               />
+              {errors.title && (
+                <p className="mt-1 text-xs font-medium text-rose-600">{errors.title}</p>
+              )}
             </div>
 
             {contestCodeEditable && (
@@ -155,8 +161,12 @@ export function Step1BasicInfo({
                   value={state.contestCode}
                   onChange={(e) => onChange({ contestCode: e.target.value.toUpperCase() })}
                   placeholder="e.g., CONTEST-25"
+                  aria-invalid={Boolean(errors.contestCode)}
                   className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] font-mono uppercase"
                 />
+                {errors.contestCode && (
+                  <p className="mt-1 text-xs font-medium text-rose-600">{errors.contestCode}</p>
+                )}
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   This code must be unique. If it is already in use, change it here and try again.
                 </p>
@@ -179,8 +189,12 @@ export function Step1BasicInfo({
                 value={state.guidelines}
                 onChange={(e) => onChange({ guidelines: e.target.value })}
                 placeholder="Welcome message, tie-breaking rules, or instructions..."
+                aria-invalid={Boolean(errors.guidelines)}
                 className="mt-1.5 rounded-xl text-sm"
               />
+              {errors.guidelines && (
+                <p className="mt-1 text-xs font-medium text-rose-600">{errors.guidelines}</p>
+              )}
             </div>
           </div>
         </section>

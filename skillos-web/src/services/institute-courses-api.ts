@@ -8,12 +8,13 @@ import type {
   LabRuntimeLanguage,
   LabSubmissionType,
 } from "@/services/types/enums";
+import type { ProblemFunctionSignatureConfig } from "@/features/institute-contests/types/contest";
 import { API_PATH } from "./apipath";
 
 export const MAX_COURSE_MEDIA_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
 export const ALLOWED_RESOURCE_FILE_EXTENSIONS = [
   ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".zip",
-  ".mp4", ".webm", ".mov", ".mkv", ".png", ".jpg", ".jpeg"
+  ".png", ".jpg", ".jpeg"
 ];
 export const ALLOWED_LECTURE_VIDEO_EXTENSIONS = [
   ".mp4", ".webm", ".mov", ".mkv"
@@ -36,11 +37,13 @@ export interface InstituteCourseTableRowDto {
   totalResources: number;
   totalAssignments: number;
   isActive: boolean;
+  isPublished: boolean;
 }
 
 export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
+  programmeId?: number;
   universityId?: string;
   semester?: number;
   courseType?: "all" | "skillos" | "university";
@@ -105,6 +108,8 @@ export interface LessonLabItemDto {
   runtimeLanguage: LabRuntimeLanguage | null;
   allowedLanguages: string[];
   setupSql?: string | null;
+  runnerTemplateOverrides?: Record<string, string> | null;
+  functionSignature?: ProblemFunctionSignatureConfig | null;
   visibility: ContentVisibility | null;
   points: number;
   passPoints: number | null;
@@ -251,6 +256,8 @@ export interface CourseLabPayload {
   runtimeLanguage: LabRuntimeLanguage | null;
   allowedLanguages?: string[] | null;
   setupSql?: string | null;
+  runnerTemplateOverrides?: Record<string, string> | null;
+  functionSignature?: ProblemFunctionSignatureConfig | null;
   totalPoints: number;
   passPoints: number;
   maxAttempts: number | null;
@@ -286,6 +293,8 @@ export interface CourseLabDetailDto {
   runtimeLanguage: LabRuntimeLanguage | null;
   allowedLanguages?: string[] | null;
   setupSql?: string | null;
+  runnerTemplateOverrides?: Record<string, string> | null;
+  functionSignature?: ProblemFunctionSignatureConfig | null;
   totalPoints: number;
   passPoints: number;
   maxAttempts: number | null;
@@ -773,6 +782,12 @@ export function createInstituteCoursesApi(http: Http) {
         API_PATH.INSTITUTE_COURSES.BY_ID,
         slug,
         payload,
+      ),
+
+    deleteCourse: (slug: string) =>
+      http.del(
+        API_PATH.INSTITUTE_COURSES.BY_ID,
+        slug,
       ),
   };
 }

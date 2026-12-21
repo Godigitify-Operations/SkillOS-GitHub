@@ -743,6 +743,18 @@
   <data name="SUB_017" xml:space="preserve">
     <value>सबमिशन की गणना किए गए प्रयास की स्थिति अमान्य है और इसके मिलान की आवश्यकता है।</value>
   </data>
+  <data name="SUB_018" xml:space="preserve">
+    <value>स्कोर 0 और {0} के बीच होना चाहिए।</value>
+  </data>
+  <data name="SUB_019" xml:space="preserve">
+    <value>प्रतियोगिता स्कोर पूर्ण अंकों में होने चाहिए।</value>
+  </data>
+  <data name="SUB_020" xml:space="preserve">
+    <value>इस प्रतियोगिता के स्कोरिंग नियमों के अनुसार आंशिक स्कोर की अनुमति नहीं है।</value>
+  </data>
+  <data name="SUB_021" xml:space="preserve">
+    <value>प्रतियोगिता सबमिशन के लिए फ़ीडबैक नोट्स समर्थित नहीं हैं।</value>
+  </data>
   <data name="LCRS_001" xml:space="preserve">
     <value>अपने पाठ्यक्रम देखने के लिए साइन इन करें।</value>
   </data>
@@ -794,6 +806,21 @@
   <data name="COURSE_020" xml:space="preserve">
     <value>असमर्थित भाषा '{0}'। अनुमत भाषाएँ: {1}।</value>
   </data>
+  <data name="COURSE_021" xml:space="preserve">
+    <value>इस पाठ्यक्रम को हटाया नहीं जा सकता क्योंकि इसमें सक्रिय शिक्षार्थी नामांकन हैं।</value>
+  </data>
+  <data name="COURSE_022" xml:space="preserve">
+    <value>प्रैक्टिस लैब के लिए कम से कम एक टेस्ट केस आवश्यक है।</value>
+  </data>
+  <data name="COURSE_023" xml:space="preserve">
+    <value>प्रत्येक रनर टेम्पलेट 131,072 वर्णों या उससे कम का होना चाहिए और इसमें {{USER_CODE}} शामिल होना चाहिए।</value>
+  </data>
+  <data name="COURSE_024" xml:space="preserve">
+    <value>फ़ंक्शन सिग्नेचर में एक मान्य फ़ंक्शन नाम, रिटर्न प्रकार और अधिकतम 16 टाइप्ड पैरामीटर होने चाहिए।</value>
+  </data>
+  <data name="COURSE_025" xml:space="preserve">
+    <value>फ़ंक्शन-आधारित लैब केवल Python, C++, Java, Go, JavaScript और TypeScript का समर्थन करते हैं; रनर ओवरराइड अनुमत भाषाओं से मेल खाने चाहिए।</value>
+  </data>
   <data name="INSTITUTE_005" xml:space="preserve">
     <value>यह कोड पहले से किसी अन्य संस्थान द्वारा उपयोग किया जा रहा है।</value>
   </data>
@@ -814,5 +841,23 @@
   </data>
   <data name="INSTITUTE_011" xml:space="preserve">
     <value>इस खाते की SkillOS पर पहले से कोई अन्य भूमिका है, इसलिए इसे संस्थान व्यवस्थापक नहीं बनाया जा सकता।</value>
+  </data>
+  <data name="ADMLRN_001" xml:space="preserve">
+    <value>छात्र आमंत्रण नहीं मिला।</value>
+  </data>
+  <data name="ADMLRN_002" xml:space="preserve">
+    <value>छात्र आमंत्रण पहले ही स्वीकार किया जा चुका है।</value>
+  </data>
+  <data name="ADMLRN_003" xml:space="preserve">
+    <value>छात्र आमंत्रण रद्द कर दिया गया है।</value>
+  </data>
+  <data name="ADMLRN_004" xml:space="preserve">
+    <value>छात्र रिकॉर्ड नहीं मिला।</value>
+  </data>
+  <data name="ADMLRN_005" xml:space="preserve">
+    <value>रोल नंबर 100 अक्षरों या उससे कम का होना चाहिए।</value>
+  </data>
+  <data name="ADMLRN_006" xml:space="preserve">
+    <value>रोल नंबर केवल संस्थान द्वारा आमंत्रित छात्रों को ही दिया जा सकता है।</value>
   </data>
 </root>

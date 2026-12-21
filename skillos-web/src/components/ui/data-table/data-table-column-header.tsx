@@ -47,7 +47,7 @@ export function DataTableColumnHeader<TData, TValue>({
             no extra open-state class is needed here. */}
         <DropdownMenuTrigger
           render={
-            <Button variant="ghost" size="sm" className="-ml-3 h-8 uppercase" />
+            <Button variant="ghost" size="sm" className="-ml-3 h-8" />
           }
         >
           <span>{title}</span>

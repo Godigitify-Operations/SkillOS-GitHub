@@ -16,6 +16,7 @@ public sealed class GetInstituteSubmissionsQuery : IRequest<ErrorOr<PagedResult<
     public Guid? CohortId { get; set; }
     public Guid? ProgrammeCourseId { get; set; }
     public Guid? ContestId { get; set; }
+    public Guid? WorkItemId { get; set; }
     public LearnerSubmissionStatus? Status { get; set; }
     public SubmissionWorkItemType? WorkItemType { get; set; }
     public string? Search { get; set; }
@@ -34,6 +35,8 @@ public sealed class GetInstituteSubmissionsSummaryQuery : IRequest<ErrorOr<Insti
     public Guid? CohortId { get; set; }
     public Guid? ProgrammeCourseId { get; set; }
     public Guid? ContestId { get; set; }
+    public Guid? WorkItemId { get; set; }
+    public SubmissionWorkItemType? WorkItemType { get; set; }
     public string? Search { get; set; }
 }
 
@@ -51,6 +54,7 @@ public sealed class GetNextInstituteSubmissionQuery : IRequest<ErrorOr<Institute
     public Guid? CohortId { get; set; }
     public Guid? ProgrammeCourseId { get; set; }
     public Guid? ContestId { get; set; }
+    public Guid? WorkItemId { get; set; }
     public SubmissionWorkItemType? WorkItemType { get; set; }
     public string? Search { get; set; }
     public string? StudentSearch { get; set; }
@@ -115,6 +119,8 @@ public sealed class InstituteSubmissionSummaryDto
     public int Total { get; set; }
     public int NeedsGrading { get; set; }
     public int Graded { get; set; }
+    public int AutoGraded { get; set; }
+    public int DistinctLearners { get; set; }
     public int Labs { get; set; }
     public int Assignments { get; set; }
     public int Contests { get; set; }

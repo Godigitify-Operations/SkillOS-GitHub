@@ -179,6 +179,11 @@ public static class ErrorCodes
         public const string ProjectLabCodeNotSupported = "COURSE_018";
         public const string PracticeLabLanguageRequired = "COURSE_019";
         public const string UnsupportedLabLanguage = "COURSE_020";
+        public const string HasActiveEnrollments = "COURSE_021";
+        public const string PracticeLabTestCaseRequired = "COURSE_022";
+        public const string InvalidRunnerTemplateOverride = "COURSE_023";
+        public const string InvalidFunctionSignature = "COURSE_024";
+        public const string InvalidFunctionLabConfiguration = "COURSE_025";
     }
 
     // Institute and Student Invitation errors
@@ -361,6 +366,10 @@ public static class ErrorCodes
         public const string AttemptSuperseded = "SUB_015";
         public const string InvalidFeedback = "SUB_016";
         public const string CountedAttemptInvariant = "SUB_017";
+        public const string ScoreOutOfRange = "SUB_018";
+        public const string ScoreNotWhole = "SUB_019";
+        public const string PartialNotAllowed = "SUB_020";
+        public const string ContestFeedbackNotSupported = "SUB_021";
     }
 
     public static class LearnerCourse
@@ -378,5 +387,15 @@ public static class ErrorCodes
         public const string AnnouncementForbidden = "LCRS_011";
         public const string PublishForbidden = "LCRS_012";
         public const string BatchRequired = "LCRS_013";
+    }
+
+    public static class AdminLearner
+    {
+        public const string InviteNotFound = "ADMLRN_001";
+        public const string InviteAlreadyAccepted = "ADMLRN_002";
+        public const string InviteAlreadyRevoked = "ADMLRN_003";
+        public const string LearnerNotFound = "ADMLRN_004";
+        public const string RollNumberTooLong = "ADMLRN_005";
+        public const string RollNumberRequiresInvite = "ADMLRN_006";
     }
 }

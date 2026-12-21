@@ -46,6 +46,20 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
 
+        var normalizedCode = SkillOsCourseHelper.NormalizeCourseCode(request.CourseCode);
+        if (normalizedCode is not null)
+        {
+            var codeExists = await _courses.ExistsAsync(
+                c => c.CourseCode != null && c.CourseCode.ToUpper() == normalizedCode && !c.IsDeleted,
+                cancellationToken);
+            if (codeExists)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Course.CourseCodeAlreadyExists,
+                    _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
+            }
+        }
+
         await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
         var instructor = await ResolveInstructorAsync(request.InstructorId, request.NewInstructor, cancellationToken);
@@ -73,6 +87,7 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
         {
             Title = request.Title.Trim(),
             Slug = slug,
+            CourseCode = normalizedCode,
             Subtitle = request.Subtitle.Trim(),
             Language = request.Language,
             Category = request.Category,
@@ -126,6 +141,7 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
             CourseId = course.Id,
             Title = course.Title,
             Slug = course.Slug,
+            CourseCode = course.CourseCode,
         };
     }
 

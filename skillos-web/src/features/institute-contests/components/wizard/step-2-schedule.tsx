@@ -90,6 +90,50 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
     });
   };
 
+  const getSpanMinutes = (startStr: string, endStr: string): number | null => {
+    const startMs = Date.parse(startStr);
+    const endMs = Date.parse(endStr);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return null;
+    return Math.max(1, Math.round((endMs - startMs) / 60_000));
+  };
+
+  const windowSpanMinutes = getSpanMinutes(state.startDateTime, state.endDateTime);
+
+  const handleScheduleChange = (patch: { startDateTime?: string; endDateTime?: string; flexibleStartWindow?: boolean }) => {
+    const nextStart = patch.startDateTime ?? state.startDateTime;
+    const nextEnd = patch.endDateTime ?? state.endDateTime;
+    const nextFlexible = patch.flexibleStartWindow ?? state.flexibleStartWindow;
+    const nextSpan = getSpanMinutes(nextStart, nextEnd);
+
+    if (nextSpan !== null) {
+      const nextDuration = !nextFlexible
+        ? nextSpan
+        : Math.min(state.durationMinutes, nextSpan);
+      onChange({ ...patch, durationMinutes: nextDuration });
+      return;
+    }
+
+    onChange(patch);
+  };
+
+  const baseDurationOptions = [5, 10, 15, 30, 60, 90, 120, 180];
+  const durationOptions = Array.from(
+    new Set([
+      ...baseDurationOptions.filter((m) => windowSpanMinutes === null || m <= windowSpanMinutes),
+      state.durationMinutes,
+      ...(windowSpanMinutes !== null ? [windowSpanMinutes] : []),
+    ]),
+  )
+    .filter((m) => m >= 1 && (windowSpanMinutes === null || m <= windowSpanMinutes))
+    .sort((a, b) => a - b);
+
+  const formatDurationLabel = (minutes: number) => {
+    if (minutes === 60) return "1 Hour (60 min)";
+    if (minutes === 120) return "2 Hours (120 min)";
+    if (minutes === 180) return "3 Hours (180 min)";
+    return `${minutes} Minute${minutes === 1 ? "" : "s"}`;
+  };
+
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Left 7 cols */}
@@ -120,7 +164,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   id="wiz-start"
                   type="datetime-local"
                   value={state.startDateTime}
-                  onChange={(e) => onChange({ startDateTime: e.target.value })}
+                  onChange={(e) => handleScheduleChange({ startDateTime: e.target.value })}
                   className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs"
                 />
               </div>
@@ -133,7 +177,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   id="wiz-end"
                   type="datetime-local"
                   value={state.endDateTime}
-                  onChange={(e) => onChange({ endDateTime: e.target.value })}
+                  onChange={(e) => handleScheduleChange({ endDateTime: e.target.value })}
                   className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs"
                 />
               </div>
@@ -155,7 +199,7 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                 </div>
                 <Switch
                   checked={state.flexibleStartWindow}
-                  onCheckedChange={(checked) => onChange({ flexibleStartWindow: checked })}
+                  onCheckedChange={(checked) => handleScheduleChange({ flexibleStartWindow: checked })}
                   aria-label="Flexible Start Window"
                   className="data-checked:bg-brand"
                 />
@@ -191,11 +235,11 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   </div>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="30">30 Minutes</SelectItem>
-                  <SelectItem value="60">1 Hour (60 min)</SelectItem>
-                  <SelectItem value="90">90 Minutes</SelectItem>
-                  <SelectItem value="120">2 Hours (120 min)</SelectItem>
-                  <SelectItem value="180">3 Hours (180 min)</SelectItem>
+                  {durationOptions.map((minutes) => (
+                    <SelectItem key={minutes} value={String(minutes)}>
+                      {formatDurationLabel(minutes)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

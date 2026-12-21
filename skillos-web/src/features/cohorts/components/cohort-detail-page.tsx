@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
@@ -37,7 +38,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INSTITUTE_COURSES_PATH, INSTITUTE_STUDENTS_PATH } from "@/lib/routes";
+import {
+  ADMIN_BATCHES_PATH,
+  ADMIN_COURSES_PATH,
+  INSTITUTE_COURSES_PATH,
+  INSTITUTE_STUDENTS_PATH,
+} from "@/lib/routes";
 import { useSession } from "@/lib/auth/use-session";
 import { MenuType, PermissionType } from "@/services/types/enums";
 import {
@@ -66,9 +72,17 @@ import { formatDisplayDate } from "@/lib/date-format";
 type DetailTab = "students" | "courses" | "mentors";
 
 export function CohortDetailPage({ cohortId }: { cohortId: string }) {
+  const pathname = usePathname();
+  const isAdminBatches = pathname.startsWith(ADMIN_BATCHES_PATH);
+  const backPath = isAdminBatches ? ADMIN_BATCHES_PATH : INSTITUTE_STUDENTS_PATH;
+  const coursesBasePath = isAdminBatches ? ADMIN_COURSES_PATH : INSTITUTE_COURSES_PATH;
   const { can } = useSession();
-  const canAddMembers = can(MenuType.InstituteStudents, PermissionType.Add);
-  const canEditCohort = can(MenuType.InstituteStudents, PermissionType.Edit);
+  const canAddMembers =
+    can(MenuType.InstituteStudents, PermissionType.Add) ||
+    can(MenuType.ManageLearners, PermissionType.Add);
+  const canEditCohort =
+    can(MenuType.InstituteStudents, PermissionType.Edit) ||
+    can(MenuType.ManageLearners, PermissionType.Edit);
 
   const [tab, setTab] = useState<DetailTab>("students");
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
@@ -198,11 +212,11 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
       <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-border bg-card p-10 text-center shadow-[0px_4px_16px_0px_rgba(79,47,224,0.06)]">
         <p className="text-sm font-medium text-muted-foreground">Cohort not found.</p>
         <Link
-          href={INSTITUTE_STUDENTS_PATH}
+          href={backPath}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
         >
           <ArrowLeft className="size-4" />
-          Back to Student Batches
+          Back to {isAdminBatches ? "Batches" : "Student Batches"}
         </Link>
       </div>
     );
@@ -221,11 +235,11 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
       {/* Back link */}
       <div>
         <Link
-          href={INSTITUTE_STUDENTS_PATH}
+          href={backPath}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-brand sm:text-sm"
         >
           <ArrowLeft className="size-4" />
-          <span>Back to Student Batches</span>
+          <span>Back to {isAdminBatches ? "Batches" : "Student Batches"}</span>
         </Link>
       </div>
 
@@ -478,7 +492,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
               <h2 className="text-[15px] font-semibold text-foreground">Assigned Courses</h2>
             </div>
             <Link
-              href={INSTITUTE_COURSES_PATH}
+              href={coursesBasePath}
               className="text-xs font-semibold text-brand hover:underline"
             >
               Manage Courses →
@@ -497,7 +511,7 @@ export function CohortDetailPage({ cohortId }: { cohortId: string }) {
           ) : (
             <p className="text-sm text-muted-foreground">
               Courses for university batches are managed under{" "}
-              <Link href={INSTITUTE_COURSES_PATH} className="font-semibold text-brand hover:underline">
+              <Link href={coursesBasePath} className="font-semibold text-brand hover:underline">
                 Institute Courses
               </Link>.
             </p>

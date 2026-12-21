@@ -1,4 +1,5 @@
 using FluentValidation;
+using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Shared.Validation;
 using SkillOS.Domain.Enum;
 using SkillOS.Services.Errors;
@@ -33,6 +34,11 @@ public class CreateCourseResourceValidator : LocalizedValidatorBase<CreateCourse
             .Must(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
                          (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             .When(x => x.ResourceType == AttachmentType.ExternalUrl)
+            .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
+
+        RuleFor(x => x)
+            .Must(x => CourseMediaHelper.IsValidResourceUrlForType(x.ResourceUrl, x.ResourceType))
+            .When(x => x.ResourceType != AttachmentType.ExternalUrl && !string.IsNullOrWhiteSpace(x.ResourceUrl))
             .WithErrorCode(ErrorCodes.Validation.InvalidFormat);
     }
 }

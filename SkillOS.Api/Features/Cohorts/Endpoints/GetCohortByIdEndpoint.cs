@@ -11,6 +11,7 @@ using SkillOS.Domain.Enum;
 namespace SkillOS.Api.Features.Cohorts.Endpoints;
 
 [SkillOSAccess(MenuTypes.InstituteStudents, PermissionType.View)]
+[SkillOSAccess(MenuTypes.ManageLearners, PermissionType.View)]
 public class GetCohortByIdEndpoint : Endpoint<
     GetCohortByIdQuery,
     Results<Ok<ApiResponse<CohortDetailDto>>, BadRequest<ApiErrorResponse>, NotFound<ApiErrorResponse>, JsonHttpResult<ApiErrorResponse>>>

@@ -67,11 +67,13 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
             lab.LectureId = request.LectureId.Value;
         }
 
-        var (normalizedLanguages, submissionType, setupSql) = CourseLabHelper.NormalizeJudgeSettings(
+        var (normalizedLanguages, submissionType, setupSql, functionSignature, runnerOverrides) = CourseLabHelper.NormalizeJudgeSettings(
             request.Category,
             request.SubmissionType,
             request.AllowedLanguages,
-            request.SetupSql);
+            request.SetupSql,
+            request.FunctionSignature,
+            request.RunnerTemplateOverrides);
 
         lab.LabCode = labCode;
         lab.Title = request.Title.Trim();
@@ -82,6 +84,8 @@ public class UpdateCourseLabHandler : IRequestHandler<UpdateCourseLabCommand, Er
         lab.RuntimeLanguage = request.RuntimeLanguage;
         lab.AllowedLanguages = normalizedLanguages;
         lab.SetupSql = setupSql;
+        lab.FunctionSignature = functionSignature;
+        lab.RunnerTemplateOverrides = runnerOverrides;
         lab.TotalPoints = request.TotalPoints;
         lab.PassPoints = request.PassPoints;
         lab.MaxAttempts = request.MaxAttempts;

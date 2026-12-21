@@ -83,6 +83,23 @@ function extractFileNameFromUrl(url: string): string {
   }
 }
 
+function getFileExtension(fileNameOrUrl: string): string {
+  const path = fileNameOrUrl.split("?")[0].split("#")[0];
+  const lastSegment = path.split("/").pop() || "";
+  const dotIndex = lastSegment.lastIndexOf(".");
+  if (dotIndex < 0) return "";
+  return lastSegment.slice(dotIndex).toLowerCase();
+}
+
+function isFileExtensionCompatibleWithType(
+  ext: string,
+  type: "File" | "Video" | "ExternalUrl"
+): boolean {
+  if (type === "Video") return ALLOWED_LECTURE_VIDEO_EXTENSIONS.includes(ext);
+  if (type === "File") return Boolean(ext) && !ALLOWED_LECTURE_VIDEO_EXTENSIONS.includes(ext);
+  return true;
+}
+
 export function AddResourcePage({ slug, resourceId }: Props) {
   const coursesBasePath = useCoursesBasePath();
   const searchParams = useSearchParams();
@@ -240,11 +257,15 @@ function ResourceForm({
       toast.error("File size exceeds the 100 MB limit.");
       return;
     }
-    const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    const ext = getFileExtension(file.name);
     const allowedExtensions =
       resourceType === "Video" ? ALLOWED_LECTURE_VIDEO_EXTENSIONS : ALLOWED_RESOURCE_FILE_EXTENSIONS;
     if (!allowedExtensions.includes(ext)) {
-      toast.error(`File format "${ext}" is not permitted.`);
+      toast.error(
+        resourceType === "Video"
+          ? `File format "${ext || "unknown"}" is not permitted for Video / Media. Please upload MP4, WebM, MOV, or MKV.`
+          : `File format "${ext || "unknown"}" is not permitted for Document / File. Switch to Video / Media to upload videos.`
+      );
       return;
     }
 
@@ -276,6 +297,24 @@ function ResourceForm({
     setFileSizeBytes(null);
   };
 
+  const handleResourceTypeChange = (nextType: "File" | "Video" | "ExternalUrl") => {
+    if (nextType === resourceType) return;
+
+    if (nextType !== "ExternalUrl" && (uploadedFileName || uploadedFileUrl)) {
+      const ext = getFileExtension(uploadedFileName || extractFileNameFromUrl(uploadedFileUrl));
+      if (!isFileExtensionCompatibleWithType(ext, nextType)) {
+        handleRemoveUploadedFile();
+        toast.info(
+          nextType === "Video"
+            ? "Cleared the uploaded document because Video / Media requires a video file."
+            : "Cleared the uploaded video because Document / File requires a document or file."
+        );
+      }
+    }
+
+    setResourceType(nextType);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -297,6 +336,16 @@ function ResourceForm({
       const urlResult = externalUrlSchema.safeParse(effectiveUrl);
       if (!urlResult.success) {
         toast.error(urlResult.error.issues[0]?.message ?? "Please enter a valid http(s) URL");
+        return;
+      }
+    } else {
+      const ext = getFileExtension(uploadedFileName || extractFileNameFromUrl(effectiveUrl));
+      if (!isFileExtensionCompatibleWithType(ext, resourceType)) {
+        toast.error(
+          resourceType === "Video"
+            ? "Uploaded file is not a supported video format (MP4, WebM, MOV, MKV)."
+            : "Uploaded file is a video. Please upload a document/file or switch Resource Type to Video / Media."
+        );
         return;
       }
     }
@@ -492,7 +541,7 @@ function ResourceForm({
                 <div className="grid grid-cols-3 gap-3">
                   <button
                     type="button"
-                    onClick={() => setResourceType("File")}
+                    onClick={() => handleResourceTypeChange("File")}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${resourceType === "File"
                         ? "border-brand bg-brand/10 text-brand shadow-2xs font-bold"
                         : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
@@ -504,7 +553,7 @@ function ResourceForm({
 
                   <button
                     type="button"
-                    onClick={() => setResourceType("Video")}
+                    onClick={() => handleResourceTypeChange("Video")}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${resourceType === "Video"
                         ? "border-brand bg-brand/10 text-brand shadow-2xs font-bold"
                         : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
@@ -516,7 +565,7 @@ function ResourceForm({
 
                   <button
                     type="button"
-                    onClick={() => setResourceType("ExternalUrl")}
+                    onClick={() => handleResourceTypeChange("ExternalUrl")}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${resourceType === "ExternalUrl"
                         ? "border-brand bg-brand/10 text-brand shadow-2xs font-bold"
                         : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
@@ -640,14 +689,18 @@ function ResourceForm({
             <Card className="rounded-2xl border border-border p-5 shadow-2xs flex flex-col gap-3">
               <h4 className="text-base font-semibold text-foreground">Course Overview</h4>
               <div className="flex flex-col gap-2.5 text-sm">
-                <div className="flex items-start justify-between gap-4 pb-2 border-b border-border/60">
-                  <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Course Code</span>
-                  <span className="font-mono font-semibold text-foreground text-right">{courseDetail?.courseCode || "N/A"}</span>
-                </div>
-                <div className="flex items-start justify-between gap-4 pb-2 border-b border-border/60">
-                  <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Department</span>
-                  <span className="font-medium text-foreground text-right">{courseDetail?.departmentName || "General Department"}</span>
-                </div>
+                {Boolean(courseDetail?.programmeCourseId) && (
+                  <>
+                    <div className="flex items-start justify-between gap-4 pb-2 border-b border-border/60">
+                      <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Course Code</span>
+                      <span className="font-mono font-semibold text-foreground text-right">{courseDetail?.courseCode || "N/A"}</span>
+                    </div>
+                    <div className="flex items-start justify-between gap-4 pb-2 border-b border-border/60">
+                      <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Department</span>
+                      <span className="font-medium text-foreground text-right">{courseDetail?.departmentName || "General Department"}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-xs font-medium text-muted-foreground shrink-0 pt-0.5">Total Modules</span>
                   <span className="font-semibold text-foreground text-right">{modules.length}</span>

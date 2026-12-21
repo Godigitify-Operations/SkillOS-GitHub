@@ -73,6 +73,7 @@ public class GetAdminCourseDetailHandler : IRequestHandler<GetAdminCourseDetailQ
             CourseId = course.Id,
             Title = course.Title,
             Slug = course.Slug,
+            CourseCode = course.CourseCode,
             Subtitle = course.Subtitle,
             Category = course.Category,
             DifficultyLevel = course.DifficultyLevel,

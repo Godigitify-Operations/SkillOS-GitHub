@@ -5,6 +5,7 @@ public class CourseSummaryDto
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
     public string Subtitle { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public string Language { get; set; } = "ENGLISH";

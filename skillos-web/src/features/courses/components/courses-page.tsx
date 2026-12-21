@@ -45,6 +45,7 @@ function mapSummaryToCourse(dto: CourseSummaryDto, isEnrolled = false): Course {
   return {
     id: dto.id,
     slug: dto.slug,
+    courseCode: dto.courseCode ?? undefined,
     title: dto.title,
     tagline: dto.subtitle,
     universityName: dto.instructorName || "SkillOS Tech Hub",

@@ -93,7 +93,7 @@ function RegistrationBars({ points, range }: { points: AdminLearnerRegistrationP
 
 /** New student accounts per month, from `GET admin/learners/stats`; the current month is full brand blue. */
 export function RegistrationsCard() {
-  const [range, setRange] = useState("12");
+  const [range, setRange] = useState("6");
   const { data, isPending, isError, refetch, isRefetching } = useAdminLearnerStats();
 
   return (

@@ -39,6 +39,12 @@ public class CourseLabConfiguration : IEntityTypeConfiguration<CourseLab>
 
         builder.Property(x => x.TotalPoints).HasDefaultValue(100);
         builder.Property(x => x.PassPoints).HasDefaultValue(70);
+        builder.Property(x => x.RunnerTemplateOverrides)
+            .HasColumnName("runner_templates")
+            .HasColumnType("jsonb");
+        builder.Property(x => x.FunctionSignature)
+            .HasColumnName("function_signature")
+            .HasColumnType("jsonb");
 
         builder.Ignore(x => x.IsScheduled);
         builder.Ignore(x => x.HasStarterCode);

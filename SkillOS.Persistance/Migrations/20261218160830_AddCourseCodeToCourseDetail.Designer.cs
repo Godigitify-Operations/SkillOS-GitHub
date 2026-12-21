@@ -17,8 +17,8 @@ using SkillOS.Persistance;
 namespace SkillOS.Persistance.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261216191247_AddContestSubmissionTestResultsJson")]
-    partial class AddContestSubmissionTestResultsJson
+    [Migration("20261218160830_AddCourseCodeToCourseDetail")]
+    partial class AddCourseCodeToCourseDetail
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -8329,6 +8329,11 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("category");
 
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("course_code");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -8443,6 +8448,10 @@ namespace SkillOS.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Category");
+
+                    b.HasIndex("CourseCode")
+                        .IsUnique()
+                        .HasFilter("course_code IS NOT NULL AND is_deleted = false");
 
                     b.HasIndex("CreatedBy");
 
@@ -8566,6 +8575,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<ProblemFunctionSignature>("FunctionSignature")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("function_signature");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -8606,6 +8619,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(70)
                         .HasColumnName("pass_points");
+
+                    b.Property<Dictionary<string, string>>("RunnerTemplateOverrides")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("runner_templates");
 
                     b.Property<byte?>("RuntimeLanguage")
                         .HasColumnType("smallint")

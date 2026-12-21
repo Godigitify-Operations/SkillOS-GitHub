@@ -65,7 +65,7 @@ public sealed class GetAdminInstituteByIdHandler
             return Error.NotFound(ErrorCodes.Institute.NotFound, _localizer[ErrorCodes.Institute.NotFound]);
         }
 
-        var studentsCount = await _learners.Get().CountAsync(l => l.UniversityId == institute.Id, cancellationToken);
+        var studentsCount = await _learners.Get().CountAsync(l => !l.IsDeleted && l.UniversityId == institute.Id, cancellationToken);
 
         var invitations = await _invitations.Get()
             .Where(i => i.UniversityId == institute.Id && i.Status != InvitationStatus.Revoked)

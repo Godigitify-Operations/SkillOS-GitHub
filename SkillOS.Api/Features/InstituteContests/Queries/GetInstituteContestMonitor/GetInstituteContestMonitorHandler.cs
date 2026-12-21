@@ -162,9 +162,18 @@ public sealed class GetInstituteContestMonitorHandler
             x => x.ProblemId,
             x => (x.SolvedCount, x.AttemptsCount));
 
+        var unresolvedAlertParticipantIds = contest.IntegrityAlerts
+            .Where(a => !a.IsDeleted && !a.IsResolved)
+            .Select(a => a.ParticipantId)
+            .ToHashSet();
+
         var metrics = new ContestAggregateMetrics(
             ActiveCount: contest.Participants.Count(p => !p.IsDeleted),
-            CleanParticipantsCount: contest.Participants.Count(p => !p.IsDeleted && p.TabSwitches == 0),
+            CleanParticipantsCount: contest.Participants.Count(p =>
+                !p.IsDeleted
+                && p.TabSwitches == 0
+                && p.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled
+                && !unresolvedAlertParticipantIds.Contains(p.Id)),
             SubmissionsCount: subTotals.Sum(x => x.AttemptsCount),
             AcceptedCount: subTotals.Sum(x => x.AcceptedCount),
             FlaggedCount: contest.IntegrityAlerts.Count(a => !a.IsDeleted && !a.IsResolved),
@@ -246,7 +255,7 @@ public sealed class GetInstituteContestMonitorHandler
 
                 return new ContestLeaderboardRowDto(
                     participant.Id,
-                    Rank: index + 1,
+                    Rank: participant.TotalScore > 0 ? index + 1 : 0,
                     StudentName: participant.StudentNameSnapshot,
                     Initials: participant.InitialsSnapshot,
                     RollNumber: participant.RollNumberSnapshot,

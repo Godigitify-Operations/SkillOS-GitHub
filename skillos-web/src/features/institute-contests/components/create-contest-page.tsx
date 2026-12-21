@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -166,6 +166,8 @@ export function CreateContestPage({
   editContestId?: string;
 } = {}) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const templateParam = searchParams.get("template");
   const contestsBasePath = useContestsBasePath();
   const isAdminConsole = contestsBasePath === ADMIN_CONTESTS_PATH;
   const isEditMode = Boolean(editSlug);
@@ -174,7 +176,7 @@ export function CreateContestPage({
     isLoading: existingContestLoading,
     isError: existingContestError,
   } = useInstituteContestBySlug(editSlug ?? "", editContestId);
-  const { contests: existingContests, totalCount: existingContestCount } = useInstituteContests({
+  const { contests: existingContests, totalCount: existingContestCount, isLoading: existingContestsLoading } = useInstituteContests({
     page: 1,
     pageSize: 50,
   });
@@ -210,19 +212,49 @@ export function CreateContestPage({
       existingContestCount + 1,
       isAdminConsole ? "public" : "private",
     );
-    if (isEditMode || typeof window === "undefined") return initial;
+    const templatePatch: Partial<ContestWizardState> =
+      templateParam === "dsa-sprint"
+        ? {
+            category: "sprint",
+            durationMinutes: 60,
+            scoringStyle: "icpc",
+            scoringModel: "icpc",
+          }
+        : templateParam === "lab-exam"
+          ? {
+              category: "lab",
+              durationMinutes: 90,
+              scoringStyle: "accuracy",
+              scoringModel: "ioi",
+              fullScreenEnforcement: true,
+              tabSwitchMonitor: true,
+              aiPlagiarismScan: true,
+              clipboardLock: true,
+            }
+          : templateParam === "hackathon"
+            ? {
+                category: "hackathon",
+                durationMinutes: 180,
+                scoringStyle: "accuracy",
+                scoringModel: "ioi",
+                partialCreditEvaluation: true,
+              }
+            : {};
+    const withTemplate = { ...initial, ...templatePatch };
+    if (isEditMode || typeof window === "undefined") return withTemplate;
+    if (templateParam) return withTemplate;
     try {
       const raw = window.sessionStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
         if (parsed.state) {
-          return { ...initial, ...parsed.state };
+          return { ...withTemplate, ...parsed.state };
         }
       }
     } catch {
       // Ignore malformed draft storage
     }
-    return initial;
+    return withTemplate;
   });
   const [editedByKey, setEditedByKey] = useState<Record<string, ContestWizardState>>({});
 
@@ -232,8 +264,44 @@ export function CreateContestPage({
     () => (existingContest ? mapContestToWizardState(existingContest) : null),
     [existingContest],
   );
+  const [hasSavedDraftCode] = useState(() => {
+    if (isEditMode || typeof window === "undefined") return false;
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
+        return Boolean(parsed.state?.contestCode && parsed.state.contestCode !== "CONTEST-25");
+      }
+    } catch {
+      // Ignore malformed draft storage
+    }
+    return false;
+  });
+
+  const defaultContestCode = useMemo(() => {
+    if (isEditMode || existingContestsLoading || existingContests.length === 0) {
+      return "CONTEST-25";
+    }
+    const usedCodes = new Set(existingContests.map((c) => c.code.trim().toUpperCase()));
+    let nextIndex = Math.max(1, existingContestCount + 1);
+    let candidate = `CONTEST-${24 + nextIndex}`;
+    while (usedCodes.has(candidate)) {
+      nextIndex += 1;
+      candidate = `CONTEST-${24 + nextIndex}`;
+    }
+    return candidate;
+  }, [isEditMode, existingContestsLoading, existingContests, existingContestCount]);
+
+  const resolvedDraftState = useMemo(
+    () =>
+      !hasSavedDraftCode && draftState.contestCode === "CONTEST-25" && defaultContestCode !== "CONTEST-25"
+        ? { ...draftState, contestCode: defaultContestCode }
+        : draftState,
+    [hasSavedDraftCode, draftState, defaultContestCode],
+  );
+
   const state =
-    hydratedKey && mappedExisting ? (editedByKey[hydratedKey] ?? mappedExisting) : draftState;
+    hydratedKey && mappedExisting ? (editedByKey[hydratedKey] ?? mappedExisting) : resolvedDraftState;
 
   const setState = useCallback(
     (updater: ContestWizardState | ((prev: ContestWizardState) => ContestWizardState)) => {
@@ -329,8 +397,21 @@ export function CreateContestPage({
     ? (selectedInstitution?.name ?? "Global Contest (All Learners)")
     : (batchesData?.universityName || "Your Institution");
 
+  const [step1Errors, setStep1Errors] = useState<Record<string, string>>({});
+
   const patchState = (patch: Partial<ContestWizardState>) => {
     setState((prev) => ({ ...prev, ...patch }));
+    setStep1Errors((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const key of Object.keys(patch)) {
+        if (key in next) {
+          delete next[key];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
   };
 
   const stepMeta = WIZARD_STEPS[currentStep - 1];
@@ -349,9 +430,34 @@ export function CreateContestPage({
     if (!schema) return true;
     const result = schema.safeParse(state);
     if (!result.success) {
+      if (step === 1) {
+        const nextErrors: Record<string, string> = {};
+        for (const issue of result.error.issues) {
+          const key = String(issue.path[0] ?? "");
+          if (key && !nextErrors[key]) {
+            nextErrors[key] = issue.message;
+          }
+        }
+        setStep1Errors(nextErrors);
+        const firstKey = String(result.error.issues[0]?.path[0] ?? "");
+        const fieldIdMap: Record<string, string> = {
+          title: "wiz-title",
+          contestCode: "wiz-contest-code",
+          guidelines: "wiz-guidelines",
+        };
+        const targetId = fieldIdMap[firstKey];
+        if (targetId) {
+          requestAnimationFrame(() => {
+            const el = document.getElementById(targetId);
+            el?.scrollIntoView({ behavior: "smooth", block: "center" });
+            el?.focus();
+          });
+        }
+      }
       toast.error(result.error.issues[0]?.message ?? "Please fix the form errors to continue.");
       return false;
     }
+    if (step === 1) setStep1Errors({});
     return true;
   };
 
@@ -723,6 +829,7 @@ export function CreateContestPage({
           institutionsLoading={institutionsLoading}
           globalLearnerCount={globalLearnerCount}
           contestCodeEditable={!isEditMode}
+          errors={step1Errors}
         />
       )}
       {currentStep === 2 && <Step2Schedule state={state} onChange={patchState} />}

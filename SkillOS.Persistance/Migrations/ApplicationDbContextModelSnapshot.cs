@@ -8326,6 +8326,11 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("category");
 
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("course_code");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -8440,6 +8445,10 @@ namespace SkillOS.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Category");
+
+                    b.HasIndex("CourseCode")
+                        .IsUnique()
+                        .HasFilter("course_code IS NOT NULL AND is_deleted = false");
 
                     b.HasIndex("CreatedBy");
 
@@ -8563,6 +8572,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<ProblemFunctionSignature>("FunctionSignature")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("function_signature");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -8603,6 +8616,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(70)
                         .HasColumnName("pass_points");
+
+                    b.Property<Dictionary<string, string>>("RunnerTemplateOverrides")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("runner_templates");
 
                     b.Property<byte?>("RuntimeLanguage")
                         .HasColumnType("smallint")
@@ -13369,6 +13386,20 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 109,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manage student batches and cohorts across institutes",
+                            DisplayOrder = 9,
+                            Icon = "Layers",
+                            IsDeleted = false,
+                            ModuleId = 1,
+                            Name = "Batches",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/admin/batches"
+                        },
+                        new
+                        {
                             Id = 201,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "The learner portal's landing screen",
@@ -14280,6 +14311,16 @@ namespace SkillOS.Persistance.Migrations
                             IsActive = true,
                             IsDeleted = false,
                             MenuId = 404,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 51,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 109,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });

@@ -46,7 +46,7 @@ interface AccountMenuItem {
 
 export const ACCOUNT_MENU_ITEMS: readonly AccountMenuItem[] = [
   { label: "Account Centre", href: "/account", icon: UserCog, ready: false },
-  { label: "View Profile", href: "/profile", icon: User, ready: false },
+  { label: "View Profile", href: "/profile", icon: User, ready: true },
 ] as const;
 
 const STUDENT_ACCOUNT_ITEM: AccountMenuItem = {

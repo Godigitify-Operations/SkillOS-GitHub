@@ -228,6 +228,7 @@ public sealed class SubmissionDetailDto
     public string? SubmissionType { get; set; }
     public string? Language { get; set; }
     public List<string>? AllowedLanguages { get; set; }
+    public Dictionary<string, string>? StarterTemplates { get; set; }
     public int? PassPoints { get; set; }
     public int? TimeLimitMinutes { get; set; }
     public string? LatePolicy { get; set; }

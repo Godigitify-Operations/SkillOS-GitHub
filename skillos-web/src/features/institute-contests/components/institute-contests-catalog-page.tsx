@@ -28,6 +28,12 @@ import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { DotPill } from "@/components/shared/status-pill";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -298,10 +304,10 @@ export function InstituteContestsCatalogPage() {
         cell: ({ row }) => {
           const contest = row.original;
           return (
-            <div className="flex min-w-[145px] max-w-[175px] flex-col gap-1 text-xs">
+            <div className="flex min-w-[175px] flex-col gap-1 text-xs">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground" title={contest.proctoringPreset}>
                 <ShieldCheck className="size-3.5 shrink-0 text-brand" />
-                <span className="truncate">{contest.proctoringPreset}</span>
+                <span>{contest.proctoringPreset}</span>
               </span>
               {contest.integrityPercent !== null ? (
                 <span className="text-[11px] font-medium tabular-nums text-emerald-600">
@@ -578,9 +584,11 @@ export function InstituteContestsCatalogPage() {
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
               {isAdminConsole ? "Contests" : "Institute Contests"}
             </h1>
-            <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
-              {isAdminConsole ? "Admin Portal" : "College Portal"}
-            </span>
+            {!isAdminConsole && (
+              <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                College Portal
+              </span>
+            )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Host timed coding contests, semester lab exams, and inter-batch hackathons with automated proctoring.
@@ -589,15 +597,31 @@ export function InstituteContestsCatalogPage() {
 
         {canAddContest && (
           <div className="flex items-center gap-2.5 self-start sm:self-auto">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 gap-2 rounded-full px-5 text-[15px] font-semibold cursor-pointer"
-              onClick={() => toast.info("Preset templates (DSA Sprint, Lab Exam, Hackathon) are available in Create Contest.")}
-            >
-              <Sparkles className="size-4 text-brand" />
-              Templates
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 gap-2 rounded-full px-5 text-[15px] font-semibold cursor-pointer"
+                  />
+                }
+              >
+                <Sparkles className="size-4 text-brand" />
+                Templates
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => router.push(`${contestsBasePath}/new?template=dsa-sprint`)}>
+                  DSA Sprint (60 min · ICPC)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push(`${contestsBasePath}/new?template=lab-exam`)}>
+                  Lab Exam (90 min · Proctored)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push(`${contestsBasePath}/new?template=hackathon`)}>
+                  Hackathon (180 min · Points)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Link href={`${contestsBasePath}/new`}>
               <Button className="h-10 gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-hover cursor-pointer">
                 <Plus className="size-4" />

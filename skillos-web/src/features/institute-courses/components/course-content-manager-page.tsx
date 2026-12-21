@@ -424,7 +424,6 @@ export function CourseContentManagerPage({ slug }: Props) {
 
   return (
     <div className="flex flex-col gap-6 pb-12">
-      <CoursePublishingPanel course={course} />
       {/* Top Header */}
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
@@ -443,6 +442,8 @@ export function CourseContentManagerPage({ slug }: Props) {
           Build interactive coding labs, add resources, assignments and manage grading.
         </p>
       </div>
+
+      <CoursePublishingPanel course={course} />
 
       {/* Course Hero Card */}
       <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-xs md:flex-row md:items-center md:justify-between">
@@ -986,16 +987,20 @@ export function CourseContentManagerPage({ slug }: Props) {
                 <h4 className="text-base font-semibold text-foreground">Course Overview</h4>
               </div>
               <div className="divide-y divide-border/60 text-sm">
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <span className="shrink-0 text-xs font-medium text-muted-foreground">Course Code</span>
-                  <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-brand">
-                    {course?.courseCode || "N/A"}
-                  </span>
-                </div>
-                <div className="flex items-start justify-between gap-4 py-3">
-                  <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Department</span>
-                  <span className="text-right font-medium text-foreground">{course?.departmentName || "—"}</span>
-                </div>
+                {Boolean(course?.programmeCourseId) && (
+                  <>
+                    <div className="flex items-center justify-between gap-4 py-3">
+                      <span className="shrink-0 text-xs font-medium text-muted-foreground">Course Code</span>
+                      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-brand">
+                        {course?.courseCode || "N/A"}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-4 py-3">
+                      <span className="shrink-0 pt-0.5 text-xs font-medium text-muted-foreground">Department</span>
+                      <span className="text-right font-medium text-foreground">{course?.departmentName || "—"}</span>
+                    </div>
+                  </>
+                )}
                 {semester > 0 && (
                   <div className="flex items-center justify-between gap-4 py-3">
                     <span className="shrink-0 text-xs font-medium text-muted-foreground">Semester</span>
@@ -1124,7 +1129,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 variant="secondary"
                 className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
               >
-                {modulesWithLabs.length} Modules • {totalLabs} Labs • Semester {semester}
+                {modulesWithLabs.length} Modules • {totalLabs} Labs{semester > 0 ? ` • Semester ${semester}` : ""}
               </Badge>
             </div>
 
@@ -1425,7 +1430,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 variant="secondary"
                 className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
               >
-                {allAssignmentsList.length} Assignments • {totalAssignmentPoints} Points • Semester {semester}
+                {allAssignmentsList.length} Assignments • {totalAssignmentPoints} Points{semester > 0 ? ` • Semester ${semester}` : ""}
               </Badge>
             </div>
           </div>
@@ -1583,7 +1588,7 @@ export function CourseContentManagerPage({ slug }: Props) {
                 variant="secondary"
                 className="rounded-full bg-brand/10 text-brand font-medium text-xs px-2.5 py-0.5 border-none"
               >
-                {allResourcesList.length} Resources • Semester {semester}
+                {allResourcesList.length} Resources{semester > 0 ? ` • Semester ${semester}` : ""}
               </Badge>
             </div>
           </div>

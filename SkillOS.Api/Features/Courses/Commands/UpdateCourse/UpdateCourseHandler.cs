@@ -61,6 +61,20 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
                 _localizer[ErrorCodes.Course.NotFound, request.Slug]);
         }
 
+        var normalizedCode = SkillOsCourseHelper.NormalizeCourseCode(request.CourseCode);
+        if (normalizedCode is not null)
+        {
+            var codeExists = await _courses.ExistsAsync(
+                c => c.Id != course.Id && c.CourseCode != null && c.CourseCode.ToUpper() == normalizedCode && !c.IsDeleted,
+                cancellationToken);
+            if (codeExists)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Course.CourseCodeAlreadyExists,
+                    _localizer[ErrorCodes.Course.CourseCodeAlreadyExists, normalizedCode]);
+            }
+        }
+
         await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
         var now = DateTime.UtcNow;
@@ -86,6 +100,7 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
         }
 
         course.Title = request.Title.Trim();
+        course.CourseCode = normalizedCode;
         course.Subtitle = request.Subtitle.Trim();
         course.Category = request.Category;
         course.DifficultyLevel = request.DifficultyLevel;
@@ -125,6 +140,7 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
             CourseId = course.Id,
             Title = course.Title,
             Slug = course.Slug,
+            CourseCode = course.CourseCode,
         };
     }
 }

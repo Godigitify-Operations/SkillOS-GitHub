@@ -142,6 +142,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
   const {
     leaderboardRows,
     submissions,
+    initialAlerts,
     cancelledParticipants,
     announcements,
     enrolledStudents,
@@ -268,7 +269,12 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     };
   }, [contest?.status]);
 
-  const flaggedStudentsCount = cancelledParticipants.length;
+  const unresolvedAlertsCount = initialAlerts.filter((a) => !a.resolved).length;
+  const flaggedStudentsCount = Math.max(
+    contest?.flaggedCount ?? 0,
+    unresolvedAlertsCount,
+    cancelledParticipants.length,
+  );
 
   const filteredLeaderboard = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -310,7 +316,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   medalStyle,
                 )}
               >
-                {rank}
+                {rank > 0 ? rank : "—"}
               </span>
             </div>
           );
@@ -662,6 +668,10 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
     }
   };
 
+  const isLive = contest.status === "live";
+  const isEnded = contest.status === "ended";
+  const participantsLabel = isEnded ? "Participated" : "Active Participants";
+
   return (
     <div className="flex flex-col gap-5 pt-2">
       {/* Breadcrumb */}
@@ -671,12 +681,18 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           <ArrowLeft className="size-3.5" />
-          {consoleLabel} / {contest.code} / Live Monitor
+          {consoleLabel} / {contest.code} / {isEnded ? "Contest Report" : isLive ? "Live Monitor" : "Contest Monitor"}
         </Link>
 
-        <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-          Proctoring Engine Online
-        </span>
+        {isLive ? (
+          <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+            Proctoring Engine Online
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
+            {isEnded ? "Contest Ended · Proctoring Offline" : "Proctoring Standby"}
+          </span>
+        )}
       </div>
 
       {/* Hero Monitor Header Card */}
@@ -859,7 +875,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                 </span>
               </p>
               <p className="mt-1 text-sm font-medium text-muted-foreground">
-                Active Participants
+                {participantsLabel}
               </p>
             </div>
           </div>
@@ -869,7 +885,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             strokeWidth={4}
             color="var(--brand)"
             trackColor="color-mix(in srgb, var(--brand) 14%, transparent)"
-            label="Active Participants"
+            label={participantsLabel}
           />
         </div>
 
@@ -934,7 +950,7 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
           >
             {(
               [
-                { id: "leaderboard", label: "Live Leaderboard", icon: Award },
+                { id: "leaderboard", label: isLive ? "Live Leaderboard" : isEnded ? "Final Leaderboard" : "Leaderboard", icon: Award },
                 {
                   id: "submissions",
                   label: `Submissions (${submissions.length})`,
@@ -1156,12 +1172,13 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
             </Button>
           </div>
 
-          {cancelledParticipants.length === 0 ? (
+          {cancelledParticipants.length === 0 && initialAlerts.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted-foreground">
-              No tests have been cancelled for this contest.
+              No integrity alerts or cancelled tests for this contest.
             </p>
           ) : (
-            cancelledParticipants.map((participant) => {
+            <>
+              {cancelledParticipants.map((participant) => {
               const isPending = participant.reviewStatus === "pending";
               const alertId = participant.alertId;
               return (
@@ -1244,7 +1261,39 @@ export function LiveContestMonitorPage({ slug }: { slug: string }) {
                   )}
                 </div>
               );
-            })
+            })}
+              {initialAlerts.map((alert) => (
+                <div
+                  key={alert.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                      <ShieldAlert className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          {alert.studentName}
+                        </span>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {alert.rollNumber}
+                        </span>
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                          {alert.signal}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {alert.detail} • {alert.detectedAt}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                    {alert.resolved ? "Resolved" : "Flagged"}
+                  </span>
+                </div>
+              ))}
+            </>
           )}
         </div>
       )}

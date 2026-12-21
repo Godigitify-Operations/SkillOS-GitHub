@@ -3,16 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   BookOpen,
+  Briefcase,
   GraduationCap,
   Image as ImageIcon,
   IndianRupee,
   Layers,
+  Lightbulb,
   Loader2,
+  Plus,
   Trash2,
   UploadCloud,
   UserCheck,
@@ -52,6 +55,30 @@ import {
   useUpdateSkillOsCourse,
 } from "../../hooks/use-courses";
 
+const highlightItemSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Title is required")
+    .max(200, "Max 200 characters"),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Description is required")
+    .max(1000, "Max 1000 characters"),
+  iconBlob: z.string().nullable().optional(),
+});
+
+const careerOutcomeItemSchema = z.object({
+  roleTitle: z
+    .string()
+    .trim()
+    .min(1, "Role title is required")
+    .max(200, "Max 200 characters"),
+  description: z.string().trim().max(500, "Max 500 characters"),
+  averageSalary: z.string().trim().max(100, "Max 100 characters"),
+});
+
 const skillOsCourseSchema = z
   .object({
     title: z
@@ -59,6 +86,7 @@ const skillOsCourseSchema = z
       .trim()
       .min(3, "Course title must be at least 3 characters")
       .max(300, "Max 300 characters"),
+    courseCode: z.string().trim().max(50, "Max 50 characters"),
     subtitle: z
       .string()
       .trim()
@@ -99,6 +127,8 @@ const skillOsCourseSchema = z
     newInstructorBio: z.string().trim(),
     newInstructorExp: z.string(),
     newInstructorVerified: z.boolean(),
+    whatYouWillLearn: z.array(highlightItemSchema),
+    careerOutcomes: z.array(careerOutcomeItemSchema),
   })
   .superRefine((d, ctx) => {
     const base = Number(d.basePrice) || 0;
@@ -157,6 +187,7 @@ type SkillOsCourseFormValues = z.infer<typeof skillOsCourseSchema>;
 
 const API_ERROR_FIELDS = [
   "title",
+  "courseCode",
   "subtitle",
   "badgeText",
   "durationWeeks",
@@ -210,6 +241,7 @@ export function SkillOsCourseForm({
     resolver: zodResolver(skillOsCourseSchema),
     defaultValues: {
       title: initialCourse?.title ?? "",
+      courseCode: initialCourse?.courseCode ?? "",
       subtitle: initialCourse?.subtitle ?? "",
       badgeText: initialCourse?.badgeText ?? "",
       category: String(initialCourse?.category ?? 1),
@@ -228,6 +260,16 @@ export function SkillOsCourseForm({
       newInstructorBio: "",
       newInstructorExp: "",
       newInstructorVerified: true,
+      whatYouWillLearn: (initialCourse?.whatYouWillLearn ?? []).map((h) => ({
+        title: h.title ?? "",
+        description: h.description ?? "",
+        iconBlob: h.iconBlob ?? null,
+      })),
+      careerOutcomes: (initialCourse?.careerOutcomes ?? []).map((o) => ({
+        roleTitle: o.roleTitle ?? "",
+        description: o.description ?? "",
+        averageSalary: o.averageSalary ?? "",
+      })),
     },
   });
 
@@ -237,6 +279,24 @@ export function SkillOsCourseForm({
     setValue,
     formState: { errors },
   } = form;
+
+  const {
+    fields: whatYouWillLearnFields,
+    append: appendWhatYouWillLearn,
+    remove: removeWhatYouWillLearn,
+  } = useFieldArray({
+    control,
+    name: "whatYouWillLearn",
+  });
+
+  const {
+    fields: careerOutcomeFields,
+    append: appendCareerOutcome,
+    remove: removeCareerOutcome,
+  } = useFieldArray({
+    control,
+    name: "careerOutcomes",
+  });
 
   const isPublished = useWatch({ control, name: "isPublished" });
   const basePrice = useWatch({ control, name: "basePrice" });
@@ -309,6 +369,7 @@ export function SkillOsCourseForm({
   const onSubmit = async (values: SkillOsCourseFormValues) => {
     const commonPayload = {
       title: values.title,
+      courseCode: values.courseCode.trim() ? values.courseCode.trim().toUpperCase() : null,
       subtitle: values.subtitle,
       category: Number(values.category),
       difficultyLevel: Number(values.difficulty),
@@ -338,9 +399,17 @@ export function SkillOsCourseForm({
             totalLearners: "",
           }
           : null,
-      whatYouWillLearn: initialCourse?.whatYouWillLearn ?? [],
+      whatYouWillLearn: values.whatYouWillLearn.map((h) => ({
+        title: h.title.trim(),
+        description: h.description.trim(),
+        iconBlob: h.iconBlob ?? null,
+      })),
       targetAudience: initialCourse?.targetAudience ?? [],
-      careerOutcomes: initialCourse?.careerOutcomes ?? [],
+      careerOutcomes: values.careerOutcomes.map((o) => ({
+        roleTitle: o.roleTitle.trim(),
+        description: o.description.trim() || null,
+        averageSalary: o.averageSalary.trim() || null,
+      })),
       projects: initialCourse?.projects ?? [],
     };
 
@@ -510,7 +579,7 @@ export function SkillOsCourseForm({
               htmlFor="sk-title"
               required
               error={errors.title?.message}
-              className="md:col-span-8"
+              className="md:col-span-6"
             >
               <Input
                 id="sk-title"
@@ -521,11 +590,27 @@ export function SkillOsCourseForm({
             </Field>
 
             <Field
+              label="Course Code"
+              htmlFor="sk-course-code"
+              optional
+              error={errors.courseCode?.message}
+              className="md:col-span-3"
+            >
+              <Input
+                id="sk-course-code"
+                {...register("courseCode")}
+                {...fieldAria("sk-course-code", errors.courseCode?.message)}
+                placeholder="e.g. SK-AI-101"
+                className="uppercase"
+              />
+            </Field>
+
+            <Field
               label="Hero Badge Text"
               htmlFor="sk-badge"
               optional
               error={errors.badgeText?.message}
-              className="md:col-span-4"
+              className="md:col-span-3"
             >
               <Input
                 id="sk-badge"
@@ -1110,6 +1195,250 @@ export function SkillOsCourseForm({
                   </label>
                 </div>
               </div>
+            </div>
+          )}
+        </Card>
+
+        {/* What You Will Learn (Overview Tab) */}
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <Lightbulb className="size-4.5" />
+              </div>
+              <div className="flex flex-col">
+                <h3 className="text-sm font-bold text-foreground">What You Will Learn</h3>
+                <p className="text-xs text-muted-foreground">
+                  Key learning takeaways displayed in the Overview tab on the public course page.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                appendWhatYouWillLearn({ title: "", description: "", iconBlob: null })
+              }
+              className="h-8 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
+            >
+              <Plus className="size-3.5" />
+              Add Highlight
+            </Button>
+          </div>
+
+          {whatYouWillLearnFields.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-8 text-center">
+              <p className="text-xs text-muted-foreground">
+                No learning highlights added yet.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  appendWhatYouWillLearn({ title: "", description: "", iconBlob: null })
+                }
+                className="h-8 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
+              >
+                <Plus className="size-3.5" />
+                Add Highlight
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {whatYouWillLearnFields.map((fieldItem, idx) => (
+                <div
+                  key={fieldItem.id}
+                  className="rounded-xl border border-border/80 bg-muted/15 p-4"
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Highlight #{idx + 1}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeWhatYouWillLearn(idx)}
+                      aria-label={`Remove learning highlight ${idx + 1}`}
+                      className="size-7 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4">
+                    <Field
+                      label="Title"
+                      htmlFor={`sk-wywl-title-${idx}`}
+                      required
+                      error={errors.whatYouWillLearn?.[idx]?.title?.message}
+                    >
+                      <Input
+                        id={`sk-wywl-title-${idx}`}
+                        {...register(`whatYouWillLearn.${idx}.title`)}
+                        {...fieldAria(
+                          `sk-wywl-title-${idx}`,
+                          errors.whatYouWillLearn?.[idx]?.title?.message,
+                        )}
+                        placeholder="e.g. Build production REST APIs"
+                      />
+                    </Field>
+
+                    <Field
+                      label="Description"
+                      htmlFor={`sk-wywl-desc-${idx}`}
+                      required
+                      error={errors.whatYouWillLearn?.[idx]?.description?.message}
+                    >
+                      <Textarea
+                        id={`sk-wywl-desc-${idx}`}
+                        rows={2}
+                        {...register(`whatYouWillLearn.${idx}.description`)}
+                        {...fieldAria(
+                          `sk-wywl-desc-${idx}`,
+                          errors.whatYouWillLearn?.[idx]?.description?.message,
+                        )}
+                        placeholder="Explain what learners will master..."
+                        className="rounded-md resize-none text-base md:text-sm"
+                      />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Career Outcomes */}
+        <Card className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <Briefcase className="size-4.5" />
+              </div>
+              <div className="flex flex-col">
+                <h3 className="text-sm font-bold text-foreground">Career Outcomes</h3>
+                <p className="text-xs text-muted-foreground">
+                  Add target job roles, salary ranges, and career paths shown on the public course page.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                appendCareerOutcome({ roleTitle: "", description: "", averageSalary: "" })
+              }
+              className="h-8 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
+            >
+              <Plus className="size-3.5" />
+              Add Outcome
+            </Button>
+          </div>
+
+          {careerOutcomeFields.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-8 text-center">
+              <p className="text-xs text-muted-foreground">
+                No career outcomes added yet.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  appendCareerOutcome({ roleTitle: "", description: "", averageSalary: "" })
+                }
+                className="h-8 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
+              >
+                <Plus className="size-3.5" />
+                Add Career Outcome
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {careerOutcomeFields.map((fieldItem, idx) => (
+                <div
+                  key={fieldItem.id}
+                  className="rounded-xl border border-border/80 bg-muted/15 p-4"
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Outcome #{idx + 1}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeCareerOutcome(idx)}
+                      aria-label={`Remove career outcome ${idx + 1}`}
+                      className="size-7 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                    <Field
+                      label="Role Title"
+                      htmlFor={`sk-co-role-${idx}`}
+                      required
+                      error={errors.careerOutcomes?.[idx]?.roleTitle?.message}
+                      className="sm:col-span-7"
+                    >
+                      <Input
+                        id={`sk-co-role-${idx}`}
+                        {...register(`careerOutcomes.${idx}.roleTitle`)}
+                        {...fieldAria(
+                          `sk-co-role-${idx}`,
+                          errors.careerOutcomes?.[idx]?.roleTitle?.message,
+                        )}
+                        placeholder="e.g. Full-Stack Software Engineer"
+                      />
+                    </Field>
+
+                    <Field
+                      label="Average Salary"
+                      htmlFor={`sk-co-salary-${idx}`}
+                      optional
+                      error={errors.careerOutcomes?.[idx]?.averageSalary?.message}
+                      className="sm:col-span-5"
+                    >
+                      <Input
+                        id={`sk-co-salary-${idx}`}
+                        {...register(`careerOutcomes.${idx}.averageSalary`)}
+                        {...fieldAria(
+                          `sk-co-salary-${idx}`,
+                          errors.careerOutcomes?.[idx]?.averageSalary?.message,
+                        )}
+                        placeholder="e.g. ₹12–18 LPA"
+                      />
+                    </Field>
+
+                    <Field
+                      label="Description"
+                      htmlFor={`sk-co-desc-${idx}`}
+                      optional
+                      error={errors.careerOutcomes?.[idx]?.description?.message}
+                      className="sm:col-span-12"
+                    >
+                      <Textarea
+                        id={`sk-co-desc-${idx}`}
+                        rows={2}
+                        {...register(`careerOutcomes.${idx}.description`)}
+                        {...fieldAria(
+                          `sk-co-desc-${idx}`,
+                          errors.careerOutcomes?.[idx]?.description?.message,
+                        )}
+                        placeholder="Describe typical responsibilities or growth path for this role..."
+                        className="rounded-md resize-none text-base md:text-sm"
+                      />
+                    </Field>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </Card>

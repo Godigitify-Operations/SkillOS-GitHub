@@ -7,6 +7,7 @@ public class CreatedCourseDto
     public Guid CourseId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
 }
 
 public class CourseHighlightInputDto
@@ -48,6 +49,7 @@ public class AdminCourseDetailDto
     public Guid CourseId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
     public string Subtitle { get; set; } = string.Empty;
     public CourseCategory? Category { get; set; }
     public CourseDifficulty DifficultyLevel { get; set; }

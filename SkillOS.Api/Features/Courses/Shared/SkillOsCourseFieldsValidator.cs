@@ -9,6 +9,7 @@ namespace SkillOS.Api.Features.Courses.Shared;
 public interface ISkillOsCourseCommand
 {
     string Title { get; }
+    string? CourseCode { get; }
     string Subtitle { get; }
     CourseCategory Category { get; }
     CourseDifficulty DifficultyLevel { get; }
@@ -35,6 +36,8 @@ public class SkillOsCourseFieldsValidator : LocalizedValidatorBase<ISkillOsCours
     {
         NotEmpty(x => x.Title);
         MaximumLength(x => x.Title, 300);
+
+        MaximumLength(x => x.CourseCode, 50);
 
         NotEmpty(x => x.Subtitle);
         MaximumLength(x => x.Subtitle, 1000);

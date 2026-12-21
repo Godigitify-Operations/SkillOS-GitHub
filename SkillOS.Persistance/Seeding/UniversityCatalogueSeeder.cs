@@ -35,6 +35,8 @@ public static class UniversityCatalogueSeeder
         {
             Id = IkgtpuUniversityId,
             Name = "I.K. Gujral Punjab Technical University",
+            ShortName = "IKGPTU",
+            Code = "IKGPTU",
             Slug = "ik-gujral-punjab-technical-university",
             ShortDescription = "State technical university in Kapurthala, Punjab offering UG and PG engineering programmes.",
             WebsiteUrl = "https://ptu.ac.in",
@@ -45,7 +47,7 @@ public static class UniversityCatalogueSeeder
             UniversityType = UniversityType.University,
             OwnershipType = OwnershipType.Public,
             FoundedYear = 1997,
-            Status = UniversityStatus.Published,
+            Status = UniversityStatus.Approved,
             IsPublished = true,
             CreatedAt = now,
             IsActive = true,

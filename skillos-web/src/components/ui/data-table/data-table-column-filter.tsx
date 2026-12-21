@@ -258,6 +258,7 @@ interface DataTableColumnFilterProps<TData> {
   filterType?: ColumnFilterType
   filterOptions?: ColumnFilterOption[]
   placeholder?: string
+  showCounts?: boolean
 }
 
 export function DataTableColumnFilter<TData>({
@@ -265,6 +266,7 @@ export function DataTableColumnFilter<TData>({
   filterType = "text",
   filterOptions = [],
   placeholder,
+  showCounts = true,
 }: DataTableColumnFilterProps<TData>) {
   // Get filter metadata from column definition if available
   const meta = column.columnDef.meta as ColumnFilterMeta | undefined
@@ -280,7 +282,7 @@ export function DataTableColumnFilter<TData>({
     case "select":
       return <SelectFilter column={column} options={options} placeholder={placeholderText} />
     case "multiSelect":
-      return <DataTableFacetedFilterCompact column={column} options={options} placeholder={placeholderText} />
+      return <DataTableFacetedFilterCompact column={column} options={options} placeholder={placeholderText} showCounts={showCounts} />
     case "date":
       return <DateFilter column={column} placeholder={placeholderText} />
     case "dateRange":

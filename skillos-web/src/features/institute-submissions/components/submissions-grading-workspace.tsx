@@ -24,6 +24,10 @@ import {
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -31,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/lib/auth/use-session";
 import {
   ADMIN_SUBMISSIONS_PATH,
@@ -151,9 +156,18 @@ export function SubmissionsGradingWorkspace() {
       cohortId: urlState.cohortId,
       programmeCourseId: urlState.programmeCourseId,
       contestId: urlState.contestId,
+      workItemId: urlState.workItemId,
+      workItemType: urlState.workItemType,
       search: debouncedSearch.trim() || undefined,
     }),
-    [urlState.cohortId, urlState.programmeCourseId, urlState.contestId, debouncedSearch],
+    [
+      urlState.cohortId,
+      urlState.programmeCourseId,
+      urlState.contestId,
+      urlState.workItemId,
+      urlState.workItemType,
+      debouncedSearch,
+    ],
   );
 
   const listQuery = useInstituteSubmissionsListQuery(listParams);
@@ -245,23 +259,32 @@ export function SubmissionsGradingWorkspace() {
   const maxPoints = detail?.summary.maxPoints ?? activeRow?.maxPoints ?? 100;
   const currentScore = detail?.summary.score ?? activeRow?.score ?? attempt?.autoScore ?? 0;
   const autoScore = attempt?.autoScore ?? null;
+  const hasAutoScore = autoScore != null;
 
-  const [gradingMode, setGradingMode] = useState<"auto" | "manual">("auto");
-  const [scoreInput, setScoreInput] = useState<string>(String(currentScore));
+  const [gradingMode, setGradingMode] = useState<"auto" | "manual">(hasAutoScore ? "auto" : "manual");
+  const [scoreInput, setScoreInput] = useState<string>(
+    detail?.summary.score != null ? String(detail.summary.score) : hasAutoScore ? String(autoScore) : "",
+  );
   const [feedbackInput, setFeedbackInput] = useState<string>(detail?.feedbackText ?? "");
   const [lastSyncedKey, setLastSyncedKey] = useState<string>("");
 
-  const syncKey = `${activeSubmissionId ?? ""}:${detail?.version ?? ""}:${currentScore}:${detail?.feedbackText ?? ""}`;
+  const syncKey = `${activeSubmissionId ?? ""}:${detail?.version ?? ""}:${detail?.summary.score ?? ""}:${autoScore ?? ""}:${detail?.feedbackText ?? ""}`;
   if (syncKey !== lastSyncedKey) {
     setLastSyncedKey(syncKey);
     const isManual =
+      !hasAutoScore ||
       Boolean(detail?.summary.isEdited) ||
       (detail?.summary.status === "Graded" &&
-        autoScore != null &&
         detail.summary.score != null &&
         Number(detail.summary.score) !== Number(autoScore));
     setGradingMode(isManual ? "manual" : "auto");
-    setScoreInput(String(currentScore));
+    setScoreInput(
+      detail?.summary.score != null
+        ? String(detail.summary.score)
+        : hasAutoScore
+          ? String(autoScore)
+          : "",
+    );
     setFeedbackInput(detail?.feedbackText ?? "");
   }
 
@@ -272,10 +295,17 @@ export function SubmissionsGradingWorkspace() {
   async function handleSaveGrade() {
     if (!detail || !attempt || !canEdit || gradeMutation.isPending) return;
 
-    const targetScore =
-      gradingMode === "auto"
-        ? (autoScore ?? Number(scoreInput))
-        : Number(scoreInput);
+    if (gradingMode === "auto" && autoScore == null) {
+      toast.error("Auto-graded score is not available for this submission.");
+      return;
+    }
+
+    if (gradingMode === "manual" && scoreInput.trim() === "") {
+      toast.error(`Score must be between 0 and ${maxPoints}.`);
+      return;
+    }
+
+    const targetScore = gradingMode === "auto" ? autoScore! : Number(scoreInput);
 
     if (Number.isNaN(targetScore) || targetScore < 0 || targetScore > maxPoints) {
       toast.error(`Score must be between 0 and ${maxPoints}.`);
@@ -293,9 +323,11 @@ export function SubmissionsGradingWorkspace() {
         expectedVersion: detail.version,
         score: targetScore,
         feedbackText:
-          gradingMode === "manual" && feedbackInput.trim()
-            ? feedbackInput.trim()
-            : (detail.feedbackText ?? null),
+          activeSource === "Contest"
+            ? null
+            : gradingMode === "manual" && feedbackInput.trim()
+              ? feedbackInput.trim()
+              : (detail.feedbackText ?? null),
       });
       toast.success("Score updated successfully.");
     } catch (err) {
@@ -365,7 +397,8 @@ export function SubmissionsGradingWorkspace() {
     if (selectedRows.length === 0) return;
 
     const escape = (val: string | number | null | undefined) => {
-      const s = val == null ? "" : String(val);
+      let s = val == null ? "" : String(val);
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
       return `"${s.replace(/"/g, '""')}"`;
     };
 
@@ -397,10 +430,13 @@ export function SubmissionsGradingWorkspace() {
     toast.success(`Exported ${selectedRows.length} submission(s) to CSV.`);
   }
 
+  const contestCount = summary?.contests ?? 0;
   const autoGradedPercent =
-    summary && summary.total > 0
-      ? Math.round((summary.graded / summary.total) * 100)
-      : 0;
+    contestCount > 0
+      ? Math.round(((summary?.autoGraded ?? 0) / contestCount) * 100)
+      : summary && summary.total > 0
+        ? Math.round((summary.graded / summary.total) * 100)
+        : 0;
 
   const accuracyPercent =
     maxPoints > 0 ? Math.round((Number(currentScore) / maxPoints) * 100) : 0;
@@ -443,31 +479,31 @@ export function SubmissionsGradingWorkspace() {
       {/* Heading + Summary Card */}
       <div className="flex flex-wrap items-center justify-between gap-4 xl:flex-nowrap">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.0156em] text-[#0F172A] xl:text-[32px] xl:leading-[40px]">
+          <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.0156em] text-foreground xl:text-[32px] xl:leading-[40px]">
             Submissions &amp; Grading
           </h1>
-          <p className="text-sm leading-[22px] text-[#475569]">
+          <p className="text-sm leading-[22px] text-muted-foreground">
             Review student submissions, view auto-grading results, and update scores if needed.
           </p>
         </div>
 
         {/* Horizontal Assessment Summary Card */}
-        <div className="flex shrink-0 flex-wrap items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 shadow-[0px_2px_12px_-2px_rgba(15,23,42,0.04)] xl:gap-6 xl:px-6">
+        <div className="flex shrink-0 flex-wrap items-center gap-4 rounded-2xl border border-border bg-white px-5 py-3 shadow-[0px_2px_12px_-2px_rgba(15,23,42,0.04)] xl:gap-6 xl:px-6">
           <div className="flex flex-col items-center justify-center gap-1 pr-1">
-            <span className="max-w-[160px] truncate text-sm font-semibold leading-5 text-[#0F172A]">
+            <span className="max-w-[160px] truncate text-sm font-semibold leading-5 text-foreground">
               {selectedContestLabel ?? "All Submissions"}
             </span>
-            <span className="inline-flex items-center rounded-full border border-[#16A34A]/20 bg-[#16A34A] px-3 py-0.5 text-xs font-medium leading-4 text-white">
+            <span className="inline-flex items-center rounded-full border border-emerald-600/20 bg-emerald-600 px-3 py-0.5 text-xs font-medium leading-4 text-white">
               {summary && summary.needsGrading === 0 && summary.total > 0
                 ? "Completed"
                 : "Active"}
             </span>
           </div>
 
-          <div className="hidden h-10 w-px bg-[#E2E8F0] sm:block" />
+          <div className="hidden h-10 w-px bg-border sm:block" />
 
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#3546CA]">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary">
               <Image
                 src="/icons/submissions/total-students.svg"
                 alt=""
@@ -477,19 +513,19 @@ export function SubmissionsGradingWorkspace() {
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-semibold leading-5 text-[#0F172A] tabular-nums">
-                {summary?.total ?? 0}
+              <span className="text-base font-semibold leading-5 text-foreground tabular-nums">
+                {summary?.distinctLearners ?? summary?.total ?? 0}
               </span>
-              <span className="text-xs font-medium leading-4 text-[#64748B] whitespace-nowrap">
+              <span className="text-xs font-medium leading-4 text-muted-foreground whitespace-nowrap">
                 Total Students
               </span>
             </div>
           </div>
 
-          <div className="hidden h-10 w-px bg-[#E2E8F0] sm:block" />
+          <div className="hidden h-10 w-px bg-border sm:block" />
 
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#3546CA]">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary">
               <Image
                 src="/icons/submissions/submissions-count.svg"
                 alt=""
@@ -499,19 +535,19 @@ export function SubmissionsGradingWorkspace() {
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-semibold leading-5 text-[#0F172A] tabular-nums">
+              <span className="text-base font-semibold leading-5 text-foreground tabular-nums">
                 {summary?.total ?? 0}
               </span>
-              <span className="text-xs font-medium leading-4 text-[#64748B] whitespace-nowrap">
+              <span className="text-xs font-medium leading-4 text-muted-foreground whitespace-nowrap">
                 Submissions
               </span>
             </div>
           </div>
 
-          <div className="hidden h-10 w-px bg-[#E2E8F0] sm:block" />
+          <div className="hidden h-10 w-px bg-border sm:block" />
 
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#3546CA]">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary">
               <Image
                 src="/icons/submissions/auto-graded.svg"
                 alt=""
@@ -521,11 +557,11 @@ export function SubmissionsGradingWorkspace() {
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-semibold leading-5 text-[#0F172A] tabular-nums">
+              <span className="text-base font-semibold leading-5 text-foreground tabular-nums">
                 {autoGradedPercent}%
               </span>
-              <span className="text-xs font-medium leading-4 text-[#64748B] whitespace-nowrap">
-                Auto-graded
+              <span className="text-xs font-medium leading-4 text-muted-foreground whitespace-nowrap">
+                {contestCount > 0 ? "Auto-graded" : "Graded"}
               </span>
             </div>
           </div>
@@ -535,17 +571,17 @@ export function SubmissionsGradingWorkspace() {
       {/* Two-Panel Workspace */}
       <div className="grid flex-1 grid-cols-1 items-stretch gap-4 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)]">
         {/* Left Panel: Student Submissions List */}
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
           {/* Submission status tabs */}
-          <div className="grid grid-cols-3 border-b border-[#E2E8F0]">
+          <div className="grid grid-cols-3 border-b border-border">
             <button
               type="button"
               onClick={() => updateUrl({ status: undefined, page: 1 })}
               className={cn(
                 "flex flex-col items-center justify-center px-2 py-3 text-center text-[13px] font-medium leading-[18px] transition-colors",
                 activeTabStatus === undefined
-                  ? "border-b-2 border-[#C8CEFF] bg-[#3546CA] text-white"
-                  : "bg-white text-[#475569] hover:bg-[#F8FAFC]",
+                  ? "border-b-2 border-primary/40 bg-primary text-white"
+                  : "bg-white text-muted-foreground hover:bg-muted",
               )}
             >
               <span>All Submissions</span>
@@ -558,8 +594,8 @@ export function SubmissionsGradingWorkspace() {
               className={cn(
                 "flex flex-col items-center justify-center px-2 py-3 text-center text-[13px] font-medium leading-[18px] transition-colors",
                 activeTabStatus === "Submitted"
-                  ? "border-b-2 border-[#C8CEFF] bg-[#3546CA] text-white"
-                  : "bg-white text-[#475569] hover:bg-[#F8FAFC]",
+                  ? "border-b-2 border-primary/40 bg-primary text-white"
+                  : "bg-white text-muted-foreground hover:bg-muted",
               )}
             >
               <span>To Review</span>
@@ -572,8 +608,8 @@ export function SubmissionsGradingWorkspace() {
               className={cn(
                 "flex flex-col items-center justify-center px-2 py-3 text-center text-[13px] font-medium leading-[18px] transition-colors",
                 activeTabStatus === "Graded"
-                  ? "border-b-2 border-[#C8CEFF] bg-[#3546CA] text-white"
-                  : "bg-white text-[#475569] hover:bg-[#F8FAFC]",
+                  ? "border-b-2 border-primary/40 bg-primary text-white"
+                  : "bg-white text-muted-foreground hover:bg-muted",
               )}
             >
               <span>Graded</span>
@@ -582,15 +618,16 @@ export function SubmissionsGradingWorkspace() {
           </div>
 
           {/* Search & Filter Row */}
-          <div className="flex items-center gap-2 border-b border-[#E2E8F0] p-3">
+          <div className="flex items-center gap-2 border-b border-border p-3">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-[#64748B]" />
-              <input
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" />
+              <Input
                 type="search"
+                aria-label="Search submissions"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search by student name, email or roll no."
-                className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#64748B] focus:border-[#3546CA] focus:outline-none"
+                className="h-10 w-full rounded-lg border-border bg-background pl-9 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
               />
             </div>
 
@@ -606,13 +643,13 @@ export function SubmissionsGradingWorkspace() {
               >
                 <SelectTrigger
                   aria-label="Filter by contest"
-                  className="h-[38px] max-w-[180px] shrink-0 gap-2 rounded-lg border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] shadow-none hover:bg-[#F8FAFC] focus-visible:border-[#3546CA] focus-visible:ring-0"
+                  className="h-[38px] max-w-[180px] shrink-0 gap-2 rounded-lg border-border bg-white px-3 text-xs font-medium text-foreground shadow-none hover:bg-muted focus-visible:border-primary focus-visible:ring-0"
                 >
                   <SelectValue placeholder="All Sources">
                     {selectedContestLabel ?? "All Sources"}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent align="end" className="min-w-[180px] rounded-xl border-[#E2E8F0] bg-white p-1 shadow-md">
+                <SelectContent align="end" className="min-w-[180px] rounded-xl border-border bg-white p-1 shadow-md">
                   <SelectItem value="all" className="rounded-lg text-xs font-medium">
                     All Sources
                   </SelectItem>
@@ -628,15 +665,15 @@ export function SubmissionsGradingWorkspace() {
 
           {/* Bulk Selection Bar */}
           {checkedIds.size > 0 && (
-            <div className="flex items-center justify-between gap-2 border-b border-[#3546CA]/20 bg-[#F8FBFF] px-4 py-2">
-              <span className="text-xs font-semibold text-[#3546CA] tabular-nums">
+            <div className="flex items-center justify-between gap-2 border-b border-primary/20 bg-primary/5 px-4 py-2">
+              <span className="text-xs font-semibold text-primary tabular-nums">
                 {checkedIds.size} selected
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleExportSelectedCsv}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#3546CA]/20 bg-white px-2.5 py-1 text-xs font-semibold text-[#3546CA] hover:bg-[#EBEDFF]"
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-white px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10"
                 >
                   <Download className="size-3" />
                   Export CSV
@@ -644,7 +681,7 @@ export function SubmissionsGradingWorkspace() {
                 <button
                   type="button"
                   onClick={() => setCheckedIds(new Set())}
-                  className="rounded-md px-2 py-1 text-xs font-medium text-[#64748B] hover:text-[#0F172A]"
+                  className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   Clear
                 </button>
@@ -653,60 +690,67 @@ export function SubmissionsGradingWorkspace() {
           )}
 
           {/* Table Header */}
-          <div className="flex items-center gap-3 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2">
-            <input
-              type="checkbox"
+          <div className="flex items-center gap-3 border-b border-border bg-muted/50 px-4 py-2">
+            <Checkbox
               aria-label="Select all visible students"
               checked={allVisibleChecked}
-              onChange={toggleAllVisible}
-              className="size-4 appearance-none rounded-[5px] border border-[#CBD5E1] bg-white checked:border-[#3546CA] checked:bg-[#3546CA]"
+              onCheckedChange={() => toggleAllVisible()}
             />
             <button
               type="button"
-              onClick={() =>
-                updateUrl({
-                  sortDirection: urlState.sortDirection === "asc" ? "desc" : "asc",
-                })
-              }
-              className="flex items-center gap-1 pl-2 text-xs font-medium text-[#0F172A]"
+              onClick={() => updateUrl({
+                sortBy: "learnerName",
+                sortDirection: urlState.sortBy === "learnerName" && urlState.sortDirection === "asc" ? "desc" : "asc",
+                page: 1,
+              })}
+              className="flex items-center gap-1 pl-2 text-xs font-medium text-foreground"
             >
               <span>Student</span>
-              <ArrowUpDown className="size-3.5 text-[#64748B]" />
+              <ArrowUpDown className="size-3.5 text-muted-foreground" />
             </button>
             <button
               type="button"
-              onClick={() =>
-                updateUrl({
-                  sortDirection: urlState.sortDirection === "asc" ? "desc" : "asc",
-                })
-              }
-              className="ml-auto flex items-center gap-1 text-xs font-medium text-[#0F172A]"
+              onClick={() => updateUrl({
+                sortBy: "score",
+                sortDirection: urlState.sortBy === "score" && urlState.sortDirection === "asc" ? "desc" : "asc",
+                page: 1,
+              })}
+              className="ml-auto flex items-center gap-1 text-xs font-medium text-foreground"
             >
               <span>Score / Marks</span>
-              <ArrowUpDown className="size-3.5 text-[#64748B]" />
+              <ArrowUpDown className="size-3.5 text-muted-foreground" />
             </button>
           </div>
 
           {/* Student Rows Container */}
-          <div className="flex-1 divide-y divide-[#E2E8F0] overflow-y-auto">
+          <div className="flex-1 divide-y divide-border overflow-y-auto">
             {listQuery.isLoading ? (
-              <div className="flex items-center justify-center py-16 text-sm text-[#64748B]">
+              <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
                 <Loader2 className="mr-2 size-4 animate-spin" />
                 Loading submissions...
               </div>
             ) : listQuery.isError ? (
               <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                <p className="text-sm font-semibold text-[#0F172A]">Unable to load submissions</p>
-                <p className="mt-1 text-xs text-[#64748B]">
+                <p className="text-sm font-semibold text-foreground">Unable to load submissions</p>
+                <p className="mt-1 text-xs text-muted-foreground">
                   {listQuery.error instanceof ApiError && listQuery.error.message
                     ? listQuery.error.message
-                    : "You may need to apply the backend SuperAdmin submissions permission migration."}
+                    : "Unable to load submissions. Please try again."}
                 </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => listQuery.refetch()}
+                  className="mt-3"
+                >
+                  Retry
+                </Button>
               </div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                <p className="text-sm font-semibold text-[#0F172A]">No submissions found</p>
-                <p className="mt-1 text-xs text-[#64748B]">
+                <p className="text-sm font-semibold text-foreground">No submissions found</p>
+                <p className="mt-1 text-xs text-muted-foreground">
                   Try adjusting your search or switching status tabs.
                 </p>
               </div>
@@ -714,27 +758,27 @@ export function SubmissionsGradingWorkspace() {
               groupedItems.map((group) => {
                 const isCollapsed = collapsedGroups.has(group.key);
                 return (
-                  <div key={group.key} className="divide-y divide-[#E2E8F0]">
+                  <div key={group.key} className="divide-y divide-border">
                     <button
                       type="button"
                       onClick={() => toggleGroupCollapsed(group.key)}
-                      className="flex w-full items-center justify-between gap-2 bg-[#F8FAFC] px-4 py-2 text-left transition-colors hover:bg-[#F1F5F9]"
+                      className="flex w-full items-center justify-between gap-2 bg-muted px-4 py-2 text-left transition-colors hover:bg-muted"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {group.isContest ? (
-                          <Trophy className="size-3.5 shrink-0 text-[#3546CA]" />
+                          <Trophy className="size-3.5 shrink-0 text-primary" />
                         ) : (
-                          <BookOpen className="size-3.5 shrink-0 text-[#3546CA]" />
+                          <BookOpen className="size-3.5 shrink-0 text-primary" />
                         )}
-                        <span className="truncate text-xs font-semibold text-[#0F172A]">
+                        <span className="truncate text-xs font-semibold text-foreground">
                           {group.title}
                         </span>
-                        <span className="shrink-0 rounded-full bg-[#EBEDFF] px-2 py-0.5 text-[10px] font-semibold text-[#3546CA]">
+                        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                           {group.isContest ? "Contest" : "Course"}
                         </span>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-[#64748B]">
+                      <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <span className="tabular-nums">{group.rows.length}</span>
                         <ChevronDown
                           className={cn(
@@ -766,17 +810,19 @@ export function SubmissionsGradingWorkspace() {
                             }}
                             className={cn(
                               "flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors",
-                              isSelected ? "bg-[#E7F3FF]" : "bg-white hover:bg-[#F8FAFC]",
+                              isSelected ? "bg-primary/10" : "bg-white hover:bg-muted",
                             )}
                           >
-                            <input
-                              type="checkbox"
-                              aria-label={`Select ${row.learnerName}`}
-                              checked={isChecked}
+                            <div
                               onClick={(e) => e.stopPropagation()}
-                              onChange={() => toggleRowChecked(rowKey)}
-                              className="size-4 shrink-0 appearance-none rounded-[5px] border border-[#CBD5E1] bg-white checked:border-[#3546CA] checked:bg-[#3546CA]"
-                            />
+                              className="shrink-0"
+                            >
+                              <Checkbox
+                                aria-label={`Select ${row.learnerName}`}
+                                checked={isChecked}
+                                onCheckedChange={() => toggleRowChecked(rowKey)}
+                              />
+                            </div>
 
                             <div className="flex min-w-0 flex-1 items-center gap-3 pl-2">
                               <div
@@ -787,10 +833,10 @@ export function SubmissionsGradingWorkspace() {
                               </div>
 
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-[13px] font-semibold leading-[18px] text-[#0F172A]">
+                                <p className="truncate text-[13px] font-semibold leading-[18px] text-foreground">
                                   {row.learnerName}
                                 </p>
-                                <p className="truncate font-mono text-xs font-medium leading-[18px] text-[#475569]">
+                                <p className="truncate font-mono text-xs font-medium leading-[18px] text-muted-foreground">
                                   {row.workItemCode && row.workItemTitle
                                     ? `${row.workItemCode} · ${row.workItemTitle}`
                                     : row.workItemCode || row.learnerEmail}
@@ -800,31 +846,35 @@ export function SubmissionsGradingWorkspace() {
 
                             <div className="flex shrink-0 items-center gap-3">
                               {isGraded ? (
-                                <div className="flex size-5 items-center justify-center rounded-full bg-[#16A34A] text-white">
+                                <div className="flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white">
                                   <Check className="size-3 stroke-[3]" />
                                 </div>
                               ) : (
-                                <div className="flex size-5 items-center justify-center rounded-full border-2 border-[#CBD5E1] text-[#0F172A]">
+                                <div className="flex size-5 items-center justify-center rounded-full border-2 border-border text-foreground">
                                   <Clock className="size-3" />
                                 </div>
                               )}
 
                               <div className="flex flex-col items-end gap-1">
-                                <span className="text-[13px] font-semibold leading-5 text-[#0F172A] tabular-nums">
+                                <span className="text-[13px] font-semibold leading-5 text-foreground tabular-nums">
                                   {row.score ?? "—"}{" "}
-                                  <span className="font-normal text-[#475569]">/ {row.maxPoints}</span>
+                                  <span className="font-normal text-muted-foreground">/ {row.maxPoints}</span>
                                 </span>
 
-                                {isGraded && row.isEdited ? (
-                                  <span className="rounded-full bg-[#EBEDFF] px-2 py-0.5 text-xs font-medium leading-4 text-[#3546CA]">
+                                {isGraded && row.source === "Contest" && row.isEdited ? (
+                                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium leading-4 text-primary">
                                     Edited
                                   </span>
-                                ) : isGraded ? (
-                                  <span className="rounded-full bg-[#E6F7EF] px-2 py-0.5 text-xs font-medium leading-4 text-[#0F1F4B]">
+                                ) : isGraded && row.source === "Contest" ? (
+                                  <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium leading-4 text-emerald-700 dark:text-emerald-300">
                                     Auto-graded
                                   </span>
+                                ) : isGraded ? (
+                                  <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium leading-4 text-emerald-700 dark:text-emerald-300">
+                                    {row.gradedByName ? `Graded by ${row.gradedByName}` : "Graded"}
+                                  </span>
                                 ) : (
-                                  <span className="rounded-full bg-[#FFF7E6] px-2 py-0.5 text-xs font-medium leading-4 text-[#0F172A]">
+                                  <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium leading-4 text-amber-700 dark:text-amber-300">
                                     To Review
                                   </span>
                                 )}
@@ -840,8 +890,8 @@ export function SubmissionsGradingWorkspace() {
           </div>
 
           {/* Pagination Footer */}
-          <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-white px-4 py-3">
-            <span className="text-xs font-medium text-[#64748B] tabular-nums">
+          <div className="flex items-center justify-between border-t border-border bg-white px-4 py-3">
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
               Showing {pageStart}–{pageEnd} of {totalCount}
             </span>
 
@@ -851,14 +901,14 @@ export function SubmissionsGradingWorkspace() {
                 aria-label="Previous page"
                 disabled={effectiveUrlState.page <= 1}
                 onClick={() => updateUrl({ page: effectiveUrlState.page - 1 })}
-                className="flex size-7 items-center justify-center rounded border border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC] disabled:opacity-40"
+                className="flex size-7 items-center justify-center rounded border border-border text-muted-foreground hover:bg-muted disabled:opacity-40"
               >
                 <ChevronLeft className="size-4" />
               </button>
 
               {pageNumbers.map((pageItem, idx) =>
                 pageItem === "ellipsis" ? (
-                  <span key={`e-${idx}`} className="px-1 text-xs font-medium text-[#64748B]">
+                  <span key={`e-${idx}`} className="px-1 text-xs font-medium text-muted-foreground">
                     ...
                   </span>
                 ) : (
@@ -869,8 +919,8 @@ export function SubmissionsGradingWorkspace() {
                     className={cn(
                       "flex size-7 items-center justify-center rounded-[5px] text-xs font-medium tabular-nums",
                       pageItem === effectiveUrlState.page
-                        ? "bg-[#3546CA] text-white"
-                        : "text-[#475569] hover:bg-[#F8FAFC]",
+                        ? "bg-primary text-white"
+                        : "text-muted-foreground hover:bg-muted",
                     )}
                   >
                     {pageItem}
@@ -883,7 +933,7 @@ export function SubmissionsGradingWorkspace() {
                 aria-label="Next page"
                 disabled={effectiveUrlState.page >= totalPages}
                 onClick={() => updateUrl({ page: effectiveUrlState.page + 1 })}
-                className="flex size-7 items-center justify-center rounded border border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40"
+                className="flex size-7 items-center justify-center rounded border border-border text-muted-foreground hover:bg-muted disabled:opacity-40"
               >
                 <ChevronRight className="size-4" />
               </button>
@@ -892,27 +942,27 @@ export function SubmissionsGradingWorkspace() {
         </section>
 
         {/* Right Panel: Selected Student Submission Details */}
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
           {!activeRow ? (
             <div className="flex flex-1 flex-col items-center justify-center p-12 text-center">
-              <p className="text-base font-semibold text-[#0F172A]">No submission selected</p>
-              <p className="mt-1 text-sm text-[#64748B]">
+              <p className="text-base font-semibold text-foreground">No submission selected</p>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Select a student submission from the list to inspect their work and grade.
               </p>
             </div>
           ) : (
             <>
               {/* Student Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-6 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#3546CA] text-sm font-semibold text-white">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">
                     {getInitials(activeRow.learnerName)}
                   </div>
                   <div className="min-w-0">
-                    <h2 className="truncate text-[18px] font-semibold leading-[22.5px] text-[#0F172A]">
+                    <h2 className="truncate text-[18px] font-semibold leading-[22.5px] text-foreground">
                       {activeRow.learnerName}
                     </h2>
-                    <p className="truncate text-[13px] leading-5 text-[#64748B]">
+                    <p className="truncate text-[13px] leading-5 text-muted-foreground">
                       {activeRow.rollNumber
                         ? `Roll No: ${activeRow.rollNumber}`
                         : activeRow.workItemCode
@@ -939,7 +989,7 @@ export function SubmissionsGradingWorkspace() {
                         setSelectedId(submissionKey(items[activeRowIndex - 1]));
                       }
                     }}
-                    className="flex size-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40"
+                    className="flex size-8 items-center justify-center rounded-lg border border-border bg-white text-muted-foreground hover:bg-muted disabled:opacity-40"
                   >
                     <ChevronLeft className="size-[18px]" />
                   </button>
@@ -952,7 +1002,7 @@ export function SubmissionsGradingWorkspace() {
                         setSelectedId(submissionKey(items[activeRowIndex + 1]));
                       }
                     }}
-                    className="flex size-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40"
+                    className="flex size-8 items-center justify-center rounded-lg border border-border bg-white text-muted-foreground hover:bg-muted disabled:opacity-40"
                   >
                     <ChevronRight className="size-[18px]" />
                   </button>
@@ -960,15 +1010,15 @@ export function SubmissionsGradingWorkspace() {
               </div>
 
               {/* Detail Tabs */}
-              <div className="flex items-center gap-6 border-b border-[#E2E8F0] px-6">
+              <div className="flex items-center gap-6 border-b border-border px-6">
                 <button
                   type="button"
                   onClick={() => setActiveDetailTab("submission")}
                   className={cn(
                     "flex items-center gap-1.5 py-3 text-[13px] font-medium leading-[18px] transition-colors",
                     activeDetailTab === "submission"
-                      ? "border-b-2 border-[#3546CA] text-[#3546CA]"
-                      : "text-[#475569] hover:text-[#0F172A]",
+                      ? "border-b-2 border-primary text-primary"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Code2 className="size-4" />
@@ -980,8 +1030,8 @@ export function SubmissionsGradingWorkspace() {
                   className={cn(
                     "flex items-center gap-1.5 py-3 text-[13px] font-medium leading-[18px] transition-colors",
                     activeDetailTab === "test-details"
-                      ? "border-b-2 border-[#3546CA] text-[#3546CA]"
-                      : "text-[#475569] hover:text-[#0F172A]",
+                      ? "border-b-2 border-primary text-primary"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Info className="size-4" />
@@ -993,8 +1043,8 @@ export function SubmissionsGradingWorkspace() {
                   className={cn(
                     "flex items-center gap-1.5 py-3 text-[13px] font-medium leading-[18px] transition-colors",
                     activeDetailTab === "activity-log"
-                      ? "border-b-2 border-[#3546CA] text-[#3546CA]"
-                      : "text-[#475569] hover:text-[#0F172A]",
+                      ? "border-b-2 border-primary text-primary"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <History className="size-4" />
@@ -1004,19 +1054,37 @@ export function SubmissionsGradingWorkspace() {
 
               {/* Tab Content */}
               {detailQuery.isLoading ? (
-                <div className="flex flex-1 items-center justify-center bg-[#F8FAFC]/40 p-12 text-sm text-[#64748B]">
+                <div className="flex flex-1 items-center justify-center bg-muted/40 p-12 text-sm text-muted-foreground">
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Loading submission details...
                 </div>
+              ) : detailQuery.isError ? (
+                <div className="flex flex-1 flex-col items-center justify-center bg-muted/40 p-12 text-center">
+                  <p className="text-sm font-semibold text-foreground">Unable to load submission details</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {detailQuery.error instanceof ApiError && detailQuery.error.message
+                      ? detailQuery.error.message
+                      : "Please try again."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => detailQuery.refetch()}
+                    className="mt-3"
+                  >
+                    Retry
+                  </Button>
+                </div>
               ) : activeDetailTab === "submission" ? (
-                <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-[#F8FAFC]/40 p-6 xl:grid-cols-12">
+                <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-muted/40 p-6 xl:grid-cols-12">
                   {/* Left Column (~58% -> 7 cols) */}
                   <div className="flex flex-col gap-4 xl:col-span-7">
                     {/* Submitted Solution Card */}
-                    <article className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+                    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="flex size-7 items-center justify-center rounded-[6px] bg-[#3546CA]">
+                          <div className="flex size-7 items-center justify-center rounded-[6px] bg-primary">
                             <Image
                               src="/icons/submissions/submitted-solution.svg"
                               alt=""
@@ -1025,22 +1093,22 @@ export function SubmissionsGradingWorkspace() {
                               className="size-4"
                             />
                           </div>
-                          <h3 className="text-base font-semibold leading-6 text-[#0F172A]">
+                          <h3 className="text-base font-semibold leading-6 text-foreground">
                             Submitted Solution
                           </h3>
                         </div>
                         {(attempt?.executionTimeMs != null || activeRow.runtimeMs != null) && (
-                          <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 font-mono text-xs font-medium text-[#475569] tabular-nums">
+                          <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs font-medium text-muted-foreground tabular-nums">
                             {attempt?.executionTimeMs ?? activeRow.runtimeMs} ms
                           </span>
                         )}
                       </div>
 
                       {attempt?.sourceCode || attempt?.kind === "Code" ? (
-                        <div className="overflow-hidden rounded-2xl border border-[#0F1F4B] bg-[#0F1429]">
-                          <div className="flex items-center justify-between border-b border-[#0F1F4B] bg-[#1B213A] px-4 py-2">
-                            <div className="flex items-center gap-2 rounded border border-[#64748B]/30 bg-[#0F1429] px-3 py-1">
-                              <Code2 className="size-4 text-[#FBBF24]" />
+                        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+                          <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2">
+                            <div className="flex items-center gap-2 rounded border border-slate-500/30 bg-slate-950 px-3 py-1">
+                              <Code2 className="size-4 text-amber-400" />
                               <span className="text-xs font-medium text-white">
                                 {attempt?.language || "Code"}
                               </span>
@@ -1050,7 +1118,7 @@ export function SubmissionsGradingWorkspace() {
                               type="button"
                               aria-label="Copy submitted code"
                               onClick={handleCopyCode}
-                              className="text-[#CBD5E1] transition-colors hover:text-white"
+                              className="text-slate-300 transition-colors hover:text-white"
                             >
                               <Copy className="size-[18px]" />
                             </button>
@@ -1060,7 +1128,7 @@ export function SubmissionsGradingWorkspace() {
                             {attempt?.sourceCode ? (
                               attempt.sourceCode.split("\n").map((line, i) => (
                                 <div key={i} className="flex gap-3">
-                                  <span className="w-6 shrink-0 select-none text-right text-[#CBD5E1]">
+                                  <span className="w-6 shrink-0 select-none text-right text-slate-300">
                                     {i + 1}
                                   </span>
                                   <span className="whitespace-pre">{highlightCodeLine(line)}</span>
@@ -1072,17 +1140,17 @@ export function SubmissionsGradingWorkspace() {
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                        <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-4">
                           {attempt?.fileName && (
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-2.5">
-                                <FileText className="size-5 text-[#3546CA]" />
+                                <FileText className="size-5 text-primary" />
                                 <div>
-                                  <p className="text-sm font-medium text-[#0F172A]">
+                                  <p className="text-sm font-medium text-foreground">
                                     {attempt.fileName}
                                   </p>
                                   {formatFileSize(attempt.fileSizeBytes) && (
-                                    <p className="text-xs text-[#64748B]">
+                                    <p className="text-xs text-muted-foreground">
                                       {formatFileSize(attempt.fileSizeBytes)}
                                     </p>
                                   )}
@@ -1091,7 +1159,7 @@ export function SubmissionsGradingWorkspace() {
                               <button
                                 type="button"
                                 onClick={handleDownloadAttemptFile}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                               >
                                 <Download className="size-3.5" />
                                 Download
@@ -1103,14 +1171,14 @@ export function SubmissionsGradingWorkspace() {
                               href={attempt.externalUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3546CA] hover:underline"
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                             >
                               <ExternalLink className="size-3.5" />
                               {attempt.externalUrl}
                             </a>
                           )}
                           {!attempt?.fileName && !attempt?.externalUrl && (
-                            <p className="text-xs text-[#64748B]">
+                            <p className="text-xs text-muted-foreground">
                               No file or link attached to this attempt.
                             </p>
                           )}
@@ -1119,10 +1187,10 @@ export function SubmissionsGradingWorkspace() {
                     </article>
 
                     {/* Test Case Results Card */}
-                    <article className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+                    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="flex size-7 items-center justify-center rounded-[6px] bg-[#3546CA]">
+                          <div className="flex size-7 items-center justify-center rounded-[6px] bg-primary">
                             <Image
                               src="/icons/submissions/test-cases.svg"
                               alt=""
@@ -1131,13 +1199,13 @@ export function SubmissionsGradingWorkspace() {
                               className="size-4"
                             />
                           </div>
-                          <h3 className="text-base font-semibold leading-6 text-[#0F172A]">
+                          <h3 className="text-base font-semibold leading-6 text-foreground">
                             Test Case Results
                           </h3>
                         </div>
 
                         {totalTestsCount > 0 && perCaseResultsUnavailable ? (
-                          <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-medium leading-4 text-[#64748B]">
+                          <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium leading-4 text-muted-foreground">
                             Per-case results unavailable
                           </span>
                         ) : totalTestsCount > 0 ? (
@@ -1145,16 +1213,16 @@ export function SubmissionsGradingWorkspace() {
                             className={cn(
                               "rounded-full border px-3 py-1 text-xs font-medium leading-4 tabular-nums",
                               passedTestsCount === totalTestsCount
-                                ? "border-[#16A34A]/20 bg-[#16A34A] text-white"
+                                ? "border-emerald-600/20 bg-emerald-600 text-white"
                                 : passedTestsCount > 0
-                                  ? "border-[#F59E0B]/30 bg-[#FFF7E6] text-[#B45309]"
+                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                                   : "border-red-200 bg-red-50 text-red-600",
                             )}
                           >
                             {passedTestsCount} / {totalTestsCount} Passed
                           </span>
                         ) : (
-                          <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-medium leading-4 text-[#64748B]">
+                          <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium leading-4 text-muted-foreground">
                             No test cases
                           </span>
                         )}
@@ -1164,7 +1232,7 @@ export function SubmissionsGradingWorkspace() {
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-left">
                             <thead>
-                              <tr className="border-y border-[#E2E8F0] bg-[#F8FAFC] text-xs font-medium text-[#475569]">
+                              <tr className="border-y border-border bg-muted text-xs font-medium text-muted-foreground">
                                 <th className="px-2 py-2">#</th>
                                 <th className="px-2 py-2">Input</th>
                                 <th className="px-2 py-2">Expected Output</th>
@@ -1172,31 +1240,31 @@ export function SubmissionsGradingWorkspace() {
                                 <th className="px-2 py-2 text-right">Status</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0] text-[13px]">
+                            <tbody className="divide-y divide-border text-[13px]">
                               {attempt.testResults.map((tc, idx) => (
                                 <tr key={`${tc.name}-${idx}`}>
-                                  <td className="px-2 py-2.5 text-[#64748B]">{idx + 1}</td>
-                                  <td className="max-w-[120px] truncate px-2 py-2.5 font-mono text-xs text-[#0F172A]">
+                                  <td className="px-2 py-2.5 text-muted-foreground">{idx + 1}</td>
+                                  <td className="max-w-[120px] truncate px-2 py-2.5 font-mono text-xs text-foreground">
                                     {tc.input ?? tc.name}
                                   </td>
-                                  <td className="max-w-[120px] truncate px-2 py-2.5 font-mono text-xs text-[#0F172A]">
+                                  <td className="max-w-[120px] truncate px-2 py-2.5 font-mono text-xs text-foreground">
                                     {tc.expectedOutput ?? "—"}
                                   </td>
-                                  <td className="max-w-[120px] truncate px-2 py-2.5 font-mono text-xs text-[#0F172A]">
+                                  <td className="max-w-[120px] truncate px-2 py-2.5 font-mono text-xs text-foreground">
                                     {tc.actualOutput ?? tc.verdict ?? (tc.passed == null ? "Not recorded" : tc.passed ? "Accepted" : "Failed")}
                                   </td>
                                   <td className="px-2 py-2.5 text-right">
                                     {tc.passed === true ? (
-                                      <span className="inline-flex items-center gap-1 rounded-full border border-[#16A34A]/16 bg-[#F0FFF8] px-2 py-0.5 text-xs font-medium text-[#16A34A]">
+                                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/16 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                                         <Check className="size-3" />
                                         Passed
                                       </span>
                                     ) : tc.passed == null ? (
-                                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-xs font-medium text-[#64748B]">
+                                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                                         Unavailable
                                       </span>
                                     ) : tc.verdict === "Partial" ? (
-                                      <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/30 bg-[#FFF7E6] px-2 py-0.5 text-xs font-medium text-[#B45309]">
+                                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                                         Partial
                                       </span>
                                     ) : (
@@ -1211,7 +1279,7 @@ export function SubmissionsGradingWorkspace() {
                           </table>
                         </div>
                       ) : (
-                        <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center text-xs text-[#64748B]">
+                        <div className="rounded-xl border border-dashed border-border bg-muted p-6 text-center text-xs text-muted-foreground">
                           No automated test case results recorded for this submission.
                         </div>
                       )}
@@ -1221,10 +1289,10 @@ export function SubmissionsGradingWorkspace() {
                   {/* Right Column (~42% -> 5 cols) */}
                   <div className="flex flex-col gap-4 xl:col-span-5">
                     {/* Grading Card */}
-                    <article className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+                    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="flex size-7 items-center justify-center rounded-[6px] bg-[#3546CA]">
+                          <div className="flex size-7 items-center justify-center rounded-[6px] bg-primary">
                             <Image
                               src="/icons/submissions/grading.svg"
                               alt=""
@@ -1233,134 +1301,144 @@ export function SubmissionsGradingWorkspace() {
                               className="size-4"
                             />
                           </div>
-                          <h3 className="text-base font-semibold leading-6 text-[#0F172A]">
+                          <h3 className="text-base font-semibold leading-6 text-foreground">
                             Grading
                           </h3>
                         </div>
 
-                        {activeRow.status === "Graded" && activeRow.isEdited ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#3546CA]/20 bg-[#EBEDFF] px-3 py-1 text-xs font-medium leading-4 text-[#3546CA]">
+                        {activeRow.status === "Graded" && activeRow.source === "Contest" && activeRow.isEdited ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium leading-4 text-primary">
                             Edited
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#16A34A]/20 bg-[#E6F7EF] px-3 py-1 text-xs font-medium leading-4 text-[#0F1F4B]">
+                        ) : activeRow.status === "Graded" && activeRow.source === "Contest" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium leading-4 text-emerald-700 dark:text-emerald-300">
                             <Sparkles className="size-3.5" />
-                            {activeRow.status === "Graded" ? "Auto-graded" : "To Review"}
+                            Auto-graded
+                          </span>
+                        ) : activeRow.status === "Graded" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium leading-4 text-emerald-700 dark:text-emerald-300">
+                            <Check className="size-3.5" />
+                            {activeRow.gradedByName ? `Graded by ${activeRow.gradedByName}` : "Graded"}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium leading-4 text-amber-700 dark:text-amber-300">
+                            <Clock className="size-3.5" />
+                            To Review
                           </span>
                         )}
                       </div>
 
                       {/* Soft Lavender Score Box */}
-                      <div className="flex items-center justify-between rounded-2xl border border-[#3546CA]/33 bg-[#F8FBFF] p-4">
+                      <div className="flex items-center justify-between rounded-2xl border border-primary/33 bg-primary/5 p-4">
                         <div className="flex flex-col">
-                          <span className="text-xs font-medium leading-4 text-[#475569]">
+                          <span className="text-xs font-medium leading-4 text-muted-foreground">
                             Score
                           </span>
                           <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="text-[36px] font-bold leading-9 tracking-[-0.0208em] text-[#3546CA] tabular-nums">
+                            <span className="text-[36px] font-bold leading-9 tracking-[-0.0208em] text-primary tabular-nums">
                               {currentScore}
                             </span>
-                            <span className="text-base font-semibold leading-6 text-[#475569] tabular-nums">
+                            <span className="text-base font-semibold leading-6 text-muted-foreground tabular-nums">
                               / {maxPoints}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
-                          <span className="text-base font-semibold leading-5 text-[#0F172A] tabular-nums">
+                        <div className="flex flex-col items-center rounded-xl border border-border bg-white px-4 py-2 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+                          <span className="text-base font-semibold leading-5 text-foreground tabular-nums">
                             {accuracyPercent}%
                           </span>
-                          <span className="text-xs font-medium leading-4 text-[#64748B]">
+                          <span className="text-xs font-medium leading-4 text-muted-foreground">
                             Accuracy
                           </span>
                         </div>
                       </div>
 
                       {/* Radio Options */}
-                      <div className="flex flex-col gap-2">
-                        <label
-                          className={cn(
-                            "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
-                            gradingMode === "auto"
-                              ? "border-[#3546CA]/33 bg-[#F8FBFF]"
-                              : "border-[#E2E8F0] bg-white",
-                          )}
-                        >
-                          <input
-                            type="radio"
-                            name="grading-mode"
-                            checked={gradingMode === "auto"}
-                            onChange={() => {
-                              setGradingMode("auto");
-                              if (autoScore != null) setScoreInput(String(autoScore));
-                            }}
-                            className="mt-0.5 size-4 accent-[#3546CA]"
-                          />
-                          <div className="flex flex-col">
-                            <span className="text-[13px] font-semibold leading-[18px] text-[#0F1F4B]">
-                              Keep Auto-grading
-                            </span>
-                            <span className="text-xs leading-4 text-[#475569]">
-                              Use the system-evaluated score.
-                            </span>
-                          </div>
-                        </label>
+                      <RadioGroup
+                        value={gradingMode}
+                        onValueChange={(value) => {
+                          if (value === "auto" && !hasAutoScore) return;
+                          const nextMode = value === "auto" ? "auto" : "manual";
+                          setGradingMode(nextMode);
+                          if (nextMode === "auto" && autoScore != null) {
+                            setScoreInput(String(autoScore));
+                          }
+                        }}
+                        className="flex flex-col gap-2"
+                      >
+                        {hasAutoScore && (
+                          <label
+                            className={cn(
+                              "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
+                              gradingMode === "auto"
+                                ? "border-primary/35 bg-primary/5"
+                                : "border-border bg-card",
+                            )}
+                          >
+                            <RadioGroupItem value="auto" className="mt-0.5" />
+                            <div className="flex flex-col">
+                              <span className="text-[13px] font-semibold leading-[18px] text-foreground">
+                                Keep Auto-grading
+                              </span>
+                              <span className="text-xs leading-4 text-muted-foreground">
+                                Use the system-evaluated score.
+                              </span>
+                            </div>
+                          </label>
+                        )}
 
                         <label
                           className={cn(
                             "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
                             gradingMode === "manual"
-                              ? "border-[#3546CA]/33 bg-[#F8FBFF]"
-                              : "border-[#E2E8F0] bg-white",
+                              ? "border-primary/35 bg-primary/5"
+                              : "border-border bg-card",
                           )}
                         >
-                          <input
-                            type="radio"
-                            name="grading-mode"
-                            checked={gradingMode === "manual"}
-                            onChange={() => setGradingMode("manual")}
-                            className="mt-0.5 size-4 accent-[#3546CA]"
-                          />
+                          <RadioGroupItem value="manual" className="mt-0.5" />
                           <div className="flex flex-col">
-                            <span className="text-[13px] font-semibold leading-[18px] text-[#0F172A]">
+                            <span className="text-[13px] font-semibold leading-[18px] text-foreground">
                               Edit Score Manually
                             </span>
-                            <span className="text-xs leading-4 text-[#64748B]">
+                            <span className="text-xs leading-4 text-muted-foreground">
                               Override the score and provide a new grade.
                             </span>
                           </div>
                         </label>
-                      </div>
+                      </RadioGroup>
 
-                      {/* Optional Feedback when editing manually */}
-                      {gradingMode === "manual" && (
+                      {/* Optional Feedback when editing manually (LearnerWork only) */}
+                      {gradingMode === "manual" && activeSource !== "Contest" && (
                         <div className="flex flex-col gap-1.5">
                           <label
                             htmlFor="manual-grade-feedback"
-                            className="text-xs font-medium text-[#475569]"
+                            className="text-xs font-medium text-muted-foreground"
                           >
                             Feedback / Reason (optional)
                           </label>
-                          <textarea
+                          <Textarea
                             id="manual-grade-feedback"
                             rows={2}
                             disabled={!canEdit}
                             value={feedbackInput}
                             onChange={(e) => setFeedbackInput(e.target.value)}
                             placeholder="Add a note for this manual score override..."
-                            className="w-full resize-none rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:border-[#3546CA] focus:bg-white focus:outline-none"
+                            className="min-h-0 resize-none rounded-xl border-border bg-muted/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:bg-background"
                           />
                         </div>
                       )}
 
                       {/* Updated Score Footer */}
-                      <div className="flex items-end justify-between gap-3 border-t border-[#E2E8F0] pt-3">
+                      <div className="flex items-end justify-between gap-3 border-t border-border pt-3">
                         <div className="flex flex-col gap-1.5">
-                          <span className="text-sm font-medium leading-4 text-[#475569]">
+                          <label htmlFor="updated-score-input" className="text-sm font-medium leading-4 text-muted-foreground">
                             Updated Score
-                          </span>
+                          </label>
                           <div className="flex items-center gap-2">
-                            <input
+                            <Input
+                              id="updated-score-input"
+                              aria-label="Updated score"
                               type="number"
                               min={0}
                               max={maxPoints}
@@ -1368,29 +1446,29 @@ export function SubmissionsGradingWorkspace() {
                               disabled={!canEdit || gradingMode === "auto"}
                               value={scoreInput}
                               onChange={(e) => setScoreInput(e.target.value)}
-                              className="h-[30px] w-14 rounded-[9px] border border-[#E2E8F0] bg-[#F1F5F9] px-2 text-center text-[13px] font-semibold text-[#0F172A] disabled:opacity-70"
+                              className="h-[30px] w-16 rounded-[9px] border-border bg-muted px-2 text-center text-[13px] font-semibold text-foreground disabled:opacity-70"
                             />
-                            <span className="text-xs font-medium text-[#64748B] tabular-nums">
+                            <span className="text-xs font-medium text-muted-foreground tabular-nums">
                               / {maxPoints}
                             </span>
                           </div>
                         </div>
 
-                        <button
+                        <Button
                           type="button"
-                          disabled={!canEdit || gradeMutation.isPending}
+                          disabled={!detail || !canEdit || gradeMutation.isPending || (gradingMode === "auto" && !hasAutoScore)}
                           onClick={handleSaveGrade}
-                          className="inline-flex h-10 items-center justify-center rounded-[13px] border border-[#3546CA]/12 bg-[#E7F3FF] px-6 text-[13px] font-semibold leading-[18px] text-[#3546CA] transition-colors hover:bg-[#dcebff] disabled:opacity-50"
+                          className="h-10 rounded-[13px] border border-primary/15 bg-primary/10 px-6 text-[13px] font-semibold leading-[18px] text-primary shadow-none hover:bg-primary/15 disabled:opacity-50"
                         >
                           {gradeMutation.isPending ? "Saving..." : "Save Changes"}
-                        </button>
+                        </Button>
                       </div>
                     </article>
 
                     {/* Question Assessment Card */}
-                    <article className="flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+                    <article className="flex flex-col gap-2 rounded-2xl border border-border bg-white p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
                       <div className="flex items-center gap-2 pb-1">
-                        <div className="flex size-7 items-center justify-center rounded-[6px] bg-[#3546CA]">
+                        <div className="flex size-7 items-center justify-center rounded-[6px] bg-primary">
                           <Image
                             src="/icons/submissions/question-assessment.svg"
                             alt=""
@@ -1399,27 +1477,27 @@ export function SubmissionsGradingWorkspace() {
                             className="size-4"
                           />
                         </div>
-                        <h3 className="text-base font-semibold leading-6 text-[#0F172A]">
+                        <h3 className="text-base font-semibold leading-6 text-foreground">
                           Question Assessment
                         </h3>
                       </div>
 
-                      <div className="flex flex-col divide-y divide-[#E2E8F0]">
+                      <div className="flex flex-col divide-y divide-border">
                         <div className="flex items-center justify-between py-2.5">
-                          <span className="text-[13px] text-[#475569]">Total Marks</span>
-                          <span className="text-sm font-semibold text-[#0F172A] tabular-nums">
+                          <span className="text-[13px] text-muted-foreground">Total Marks</span>
+                          <span className="text-sm font-semibold text-foreground tabular-nums">
                             {maxPoints}
                           </span>
                         </div>
                         <div className="flex items-center justify-between py-2.5">
-                          <span className="text-[13px] text-[#475569]">Auto-graded Marks</span>
-                          <span className="text-sm font-semibold text-[#0F172A] tabular-nums">
+                          <span className="text-[13px] text-muted-foreground">Auto-graded Marks</span>
+                          <span className="text-sm font-semibold text-foreground tabular-nums">
                             {autoScore ?? "—"}
                           </span>
                         </div>
                         <div className="flex items-center justify-between py-2.5">
-                          <span className="text-[13px] text-[#475569]">Manual Adjustment</span>
-                          <span className="text-sm font-semibold text-[#64748B] tabular-nums">
+                          <span className="text-[13px] text-muted-foreground">Manual Adjustment</span>
+                          <span className="text-sm font-semibold text-muted-foreground tabular-nums">
                             {manualAdjustment != null && manualAdjustment !== 0
                               ? `${manualAdjustment > 0 ? "+" : ""}${manualAdjustment}`
                               : "—"}
@@ -1427,13 +1505,13 @@ export function SubmissionsGradingWorkspace() {
                         </div>
                       </div>
 
-                      <div className="mt-1 flex items-center justify-between rounded-xl border border-[#3546CA]/33 bg-[#F8FBFF] px-3 py-2">
-                        <span className="text-sm font-semibold text-[#3546CA]">Final Score</span>
+                      <div className="mt-1 flex items-center justify-between rounded-xl border border-primary/33 bg-primary/5 px-3 py-2">
+                        <span className="text-sm font-semibold text-primary">Final Score</span>
                         <div className="flex items-baseline gap-1">
-                          <span className="text-[18px] font-semibold leading-[26px] text-[#3546CA] tabular-nums">
+                          <span className="text-[18px] font-semibold leading-[26px] text-primary tabular-nums">
                             {currentScore}
                           </span>
-                          <span className="text-[13px] font-semibold text-[#475569] tabular-nums">
+                          <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">
                             / {maxPoints}
                           </span>
                         </div>
@@ -1442,31 +1520,44 @@ export function SubmissionsGradingWorkspace() {
                   </div>
                 </div>
               ) : activeDetailTab === "test-details" ? (
-                <div className="flex-1 overflow-y-auto bg-[#F8FAFC]/40 p-6">
-                  <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                <div className="flex-1 overflow-y-auto bg-muted/40 p-6">
+                  <div className="rounded-2xl border border-border bg-white p-5 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
                       <div>
-                        <h3 className="text-base font-semibold text-[#0F172A]">
+                        <h3 className="text-base font-semibold text-foreground">
                           {detail?.brief.title || activeRow.workItemTitle}
                         </h3>
-                        <p className="mt-1 text-xs text-[#64748B]">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {activeRow.courseCode} · {activeRow.courseTitle} · {activeRow.batchName}
                         </p>
                       </div>
                       {detail?.brief.dueAt && (
-                        <span className="rounded-full bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#475569]">
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
                           Due: {formatUtcDateTime(detail.brief.dueAt)}
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#475569]">
-                      {detail?.brief.content || "No description provided."}
-                    </div>
+                    {detail?.brief.content ? (
+                      detail.brief.contentFormat === "html" ? (
+                        <div
+                          className="prose prose-sm dark:prose-invert mt-4 max-w-none text-sm leading-relaxed text-muted-foreground"
+                          dangerouslySetInnerHTML={{ __html: detail.brief.content }}
+                        />
+                      ) : (
+                        <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                          {detail.brief.content}
+                        </div>
+                      )
+                    ) : (
+                      <p className="mt-4 text-sm text-muted-foreground">
+                        No description provided.
+                      </p>
+                    )}
 
                     {detail?.brief.files && detail.brief.files.length > 0 && (
-                      <div className="mt-5 border-t border-[#E2E8F0] pt-4">
-                        <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                      <div className="mt-5 border-t border-border pt-4">
+                        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           Attached Brief Files
                         </h4>
                         <div className="mt-2 flex flex-wrap gap-2">
@@ -1475,9 +1566,9 @@ export function SubmissionsGradingWorkspace() {
                               key={file.id}
                               type="button"
                               onClick={() => handleDownloadBriefFile(file.id)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                             >
-                              <Download className="size-3.5 text-[#3546CA]" />
+                              <Download className="size-3.5 text-primary" />
                               {file.name}
                             </button>
                           ))}
@@ -1487,7 +1578,7 @@ export function SubmissionsGradingWorkspace() {
                   </div>
                 </div>
               ) : (
-                <div className="flex-1 overflow-y-auto bg-[#F8FAFC]/40 p-6">
+                <div className="flex-1 overflow-y-auto bg-muted/40 p-6">
                   <ReviewHistoryList
                     history={detail?.reviewHistory ?? []}
                     attempts={detail?.attempts ?? []}
