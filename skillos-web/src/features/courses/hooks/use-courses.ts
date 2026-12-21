@@ -100,7 +100,7 @@ export function useEnrolledCourses(enabled = true) {
 
 export function useLearningProgressSummary(enabled = true) {
   return useQuery({
-    queryKey: ["learnerCourses", "learning-progress"] as const,
+    queryKey: queryKeys.learnerCourses.learningProgress(),
     queryFn: ({ signal }) => api.learnerCourses.learningProgress(signal),
     select: (response) => response.data,
     enabled,

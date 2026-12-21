@@ -116,9 +116,6 @@ export function TestimonialsSection({ course }: { course: CourseDetailsDto }) {
                         fill="#364DD2"
                       />
                     </svg>
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#364DD2]">
-                      Verified
-                    </span>
                   </div>
 
                   <p className="m-0 border-l-2 border-[#364DD2]/25 pl-3.5 text-[14px] leading-[1.65] text-slate-700">

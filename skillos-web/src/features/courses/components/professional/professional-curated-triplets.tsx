@@ -82,15 +82,9 @@ export function ProfessionalCuratedTriplets() {
 
     const newReleases = items.slice(0, 3);
 
-    // const aiMatches = items.filter((c) =>
-    //   c.category.toLowerCase().includes("artificial intelligence"),
-    // );
-    // const suggestedAi = (aiMatches.length > 0 ? aiMatches : items).slice(0, 1);
-
     return [
       { title: "Most popular", courses: mostPopular },
       { title: "New releases", courses: newReleases },
-      // { title: "Suggested AI courses", courses: suggestedAi },
     ];
   }, [coursesData, difficulty]);
 

@@ -95,7 +95,7 @@ function RoadmapBlock({
 }) {
   return (
     <div className="flex items-stretch gap-4">
-      {/* Left vertical stack of actual chevron arrow shapes */}
+      {/* Left vertical timeline rail (Option 3: Seamless Gradient Chevron Ribbon) */}
       <div className="hidden w-12 shrink-0 flex-col items-center sm:flex" aria-hidden="true">
         <span
           className={cn(
@@ -109,12 +109,25 @@ function RoadmapBlock({
             <Icon className="size-5" strokeWidth={2} />
           )}
         </span>
-        <ChevronStack done={done} />
+        {!isLast && (
+          <div className="relative flex w-9 flex-1 flex-col items-center overflow-hidden -mt-1 -mb-4">
+            <div
+              className="h-full w-full"
+              style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='44' viewBox='0 0 36 44'%3E%3Cpath d='M0 0 L18 11 L36 0 L36 40 L18 51 L0 40 Z' fill='${done ? "%236ee7b7" : "%23818cf8"}' fill-opacity='0.28'/%3E%3Cpath d='M0 -44 L18 -33 L36 -44 L36 -4 L18 7 L0 -4 Z' fill='${done ? "%236ee7b7" : "%23818cf8"}' fill-opacity='0.28'/%3E%3C/svg%3E")`,
+                backgroundRepeat: "repeat-y",
+                backgroundPosition: "center top",
+                maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 75%, rgba(0,0,0,0.25) 100%)",
+                WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 75%, rgba(0,0,0,0.25) 100%)",
+              }}
+            />
+          </div>
+        )}
       </div>
 
-      {/* Right white card */}
-      <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-slate-200/85 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+      {/* Right card */}
+      <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#E1E7FA] bg-[#F7F9FF]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span
@@ -344,7 +357,7 @@ export function CurriculumTab({
             <section
               key={module.id}
               className={cn(
-                "overflow-hidden rounded-xl border bg-white transition-all",
+                "overflow-hidden rounded-xl border bg-white transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 isOpen
                   ? "border-slate-200 shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]"
                   : "border-slate-200/90 hover:shadow-[0_4px_16px_-10px_rgba(15,23,42,0.12)]",
@@ -398,15 +411,27 @@ export function CurriculumTab({
 
                 <ChevronDown
                   className={cn(
-                    "mt-1 size-4.5 shrink-0 text-slate-400 transition-transform duration-200",
-                    isOpen && "rotate-180",
+                    "mt-1 size-4.5 shrink-0 text-slate-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    isOpen && "rotate-180 text-[#3546CA]",
                   )}
                   aria-hidden="true"
                 />
               </button>
 
-              {isOpen && (
-                <div className="flex flex-col gap-4 bg-white px-6 pt-1 pb-6">
+              <div
+                aria-hidden={!isOpen}
+                className={cn(
+                  "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                )}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    className={cn(
+                      "flex flex-col gap-4 bg-white px-6 pt-1 pb-6 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      isOpen ? "translate-y-0" : "-translate-y-2",
+                    )}
+                  >
                   {lessons.length > 0 && (
                     <RoadmapBlock
                       icon={BookOpen}
@@ -506,8 +531,9 @@ export function CurriculumTab({
                       ))}
                     </RoadmapBlock>
                   )}
+                  </div>
                 </div>
-              )}
+              </div>
             </section>
           );
         })}

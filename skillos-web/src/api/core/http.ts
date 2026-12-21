@@ -158,6 +158,9 @@ export function createHttp(transport: Transport) {
     patch: <TBody = unknown>(path: PathWithId, id: string, body?: TBody): Promise<ApiNoContentResponse> =>
       request<undefined>("PATCH", withId(path, id), { body }),
 
+    patchPath: <TBody = unknown>(path: string, body?: TBody): Promise<ApiNoContentResponse> =>
+      request<undefined>("PATCH", path, { body }),
+
     /** Soft-delete server-side; answers 204. */
     del: (path: PathWithId, id: string, params?: RequestOptions["params"]): Promise<ApiNoContentResponse> =>
       request<undefined>("DELETE", withId(path, id), { params }),

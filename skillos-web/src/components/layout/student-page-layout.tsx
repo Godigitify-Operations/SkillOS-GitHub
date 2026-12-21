@@ -9,6 +9,7 @@ import {
   FileText,
   LayoutDashboard,
   Menu,
+  Search,
   Terminal,
   Trophy,
 } from "lucide-react";
@@ -31,6 +32,8 @@ import { cn } from "@/lib/utils";
 import { MenuType } from "@/services/types/enums";
 import { hasPage } from "./implemented-routes";
 import { StudentProfilePill } from "./student-profile-pill";
+import { CoursesNavDropdown } from "./courses-nav-dropdown";
+import { StudentSearchOverlay } from "./student-search-overlay";
 
 interface StudentPageLayoutProps {
   children: React.ReactNode;
@@ -91,6 +94,9 @@ function isStudentRouteActive(pathname: string, route: string): boolean {
  */
 export function StudentPageLayout({
   children,
+  searchPlaceholder = "Search...",
+  searchValue,
+  onSearchChange,
   headerLeft,
   fullWidth = false,
   noPadding = false,
@@ -99,6 +105,7 @@ export function StudentPageLayout({
   const pathname = usePathname();
   const { canSeeMenu, isLoading } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const visibleNavItems = isLoading
     ? STUDENT_NAV_ITEMS
@@ -109,7 +116,7 @@ export function StudentPageLayout({
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white font-sans text-slate-800 antialiased">
       {/* Top Horizontal Navbar */}
-      <header className="relative z-30 w-full shrink-0 border-b border-slate-200/80 bg-white py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.06)]">
+      <header className="relative z-50 w-full shrink-0 bg-white py-2.5 shadow-[0_4px_20px_-6px_rgba(15,23,42,0.12)]">
         <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
           {/* Left: Mobile trigger + Brand Logo + Horizontal Nav Links */}
           <div className="flex min-w-0 items-center gap-3 lg:gap-6">
@@ -185,6 +192,9 @@ export function StudentPageLayout({
               >
                 {visibleNavItems.map((item) => {
                   const active = isStudentRouteActive(pathname, item.route);
+                  if (item.id === "courses") {
+                    return <CoursesNavDropdown key={item.id} active={active} />;
+                  }
                   if (!hasPage(item.route)) {
                     return (
                       <button
@@ -217,8 +227,16 @@ export function StudentPageLayout({
             )}
           </div>
 
-          {/* Right: Notifications + Divider + Profile */}
+          {/* Right: Search Icon + Notifications + Divider + Profile */}
           <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              aria-label={searchPlaceholder}
+              onClick={() => setSearchOpen(true)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
+            >
+              <Search className="size-4 text-slate-700" strokeWidth={1.75} aria-hidden="true" />
+            </button>
             <Link
               href={NOTIFICATIONS_PATH}
               className="relative flex size-9 items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
@@ -248,6 +266,14 @@ export function StudentPageLayout({
           <div className="mx-auto w-full max-w-[1160px] space-y-6">{children}</div>
         )}
       </main>
+
+      <StudentSearchOverlay
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        initialQuery={searchValue}
+        onQueryChange={onSearchChange}
+        placeholder={searchPlaceholder}
+      />
     </div>
   );
 }

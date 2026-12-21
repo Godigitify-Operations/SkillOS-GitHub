@@ -48,6 +48,11 @@ export interface SkillPassportProfile {
 
 export interface StreakInfo {
   currentStreakDays: number;
+  maxStreakDays?: number;
+  totalActiveDays?: number;
+  totalSubmissions?: number;
+  // YYYY-MM-DD (UTC) -> count of activities/submissions
+  activityByDate?: Record<string, number>;
   // Monday through Sunday activity status
   weeklyActivity: {
     day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";

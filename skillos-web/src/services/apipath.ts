@@ -277,4 +277,9 @@ export const API_PATH = {
     EXECUTE: "code-studio/execute",
     RUN: "code-studio/run",
   },
+  NOTIFICATIONS: {
+    ME: "notifications/me",
+    MARK_READ: "notifications/{id}/read",
+    MARK_ALL_READ: "notifications/me/read-all",
+  },
 } as const;

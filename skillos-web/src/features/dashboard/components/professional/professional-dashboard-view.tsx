@@ -14,13 +14,23 @@ import { SavedCoursesCard } from "./saved-courses-card";
 import { CertificatesEarnedCard } from "./certificates-earned-card";
 import { ReferFriendCard } from "./refer-friend-card";
 import { FooterActivityTrio } from "./footer-activity-trio";
+import {
+  ContinueSkillSpotlightRow,
+  ReadinessAndActivityBento,
+} from "./dashboard-bento-sections";
+import { LastActivityAndContestsRow } from "./last-activity-and-contests";
 import { useSaveOnboardingStepMutation } from "@/features/onboarding/data/queries";
 import { useMySkillPassport } from "@/features/skill-passport/data/queries";
 import {
   useLearnerContestAnalyticsQuery,
   useLearnerContestsQuery,
 } from "@/features/contests/hooks/use-learner-contests";
-import { useCourses, useUniversityCourses } from "@/features/courses/hooks/use-courses";
+import {
+  useCourses,
+  useEnrolledCourses,
+  useLearningProgressSummary,
+  useUniversityCourses,
+} from "@/features/courses/hooks/use-courses";
 import { buildProfessionalDashboardData } from "../../utils/map-learner-dashboard";
 import type { CareerGoal } from "../../types/professional-dashboard";
 
@@ -41,6 +51,8 @@ export function ProfessionalDashboardView({
   const analyticsQuery = useLearnerContestAnalyticsQuery({ range: "6m" });
   const contestsQuery = useLearnerContestsQuery({ pageSize: 6 });
   const coursesQuery = useCourses({ page: 1, pageSize: 3 });
+  const enrolledCoursesQuery = useEnrolledCourses();
+  const learningProgressQuery = useLearningProgressSummary();
   const universityCoursesQuery = useUniversityCourses(
     { universityId: universityId ?? undefined, page: 1, pageSize: 1 },
     Boolean(universityId),
@@ -139,32 +151,39 @@ export function ProfessionalDashboardView({
         />
       </section>
 
-      {/* 2. Today's Focus & AI Coach */}
-      <section
-        aria-label="Daily Priorities"
-        className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr] items-stretch"
-      >
-        <TodaysFocusCard tasks={data.focusTasks} />
-        <AICoachCard recommendation={data.aiCoach} />
+      {/* 1.5 Your Last Activity & Contests */}
+      <section aria-label="Your last activity and contests" className="min-w-0">
+        <LastActivityAndContestsRow
+          enrolledCourses={enrolledCoursesQuery.data ?? []}
+          suggestedCourses={coursesQuery.data?.items ?? []}
+          progressPercent={learningProgressQuery.data?.progressPercent ?? 0}
+          contests={contestsQuery.data?.items ?? []}
+          isCoursesLoading={enrolledCoursesQuery.isLoading}
+          isContestsLoading={contestsQuery.isLoading}
+        />
       </section>
 
-      {/* 3. Skill Graph & Skill Passport™ */}
-      <section
-        aria-label="Skills & Verified Credentials"
-        className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr] items-stretch"
-      >
-        <SkillGraphRadarCard skills={data.skillGraph} />
-        <SkillPassportCard passport={data.skillPassport} />
+      {/* 2. Asymmetric 5/7 Bento: Today's Focus + KPIs + Weekly Line Chart */}
+      <section aria-label="Today's Focus and Activity Overview" className="min-w-0">
+        <ReadinessAndActivityBento
+          tasks={data.focusTasks}
+          streak={data.streak}
+          certificatesCount={data.certificates.totalCount}
+          analytics={analyticsQuery.data}
+        />
       </section>
 
-      {/* 4. Practice & Streak Tracker */}
-      <section aria-label="Practice Arena & Daily Streak">
-        <PracticeStreakCard challenge={data.dailyChallenge} streak={data.streak} />
+      {/* 3. Full-width Activity Heatmap */}
+      <section aria-label="Activity Heatmap" className="min-w-0">
+        <PracticeStreakCard streak={data.streak} />
       </section>
 
-      {/* 5. Portfolio Projects */}
-      <section aria-label="Portfolio Projects">
-        <PortfolioProjectsSection projects={data.portfolioProjects} />
+      {/* 4. Balanced 2-Column Row: Skill Balance + Verdicts */}
+      <section aria-label="Skills and Verdicts" className="min-w-0">
+        <ContinueSkillSpotlightRow
+          skills={data.skillGraph}
+          analytics={analyticsQuery.data}
+        />
       </section>
 
       {/* 6. Leaderboard & Saved Courses */}

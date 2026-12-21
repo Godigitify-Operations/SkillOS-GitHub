@@ -15,6 +15,7 @@ import { createProgrammesApi } from "@/services/programmes-api";
 import { createInstituteStudentsApi, createInvitationApi } from "@/services/institute-students-api";
 import { createInstitutionsApi } from "@/services/institutions-api";
 import { createLearnerContestsApi } from "@/services/learner-contests-api";
+import { createNotificationsApi } from "@/services/notifications-api";
 import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { createSkillPassportApi } from "@/services/skill-passport-api";
@@ -59,6 +60,7 @@ export const api = {
   skillPassports: createSkillPassportApi(directHttp),
   learnerContests: createLearnerContestsApi(directHttp),
   codeStudio: createCodeStudioApi(directHttp),
+  notifications: createNotificationsApi(directHttp),
 };
 
 /**

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Check } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LearnerCourseResponse } from "@/services/learner-courses-api";
 import type { CourseDetailsDto, LessonDto } from "@/services/courses-api";
 import { useCourses, useUniversityCourses } from "@/features/courses/hooks/use-courses";
 import { ProfessionalFaqSection } from "@/features/courses/components/professional/professional-faq-section";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QueryErrorState } from "@/components/shared/query-error-state";
@@ -20,14 +22,101 @@ import { FloatingCourseCard } from "./floating-course-card";
 import { LessonPlayer } from "./lesson-player";
 import { TestimonialsSection } from "./testimonials-section";
 import { WhatYouWillLearnBox } from "./what-you-will-learn-box";
+import { FluidArrowRight } from "@/utils/fluid_arrow";
 
 type TabKey = "curriculum" | "labs" | "assignments" | "resources" | "grades" | "announcements";
 
 function BodySkeleton() {
   return (
-    <SkeletonScreen label="Loading your progress" className="flex flex-col gap-4">
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-64 w-full rounded-2xl" />
+    <SkeletonScreen label="Loading your progress" className="flex flex-col gap-5">
+      {/* Tabs bar skeleton */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        {[92, 64, 102, 88, 72, 118].map((w, idx) => (
+          <Skeleton
+            key={idx}
+            className="h-9 rounded-lg"
+            style={{ width: `${w}px` }}
+          />
+        ))}
+      </div>
+
+      {/* Section header skeleton */}
+      <div className="flex items-center justify-between pt-1">
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-44 rounded-md" />
+          <Skeleton className="h-3.5 w-64 rounded-md" />
+        </div>
+        <Skeleton className="h-8 w-28 rounded-lg" />
+      </div>
+
+      {/* Unit 1 — expanded roadmap skeleton */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+        <div className="flex items-start justify-between gap-4 px-6 py-5">
+          <div className="flex flex-1 items-start gap-5">
+            <Skeleton className="size-12 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2.5 pt-0.5">
+              <Skeleton className="h-5 w-60 max-w-[70%] rounded-md" />
+              <Skeleton className="h-3.5 w-72 max-w-[85%] rounded-md" />
+              <div className="flex items-center gap-3 pt-1">
+                <Skeleton className="h-1.5 w-36 rounded-full" />
+                <Skeleton className="h-3 w-20 rounded-md" />
+              </div>
+            </div>
+          </div>
+          <Skeleton className="mt-1.5 size-5 shrink-0 rounded-md" />
+        </div>
+
+        <div className="flex flex-col gap-4 px-6 pt-1 pb-6">
+          {[3, 2].map((rows, blockIdx) => (
+            <div key={blockIdx} className="flex items-stretch gap-4">
+              <div className="hidden w-12 shrink-0 flex-col items-center sm:flex">
+                <Skeleton className="size-11 shrink-0 rounded-full" />
+                {blockIdx === 0 && (
+                  <Skeleton className="mt-1.5 w-7 flex-1 rounded-sm opacity-60" />
+                )}
+              </div>
+              <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#E1E7FA] bg-[#F7F9FF]">
+                <div className="flex items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-3.5">
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-32 rounded-md" />
+                    <Skeleton className="h-3 w-44 rounded-md" />
+                  </div>
+                  <Skeleton className="h-8 w-20 rounded-lg" />
+                </div>
+                <div className="space-y-3 px-5 py-3.5">
+                  {Array.from({ length: rows }).map((_, rowIdx) => (
+                    <div key={rowIdx} className="flex items-center justify-between gap-4">
+                      <Skeleton className="h-3.5 w-64 max-w-[70%] rounded-md" />
+                      <Skeleton className="h-3 w-14 shrink-0 rounded-md" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Units 2 & 3 — collapsed skeletons */}
+      {[1, 2].map((idx) => (
+        <div
+          key={idx}
+          className="flex items-start justify-between gap-4 rounded-xl border border-slate-200/90 bg-white px-6 py-5"
+        >
+          <div className="flex flex-1 items-start gap-5">
+            <Skeleton className="size-12 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2.5 pt-0.5">
+              <Skeleton className="h-5 w-52 max-w-[65%] rounded-md" />
+              <Skeleton className="h-3.5 w-64 max-w-[80%] rounded-md" />
+              <div className="flex items-center gap-3 pt-1">
+                <Skeleton className="h-1.5 w-36 rounded-full" />
+                <Skeleton className="h-3 w-20 rounded-md" />
+              </div>
+            </div>
+          </div>
+          <Skeleton className="mt-1.5 size-5 shrink-0 rounded-md" />
+        </div>
+      ))}
     </SkeletonScreen>
   );
 }
@@ -47,7 +136,7 @@ export function CourseLearningPage({
 
   const recommendedSkillOsCourse = useMemo(() => {
     const items = skillOsCatalog?.items ?? [];
-    return items.find((c) => c.slug !== course.slug) ?? items[0];
+    return items.find((c) => c.slug !== course.slug);
   }, [skillOsCatalog, course.slug]);
 
   const otherUniversityCourses = useMemo(() => {
@@ -67,49 +156,118 @@ export function CourseLearningPage({
 
   const [tab, setTab] = useState<TabKey>("curriculum");
   const modules = useMemo(() => sortedModules(course.modules), [course.modules]);
-
-  const labsCount = learning?.items.filter((i) => i.kind === "lab").length ?? 0;
-  const resourcesCount = learning?.resources.length ?? 0;
-
-  const tabs: { key: TabKey; label: string }[] = learning
-    ? isUniversity
-      ? [
-          { key: "curriculum", label: "Curriculum" },
-          { key: "labs", label: "Labs" },
-          { key: "assignments", label: "Assignments" },
-          { key: "resources", label: "Resources" },
-          { key: "grades", label: "Grades" },
-          { key: "announcements", label: "Announcements" },
-        ]
-      : [
-          { key: "curriculum", label: "Curriculum" },
-          ...(labsCount > 0 ? [{ key: "labs" as const, label: "Labs" }] : []),
-          ...(resourcesCount > 0 ? [{ key: "resources" as const, label: "Resources" }] : []),
-        ]
-    : [];
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [heroLift, setHeroLift] = useState(270);
 
   useEffect(() => {
-    if (!playing) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPlaying(null);
+    const el = heroRef.current;
+    if (!el) return;
+    const update = () => {
+      // Anchor card top slightly below the breadcrumb / aligned with the hero heading (~92px below top)
+      // tab bar (52px) + grid pt-6 (24px) - desired top gap (92px) = -16px
+      setHeroLift(Math.max(0, Math.round(el.getBoundingClientRect().height - 16)));
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [playing]);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const { allLessons, completedCount, nextLesson, progressPct } = useMemo(() => {
+    const lessons = modules.flatMap((m) => m.lessons ?? []);
+    const states = learning?.lessonStates ?? {};
+    const done = lessons.filter((l) => states[l.id] === "watched").length;
+    const next = lessons.find((l) => states[l.id] !== "watched") ?? lessons[0] ?? null;
+    const pct = lessons.length > 0 ? Math.round((done / lessons.length) * 100) : 0;
+    return { allLessons: lessons, completedCount: done, nextLesson: next, progressPct: pct };
+  }, [modules, learning?.lessonStates]);
+
+  const labsCount = learning?.items.filter((i) => i.kind === "lab").length ?? 0;
+  const assignmentsCount = learning?.items.filter((i) => i.kind === "assignment").length ?? 0;
+  const gradesCount = learning?.items.filter((i) => i.status === "graded" || (i.score !== null && i.score !== undefined)).length ?? 0;
+  const resourcesCount = learning?.resources.length ?? 0;
+  const announcementsCount = learning?.announcements.length ?? 0;
+
+  const tabs: { key: TabKey; label: string }[] = learning
+    ? [
+        { key: "curriculum", label: "Curriculum" },
+        ...(isUniversity || labsCount > 0 ? [{ key: "labs" as const, label: "Labs" }] : []),
+        ...(isUniversity || assignmentsCount > 0
+          ? [{ key: "assignments" as const, label: "Assignments" }]
+          : []),
+        ...(isUniversity || resourcesCount > 0
+          ? [{ key: "resources" as const, label: "Resources" }]
+          : []),
+        ...(isUniversity || gradesCount > 0 ? [{ key: "grades" as const, label: "Grades" }] : []),
+        ...(isUniversity || announcementsCount > 0
+          ? [{ key: "announcements" as const, label: "Announcements" }]
+          : []),
+      ]
+    : [];
 
   return (
     <div className="flex flex-col pb-12">
-      <CourseHeroBanner course={course} modulesCount={modules.length} />
+      <div ref={heroRef}>
+        <CourseHeroBanner
+          course={course}
+          modulesCount={modules.length}
+          actions={
+            learning && (
+              <div className="flex flex-wrap items-center gap-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (nextLesson) {
+                      setPlaying(nextLesson);
+                    } else {
+                      setTab("curriculum");
+                    }
+                  }}
+                  className="group/cta inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#c2410c] to-[#ea580c] px-7 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-95"
+                >
+                  <span>
+                    {completedCount === 0
+                      ? "Start learning"
+                      : completedCount >= allLessons.length
+                        ? "Review course"
+                        : "Continue learning"}
+                  </span>
+                  <FluidArrowRight
+                    size={16}
+                    strokeWidth={2.2}
+                    className="transition-transform group-hover/cta:translate-x-0.5"
+                  />
+                </button>
 
-      {playing && learning && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm sm:p-6"
-          onClick={() => setPlaying(null)}
+                <div className="flex flex-col leading-snug">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-400">
+                    <Check className="size-3.5" strokeWidth={2.75} aria-hidden="true" />
+                    You&apos;re enrolled
+                  </span>
+                  <span className="text-xs text-slate-300/90">
+                    {allLessons.length > 0 && completedCount > 0
+                      ? `Lifetime access · ${progressPct}% complete (${completedCount}/${allLessons.length})`
+                      : "Lifetime access"}
+                  </span>
+                </div>
+              </div>
+            )
+          }
+        />
+      </div>
+
+      <Dialog
+        open={Boolean(playing && learning)}
+        onOpenChange={(open) => {
+          if (!open) setPlaying(null);
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="max-h-[92vh] w-full max-w-4xl overflow-y-auto border-0 bg-transparent p-0 shadow-none sm:max-w-4xl"
         >
-          <div
-            className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <DialogTitle className="sr-only">{playing?.title ?? "Lesson player"}</DialogTitle>
+          {playing && learning && (
             <LessonPlayer
               key={playing.id}
               lesson={playing}
@@ -117,9 +275,9 @@ export function CourseLearningPage({
               position={learning.positions?.[playing.id] ?? 0}
               onClose={() => setPlaying(null)}
             />
-          </div>
-        </div>
-      )}
+          )}
+        </DialogContent>
+      </Dialog>
 
       {isPending ? (
         <div className="mx-auto w-full max-w-[1220px] px-4 pt-6 sm:px-6">
@@ -177,9 +335,15 @@ export function CourseLearningPage({
               </TabsContent>
             </div>
 
-            <aside aria-label="Recommended course" className="relative z-20 flex w-full flex-col gap-4 lg:-mt-[330px] lg:self-stretch">
-              <FloatingCourseCard course={course} recommended={recommendedSkillOsCourse} />
-            </aside>
+            {recommendedSkillOsCourse && (
+              <aside
+                aria-label="Recommended course"
+                style={{ "--card-lift": `${heroLift}px` } as React.CSSProperties}
+                className="relative z-20 flex w-full flex-col gap-4 lg:mt-[calc(var(--card-lift)*-1)] lg:self-stretch"
+              >
+                <FloatingCourseCard course={course} recommended={recommendedSkillOsCourse} />
+              </aside>
+            )}
           </div>
 
           {((isUniversity && otherUniversityCourses.length > 0) || skillOsCarouselCourses.length > 0) && (

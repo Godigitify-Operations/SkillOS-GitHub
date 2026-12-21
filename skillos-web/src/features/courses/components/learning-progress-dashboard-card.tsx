@@ -228,7 +228,7 @@ export function LearningProgressDashboardCard() {
                 {isLoading ? "—" : `${learningHours} hrs`}
               </span>
               <span className="font-sans text-[10px] font-medium leading-tight text-slate-500">
-                Learning Time<br />This Semester
+                Lecture Progress<br />(Last 6 Months)
               </span>
             </div>
           </div>

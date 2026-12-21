@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CourseDetailsDto } from "@/services/courses-api";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FluidArrowRight } from "@/utils/fluid_arrow";
 import { ProfessionalFaqSection } from "@/features/courses/components/professional/professional-faq-section";
 import { CourseHeroBanner } from "@/features/course-learning/components/course-hero-banner";
 import { CurriculumTab } from "@/features/course-learning/components/curriculum-tab";
@@ -15,7 +16,7 @@ import {
 import { TestimonialsSection } from "@/features/course-learning/components/testimonials-section";
 import { COURSE_LEARNING_FAQS } from "@/features/course-learning/data/course-learning-faqs";
 import { sortedModules } from "@/features/course-learning/utils/course-learning";
-import { useCourses } from "../../hooks/use-courses";
+import { useCourses, useEnrollCourse } from "../../hooks/use-courses";
 import {
   CourseCareerOutcomesSection,
   CourseProjectsSection,
@@ -31,6 +32,7 @@ type DetailTabKey = "overview" | "curriculum" | "outcomes" | "projects";
 export function CourseDetailsView({ course }: CourseDetailsViewProps) {
   const modules = useMemo(() => sortedModules(course.modules), [course.modules]);
   const { data: skillOsCatalog } = useCourses({ page: 1, pageSize: 12 });
+  const enrollMutation = useEnrollCourse();
 
   const hasOutcomes = course.careerOutcomes.length > 0;
   const hasProjects = course.projects.length > 0;
@@ -43,6 +45,22 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
   ];
 
   const [tab, setTab] = useState<DetailTabKey>("overview");
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [heroLift, setHeroLift] = useState(270);
+
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    const update = () => {
+      // Anchor card top slightly below the breadcrumb / aligned with the hero heading (~92px below top)
+      // tab bar (52px) + grid pt-6 (24px) - desired top gap (92px) = -16px
+      setHeroLift(Math.max(0, Math.round(el.getBoundingClientRect().height - 16)));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -50,8 +68,20 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
 
   const recommendedSkillOsCourse = useMemo(() => {
     const items = skillOsCatalog?.items ?? [];
-    return items.find((c) => c.slug !== course.slug) ?? items[0];
+    return items.find((c) => c.slug !== course.slug);
   }, [skillOsCatalog, course.slug]);
+
+  const totalLessons = useMemo(
+    () => modules.reduce((acc, m) => acc + (m.lessons?.length ?? 0), 0),
+    [modules],
+  );
+
+  const displayPrice =
+    course.discountedPrice > 0 ? course.discountedPrice : course.basePrice;
+  const hasDiscount =
+    course.basePrice > 0 &&
+    course.discountedPrice > 0 &&
+    course.discountedPrice < course.basePrice;
 
   const skillOsCarouselCourses = useMemo(() => {
     const items = skillOsCatalog?.items ?? [];
@@ -62,7 +92,61 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
 
   return (
     <div className="flex flex-col pb-12">
-      <CourseHeroBanner course={course} modulesCount={modules.length} />
+      <div ref={heroRef}>
+        <CourseHeroBanner
+          course={course}
+          modulesCount={modules.length}
+          actions={
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                disabled={enrollMutation.isPending || enrollMutation.isSuccess}
+                onClick={() =>
+                  enrollMutation.mutate({ slug: course.slug, title: course.title })
+                }
+                className="group/cta inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#ea580c] to-[#f97316] px-6 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-75"
+              >
+                <span>
+                  {enrollMutation.isSuccess
+                    ? "Enrolled"
+                    : enrollMutation.isPending
+                      ? "Enrolling..."
+                      : "Enroll Now"}
+                </span>
+                {!enrollMutation.isSuccess && (
+                  <FluidArrowRight
+                    size={16}
+                    strokeWidth={2.2}
+                    className="transition-transform group-hover/cta:translate-x-0.5"
+                  />
+                )}
+              </button>
+
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                {displayPrice > 0 ? (
+                  <>
+                    <span className="text-[22px] font-bold text-white tabular-nums">
+                      ₹{Math.round(displayPrice).toLocaleString("en-IN")}
+                    </span>
+                    {hasDiscount && (
+                      <span className="text-sm font-medium text-slate-400 line-through tabular-nums">
+                        ₹{Math.round(course.basePrice).toLocaleString("en-IN")}
+                      </span>
+                    )}
+                    {hasDiscount && course.discountPercentage > 0 && (
+                      <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        {course.discountPercentage}% off
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[20px] font-bold text-emerald-300">Free</span>
+                )}
+              </div>
+            </div>
+          }
+        />
+      </div>
 
       <Tabs
         value={tab}
@@ -93,7 +177,28 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
             <TabsContent value="overview" className="mt-0 flex flex-col gap-7">
               <WhatYouWillLearnBox course={course} />
               <CourseRelatedTopics topics={course.relatedTopics} />
-              <CurriculumTab modules={modules} />
+              {modules.length > 0 && (
+                <section className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="m-0 text-[16px] font-bold text-slate-900">
+                      Course Curriculum
+                    </h2>
+                    <p className="m-0 mt-1 text-[13px] text-slate-600">
+                      {modules.length} {modules.length === 1 ? "module" : "modules"}
+                      {totalLessons > 0
+                        ? ` · ${totalLessons} ${totalLessons === 1 ? "lesson" : "lessons"}`
+                        : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTab("curriculum")}
+                    className="shrink-0 cursor-pointer rounded-lg border border-[#364DD2]/25 bg-[#364DD2]/5 px-4 py-2 text-[13px] font-semibold text-[#364DD2] transition-colors hover:bg-[#364DD2]/10"
+                  >
+                    View full curriculum
+                  </button>
+                </section>
+              )}
             </TabsContent>
             <TabsContent value="curriculum" className="mt-0">
               <CurriculumTab modules={modules} />
@@ -110,9 +215,15 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
             )}
           </div>
 
-          <aside aria-label="Recommended course" className="relative z-20 flex w-full flex-col gap-4 lg:-mt-[270px] lg:self-stretch">
-            <FloatingCourseCard course={course} recommended={recommendedSkillOsCourse} />
-          </aside>
+          {recommendedSkillOsCourse && (
+            <aside
+              aria-label="Recommended course"
+              style={{ "--card-lift": `${heroLift}px` } as React.CSSProperties}
+              className="relative z-20 flex w-full flex-col gap-4 lg:mt-[calc(var(--card-lift)*-1)] lg:self-stretch"
+            >
+              <FloatingCourseCard course={course} recommended={recommendedSkillOsCourse} />
+            </aside>
+          )}
         </div>
 
         {skillOsCarouselCourses.length > 0 && (

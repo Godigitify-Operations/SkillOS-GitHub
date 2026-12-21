@@ -74,7 +74,7 @@ export function ProfessionalHeroBanner({
     ) || careerGoals[0];
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-[#3445CA] p-6 text-white min-h-[207px] lg:h-[207px]">
+    <div className="relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#3445CA] via-[#3749E8] to-[#2B3AB0] p-6 text-white min-h-[207px] lg:h-[207px] shadow-[0_12px_32px_-16px_rgba(52,69,202,0.55)]">
       {/* 1. Left Section: Greetings & Metrics */}
       <div className="relative z-20 flex h-full flex-col justify-between max-w-2xl">
         {/* Greeting */}
@@ -174,19 +174,21 @@ export function ProfessionalHeroBanner({
             </div>
 
             <div className="mt-1 flex items-center gap-2.5">
-              <span className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+              <span className="text-xl font-bold tracking-tight text-white tabular-nums sm:text-2xl">
                 {readinessScore.percentage}%
               </span>
-              <span className="inline-flex items-center rounded-md bg-[#E4F9EC] px-2 py-0.5 text-[10px] font-bold text-[#12894E]">
-                ↑ +{readinessScore.changePercentage}%
-              </span>
+              {readinessScore.changePercentage !== 0 && (
+                <span className="inline-flex items-center rounded-md bg-[#E4F9EC] px-2 py-0.5 text-[10px] font-bold text-[#12894E] tabular-nums">
+                  ↑ +{readinessScore.changePercentage}%
+                </span>
+              )}
             </div>
 
-            {/* Progress Track Matching Figma #959:169 & #959:170 */}
-            <div className="mt-1.5 h-[9px] w-36 sm:w-40 overflow-hidden rounded-full bg-white">
+            {/* Progress Track */}
+            <div className="mt-2 h-[7px] w-36 sm:w-44 overflow-hidden rounded-full bg-white/25">
               <div
                 className="h-full rounded-full bg-[#50CD84] transition-all duration-500"
-                style={{ width: `${readinessScore.percentage}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, readinessScore.percentage))}%` }}
               />
             </div>
           </div>

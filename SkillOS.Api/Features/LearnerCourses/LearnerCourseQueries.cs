@@ -275,16 +275,26 @@ public sealed class GetLearningProgressSummaryHandler(
 
         var semesterCourseProgress = new List<SemesterCourseProgressDto>(semesterCoursesInfo.Count);
         var completedSemesterCourses = 0;
+        var inProgressSemesterCourses = 0;
         foreach (var sc in semesterCoursesInfo)
         {
             var rows = progressRows.Where(p => p.ProgrammeCourseId == sc.ProgrammeCourseId).ToList();
             var completedLectures = rows.Count(p => p.Status == LectureProgressStatus.Completed);
-            var status = sc.LectureCount > 0 && completedLectures >= sc.LectureCount
-                ? "Completed"
-                : rows.Count > 0
-                    ? "In Progress"
-                    : "Pending";
-            if (status == "Completed") completedSemesterCourses++;
+            string status;
+            if (sc.LectureCount > 0 && completedLectures >= sc.LectureCount)
+            {
+                status = SemesterCourseStatus.Completed;
+                completedSemesterCourses++;
+            }
+            else if (rows.Count > 0)
+            {
+                status = SemesterCourseStatus.InProgress;
+                inProgressSemesterCourses++;
+            }
+            else
+            {
+                status = SemesterCourseStatus.Pending;
+            }
             semesterCourseProgress.Add(new SemesterCourseProgressDto(
                 sc.ProgrammeCourseId,
                 sc.Slug,
@@ -296,12 +306,7 @@ public sealed class GetLearningProgressSummaryHandler(
         int coursesInProgress;
         if (totalSemesterCourses > 0)
         {
-            var semesterSet = semesterCoursesInfo.Select(s => s.ProgrammeCourseId).ToHashSet();
-            coursesInProgress = progressRows
-                .Where(p => p.ProgrammeCourseId.HasValue && semesterSet.Contains(p.ProgrammeCourseId.Value))
-                .Select(p => p.ProgrammeCourseId!.Value)
-                .Distinct()
-                .Count();
+            coursesInProgress = inProgressSemesterCourses;
         }
         else
         {
@@ -311,7 +316,7 @@ public sealed class GetLearningProgressSummaryHandler(
         }
 
         var progressPercent = totalSemesterCourses > 0
-            ? (int)Math.Round(100.0 * coursesInProgress / totalSemesterCourses)
+            ? (int)Math.Round(100.0 * completedSemesterCourses / totalSemesterCourses)
             : 0;
 
         var certificatesEarned = enrollmentRows.Count(e => e.CompletedAt != null);
@@ -351,7 +356,7 @@ public sealed class GetLearningProgressSummaryHandler(
                 .Select(a => new UpcomingDeadlineDto(
                     a.Id,
                     a.Title,
-                    "Assignment",
+                    UpcomingDeadlineKind.Assignment,
                     a.DueDate!.Value,
                     a.Module!.Course!.Slug))
                 .ToListAsync(ct);

@@ -16,9 +16,11 @@ import { COURSES_PATH } from "@/lib/routes";
 export function CourseHeroBanner({
   course,
   modulesCount,
+  actions,
 }: {
   course: CourseDetailsDto;
   modulesCount: number;
+  actions?: React.ReactNode;
 }) {
   return (
     <section className="relative w-full overflow-hidden bg-[#060913] text-white">
@@ -130,6 +132,8 @@ export function CourseHeroBanner({
             </span>
           )}
         </div>
+
+        {actions && <div className="pt-2">{actions}</div>}
       </div>
     </section>
   );

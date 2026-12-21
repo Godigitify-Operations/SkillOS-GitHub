@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, User, UserCog, type LucideIcon } from "lucide-react";
+import { Award, LogOut, User, UserCog, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { comingSoon } from "@/lib/coming-soon";
 import { useLogout } from "@/lib/auth/use-session";
@@ -45,9 +45,23 @@ interface AccountMenuItem {
 }
 
 export const ACCOUNT_MENU_ITEMS: readonly AccountMenuItem[] = [
-  { label: "Account Centre", href: STUDENT_SETTINGS_PATH, icon: UserCog, ready: true },
-  { label: "Skill Passport", href: STUDENT_SKILL_PASSPORT_PATH, icon: User, ready: true },
+  { label: "Account Centre", href: "/account", icon: UserCog, ready: false },
+  { label: "View Profile", href: "/profile", icon: User, ready: false },
 ] as const;
+
+const STUDENT_ACCOUNT_ITEM: AccountMenuItem = {
+  label: "Account Centre",
+  href: STUDENT_SETTINGS_PATH,
+  icon: UserCog,
+  ready: true,
+};
+
+const STUDENT_PASSPORT_ITEM: AccountMenuItem = {
+  label: "Skill Passport",
+  href: STUDENT_SKILL_PASSPORT_PATH,
+  icon: Award,
+  ready: true,
+};
 
 /**
  * The menu's contents, without the trigger or the popup around them — those belong to whoever is
@@ -62,8 +76,23 @@ export const ACCOUNT_MENU_ITEMS: readonly AccountMenuItem[] = [
  * rule under the header is a border rather than a `<DropdownMenuSeparator>`, which would put a
  * non-item between a group's label and the items it names.
  */
-export function AccountMenuItems({ name, onNavigate }: { name?: string; onNavigate?: () => void }) {
+export function AccountMenuItems({
+  name,
+  onNavigate,
+  isStudent = false,
+}: {
+  name?: string;
+  onNavigate?: () => void;
+  isStudent?: boolean;
+}) {
   const logout = useLogout();
+  const items = isStudent
+    ? ACCOUNT_MENU_ITEMS.map((item) => {
+        if (item.href === "/account") return STUDENT_ACCOUNT_ITEM;
+        if (item.href === "/profile") return STUDENT_PASSPORT_ITEM;
+        return item;
+      })
+    : ACCOUNT_MENU_ITEMS;
 
   return (
     <>
@@ -76,7 +105,7 @@ export function AccountMenuItems({ name, onNavigate }: { name?: string; onNaviga
           </DropdownMenuLabel>
         )}
 
-        {ACCOUNT_MENU_ITEMS.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon;
           const inner = (
             <>
