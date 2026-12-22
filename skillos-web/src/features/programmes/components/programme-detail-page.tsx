@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAdminLearnerBatches } from "@/features/admin-learners/data/queries";
+import { useCohorts } from "@/features/cohorts/data/queries";
 import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
 import {
   ADMIN_BATCHES_PATH,
@@ -75,18 +75,37 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
     { enabled: Boolean(programme) },
   );
 
-  const { data: batchesData, isLoading: batchesLoading } = useAdminLearnerBatches(
-    programme?.universityId,
-    { enabled: Boolean(programme?.universityId) },
+  const { data: cohortsData, isLoading: batchesLoading } = useCohorts(
+    {
+      page: 1,
+      pageSize: 100,
+    },
+    { enabled: Boolean(programme) },
   );
 
   const courses = useMemo(() => coursesData?.items ?? [], [coursesData?.items]);
-  const batches = useMemo(
+  const batches = useMemo<BatchOptionDto[]>(
     () =>
-      (batchesData?.batches ?? []).filter(
-        (b) => !programme || !b.programmeId || b.programmeId === programme.id,
-      ),
-    [batchesData?.batches, programme],
+      (cohortsData?.items ?? [])
+        .filter(
+          (b) =>
+            !programme ||
+            ((!b.universityId || b.universityId === programme.universityId) &&
+              (!b.programmeId || b.programmeId === programme.id)),
+        )
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          code: c.code,
+          programmeId: c.programmeId ?? undefined,
+          programmeName: c.programmeName ?? undefined,
+          startYear: c.startYear ?? undefined,
+          endYear: c.endYear ?? undefined,
+          currentSemester: c.currentSemester ?? undefined,
+          semesters: c.semesters ?? [],
+          studentCount: c.enrolledCount ?? 0,
+        })),
+    [cohortsData?.items, programme],
   );
 
   const semesterCount = useMemo(() => {

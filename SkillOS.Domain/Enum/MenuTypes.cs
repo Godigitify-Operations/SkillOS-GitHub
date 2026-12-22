@@ -15,6 +15,7 @@ public enum MenuTypes
     AdminDashboard = 106,
     ManageLearners = 107,
     ManageInstitutes = 108,
+    ManageMentors = 109,
 
     // Learner Module (2)
     LearnerDashboard = 201,

@@ -108,6 +108,7 @@ public static class ScrutorServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<UserContext>();
         services.AddScoped<SkillOS.Api.Utilities.UserContextService>();
+        services.AddScoped<SkillOS.Api.Shared.IInstructorBatchScope, SkillOS.Api.Shared.InstructorBatchScope>();
         services.AddScoped<SkillOS.Api.Features.Cohorts.Shared.ICohortTenantScope, SkillOS.Api.Features.Cohorts.Shared.CohortTenantScope>();
         return services;
     }

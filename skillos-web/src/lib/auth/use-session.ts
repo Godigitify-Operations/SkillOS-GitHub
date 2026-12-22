@@ -51,6 +51,8 @@ export function useSession(options?: { enabled?: boolean }) {
     navigation,
     can,
     canSeeMenu,
+    isBatchScopedInstructor: Boolean(query.data?.isBatchScopedInstructor),
+    isSkillOsMentor: Boolean(query.data?.isSkillOsMentor),
     isLoading: query.isLoading,
     isPending: query.isPending,
     error: query.error,

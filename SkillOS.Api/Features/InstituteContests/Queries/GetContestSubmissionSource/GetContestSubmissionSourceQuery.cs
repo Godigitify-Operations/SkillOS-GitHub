@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.Shared;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -23,6 +24,7 @@ public sealed class GetContestSubmissionSourceHandler
     private readonly IInstituteContestSubmissionRepository _submissions;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -31,6 +33,7 @@ public sealed class GetContestSubmissionSourceHandler
         IInstituteContestSubmissionRepository submissions,
         IUserRepository users,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         IStringLocalizer localizer,
         UserContext userContext)
     {
@@ -38,6 +41,7 @@ public sealed class GetContestSubmissionSourceHandler
         _submissions = submissions;
         _users = users;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -60,7 +64,7 @@ public sealed class GetContestSubmissionSourceHandler
         var tenant = tenantResult.Value;
 
         var contestResult = await InstituteContestTenantHelper.ResolveAdminContestAsync(
-            _contests.Get().AsNoTracking(),
+            _contests.Get().AsNoTracking().Include(c => c.Cohorts),
             tenant,
             request.Slug,
             request.ContestId,
@@ -73,14 +77,24 @@ public sealed class GetContestSubmissionSourceHandler
         }
 
         var contest = contestResult.Value;
+        var batchScope = await _instructorBatchScope.ResolveAsync(contest.UniversityId ?? tenant.UniversityId, cancellationToken);
+        if (!InstituteContestTenantHelper.IsContestVisibleToBatchScope(contest, batchScope))
+        {
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+        }
 
         var submission = await _submissions.Get()
             .AsNoTracking()
             .Where(s => s.Id == request.SubmissionId && s.ContestId == contest.Id && !s.IsDeleted)
-            .Select(s => new { s.Id, s.SourceCode })
+            .Select(s => new { s.Id, s.UserId, s.SourceCode })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (submission is null)
+        {
+            return Error.NotFound(ErrorCodes.Contest.SubmissionNotFound, _localizer[ErrorCodes.Contest.SubmissionNotFound]);
+        }
+
+        if (batchScope.IsBatchScoped && !batchScope.AssignedLearnerUserIds.Contains(submission.UserId))
         {
             return Error.NotFound(ErrorCodes.Contest.SubmissionNotFound, _localizer[ErrorCodes.Contest.SubmissionNotFound]);
         }

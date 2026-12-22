@@ -124,6 +124,7 @@ const skillOsCourseSchema = z
     instructorId: z.string(),
     newInstructorName: z.string().trim(),
     newInstructorTitle: z.string().trim(),
+    newInstructorEmail: z.string().trim(),
     newInstructorBio: z.string().trim(),
     newInstructorExp: z.string(),
     newInstructorVerified: z.boolean(),
@@ -180,6 +181,16 @@ const skillOsCourseSchema = z
           message: "Max 2000 characters",
         });
       }
+      if (d.newInstructorEmail) {
+        const emailCheck = z.string().email().max(255).safeParse(d.newInstructorEmail);
+        if (!emailCheck.success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["newInstructorEmail"],
+            message: "Enter a valid email address",
+          });
+        }
+      }
     }
   });
 
@@ -199,6 +210,7 @@ const API_ERROR_FIELDS = [
 const NESTED_API_ERROR_MAP = [
   ["newInstructor.name", "newInstructorName"],
   ["newInstructor.title", "newInstructorTitle"],
+  ["newInstructor.email", "newInstructorEmail"],
   ["newInstructor.bio", "newInstructorBio"],
 ] as const;
 
@@ -235,7 +247,20 @@ export function SkillOsCourseForm({
   const categories = metadata?.categories ?? [];
   const difficulties = metadata?.difficulties ?? [];
   const languages = metadata?.languages ?? [];
-  const instructors = metadata?.instructors ?? [];
+  const instructors = (() => {
+    const base = metadata?.instructors ?? [];
+    if (initialCourse?.instructor && !base.some((i) => i.id === initialCourse.instructor!.id)) {
+      return [
+        {
+          id: initialCourse.instructor.id,
+          name: initialCourse.instructor.name,
+          title: initialCourse.instructor.title,
+        },
+        ...base,
+      ];
+    }
+    return base;
+  })();
 
   const form = useForm<SkillOsCourseFormValues>({
     resolver: zodResolver(skillOsCourseSchema),
@@ -257,6 +282,7 @@ export function SkillOsCourseForm({
       instructorId: initialCourse?.instructorId ?? "",
       newInstructorName: "",
       newInstructorTitle: "",
+      newInstructorEmail: "",
       newInstructorBio: "",
       newInstructorExp: "",
       newInstructorVerified: true,
@@ -397,6 +423,7 @@ export function SkillOsCourseForm({
             experienceYears: values.newInstructorExp.trim(),
             totalCourses: "",
             totalLearners: "",
+            email: values.newInstructorEmail.trim() || null,
           }
           : null,
       whatYouWillLearn: values.whatYouWillLearn.map((h) => ({
@@ -885,8 +912,8 @@ export function SkillOsCourseForm({
                     if (file) void uploadVideoFile(file);
                   }}
                   className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${isDraggingVideo
-                      ? "border-primary bg-primary/5"
-                      : "border-primary/40 bg-primary/[0.02] hover:bg-primary/5"
+                    ? "border-primary bg-primary/5"
+                    : "border-primary/40 bg-primary/[0.02] hover:bg-primary/5"
                     } ${isUploadingVideo ? "pointer-events-none opacity-60" : ""}`}
                 >
                   <UploadCloud className="size-7 text-primary" aria-hidden="true" />
@@ -1008,8 +1035,8 @@ export function SkillOsCourseForm({
                 type="button"
                 onClick={() => setValue("instructorMode", "existing")}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${instructorMode === "existing"
-                    ? "bg-brand text-white shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                  ? "bg-brand text-white shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
                   }`}
               >
                 Existing
@@ -1018,8 +1045,8 @@ export function SkillOsCourseForm({
                 type="button"
                 onClick={() => setValue("instructorMode", "new")}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${instructorMode === "new"
-                    ? "bg-brand text-white shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                  ? "bg-brand text-white shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
                   }`}
               >
                 New Instructor
@@ -1130,6 +1157,20 @@ export function SkillOsCourseForm({
                     {...register("newInstructorTitle")}
                     {...fieldAria("sk-inst-title", errors.newInstructorTitle?.message)}
                     placeholder="e.g. Principal AI Architect"
+                  />
+                </Field>
+                <Field
+                  label="Mentor Email (Optional — sends SkillOS Mentor invite)"
+                  htmlFor="sk-inst-email"
+                  error={errors.newInstructorEmail?.message}
+                  className="sm:col-span-12"
+                >
+                  <Input
+                    id="sk-inst-email"
+                    type="email"
+                    {...register("newInstructorEmail")}
+                    {...fieldAria("sk-inst-email", errors.newInstructorEmail?.message)}
+                    placeholder="e.g. mentor@domain.com"
                   />
                 </Field>
                 <Field

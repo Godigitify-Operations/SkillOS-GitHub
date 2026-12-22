@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CohortStatus, type CohortListItemDto } from "@/services/cohorts-api";
 import { getErrorMessage } from "@/services/errors";
+import { useSession } from "@/lib/auth/use-session";
 import { instituteBatchDetailPath } from "@/lib/routes";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useCohorts } from "../data/queries";
@@ -36,6 +37,7 @@ type TabKey = "overview" | "batches" | "roster" | "mentors";
 export function StudentBatchesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isBatchScopedInstructor } = useSession();
   const tabParam = searchParams.get("tab");
   const actionParam = searchParams.get("action");
   const urlTab: TabKey | null =
@@ -50,9 +52,10 @@ export function StudentBatchesPage() {
 
   const [createOverride, setCreateOverride] = useState<{ forAction: string | null; open: boolean } | null>(null);
   const isCreateOpen =
-    createOverride && createOverride.forAction === actionParam
+    !isBatchScopedInstructor &&
+    (createOverride && createOverride.forAction === actionParam
       ? createOverride.open
-      : actionParam === "new-batch";
+      : actionParam === "new-batch");
   const setIsCreateOpen = (open: boolean) => setCreateOverride({ forAction: actionParam, open });
   const [editingCohort, setEditingCohort] = useState<CohortListItemDto | null>(null);
   const [addStudentTarget, setAddStudentTarget] = useState<CohortListItemDto | null>(null);
@@ -180,14 +183,16 @@ export function StudentBatchesPage() {
             Create and manage academic batches, assign students, faculty and courses.
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="h-11 gap-2 self-start rounded-lg bg-brand px-5 text-base font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer sm:self-auto"
-        >
-          <Plus className="size-4" />
-          <span>Create a Batch</span>
-        </Button>
+        {!isBatchScopedInstructor && (
+          <Button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="h-11 gap-2 self-start rounded-lg bg-brand px-5 text-base font-semibold text-white shadow-xs transition-all hover:bg-brand-hover cursor-pointer sm:self-auto"
+          >
+            <Plus className="size-4" />
+            <span>Create a Batch</span>
+          </Button>
+        )}
       </div>
 
       {/* 2. Pure Underline Tabs */}
@@ -238,13 +243,13 @@ export function StudentBatchesPage() {
           summary={overviewData?.summary ?? summary}
           recentBatches={overviewData?.items ?? []}
           isLoading={isOverviewLoading}
-          onCreateBatch={() => setIsCreateOpen(true)}
+          onCreateBatch={isBatchScopedInstructor ? undefined : () => setIsCreateOpen(true)}
           onNavigateTab={(tab) => setActiveTab(tab)}
         />
       ) : activeTab === "roster" ? (
-        <StudentRosterTab onCreateBatch={() => setIsCreateOpen(true)} />
+        <StudentRosterTab onCreateBatch={isBatchScopedInstructor ? undefined : () => setIsCreateOpen(true)} />
       ) : activeTab === "mentors" ? (
-        <FacultyMentorsTab onCreateBatch={() => setIsCreateOpen(true)} />
+        <FacultyMentorsTab onCreateBatch={isBatchScopedInstructor ? undefined : () => setIsCreateOpen(true)} />
       ) : isError ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card py-14 text-center">
           <AlertCircle className="size-8 text-destructive" />
@@ -258,6 +263,7 @@ export function StudentBatchesPage() {
           items={items}
           totalCount={totalCount}
           isLoading={isLoading}
+          onCreateBatch={isBatchScopedInstructor ? undefined : () => setIsCreateOpen(true)}
           pagination={pagination}
           onPaginationChange={setPagination}
           globalFilter={globalFilter}
@@ -270,7 +276,6 @@ export function StudentBatchesPage() {
             setColumnFilters(updater);
             setPagination((prev) => ({ ...prev, pageIndex: 0 }));
           }}
-          onCreateBatch={() => setIsCreateOpen(true)}
           onAddStudent={(item) => setAddStudentTarget(item)}
           onAddMentor={(item) => setInviteMentorTarget(item)}
           onEditBatch={(item) => setEditingCohort(item)}

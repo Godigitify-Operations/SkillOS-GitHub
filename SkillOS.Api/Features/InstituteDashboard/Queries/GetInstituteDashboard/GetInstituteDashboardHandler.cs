@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.Cohorts.Shared;
 using SkillOS.Api.Features.InstituteDashboard.DTOs;
+using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
 namespace SkillOS.Api.Features.InstituteDashboard.Queries.GetInstituteDashboard;
@@ -48,6 +49,7 @@ public sealed class GetInstituteDashboardHandler
         }
 
         var universityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(universityId, cancellationToken);
 
         // 1. Enrollment Trend (cumulative enrolled students at end of each of the last 6 months)
         var now = DateTime.UtcNow;
@@ -56,6 +58,11 @@ public sealed class GetInstituteDashboardHandler
         var learnersQuery = _learners.Get()
             .AsNoTracking()
             .Where(l => !l.IsDeleted && l.UniversityId == universityId);
+
+        if (batchScope.IsBatchScoped)
+        {
+            learnersQuery = learnersQuery.Where(l => batchScope.AssignedLearnerIds.Contains(l.Id));
+        }
 
         var baselineCount = await learnersQuery
             .CountAsync(l => l.CreatedAt < windowStart, cancellationToken);
@@ -91,7 +98,10 @@ public sealed class GetInstituteDashboardHandler
                 !pc.Course.IsDeleted &&
                 pc.Programme != null &&
                 !pc.Programme.IsDeleted &&
-                pc.Programme.UniversityId == universityId)
+                pc.Programme.UniversityId == universityId &&
+                (!batchScope.IsBatchScoped ||
+                 (pc.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(pc.CohortId.Value)) ||
+                 (!pc.CohortId.HasValue && batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId))))
             .Select(pc => pc.CourseId)
             .Distinct();
 
@@ -120,7 +130,10 @@ public sealed class GetInstituteDashboardHandler
 
         var contestQuery = _contests.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted && c.UniversityId == universityId);
+            .Where(c => !c.IsDeleted && c.UniversityId == universityId &&
+                (!batchScope.IsBatchScoped ||
+                 !c.Cohorts.Any(cc => !cc.IsDeleted) ||
+                 c.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId))));
 
         var contestsCount = await contestQuery.CountAsync(cancellationToken);
         var problemsCount = await contestQuery
@@ -137,7 +150,8 @@ public sealed class GetInstituteDashboardHandler
         // 3. Recent Activity (latest 5 items across cohorts, learners, courses, contests)
         var recentBatches = await _cohorts.Get()
             .AsNoTracking()
-            .Where(c => !c.IsDeleted && c.UniversityId == universityId)
+            .Where(c => !c.IsDeleted && c.UniversityId == universityId &&
+                (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(c.Id)))
             .OrderByDescending(c => c.CreatedAt)
             .Take(5)
             .Select(c => new { c.Id, c.Name, c.CreatedAt })
@@ -170,7 +184,10 @@ public sealed class GetInstituteDashboardHandler
                 !pc.Course.IsDeleted &&
                 pc.Programme != null &&
                 !pc.Programme.IsDeleted &&
-                pc.Programme.UniversityId == universityId)
+                pc.Programme.UniversityId == universityId &&
+                (!batchScope.IsBatchScoped ||
+                 (pc.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(pc.CohortId.Value)) ||
+                 (!pc.CohortId.HasValue && batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId))))
             .OrderByDescending(pc => pc.CreatedAt)
             .Take(5)
             .Select(pc => new { pc.Id, Title = pc.Course!.Title, pc.CreatedAt })

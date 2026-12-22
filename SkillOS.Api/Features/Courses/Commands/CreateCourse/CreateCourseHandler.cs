@@ -1,11 +1,14 @@
 using ErrorOr;
 using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.Courses.DTOs;
 using SkillOS.Api.Features.Courses.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Configuration;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.Courses.Commands.CreateCourse;
@@ -17,7 +20,12 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
     private readonly ICourseDetailRepository _courses;
     private readonly IInstructorRepository _instructors;
     private readonly ICourseCurriculumModuleRepository _modules;
+    private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IMentorInvitationRepository _mentorInvitations;
+    private readonly AppConfiguration _configuration;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly ILogger<CreateCourseHandler> _logger;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -25,14 +33,24 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
         ICourseDetailRepository courses,
         IInstructorRepository instructors,
         ICourseCurriculumModuleRepository modules,
+        IUserRepository users,
         IUserRoleRepository userRoles,
+        IMentorInvitationRepository mentorInvitations,
+        AppConfiguration configuration,
+        IServiceScopeFactory serviceScopeFactory,
+        ILogger<CreateCourseHandler> logger,
         UserContext userContext,
         IStringLocalizer localizer)
     {
         _courses = courses;
         _instructors = instructors;
         _modules = modules;
+        _users = users;
         _userRoles = userRoles;
+        _mentorInvitations = mentorInvitations;
+        _configuration = configuration;
+        _serviceScopeFactory = serviceScopeFactory;
+        _logger = logger;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -41,7 +59,9 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
         CreateCourseCommand request,
         CancellationToken cancellationToken)
     {
-        if (!await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, cancellationToken))
+        var isSuperAdmin = await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, cancellationToken);
+        var isSkillOsMentor = !isSuperAdmin && await SkillOsCourseHelper.IsSkillOSMentorAsync(_userRoles, _userContext, cancellationToken);
+        if (!isSuperAdmin && !isSkillOsMentor)
         {
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
@@ -62,7 +82,11 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
 
         await using var tx = await _courses.BeginTransactionAsync(cancellationToken);
 
-        var instructor = await ResolveInstructorAsync(request.InstructorId, request.NewInstructor, cancellationToken);
+        var instructor = await ResolveInstructorAsync(
+            request.InstructorId,
+            request.NewInstructor,
+            isSkillOsMentor,
+            cancellationToken);
         if (instructor.IsError)
         {
             return instructor.Errors;
@@ -134,7 +158,21 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
             await _modules.AddAsync(initialModule, cancellationToken);
         }
 
+        var inviteJob = await SkillOsMentorInviteHelper.PrepareLinkOrInviteAsync(
+            course,
+            instructor.Value,
+            request.NewInstructor?.Email,
+            _userContext.UserId,
+            _users,
+            _mentorInvitations,
+            _configuration,
+            now,
+            cancellationToken);
+
+        await _courses.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
+
+        SkillOsMentorInviteHelper.DispatchInviteEmail(inviteJob, _serviceScopeFactory, _logger);
 
         return new CreatedCourseDto
         {
@@ -148,8 +186,43 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
     private async Task<ErrorOr<Instructor>> ResolveInstructorAsync(
         Guid? instructorId,
         CourseInstructorInputDto? newInstructor,
+        bool isSkillOsMentor,
         CancellationToken cancellationToken)
     {
+        if (isSkillOsMentor)
+        {
+            var ownInstructor = await _instructors.FindFirstAsync(
+                i => i.UserId == _userContext.UserId && !i.IsDeleted,
+                cancellationToken);
+            if (ownInstructor is not null)
+            {
+                return ownInstructor;
+            }
+
+            var user = await _users.FindFirstAsync(
+                u => u.Id == _userContext.UserId && !u.IsDeleted,
+                cancellationToken);
+            var fullName = !string.IsNullOrWhiteSpace(user?.UserName)
+                ? user.UserName.Trim()
+                : _userContext.UserName;
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                fullName = "SkillOS Mentor";
+            }
+
+            var mentorInstructor = new Instructor
+            {
+                UserId = _userContext.UserId,
+                Name = fullName,
+                Title = "SkillOS Mentor",
+                Bio = string.Empty,
+                IsVerified = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+            };
+            await _instructors.AddAsync(mentorInstructor, cancellationToken);
+            return mentorInstructor;
+        }
         if (newInstructor is not null)
         {
             var created = SkillOsCourseHelper.BuildInstructor(newInstructor, DateTime.UtcNow);

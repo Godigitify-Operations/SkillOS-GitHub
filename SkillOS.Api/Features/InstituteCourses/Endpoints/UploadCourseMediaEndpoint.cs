@@ -122,7 +122,7 @@ public class UploadCourseMediaEndpoint : Endpoint<
                 [new SkillOSError(ErrorCodes.Course.InvalidFileType, "file", msg)]));
         }
 
-        if (req.IsPublic && !await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, ct))
+        if (req.IsPublic && !await SkillOsCourseHelper.IsSuperAdminOrSkillOSMentorAsync(_userRoles, _userContext, ct))
         {
             var msg = _localizer[ErrorCodes.User.Forbidden].Value;
             return TypedResults.Json(

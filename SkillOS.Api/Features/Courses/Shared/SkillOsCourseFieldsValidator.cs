@@ -125,6 +125,10 @@ public class SkillOsCourseFieldsValidator : LocalizedValidatorBase<ISkillOsCours
             RuleFor(x => x.NewInstructor!.ExperienceYears).MaximumLength(50);
             RuleFor(x => x.NewInstructor!.TotalCourses).MaximumLength(50);
             RuleFor(x => x.NewInstructor!.TotalLearners).MaximumLength(50);
+            When(x => !string.IsNullOrWhiteSpace(x.NewInstructor!.Email), () =>
+            {
+                RuleFor(x => x.NewInstructor!.Email!).EmailAddress().MaximumLength(255);
+            });
         });
     }
 }

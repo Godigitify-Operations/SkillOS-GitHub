@@ -42,6 +42,7 @@ public class CourseInstructorInputDto
     public string ExperienceYears { get; set; } = string.Empty;
     public string TotalCourses { get; set; } = string.Empty;
     public string TotalLearners { get; set; } = string.Empty;
+    public string? Email { get; set; }
 }
 
 public class AdminCourseDetailDto

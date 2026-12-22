@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
@@ -24,6 +25,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
     private readonly IInstructorRepository _instructors;
     private readonly ICourseCurriculumModuleRepository _modules;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -35,6 +37,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         IInstructorRepository instructors,
         ICourseCurriculumModuleRepository modules,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer)
     {
@@ -45,6 +48,7 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
         _instructors = instructors;
         _modules = modules;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -112,6 +116,17 @@ public class CreateInstituteCourseHandler : IRequestHandler<CreateInstituteCours
                     return Error.Validation(
                         ErrorCodes.Cohort.ProgrammeMismatch,
                         _localizer[ErrorCodes.Cohort.ProgrammeMismatch]);
+                }
+            }
+
+            var batchScope = await _instructorBatchScope.ResolveAsync(programme.UniversityId, cancellationToken);
+            if (batchScope.IsBatchScoped)
+            {
+                if (!batchScope.AssignedProgrammeIds.Contains(programme.Id) ||
+                    cohort is null ||
+                    !batchScope.HasCohort(cohort.Id))
+                {
+                    return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
                 }
             }
 

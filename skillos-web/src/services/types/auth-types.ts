@@ -182,6 +182,8 @@ export interface ModulePermissionResponse {
 export interface MyPermissionsResponse {
   userId: string;
   userName: string;
+  isBatchScopedInstructor?: boolean;
+  isSkillOsMentor?: boolean;
   /** Both the permission set and the navigation — see lib/auth/navigation.ts. */
   modules: ModulePermissionResponse[];
 }

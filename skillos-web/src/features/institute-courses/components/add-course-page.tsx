@@ -74,7 +74,7 @@ export function AddCoursePage({
 }: AddCoursePageProps = {}) {
   const coursesBasePath = useCoursesBasePath();
   const router = useRouter();
-  const { canSeeMenu } = useSession();
+  const { canSeeMenu, isSkillOsMentor } = useSession();
   const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
 
   const { data: programmeLookups, isLoading: isUniversitiesLoading } = useProgrammeLookups({
@@ -84,7 +84,7 @@ export function AddCoursePage({
 
   // Form states
   const [courseType, setCourseType] = useState<"university" | "skillos">("university");
-  const isSkillOsCourse = isSuperAdmin && courseType === "skillos";
+  const isSkillOsCourse = isSkillOsMentor || (isSuperAdmin && courseType === "skillos");
   const [universityId, setUniversityId] = useState<string>("");
   const [title, setTitle] = useState("");
   const [courseCode, setCourseCode] = useState("");
@@ -276,6 +276,10 @@ export function AddCoursePage({
       toast.error(msg);
     }
   };
+
+  if (isSkillOsMentor) {
+    return <SkillOsCourseForm mode="create" />;
+  }
 
   if (isSkillOsCourse) {
     return (

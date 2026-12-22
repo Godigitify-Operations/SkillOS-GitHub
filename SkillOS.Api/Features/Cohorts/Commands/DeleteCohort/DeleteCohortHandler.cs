@@ -50,6 +50,11 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.Id))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
+        }
 
         var cohort = await _cohortRepository.Get()
             .AsTracking()

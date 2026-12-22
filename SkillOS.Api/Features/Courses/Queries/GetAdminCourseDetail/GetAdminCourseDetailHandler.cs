@@ -42,7 +42,9 @@ public class GetAdminCourseDetailHandler : IRequestHandler<GetAdminCourseDetailQ
         GetAdminCourseDetailQuery request,
         CancellationToken cancellationToken)
     {
-        if (!await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, cancellationToken))
+        var isSuperAdmin = await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, cancellationToken);
+        var isSkillOsMentor = !isSuperAdmin && await SkillOsCourseHelper.IsSkillOSMentorAsync(_userRoles, _userContext, cancellationToken);
+        if (!isSuperAdmin && !isSkillOsMentor)
         {
             return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
@@ -66,6 +68,11 @@ public class GetAdminCourseDetailHandler : IRequestHandler<GetAdminCourseDetailQ
             return Error.NotFound(
                 ErrorCodes.Course.NotFound,
                 _localizer[ErrorCodes.Course.NotFound, request.Slug]);
+        }
+
+        if (!isSuperAdmin && course.Instructor?.UserId != _userContext.UserId)
+        {
+            return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
         }
 
         return new AdminCourseDetailDto

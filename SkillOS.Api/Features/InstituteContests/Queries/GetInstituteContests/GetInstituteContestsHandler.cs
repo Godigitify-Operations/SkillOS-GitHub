@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 
@@ -26,6 +27,7 @@ public sealed class GetInstituteContestsHandler
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -38,6 +40,7 @@ public sealed class GetInstituteContestsHandler
         IUserRepository users,
         ILearnerRepository learners,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         IStringLocalizer localizer,
         UserContext userContext)
     {
@@ -49,6 +52,7 @@ public sealed class GetInstituteContestsHandler
         _users = users;
         _learners = learners;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -70,10 +74,19 @@ public sealed class GetInstituteContestsHandler
 
         var tenant = tenantResult.Value;
         Guid? filterUniversityId = tenant.IsSuperAdmin ? request.UniversityId : tenant.UniversityId;
+        var batchScope = await _instructorBatchScope.ResolveAsync(filterUniversityId, cancellationToken);
+        var batchLearnerUserIds = batchScope.AssignedLearnerUserIds;
 
         var baseQuery = _contests.Get()
             .AsNoTracking()
             .Where(c => !c.IsDeleted && (filterUniversityId.HasValue ? c.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin));
+
+        if (batchScope.IsBatchScoped)
+        {
+            baseQuery = baseQuery.Where(c =>
+                !c.Cohorts.Any(cc => !cc.IsDeleted) ||
+                c.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId)));
+        }
 
         var nowUtc = DateTime.UtcNow;
         var graceMinutes = ContestStatusRules.DefaultGracePeriodMinutes;
@@ -100,6 +113,10 @@ public sealed class GetInstituteContestsHandler
                      && p.Contest != null
                      && !p.Contest.IsDeleted
                      && (filterUniversityId.HasValue ? p.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin)
+                     && (!batchScope.IsBatchScoped || (
+                         batchLearnerUserIds!.Contains(p.UserId) &&
+                         (!p.Contest.Cohorts.Any(cc => !cc.IsDeleted) ||
+                          p.Contest.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId)))))
                      && p.Contest.Status != "draft"
                      && p.Contest.Status != "ended"
                      && (p.Contest.Status == "live" || (p.Contest.Status == "upcoming" && nowUtc >= p.Contest.StartAtUtc))
@@ -120,6 +137,7 @@ public sealed class GetInstituteContestsHandler
                       && cc.Contest != null
                       && !cc.Contest.IsDeleted
                       && (filterUniversityId.HasValue ? cc.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin)
+                      && (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(cc.CohortId))
                       && cc.Cohort != null)
             .Select(cc => cc.Cohort!.Name)
             .Distinct()
@@ -142,7 +160,7 @@ public sealed class GetInstituteContestsHandler
 
         var cohortTargetedEnrolled = await baseQuery
             .SelectMany(c => c.Cohorts
-                .Where(cc => !cc.IsDeleted)
+                .Where(cc => !cc.IsDeleted && (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(cc.CohortId)))
                 .Select(cc => new { ContestId = c.Id, cc.CohortId })
                 .Distinct())
             .Join(
@@ -159,6 +177,7 @@ public sealed class GetInstituteContestsHandler
                      && p.Contest != null
                      && !p.Contest.IsDeleted
                      && (filterUniversityId.HasValue ? p.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin)
+                     && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(p.UserId))
                      && !p.Contest.Cohorts.Any(cc => !cc.IsDeleted)
                      && (!p.Contest.UniversityId.HasValue || p.Contest.Scope == "public"))
             .CountAsync(cancellationToken);
@@ -168,7 +187,7 @@ public sealed class GetInstituteContestsHandler
                      && c.Scope != "public"
                      && !c.Cohorts.Any(cc => !cc.IsDeleted))
             .Join(
-                _learners.Get().AsNoTracking().Where(l => !l.IsDeleted && l.UniversityId.HasValue),
+                _learners.Get().AsNoTracking().Where(l => !l.IsDeleted && l.UniversityId.HasValue && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(l.UserId))),
                 c => c.UniversityId!.Value,
                 l => l.UniversityId!.Value,
                 (c, l) => c.Id)
@@ -181,7 +200,11 @@ public sealed class GetInstituteContestsHandler
             .Where(p => !p.IsDeleted
                      && p.Contest != null
                      && !p.Contest.IsDeleted
-                     && (filterUniversityId.HasValue ? p.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin))
+                     && (filterUniversityId.HasValue ? p.Contest.UniversityId == filterUniversityId.Value : tenant.IsSuperAdmin)
+                     && (!batchScope.IsBatchScoped || (
+                         batchLearnerUserIds!.Contains(p.UserId) &&
+                         (!p.Contest.Cohorts.Any(cc => !cc.IsDeleted) ||
+                          p.Contest.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId))))))
             .GroupBy(p => p.ContestId)
             .Select(g => new
             {
@@ -201,6 +224,7 @@ public sealed class GetInstituteContestsHandler
                          && !a.IsResolved
                          && a.Participant != null
                          && !a.Participant.IsDeleted
+                         && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(a.Participant.UserId))
                          && a.Participant.TabSwitches == 0
                          && a.Participant.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled
                          && a.Contest != null
@@ -317,6 +341,7 @@ public sealed class GetInstituteContestsHandler
             : await _learners.Get()
                 .AsNoTracking()
                 .Where(l => !l.IsDeleted && l.IsActive && l.User != null && !l.User.IsDeleted && l.User.IsActive && l.CohortId.HasValue && pageCohortIds.Contains(l.CohortId.Value)
+                         && (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(l.CohortId.Value))
                          && (!filterUniversityId.HasValue || l.UniversityId == filterUniversityId.Value))
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
@@ -333,7 +358,8 @@ public sealed class GetInstituteContestsHandler
             ? new Dictionary<Guid, int>()
             : await _learners.Get()
                 .AsNoTracking()
-                .Where(l => !l.IsDeleted && l.IsActive && l.User != null && !l.User.IsDeleted && l.User.IsActive && l.UniversityId.HasValue && pageUniversityIds.Contains(l.UniversityId.Value))
+                .Where(l => !l.IsDeleted && l.IsActive && l.User != null && !l.User.IsDeleted && l.User.IsActive && l.UniversityId.HasValue && pageUniversityIds.Contains(l.UniversityId.Value)
+                         && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(l.UserId)))
                 .GroupBy(l => l.UniversityId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 
@@ -346,7 +372,8 @@ public sealed class GetInstituteContestsHandler
         {
             var pageTotals = await _participants.Get()
                 .AsNoTracking()
-                .Where(p => !p.IsDeleted && contestIds.Contains(p.ContestId))
+                .Where(p => !p.IsDeleted && contestIds.Contains(p.ContestId)
+                         && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(p.UserId)))
                 .GroupBy(p => p.ContestId)
                 .Select(g => new
                 {
@@ -365,6 +392,7 @@ public sealed class GetInstituteContestsHandler
                          && contestIds.Contains(a.ContestId)
                          && a.Participant != null
                          && !a.Participant.IsDeleted
+                         && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(a.Participant.UserId))
                          && a.Participant.TabSwitches == 0
                          && a.Participant.State != SkillOS.Domain.InstituteContests.ContestParticipantState.Cancelled)
                 .GroupBy(a => a.ContestId)
@@ -384,7 +412,8 @@ public sealed class GetInstituteContestsHandler
             ? new Dictionary<Guid, (int Total, int Accepted)>()
             : (await _submissions.Get()
                 .AsNoTracking()
-                .Where(s => !s.IsDeleted && contestIds.Contains(s.ContestId))
+                .Where(s => !s.IsDeleted && contestIds.Contains(s.ContestId)
+                         && (!batchScope.IsBatchScoped || batchLearnerUserIds!.Contains(s.UserId)))
                 .GroupBy(s => s.ContestId)
                 .Select(g => new
                 {
@@ -399,7 +428,8 @@ public sealed class GetInstituteContestsHandler
             ? new Dictionary<Guid, int>()
             : await _alerts.Get()
                 .AsNoTracking()
-                .Where(a => !a.IsDeleted && !a.IsResolved && contestIds.Contains(a.ContestId))
+                .Where(a => !a.IsDeleted && !a.IsResolved && contestIds.Contains(a.ContestId)
+                         && (!batchScope.IsBatchScoped || (a.Participant != null && batchLearnerUserIds!.Contains(a.Participant.UserId))))
                 .GroupBy(a => a.ContestId)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 

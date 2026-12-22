@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.InstituteCourses.Shared;
 using SkillOS.Api.Features.SkillPassports.Shared;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
 using SkillOS.Domain.Enum;
@@ -143,7 +144,7 @@ public sealed class SaveCourseAnnouncementHandler(
     IProgrammeCourseRepository programmeCourses,
     ICourseAnnouncementRepository announcements,
     IUserRepository users,
-    ICohortMentorRepository cohortMentors,
+    IInstructorBatchScope instructorBatchScope,
     UserContext user,
     IStringLocalizer localizer)
     : IRequestHandler<SaveCourseAnnouncement, ErrorOr<Guid>>
@@ -154,7 +155,7 @@ public sealed class SaveCourseAnnouncementHandler(
             .FirstOrDefaultAsync(x => x.Id == request.ProgrammeCourseId && x.IsActive && x.CohortId != null && x.CourseId != null, ct);
         if (mapping?.Cohort == null || mapping.Programme == null || mapping.Cohort.ProgrammeId != mapping.ProgrammeId || mapping.Cohort.UniversityId != mapping.Programme.UniversityId)
             return LearnerCourseAccessService.NotFound(localizer);
-        if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
+        if (!await CourseManagementAccess.CanManage(users, instructorBatchScope, user.UserId, mapping, ct))
             return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
         CourseAnnouncement? post;
         var isNew = !request.Id.HasValue;
@@ -182,7 +183,7 @@ public sealed class DeleteCourseAnnouncementHandler(
     ICourseAnnouncementRepository announcements,
     IProgrammeCourseRepository programmeCourses,
     IUserRepository users,
-    ICohortMentorRepository cohortMentors,
+    IInstructorBatchScope instructorBatchScope,
     UserContext user,
     IStringLocalizer localizer) : IRequestHandler<DeleteCourseAnnouncement, ErrorOr<Success>>
 {
@@ -199,7 +200,7 @@ public sealed class DeleteCourseAnnouncementHandler(
             .FirstOrDefaultAsync(x => x.Id == post.ProgrammeCourseId && x.IsActive, ct);
         if (mapping?.Cohort == null || mapping.Programme == null)
             return LearnerCourseAccessService.NotFound(localizer);
-        if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
+        if (!await CourseManagementAccess.CanManage(users, instructorBatchScope, user.UserId, mapping, ct))
             return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
 
         post.IsActive = false;
@@ -214,7 +215,7 @@ internal static class CourseManagementAccess
 {
     public static async Task<bool> CanManage(
         IUserRepository users,
-        ICohortMentorRepository cohortMentors,
+        IInstructorBatchScope instructorBatchScope,
         Guid userId,
         ProgrammeCourse mapping,
         CancellationToken ct)
@@ -224,9 +225,11 @@ internal static class CourseManagementAccess
         if (roles.Contains(SystemRoles.Administrator)) return true;
         if (mapping.Programme == null || mapping.Cohort == null || !mapping.Cohort.IsActive ||
             mapping.ProgrammeId != mapping.Cohort.ProgrammeId || mapping.Programme.UniversityId != mapping.Cohort.UniversityId) return false;
-        if (roles.Contains(SystemRoles.InstituteAdmin) && account!.UniversityId == mapping.Programme.UniversityId) return true;
-        return roles.Contains(SystemRoles.Instructor) && await cohortMentors.Get().AnyAsync(x => x.IsActive && x.CohortId == mapping.CohortId &&
-            (!x.Semester.HasValue || x.Semester == mapping.Semester) && x.Instructor != null && x.Instructor.IsActive && x.Instructor.UserId == userId, ct);
+        if (account!.UniversityId != mapping.Programme.UniversityId) return false;
+        if (roles.Contains(SystemRoles.InstituteAdmin)) return true;
+        if (!roles.Contains(SystemRoles.Instructor)) return false;
+        var batchScope = await instructorBatchScope.ResolveAsync(mapping.Programme.UniversityId, ct);
+        return batchScope.HasCohort(mapping.Cohort.Id);
     }
 }
 public sealed class SetCoursePublicationHandler(
@@ -234,7 +237,7 @@ public sealed class SetCoursePublicationHandler(
     ICourseCurriculumModuleRepository modules,
     IProgrammeCourseRepository programmeCourses,
     IUserRepository users,
-    ICohortMentorRepository cohortMentors,
+    IInstructorBatchScope instructorBatchScope,
     UserContext user,
     IStringLocalizer localizer) : IRequestHandler<SetCoursePublication, ErrorOr<bool>>
 {
@@ -245,10 +248,13 @@ public sealed class SetCoursePublicationHandler(
         var mappings = await programmeCourses.Get().Include(x => x.Cohort).Include(x => x.Programme)
             .Where(x => x.CourseId == course.Id && x.IsActive).ToListAsync(ct);
         var admin = await users.Get().AnyAsync(x => x.Id == user.UserId && x.IsActive && x.UserRoles.Any(r => r.RoleId == SystemRoles.Administrator && r.IsActive), ct);
-        if (mappings.Count == 0 && !admin) return Error.Forbidden(ErrorCodes.LearnerCourse.PublishForbidden, localizer[ErrorCodes.LearnerCourse.PublishForbidden]);
+        var isAssignedSkillOsMentor = mappings.Count == 0 && await courses.Get().AnyAsync(
+            c => c.Id == course.Id && !c.IsDeleted && c.Instructor != null && c.Instructor.IsActive && c.Instructor.UserId == user.UserId,
+            ct);
+        if (mappings.Count == 0 && !admin && !isAssignedSkillOsMentor) return Error.Forbidden(ErrorCodes.LearnerCourse.PublishForbidden, localizer[ErrorCodes.LearnerCourse.PublishForbidden]);
         foreach (var mapping in mappings)
         {
-            if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
+            if (!await CourseManagementAccess.CanManage(users, instructorBatchScope, user.UserId, mapping, ct))
                 return Error.Forbidden(ErrorCodes.LearnerCourse.PublishForbidden, localizer[ErrorCodes.LearnerCourse.PublishForbidden]);
             if (request.IsPublished && (mapping.Cohort == null || !mapping.Cohort.IsActive || mapping.Cohort.ProgrammeId != mapping.ProgrammeId))
                 return Error.Validation(ErrorCodes.LearnerCourse.BatchRequired, localizer[ErrorCodes.LearnerCourse.BatchRequired]);
@@ -293,7 +299,7 @@ public sealed class GetManagedCourseAnnouncementsHandler(
     IProgrammeCourseRepository programmeCourses,
     ICourseAnnouncementRepository announcements,
     IUserRepository users,
-    ICohortMentorRepository cohortMentors,
+    IInstructorBatchScope instructorBatchScope,
     UserContext user,
     IStringLocalizer localizer)
     : IRequestHandler<GetManagedCourseAnnouncements, ErrorOr<List<ManagedAnnouncementDto>>>
@@ -302,7 +308,7 @@ public sealed class GetManagedCourseAnnouncementsHandler(
     {
         var mapping = await programmeCourses.Get().Include(x => x.Cohort).Include(x => x.Programme)
             .FirstOrDefaultAsync(x => x.Id == request.ProgrammeCourseId && x.IsActive, ct);
-        if (mapping == null || !await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
+        if (mapping == null || !await CourseManagementAccess.CanManage(users, instructorBatchScope, user.UserId, mapping, ct))
             return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
         return await announcements.Get().Where(x => x.ProgrammeCourseId == mapping.Id && x.IsActive)
             .OrderByDescending(x => x.CreatedAt).Select(x => new ManagedAnnouncementDto(x.Id, x.Title, x.Body, x.IsPinned, x.IsPublished)).ToListAsync(ct);

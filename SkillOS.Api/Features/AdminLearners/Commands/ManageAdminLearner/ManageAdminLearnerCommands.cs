@@ -43,6 +43,7 @@ public sealed class ResendAdminLearnerInviteHandler(
     IStudentInvitationRepository invitations,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer,
     AppConfiguration configuration,
@@ -75,6 +76,12 @@ public sealed class ResendAdminLearnerInviteHandler(
         if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, invite.UniversityId, localizer) is { } forbidden)
         {
             return forbidden;
+        }
+
+        var batchScope = await instructorBatchScope.ResolveAsync(invite.UniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+        {
+            return Error.NotFound(ErrorCodes.User.NotFound, "Student invitation not found.");
         }
 
         if (invite.Status == InvitationStatus.Accepted)
@@ -154,6 +161,7 @@ public sealed class RevokeAdminLearnerInviteHandler(
     IStudentInvitationRepository invitations,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer)
     : IRequestHandler<RevokeAdminLearnerInviteCommand, ErrorOr<Success>>
@@ -183,6 +191,12 @@ public sealed class RevokeAdminLearnerInviteHandler(
             return forbidden;
         }
 
+        var batchScope = await instructorBatchScope.ResolveAsync(invite.UniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+        {
+            return Error.NotFound(ErrorCodes.User.NotFound, "Student invitation not found.");
+        }
+
         invite.Status = InvitationStatus.Revoked;
         invite.UpdatedAt = DateTime.UtcNow;
         await invitations.SaveChangesAsync(cancellationToken);
@@ -194,6 +208,7 @@ public sealed class RemoveAdminLearnerHandler(
     ILearnerRepository learners,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer,
     ICohortMemberRepository cohortMembers,
@@ -211,6 +226,7 @@ public sealed class RemoveAdminLearnerHandler(
             return tenantResult.Errors;
         }
 
+        var batchScope = await instructorBatchScope.ResolveAsync(tenantResult.Value.UniversityId, cancellationToken);
         var now = DateTime.UtcNow;
 
         var learner = await learners.Get()
@@ -222,6 +238,20 @@ public sealed class RemoveAdminLearnerHandler(
             if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, learner.UniversityId, localizer) is { } forbidden)
             {
                 return forbidden;
+            }
+
+            if (batchScope.IsBatchScoped)
+            {
+                var inAssignedBatch =
+                    (learner.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(learner.CohortId.Value)) ||
+                    await cohortMembers.Get().AnyAsync(
+                        m => m.LearnerId == learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active &&
+                             batchScope.AssignedCohortIds.Contains(m.CohortId),
+                        cancellationToken);
+                if (!inAssignedBatch)
+                {
+                    return Error.NotFound(ErrorCodes.User.NotFound, "Student record not found.");
+                }
             }
 
             await using var tx = await learners.BeginTransactionAsync(cancellationToken);
@@ -298,6 +328,11 @@ public sealed class RemoveAdminLearnerHandler(
                 return forbidden;
             }
 
+            if (batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+            {
+                return Error.NotFound(ErrorCodes.User.NotFound, "Student record not found.");
+            }
+
             invite.IsDeleted = true;
             invite.Status = InvitationStatus.Revoked;
             invite.UpdatedAt = now;
@@ -311,9 +346,11 @@ public sealed class RemoveAdminLearnerHandler(
 
 public sealed class UpdateAdminLearnerRollNumberHandler(
     ILearnerRepository learners,
+    ICohortMemberRepository cohortMembers,
     IStudentInvitationRepository invitations,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer)
     : IRequestHandler<UpdateAdminLearnerRollNumberCommand, ErrorOr<Success>>
@@ -328,6 +365,8 @@ public sealed class UpdateAdminLearnerRollNumberHandler(
         {
             return tenantResult.Errors;
         }
+
+        var batchScope = await instructorBatchScope.ResolveAsync(tenantResult.Value.UniversityId, cancellationToken);
 
         var trimmedRoll = string.IsNullOrWhiteSpace(request.RollNumber)
             ? null
@@ -348,6 +387,11 @@ public sealed class UpdateAdminLearnerRollNumberHandler(
             return inviteForbidden;
         }
 
+        if (invite is not null && batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+        {
+            return Error.NotFound(ErrorCodes.User.NotFound, "Student record not found.");
+        }
+
         if (invite is null)
         {
             var learner = await learners.Get()
@@ -363,6 +407,20 @@ public sealed class UpdateAdminLearnerRollNumberHandler(
             if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, learner.UniversityId, localizer) is { } learnerForbidden)
             {
                 return learnerForbidden;
+            }
+
+            if (batchScope.IsBatchScoped)
+            {
+                var inAssignedBatch =
+                    (learner.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(learner.CohortId.Value)) ||
+                    await cohortMembers.Get().AnyAsync(
+                        m => m.LearnerId == learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active &&
+                             batchScope.AssignedCohortIds.Contains(m.CohortId),
+                        cancellationToken);
+                if (!inAssignedBatch)
+                {
+                    return Error.NotFound(ErrorCodes.User.NotFound, "Student record not found.");
+                }
             }
 
             var email = learner.User?.Email?.ToLowerInvariant();

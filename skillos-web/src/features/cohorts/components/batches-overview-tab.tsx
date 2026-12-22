@@ -25,7 +25,7 @@ interface Props {
   summary?: CohortSummaryDto;
   recentBatches: CohortListItemDto[];
   isLoading: boolean;
-  onCreateBatch: () => void;
+  onCreateBatch?: () => void;
   onNavigateTab: (tab: "batches" | "roster" | "mentors") => void;
 }
 
@@ -161,17 +161,19 @@ export function BatchesOverviewTab({
             Jump directly to common batch workflows
           </p>
           <div className="mt-4 flex flex-col gap-2.5">
-            <Button
-              type="button"
-              onClick={onCreateBatch}
-              className="w-full justify-between rounded-xl bg-brand text-white hover:bg-brand-hover cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Plus className="size-4" />
-                Create a Batch
-              </span>
-              <ArrowRight className="size-4" />
-            </Button>
+            {onCreateBatch && (
+              <Button
+                type="button"
+                onClick={onCreateBatch}
+                className="w-full justify-between rounded-xl bg-brand text-white hover:bg-brand-hover cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Plus className="size-4" />
+                  Create a Batch
+                </span>
+                <ArrowRight className="size-4" />
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

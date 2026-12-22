@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourses;
 
@@ -16,6 +17,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
     private readonly ICourseAssignmentRepository _assignments;
     private readonly ICourseResourceRepository _resources;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
 
     public GetInstituteCoursesHandler(
@@ -26,6 +28,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         ICourseAssignmentRepository assignments,
         ICourseResourceRepository resources,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext)
     {
         _programmeCourses = programmeCourses;
@@ -35,6 +38,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         _assignments = assignments;
         _resources = resources;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
     }
 
@@ -49,11 +53,15 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.Administrator && !ur.IsDeleted && ur.IsActive,
             cancellationToken);
 
+        var isSkillOsMentor = !isSuperAdmin && await _userRoles.ExistsAsync(
+            ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.SkillOSMentor && !ur.IsDeleted && ur.IsActive,
+            cancellationToken);
+
         var effectiveUniversityId = isSuperAdmin
             ? request.UniversityId
             : _userContext.UniversityId;
 
-        if (!isSuperAdmin && (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty))
+        if (!isSuperAdmin && !isSkillOsMentor && (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty))
         {
             return new PagedResult<InstituteCourseTableRowDto>
             {
@@ -79,6 +87,14 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             query = query.Where(pc => pc.Programme!.UniversityId == effectiveUniversityId.Value);
         }
 
+        var batchScope = await _instructorBatchScope.ResolveAsync(effectiveUniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped)
+        {
+            query = query.Where(pc =>
+                (pc.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(pc.CohortId.Value)) ||
+                (!pc.CohortId.HasValue && batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId)));
+        }
+
         if (request.Semester.HasValue)
         {
             query = query.Where(pc => pc.Semester == request.Semester.Value);
@@ -100,9 +116,9 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         }
 
         var normalizedCourseType = request.CourseType?.Trim().ToLowerInvariant();
-        var includeUniversityCourses = normalizedCourseType != "skillos";
+        var includeUniversityCourses = !isSkillOsMentor && normalizedCourseType != "skillos";
         var includeStandaloneSkillOs =
-            isSuperAdmin &&
+            (isSuperAdmin || isSkillOsMentor) &&
             normalizedCourseType != "university" &&
             !request.UniversityId.HasValue &&
             !request.FieldOfStudyId.HasValue &&
@@ -129,6 +145,11 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         var skillOsQuery = _courses.Get()
             .AsNoTracking()
             .Where(c => !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted));
+
+        if (isSkillOsMentor && !isSuperAdmin)
+        {
+            skillOsQuery = skillOsQuery.Where(c => c.Instructor != null && c.Instructor.IsActive && c.Instructor.UserId == _userContext.UserId);
+        }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {

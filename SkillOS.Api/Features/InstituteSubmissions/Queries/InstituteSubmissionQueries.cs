@@ -33,25 +33,67 @@ internal static class InstituteSubmissionAccess
 
         var roles = account.UserRoles.Where(x => x.IsActive).Select(x => x.RoleId).ToList();
         var baseQuery = submissions.Get()
-            .Where(x => x.IsActive && x.ProgrammeCourse != null && x.ProgrammeCourse.IsActive);
+            .Where(x => x.IsActive);
 
         if (roles.Contains(SystemRoles.Administrator))
             return baseQuery;
 
         if (roles.Contains(SystemRoles.InstituteAdmin) && account.UniversityId.HasValue)
-            return baseQuery.Where(x => x.ProgrammeCourse!.Programme != null &&
+            return baseQuery.Where(x =>
+                x.ProgrammeCourse != null &&
+                x.ProgrammeCourse.IsActive &&
+                x.ProgrammeCourse.Programme != null &&
                 x.ProgrammeCourse.Programme.UniversityId == account.UniversityId.Value);
 
-        if (roles.Contains(SystemRoles.Instructor))
+        if (roles.Contains(SystemRoles.Instructor) && account.UniversityId.HasValue)
         {
-            var mentorCohorts = cohortMentors.Get()
-                .Where(m => m.IsActive && m.Instructor != null && m.Instructor.IsActive && m.Instructor.UserId == userId)
-                .Select(m => new { m.CohortId, m.Semester });
+            var assignedCohortIds = cohortMentors.Get()
+                .Where(cm => !cm.IsDeleted &&
+                             cm.Instructor != null &&
+                             !cm.Instructor.IsDeleted &&
+                             cm.Instructor.UserId == userId &&
+                             cm.Cohort != null &&
+                             !cm.Cohort.IsDeleted &&
+                             cm.Cohort.UniversityId == account.UniversityId.Value)
+                .Select(cm => cm.CohortId);
 
             return baseQuery.Where(x =>
-                x.ProgrammeCourse!.CohortId.HasValue &&
-                mentorCohorts.Any(mc => mc.CohortId == x.ProgrammeCourse.CohortId &&
-                    (!mc.Semester.HasValue || mc.Semester == x.ProgrammeCourse.Semester)));
+                x.ProgrammeCourse != null &&
+                x.ProgrammeCourse.IsActive &&
+                x.ProgrammeCourse.Programme != null &&
+                x.ProgrammeCourse.Programme.UniversityId == account.UniversityId.Value &&
+                x.Learner != null &&
+                !x.Learner.IsDeleted &&
+                x.Learner.CohortId.HasValue &&
+                (assignedCohortIds.Contains(x.Learner.CohortId.Value) ||
+                 (x.Learner.Cohort != null &&
+                  !x.Learner.Cohort.IsDeleted &&
+                  x.Learner.Cohort.LeadInstructor != null &&
+                  !x.Learner.Cohort.LeadInstructor.IsDeleted &&
+                  x.Learner.Cohort.LeadInstructor.UserId == userId)));
+        }
+
+        if (roles.Contains(SystemRoles.SkillOSMentor))
+        {
+            return baseQuery.Where(x =>
+                (x.ProgrammeCourse != null &&
+                 x.ProgrammeCourse.IsActive &&
+                 x.ProgrammeCourse.Course != null &&
+                 x.ProgrammeCourse.Course.Instructor != null &&
+                 x.ProgrammeCourse.Course.Instructor.IsActive &&
+                 x.ProgrammeCourse.Course.Instructor.UserId == userId) ||
+                (x.CourseLab != null &&
+                 x.CourseLab.Module != null &&
+                 x.CourseLab.Module.Course != null &&
+                 x.CourseLab.Module.Course.Instructor != null &&
+                 x.CourseLab.Module.Course.Instructor.IsActive &&
+                 x.CourseLab.Module.Course.Instructor.UserId == userId) ||
+                (x.CourseAssignment != null &&
+                 x.CourseAssignment.Module != null &&
+                 x.CourseAssignment.Module.Course != null &&
+                 x.CourseAssignment.Module.Course.Instructor != null &&
+                 x.CourseAssignment.Module.Course.Instructor.IsActive &&
+                 x.CourseAssignment.Module.Course.Instructor.UserId == userId));
         }
 
         return null;
@@ -558,6 +600,7 @@ public sealed class GetInstituteSubmissionFiltersHandler(
     ILearnerSubmissionRepository submissions,
     IInstituteContestRepository contests,
     ICohortMentorRepository cohortMentors,
+    SkillOS.Api.Shared.IInstructorBatchScope instructorBatchScope,
     UserContext user)
     : IRequestHandler<GetInstituteSubmissionFiltersQuery, ErrorOr<PagedResult<InstituteSubmissionFilterOptionDto>>>
 {
@@ -609,11 +652,27 @@ public sealed class GetInstituteSubmissionFiltersHandler(
             var activeRoles = account?.UserRoles.Where(r => r.IsActive).Select(r => r.RoleId).ToList() ?? [];
             var isAdmin = activeRoles.Contains(SystemRoles.Administrator);
             var isInstituteAdmin = activeRoles.Contains(SystemRoles.InstituteAdmin);
+            var isInstructor = activeRoles.Contains(SystemRoles.Instructor);
             var contestQuery = contests.Get().Where(c => !c.IsDeleted);
             if (!isAdmin)
-                contestQuery = isInstituteAdmin && account?.UniversityId is Guid universityId
-                    ? contestQuery.Where(c => c.UniversityId == universityId)
-                    : contestQuery.Where(_ => false);
+            {
+                if (isInstituteAdmin && account?.UniversityId is Guid adminUniversityId)
+                {
+                    contestQuery = contestQuery.Where(c => c.UniversityId == adminUniversityId);
+                }
+                else if (isInstructor && account?.UniversityId is Guid instructorUniversityId)
+                {
+                    var batchScope = await instructorBatchScope.ResolveAsync(instructorUniversityId, ct);
+                    contestQuery = contestQuery.Where(c =>
+                        c.UniversityId == instructorUniversityId &&
+                        (!c.Cohorts.Any(cc => !cc.IsDeleted) ||
+                         c.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId))));
+                }
+                else
+                {
+                    contestQuery = contestQuery.Where(_ => false);
+                }
+            }
 
             optionsQuery = contestQuery.Select(c => new InstituteSubmissionFilterOptionDto
             {
@@ -746,8 +805,6 @@ public sealed class GetInstituteSubmissionDetailHandler(
     ICohortMentorRepository cohortMentors,
     ICourseResourceRepository resources,
     UserContext user,
-    IBlobStorageService storage,
-    AppConfiguration config,
     IStringLocalizer localizer)
     : IRequestHandler<GetInstituteSubmissionDetailQuery, ErrorOr<InstituteSubmissionDetailDto>>
 {
