@@ -17,6 +17,10 @@ stages:
             parameters:
               version: $(dotnetVersion)
 
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              zip: true
+
           - script: dotnet restore SkillOS.sln
             displayName: Restore
 
@@ -55,6 +59,10 @@ stages:
         steps:
           # Nothing in this job reads the repository; the artifact is the input.
           - checkout: none
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              azureCli: true
 
           - task: DownloadPipelineArtifact@2
             displayName: Download artifact

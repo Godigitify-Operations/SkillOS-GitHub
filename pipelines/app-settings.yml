@@ -54,6 +54,9 @@ stages:
             steps:
               # Templates are expanded at compile time; nothing here reads the repository.
               - checkout: none
+              - template: steps/ensure-tools.yml
+                parameters:
+                  azureCli: true
               - template: steps/api-app-settings.yml
 
               - script: |
@@ -78,6 +81,9 @@ stages:
             steps:
               # Templates are expanded at compile time; nothing here reads the repository.
               - checkout: none
+              - template: steps/ensure-tools.yml
+                parameters:
+                  azureCli: true
               # Nothing is deployed after this write, so there is no rsync to protect from the
               # recycle and no reason to wait.
               - template: steps/web-app-settings.yml
@@ -105,6 +111,9 @@ stages:
               name: SkillOS-SelfHosted
             steps:
               - checkout: none
+              - template: steps/ensure-tools.yml
+                parameters:
+                  azureCli: true
               # Fails without writing anything if either JudgeBox Key Vault secret is missing.
               # No health check after it: this agent is outside JudgeBox's access restriction.
               - template: steps/judgebox-app-settings.yml

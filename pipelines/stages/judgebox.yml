@@ -17,6 +17,10 @@ stages:
             parameters:
               version: $(dotnetVersion)
 
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              zip: true
+
           # Only the JudgeBox project: it references nothing else in the solution, and restoring
           # the whole thing would make a JudgeBox deploy wait on (and fail with) the API.
           - script: >-
@@ -50,6 +54,10 @@ stages:
 
         steps:
           - checkout: none
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              azureCli: true
 
           - task: DownloadPipelineArtifact@2
             displayName: Download artifact

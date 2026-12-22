@@ -1,0 +1,45 @@
+# Install the command-line tools a job needs, but only those the agent is missing.
+#
+# The SkillOS-SelfHosted pool creates each machine from a plain Ubuntu image, which has git, curl
+# and jq but not `zip` (ArchiveFiles@2 shells out to it on Linux) or `az` (AzureCLI@2 runs it).
+# Hosted images ship both, so on a hosted agent every check passes and nothing is installed.
+#
+# A new machine may still be finishing its first-boot apt work when the job starts, so apt waits up
+# to 10 minutes for the dpkg lock instead of failing on it.
+
+parameters:
+  - name: zip
+    type: boolean
+    default: false
+  - name: azureCli
+    type: boolean
+    default: false
+
+steps:
+  - script: |
+      set -euo pipefail
+      echo 'DPkg::Lock::Timeout "600";' | sudo tee /etc/apt/apt.conf.d/99skillos-lock-timeout >/dev/null
+
+      if [ "$NEED_ZIP" = "True" ]; then
+        if command -v zip >/dev/null 2>&1; then
+          echo "Found zip, skipping install."
+        else
+          echo "Installing zip."
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq zip unzip >/dev/null
+        fi
+      fi
+
+      if [ "$NEED_AZ" = "True" ]; then
+        if command -v az >/dev/null 2>&1; then
+          echo "Found $(az version --query '"azure-cli"' -o tsv 2>/dev/null | sed 's/^/azure-cli /'), skipping install."
+        else
+          echo "Installing the Azure CLI."
+          curl -sSL https://aka.ms/InstallAzureCLIDeb | sudo DEBIAN_FRONTEND=noninteractive bash >/dev/null
+          az version --query '"azure-cli"' -o tsv | sed 's/^/Installed azure-cli /'
+        fi
+      fi
+    displayName: Ensure tools (${{ iif(parameters.zip, 'zip ', '') }}${{ iif(parameters.azureCli, 'az', '') }})
+    env:
+      NEED_ZIP: ${{ parameters.zip }}
+      NEED_AZ: ${{ parameters.azureCli }}

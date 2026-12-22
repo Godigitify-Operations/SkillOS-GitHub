@@ -22,6 +22,10 @@ stages:
               version: $(nodeVersion)
               bun: true
 
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              zip: true
+
           - script: bun install --frozen-lockfile
             displayName: Install dependencies
             workingDirectory: $(webDir)
@@ -91,6 +95,10 @@ stages:
 
         steps:
           - checkout: none
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              azureCli: true
 
           - task: DownloadPipelineArtifact@2
             displayName: Download artifact
