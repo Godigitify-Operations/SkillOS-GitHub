@@ -34,34 +34,27 @@ export function FooterActivityTrio({
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
       {/* 1. Community Activity */}
-      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF3EC] p-5 sm:p-5.5 min-h-[210px]">
+      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF3EC] p-5 sm:p-5.5 min-h-[210px] shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(249,115,22,0.2)]">
         <div>
           {/* Header */}
           <div className="flex items-center gap-3 h-[40px]">
-            <div className="relative size-[36px] sm:size-[38px] shrink-0">
-              <Image
-                src="/dashboard/community-header-icon.svg"
-                alt="Community Activity"
-                width={38}
-                height={38}
-                priority
-                className="object-contain"
-              />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-white shadow-xs">
+              <MessageSquareText className="size-4" />
             </div>
             <div>
               <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#0D1538] leading-tight">
                 Community Activity
               </h2>
-              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[#5E6789] leading-tight">
+              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[#7C5A46] leading-tight">
                 Latest discussions from the community.
               </p>
             </div>
           </div>
 
-          {/* 3 Activity Topics (aligned to mt-4.5) */}
+          {/* 3 Activity Topics */}
           <div className="mt-4 sm:mt-4.5 space-y-3.5 sm:space-y-4">
             {communityTopics.length === 0 ? (
-              <div className="flex h-[124px] sm:h-[130px] flex-col items-center justify-center rounded-xl border border-[#F6DFD2] bg-white/80 px-5 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="flex h-[124px] sm:h-[130px] flex-col items-center justify-center rounded-xl border border-[#F6DFD2] bg-white/85 px-5 text-center">
                 <div className="mb-2 flex size-9 items-center justify-center rounded-full bg-[#FFF0E6] text-[#F97316]">
                   <MessageSquareText className="size-4" />
                 </div>
@@ -111,34 +104,27 @@ export function FooterActivityTrio({
       </div>
 
       {/* 2. Upcoming Events */}
-      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF7E6] p-5 sm:p-5.5 min-h-[210px]">
+      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF7E6] p-5 sm:p-5.5 min-h-[210px] shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(217,119,6,0.2)]">
         <div>
           {/* Header */}
           <div className="flex items-center gap-3 h-[40px]">
-            <div className="relative size-[36px] sm:size-[38px] shrink-0">
-              <Image
-                src="/dashboard/events-header-icon.svg"
-                alt="Upcoming Events"
-                width={38}
-                height={38}
-                priority
-                className="object-contain"
-              />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-white shadow-xs">
+              <CalendarClock className="size-4" />
             </div>
             <div>
               <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#0D1538] leading-tight">
                 Upcoming Events
               </h2>
-              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[#5E6789] leading-tight">
+              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[#785E2B] leading-tight">
                 Join live sessions, workshops and more.
               </p>
             </div>
           </div>
 
-          {/* 2 Events (aligned to mt-4.5 with evenly distributed spacing) */}
+          {/* 2 Events */}
           <div className="mt-4 sm:mt-4.5 space-y-6 sm:space-y-7">
             {upcomingEvents.length === 0 ? (
-              <div className="flex h-[124px] sm:h-[130px] flex-col items-center justify-center rounded-xl border border-[#F3E4C2] bg-white/80 px-5 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="flex h-[124px] sm:h-[130px] flex-col items-center justify-center rounded-xl border border-[#F3E4C2] bg-white/85 px-5 text-center">
                 <div className="mb-2 flex size-9 items-center justify-center rounded-full bg-[#FEF3C7] text-[#D97706]">
                   <CalendarClock className="size-4" />
                 </div>
@@ -189,7 +175,7 @@ export function FooterActivityTrio({
       </div>
 
       {/* 3. My Learning */}
-      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-white p-5 sm:p-5.5 min-h-[210px] md:col-span-2 lg:col-span-1">
+      <div className="flex flex-col justify-between rounded-2xl border border-[#E1E7FA] bg-white p-5 sm:p-5.5 min-h-[210px] shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)] md:col-span-2 lg:col-span-1">
         <div>
           {/* Header */}
           <div className="flex items-center gap-3 h-[40px]">
@@ -269,7 +255,7 @@ export function FooterActivityTrio({
             )}
 
             {/* Certificates Earned */}
-            <div className="flex flex-col items-center justify-between rounded-[12px] bg-[#FFF6E8] h-[124px] sm:h-[130px] py-3 px-1 text-center shadow-2xs">
+            <div className="flex flex-col items-center justify-between rounded-xl border border-[#F3E4C2] bg-[#FFF6E8] h-[124px] sm:h-[130px] py-3 px-1 text-center">
               <div className="relative size-[28px] sm:size-[32px] shrink-0">
                 <Image
                   src="/dashboard/learning-stat-certs-icon.svg"
@@ -279,10 +265,10 @@ export function FooterActivityTrio({
                   className="object-contain"
                 />
               </div>
-              <span className="text-[21px] sm:text-[24px] font-semibold text-[#FF9C25] leading-none">
+              <span className="text-[21px] sm:text-[24px] font-bold text-[#D97706] leading-none tabular-nums">
                 {learningStats.certificatesEarned}
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#0D1538] leading-tight">
+              <span className="text-[10px] sm:text-[11px] font-medium text-[#785E2B] leading-tight">
                 Certificates<br />Earned
               </span>
             </div>

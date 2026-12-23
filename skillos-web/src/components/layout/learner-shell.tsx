@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
+import { COMPILER_PATH, DASHBOARD_PATH } from "@/lib/routes";
 import { StudentPageLayout } from "./student-page-layout";
 
 /**
@@ -39,7 +40,15 @@ function useLearnerShellContext(): LearnerShellContextValue {
   return context;
 }
 
-export function LearnerShell({ children }: { children: React.ReactNode }) {
+export function LearnerShell({
+  children,
+  fullWidth,
+  noPadding,
+}: {
+  children: React.ReactNode;
+  fullWidth?: boolean;
+  noPadding?: boolean;
+}) {
   const pathname = usePathname();
   const [header, setHeader] = useState<LearnerHeaderConfig | null>(null);
   const [searchPlaceholder, setSearchPlaceholder] = useState<string | null>(null);
@@ -58,6 +67,11 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
     [search],
   );
 
+  const isCompilerRoute =
+    pathname === COMPILER_PATH || pathname.startsWith(`${COMPILER_PATH}/`);
+  const isDashboardRoute =
+    pathname === DASHBOARD_PATH || pathname.startsWith(`${DASHBOARD_PATH}/`);
+
   return (
     <LearnerShellContext.Provider value={value}>
       <StudentPageLayout
@@ -65,6 +79,9 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
         searchPlaceholder={searchPlaceholder ?? undefined}
         searchValue={search}
         onSearchChange={setSearch}
+        fullWidth={fullWidth || isCompilerRoute || isDashboardRoute}
+        noPadding={noPadding || isCompilerRoute || isDashboardRoute}
+        className={isCompilerRoute ? "flex min-h-0 flex-col" : undefined}
       >
         {children}
       </StudentPageLayout>

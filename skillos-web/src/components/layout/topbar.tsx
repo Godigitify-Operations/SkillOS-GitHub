@@ -2,11 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { Bell, Landmark, MoreVertical } from "lucide-react";
-import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
 import { useMyProfile } from "@/features/account/data/queries";
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
 import { INSTITUTE_ADMIN_PATH } from "@/lib/routes";
+import { comingSoon } from "@/lib/coming-soon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -55,7 +55,6 @@ function NotificationsButton() {
     <TopbarIconButton
       label="Notifications"
       icon={Bell}
-      unread={1}
       onClick={() => comingSoon("Notifications")}
     />
   );

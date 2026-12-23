@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { comingSoon } from "@/lib/coming-soon";
+import Link from "next/link";
 import { Monitor, FileText, Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FocusTask } from "../../types/professional-dashboard";
@@ -41,12 +41,12 @@ const BADGE_VARIANTS: Record<string, string> = {
  */
 export function TodaysFocusCard({ tasks }: Props) {
   return (
-    <div className="flex h-full min-h-[240px] flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-white p-5.5 shadow-xs">
+    <div className="flex h-full flex-col rounded-2xl border border-[#DEE3FA] bg-white p-5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* Header */}
       <div>
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl">
+          <div className="flex items-center gap-2.5">
+            <div className="relative size-8 shrink-0 overflow-hidden rounded-lg">
               <Image
                 src="/dashboard/todays-focus-header-icon.svg"
                 alt="Today's Focus Icon"
@@ -57,24 +57,22 @@ export function TodaysFocusCard({ tasks }: Props) {
             </div>
 
             <div>
-              <h2 className="text-base font-semibold text-[#0D1538]">
+              <h2 className="text-[14px] font-semibold leading-tight text-[#0D1538]">
                 Today&apos;s Focus
               </h2>
-              <p className="text-xs text-[#5E6789]">
+              <p className="text-[11px] text-[#5E6789]">
                 Your priority actions to stay on track.
               </p>
             </div>
           </div>
-
-
         </div>
 
         {/* Divider */}
-        <div className="mt-3.5 mb-2 h-px w-full bg-[#DEE3FA]" />
+        <div className="mt-3 mb-3.5 h-px w-full bg-[#DEE3FA]" />
       </div>
 
       {/* Dynamic Tasks List */}
-      <div className="flex flex-1 flex-col justify-between pt-2.5 pb-1 gap-2.5 sm:gap-3">
+      <div className="flex flex-1 flex-col justify-start gap-2.5">
         {tasks && tasks.length > 0 ? (
           tasks.slice(0, 3).map((task) => {
             const config = TYPE_CONFIG[task.type] || TYPE_CONFIG.challenge;
@@ -82,30 +80,33 @@ export function TodaysFocusCard({ tasks }: Props) {
             const isPrimary = task.progressPercent !== undefined;
 
             return (
-              <div key={task.id} className="flex items-center justify-between gap-3">
+              <div
+                key={task.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E8EDFA] bg-[#F7F9FF] px-3.5 py-2.5 transition-colors hover:border-[#C7D2FE] hover:bg-[#F2F5FF]"
+              >
                 {/* Left: Icon + Text */}
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div
                     className={cn(
-                      "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                      "flex size-7 shrink-0 items-center justify-center rounded-md",
                       config.bg
                     )}
                   >
-                    <Icon className={cn("size-4", config.iconColor)} />
+                    <Icon className={cn("size-3.5", config.iconColor)} />
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-[#0D1538]">
+                    <h3 className="truncate text-[13px] font-semibold leading-snug text-[#0D1538]">
                       {task.title}
                     </h3>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <p className="truncate text-xs text-[#5E6789]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="truncate text-[11px] text-[#5E6789]">
                         {task.subtitle}
                       </p>
                       {task.badge && (
                         <span
                           className={cn(
-                            "sm:hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                            "shrink-0 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold leading-none",
                             BADGE_VARIANTS[task.badge.variant] || BADGE_VARIANTS.orange
                           )}
                         >
@@ -116,47 +117,18 @@ export function TodaysFocusCard({ tasks }: Props) {
                   </div>
                 </div>
 
-                {/* Center-Right Indicator: Progress Bar or Badge */}
-                {task.progressPercent !== undefined ? (
-                  <div className="hidden sm:flex items-center justify-end w-32 shrink-0 gap-2">
-                    <div className="h-2 w-20 overflow-hidden rounded-full bg-[#F0F2FF]">
-                      <div
-                        className="h-full rounded-full bg-[#50CD84]"
-                        style={{ width: `${task.progressPercent}%` }}
-                      />
-                    </div>
-                    <span className="text-xs font-semibold text-[#0D1538]">
-                      {task.progressPercent}%
-                    </span>
-                  </div>
-                ) : task.badge ? (
-                  <div className="hidden sm:flex items-center justify-end w-32 shrink-0">
-                    <span
-                      className={cn(
-                        "rounded-full px-3 py-0.5 text-xs font-semibold",
-                        BADGE_VARIANTS[task.badge.variant] || BADGE_VARIANTS.orange
-                      )}
-                    >
-                      {task.badge.label}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="hidden sm:flex w-32 shrink-0" />
-                )}
-
                 {/* Right Button */}
-                <button
-                  type="button"
-                  onClick={() => comingSoon(task.title)}
+                <Link
+                  href={task.ctaHref}
                   className={cn(
-                    "flex h-[30px] w-[88px] sm:w-[126px] shrink-0 items-center justify-center rounded-md text-xs font-semibold transition-all cursor-pointer",
+                    "flex h-[28px] shrink-0 items-center justify-center rounded-md px-3 text-[11.5px] font-semibold transition-all whitespace-nowrap cursor-pointer",
                     isPrimary
-                      ? "bg-[#3749E8] text-white shadow-2xs hover:bg-[#2e3ec4]"
-                      : "border border-[#DEE3FA] bg-white text-[#3749E8] hover:bg-slate-50"
+                      ? "bg-[#3546CA] text-white shadow-2xs hover:bg-[#2a39b0]"
+                      : "border border-[#D5DCFA] bg-white text-[#3546CA] hover:border-[#3546CA] hover:bg-[#3546CA] hover:text-white"
                   )}
                 >
                   {task.ctaLabel}
-                </button>
+                </Link>
               </div>
             );
           })
