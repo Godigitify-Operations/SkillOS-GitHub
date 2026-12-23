@@ -1,0 +1,35 @@
+# Put a .NET SDK matching `version` (e.g. 10.0.x) on PATH, installing it only when the agent does
+# not already have one.
+#
+# The self-hosted agent (pool SkillOS-SelfHosted) keeps $(Agent.ToolsDirectory) between runs, so an
+# SDK UseDotNet@2 installed once is still there next time. The check looks only at that folder,
+# because a later job's PATH no longer includes it. It accepts any patch of the requested
+# major.minor, so a new patch release does not trigger a fresh install each time. On a hosted agent
+# the folder has no SDK and this falls through to the install, as before.
+
+parameters:
+  - name: version
+    type: string
+
+steps:
+  - script: |
+      set -euo pipefail
+      DIR="$(Agent.ToolsDirectory)/dotnet"
+      PREFIX="${VERSION%x}"   # 10.0.x -> 10.0.
+      if [ -x "$DIR/dotnet" ] && ls -d "$DIR/sdk/$PREFIX"* >/dev/null 2>&1; then
+        echo "Found .NET SDK $(ls "$DIR/sdk" | grep "^$PREFIX" | sort -V | tail -1) in $DIR, skipping install."
+        echo "##vso[task.prependpath]$DIR"
+        echo "##vso[task.setvariable variable=DOTNET_ROOT]$DIR"
+        echo "##vso[task.setvariable variable=dotnetCached]true"
+      else
+        echo "No .NET SDK $VERSION in $DIR, installing."
+      fi
+    displayName: Check for .NET SDK ${{ parameters.version }}
+    env:
+      VERSION: ${{ parameters.version }}
+
+  - task: UseDotNet@2
+    displayName: Install .NET SDK ${{ parameters.version }}
+    condition: and(succeeded(), ne(variables['dotnetCached'], 'true'))
+    inputs:
+      version: ${{ parameters.version }}

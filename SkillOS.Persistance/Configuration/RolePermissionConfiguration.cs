@@ -12,7 +12,7 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
     /// <summary>
     /// Every seeded permission row, with its id spelled out. Ids are never reused or renumbered: a
     /// removed grant leaves a gap (the migration deletes that row), and a new one takes the next
-    /// unused id. Highest id in use: 60.
+    /// unused id. Highest id in use: 61.
     /// </summary>
     private static readonly (int Id, Guid Role, MenuTypes Menu, List<PermissionType> Permissions)[] Grants =
     [
@@ -86,21 +86,24 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
         // id 50: SuperAdmin — Submissions
         (50, SeedData.AdminRoleId,      MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
 
-        // ids 51-53: Instructor — remaining InstituteAdmin grants
-        (51, SeedData.InstructorRoleId, MenuTypes.InstituteReports,     PermissionTypeExtensions.ViewOnly),
-        (52, SeedData.InstructorRoleId, MenuTypes.InstituteSettings,    PermissionTypeExtensions.AllPermission),
-        (53, SeedData.InstructorRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+        // id 51: SuperAdmin — Batches
+        (51, SeedData.AdminRoleId,      MenuTypes.ManageBatches,        PermissionTypeExtensions.AllPermission),
 
-        // ids 54-59: SkillOSMentor — individual SkillOS courses & submissions only
-        (54, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
-        (55, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
-        (56, SeedData.SkillOSMentorRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
-        (57, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
-        (58, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
-        (59, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
+        // ids 52-54: Instructor — remaining InstituteAdmin grants
+        (52, SeedData.InstructorRoleId, MenuTypes.InstituteReports,     PermissionTypeExtensions.ViewOnly),
+        (53, SeedData.InstructorRoleId, MenuTypes.InstituteSettings,    PermissionTypeExtensions.AllPermission),
+        (54, SeedData.InstructorRoleId, MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
 
-        // id 60: SuperAdmin — Mentors
-        (60, SeedData.AdminRoleId,         MenuTypes.ManageMentors,        PermissionTypeExtensions.AllPermission),
+        // ids 55-60: SkillOSMentor — individual SkillOS courses & submissions only
+        (55, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+        (56, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
+        (57, SeedData.SkillOSMentorRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
+        (58, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),
+        (59, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsNotifications,PermissionTypeExtensions.ViewOnly),
+        (60, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsPrivacy,      PermissionTypeExtensions.ViewOnly),
+
+        // id 61: SuperAdmin — Mentors
+        (61, SeedData.AdminRoleId,         MenuTypes.ManageMentors,        PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)

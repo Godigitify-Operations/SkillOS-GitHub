@@ -18,6 +18,35 @@ export interface EnrollCourseResponse {
   enrolled: boolean;
   enrolledAt: string;
 }
+export interface MonthlyLearningHoursDto {
+  label: string;
+  hours: number;
+}
+export interface SemesterCourseProgressDto {
+  programmeCourseId: string;
+  slug: string;
+  title: string;
+  courseCode: string;
+  status: "Completed" | "In Progress" | "Pending";
+}
+export interface UpcomingDeadlineDto {
+  id: string;
+  title: string;
+  kind: string;
+  dueAtUtc: string;
+  courseSlug: string;
+}
+export interface LearningProgressSummaryDto {
+  coursesInProgress: number;
+  totalSemesterCourses: number;
+  progressPercent: number;
+  certificatesEarned: number;
+  learningHoursThisSemester: number;
+  monthlyHours: MonthlyLearningHoursDto[];
+  completedSemesterCourses: number;
+  semesterCourses: SemesterCourseProgressDto[];
+  upcomingDeadlines: UpcomingDeadlineDto[];
+}
 
 export function createLearnerCoursesApi(http: Http) {
   return {
@@ -33,5 +62,7 @@ export function createLearnerCoursesApi(http: Http) {
     download: (id: string) => http.getById<{ url: string }>(API_PATH.LEARNER_COURSES.DOWNLOAD, id),
     progress: (id: string, positionSeconds: number, completed: boolean) =>
       http.put<{ status: string; positionSeconds: number }>(API_PATH.LEARNER_COURSES.PROGRESS.replace("{id}", id), { positionSeconds, completed }),
+    learningProgress: (signal?: AbortSignal) =>
+      http.get<LearningProgressSummaryDto>(API_PATH.LEARNER_COURSES.LEARNING_PROGRESS, undefined, signal),
   };
 }

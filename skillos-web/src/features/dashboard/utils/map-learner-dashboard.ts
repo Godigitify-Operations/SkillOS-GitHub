@@ -39,14 +39,21 @@ function getUtcDateKey(date: Date): string {
 
 function deriveStreak(analytics?: LearnerContestAnalytics): StreakInfo {
   const activeDates = new Set<string>();
+  const activityByDate: Record<string, number> = {};
+  let totalSubmissions = 0;
+
   for (const report of analytics?.recentReports ?? []) {
     const dt = new Date(report.attemptDateIso);
     if (!Number.isNaN(dt.getTime())) {
-      activeDates.add(getUtcDateKey(dt));
+      const key = getUtcDateKey(dt);
+      activeDates.add(key);
+      activityByDate[key] = (activityByDate[key] ?? 0) + 1;
+      totalSubmissions += 1;
     }
   }
 
   const now = new Date();
+  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const utcDay = now.getUTCDay(); // 0 = Sun .. 6 = Sat
   const mondayOffset = utcDay === 0 ? -6 : 1 - utcDay;
   const monday = new Date(
@@ -63,7 +70,7 @@ function deriveStreak(analytics?: LearnerContestAnalytics): StreakInfo {
   });
 
   let currentStreakDays = 0;
-  const cursor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const cursor = new Date(todayUtc);
   if (!activeDates.has(getUtcDateKey(cursor))) {
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
@@ -72,7 +79,31 @@ function deriveStreak(analytics?: LearnerContestAnalytics): StreakInfo {
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
 
-  return { currentStreakDays, weeklyActivity };
+  // Compute max streak & active days in the past 365 days
+  let maxStreakDays = 0;
+  let running = 0;
+  let totalActiveDays = 0;
+  for (let i = 364; i >= 0; i--) {
+    const d = new Date(todayUtc);
+    d.setUTCDate(todayUtc.getUTCDate() - i);
+    const key = getUtcDateKey(d);
+    if (activeDates.has(key)) {
+      totalActiveDays += 1;
+      running += 1;
+      if (running > maxStreakDays) maxStreakDays = running;
+    } else {
+      running = 0;
+    }
+  }
+
+  return {
+    currentStreakDays,
+    maxStreakDays,
+    totalActiveDays,
+    totalSubmissions,
+    activityByDate,
+    weeklyActivity,
+  };
 }
 
 function deriveSkillGraph(

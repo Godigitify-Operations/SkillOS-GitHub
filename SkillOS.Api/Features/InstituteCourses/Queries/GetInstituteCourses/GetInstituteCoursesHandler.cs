@@ -105,6 +105,11 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             query = query.Where(pc => pc.ProgrammeId == request.FieldOfStudyId.Value);
         }
 
+        if (request.ProgrammeId.HasValue)
+        {
+            query = query.Where(pc => pc.ProgrammeId == request.ProgrammeId.Value);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var searchPattern = $"%{request.Search.Trim()}%";
@@ -122,6 +127,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             normalizedCourseType != "university" &&
             !request.UniversityId.HasValue &&
             !request.FieldOfStudyId.HasValue &&
+            !request.ProgrammeId.HasValue &&
             !request.Semester.HasValue;
 
         var universityRowsQuery = query.Select(pc => new

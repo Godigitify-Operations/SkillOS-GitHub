@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Image from "next/image";
 import { BookOpen, Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,31 +16,16 @@ interface Props {
 interface TabOption {
   id: CourseMode;
   title: string;
-  subtitle: string;
 }
 
 const ALL_TABS: TabOption[] = [
-  {
-    id: "university",
-    title: "University Courses",
-    subtitle: "Courses from your university",
-  },
-  {
-    id: "all",
-    title: "All Courses",
-    subtitle: "Extra skills to go beyond curriculum",
-  },
-  {
-    id: "my",
-    title: "My Courses",
-    subtitle: "Your enrolled courses & progress",
-  },
+  { id: "university", title: "University Courses" },
+  { id: "all", title: "SkillOS Courses" },
+  { id: "my", title: "My Courses" },
 ];
 
 /**
- * ModeSwitcherTabs matching Figma Screenshot & Node #338:5895:
- * - University students see 3 tabs: University Courses, All Courses, My Courses.
- * - Global students see 2 tabs: All Courses, My Courses.
+ * Compact segmented switcher for switching between University, All, and My Courses.
  */
 export function CourseModeSwitcher({
   mode,
@@ -53,71 +39,46 @@ export function CourseModeSwitcher({
 
   return (
     <div
-      className={cn(
-        "flex w-full flex-col gap-3 sm:flex-row sm:gap-4",
-        isUniversityStudent ? "max-w-[890px]" : "max-w-[594px]",
-      )}
+      role="tablist"
+      aria-label="Course view mode"
+      className="inline-flex flex-wrap items-center gap-3"
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, idx) => {
         const isActive = mode === tab.id;
 
         return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onModeChange(tab.id)}
-            className={cn(
-              "group relative flex flex-1 items-center gap-3.5 rounded-2xl p-4 text-left transition-all duration-200 cursor-pointer",
-              isActive
-                ? "bg-brand text-white shadow-[0px_4px_12px_rgba(47,73,226,0.25)]"
-                : "border border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/60",
+          <Fragment key={tab.id}>
+            {idx > 0 && (
+              <span className="h-4 w-px bg-slate-300" aria-hidden="true" />
             )}
-            aria-pressed={isActive}
-          >
-            {tab.id === "university" ? (
-              <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onModeChange(tab.id)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 py-1 text-[13px] transition-colors",
+                isActive
+                  ? "font-semibold text-[#3546CA]"
+                  : "font-medium text-slate-600 hover:text-slate-900",
+              )}
+            >
+              {tab.id === "university" ? (
                 <Image
                   src={universityLogoUrl || "/courses/university-logo.png"}
-                  alt="University Logo"
-                  width={34}
-                  height={34}
-                  className="size-full object-contain"
+                  alt=""
+                  width={16}
+                  height={16}
+                  className="size-4 shrink-0 rounded-xs object-contain"
                 />
-              </div>
-            ) : (
-              <div
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-                  isActive ? "bg-white text-brand" : "bg-slate-100 text-slate-800",
-                )}
-              >
-                {tab.id === "all" ? (
-                  <Code2 className="size-5" />
-                ) : (
-                  <BookOpen className="size-5" />
-                )}
-              </div>
-            )}
-
-            <div className="flex flex-col">
-              <span
-                className={cn(
-                  "font-sans text-sm font-bold tracking-tight",
-                  isActive ? "text-white" : "text-slate-900",
-                )}
-              >
-                {tab.title}
-              </span>
-              <span
-                className={cn(
-                  "text-[11px] leading-tight font-medium",
-                  isActive ? "text-blue-100" : "text-slate-700",
-                )}
-              >
-                {tab.subtitle}
-              </span>
-            </div>
-          </button>
+              ) : tab.id === "all" ? (
+                <Code2 className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{tab.title}</span>
+            </button>
+          </Fragment>
         );
       })}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ContestNavButton } from "./contest-nav-button";
-import { StudentPortalShell } from "@/components/layout/student-portal-shell";
+import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import {
   STUDENT_CONTESTS_PATH,
   STUDENT_SKILL_PASSPORT_PATH,
@@ -10,7 +10,7 @@ import {
 export function ContestSubmittedPage({ slug }: { slug: string }) {
 
   return (
-    <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+    <StudentPageLayout fullWidth noPadding>
       <div className="flex min-h-[calc(100vh-84px)] flex-col items-center justify-center bg-[#F8FAFC] px-4 py-6 text-[#0F172A]">
         <div className="flex w-full max-w-[869px] flex-col items-center rounded-[26px] border border-[#D8D8D8] bg-white px-6 py-8 shadow-[0px_4px_24px_-4px_rgba(15,23,42,0.06)] lg:py-10">
           <img
@@ -44,6 +44,6 @@ export function ContestSubmittedPage({ slug }: { slug: string }) {
           </div>
         </div>
       </div>
-    </StudentPortalShell>
+    </StudentPageLayout>
   );
 }

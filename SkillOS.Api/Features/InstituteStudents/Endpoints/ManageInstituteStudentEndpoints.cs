@@ -2,7 +2,10 @@ using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SkillOS.Api.Attributes;
-using SkillOS.Api.Features.AdminLearners.Commands.ManageAdminLearner;
+using SkillOS.Api.Features.AdminLearners.Commands.RemoveAdminLearner;
+using SkillOS.Api.Features.AdminLearners.Commands.ResendAdminLearnerInvite;
+using SkillOS.Api.Features.AdminLearners.Commands.RevokeAdminLearnerInvite;
+using SkillOS.Api.Features.AdminLearners.Commands.UpdateAdminLearnerRollNumber;
 using SkillOS.Api.Features.InstituteStudents.Commands.MoveStudentBatch;
 using SkillOS.Api.Shared;
 using SkillOS.Api.Shared.Response;
@@ -41,7 +44,7 @@ public sealed class UpdateInstituteStudentRollNumberEndpoint(IMediator mediator)
         UpdateInstituteStudentRollNumberRequest req,
         CancellationToken ct)
     {
-        var result = await mediator.Send(new UpdateAdminLearnerRollNumberCommand(req.Id, req.RollNumber), ct);
+        var result = await mediator.Send(new UpdateAdminLearnerRollNumberCommand { Id = req.Id, RollNumber = req.RollNumber }, ct);
         return ResponseHandler.ProcessErrorOrOk<object>(result);
     }
 }

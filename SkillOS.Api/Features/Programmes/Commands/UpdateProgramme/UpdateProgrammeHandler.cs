@@ -19,6 +19,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
     private readonly IProgrammeCourseRepository _programmeCourses;
     private readonly IProgrammeIntakeRepository _programmeIntakes;
     private readonly ICohortRepository _cohorts;
+    private readonly IStudentInvitationRepository _studentInvitations;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
     private readonly IInstructorBatchScope _instructorBatchScope;
@@ -32,6 +33,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         IProgrammeCourseRepository programmeCourses,
         IProgrammeIntakeRepository programmeIntakes,
         ICohortRepository cohorts,
+        IStudentInvitationRepository studentInvitations,
         IUserRepository users,
         IUserRoleRepository userRoles,
         IInstructorBatchScope instructorBatchScope,
@@ -44,6 +46,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         _programmeCourses = programmeCourses;
         _programmeIntakes = programmeIntakes;
         _cohorts = cohorts;
+        _studentInvitations = studentInvitations;
         _users = users;
         _userRoles = userRoles;
         _instructorBatchScope = instructorBatchScope;
@@ -99,6 +102,33 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
                 return Error.Conflict(
                     ErrorCodes.Programme.HasCohorts,
                     _localizer[ErrorCodes.Programme.HasCohorts]);
+            }
+
+            var hasCourses = await _programmeCourses.Get()
+                .AnyAsync(pc => pc.ProgrammeId == entity.Id && !pc.IsDeleted, cancellationToken);
+            if (hasCourses)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasCourses,
+                    _localizer[ErrorCodes.Programme.HasCourses]);
+            }
+
+            var hasIntakes = await _programmeIntakes.Get()
+                .AnyAsync(i => i.ProgrammeId == entity.Id && !i.IsDeleted, cancellationToken);
+            if (hasIntakes)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasIntakes,
+                    _localizer[ErrorCodes.Programme.HasIntakes]);
+            }
+
+            var hasInvitations = await _studentInvitations.Get()
+                .AnyAsync(si => si.ProgrammeId == entity.Id && !si.IsDeleted, cancellationToken);
+            if (hasInvitations)
+            {
+                return Error.Conflict(
+                    ErrorCodes.Programme.HasCohorts,
+                    "Cannot move programme to another institute while student invitations reference it.");
             }
 
             var targetUniversity = await _universities.Get()

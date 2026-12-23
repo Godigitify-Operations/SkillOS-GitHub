@@ -52,6 +52,7 @@ export function studentSubmissionPath(id: string): string {
   return `${STUDENT_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
 }
 export const STUDENT_SETTINGS_PATH = "/settings";
+export const NOTIFICATIONS_PATH = "/notifications";
 export const PUBLIC_PASSPORT_BASE_PATH = "/passport";
 
 /** Builds `/courses/{slug}` when a course slug is provided, otherwise `/courses`. */

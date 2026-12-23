@@ -18,7 +18,6 @@ import {
 import { comingSoon } from "@/lib/coming-soon";
 import { useSession } from "@/lib/auth/use-session";
 import {
-  ADMIN_BATCHES_PATH,
   ADMIN_CONTESTS_PATH,
   ADMIN_COURSES_PATH,
   ADMIN_PROGRAMMES_PATH,
@@ -61,6 +60,7 @@ const SUPER_ADMIN_MENU_ORDER: readonly number[] = [
   MenuType.AdminDashboard,
   MenuType.ManageInstitutes,
   MenuType.ManageLearners,
+  MenuType.ManageBatches,
   MenuType.InstituteProgrammes,
   MenuType.InstituteCourses,
   MenuType.ManageMentors,
@@ -306,16 +306,6 @@ export function SidebarNav({ onNavigate }: Props) {
   if (isSuperAdmin) {
     // Array.prototype.sort is stable, so unlisted rows keep their API order at the end.
     mainRows.sort((a, b) => superAdminRank(a) - superAdminRank(b));
-    const studentsIndex = mainRows.findIndex((row) => row.menuId === MenuType.ManageLearners);
-    if (studentsIndex !== -1 && !mainRows.some((row) => row.route === ADMIN_BATCHES_PATH)) {
-      mainRows.splice(studentsIndex + 1, 0, {
-        menuId: -108,
-        label: "Batches",
-        route: ADMIN_BATCHES_PATH,
-        icon: "Layers",
-        children: [],
-      });
-    }
   }
 
   return (

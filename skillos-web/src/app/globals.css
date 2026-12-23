@@ -670,17 +670,21 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
+
 .custom-dark-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 .custom-dark-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .custom-dark-scrollbar::-webkit-scrollbar-thumb {
   background-color: rgba(148, 163, 184, 0.25);
   border-radius: 9999px;
 }
+
 .custom-dark-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: rgba(148, 163, 184, 0.45);
 }
@@ -705,6 +709,7 @@
 
 /* Prevent mobile Safari & Android Chrome from auto-zooming and cropping form visibility on focus */
 @media screen and (max-width: 767px) {
+
   input,
   select,
   textarea {

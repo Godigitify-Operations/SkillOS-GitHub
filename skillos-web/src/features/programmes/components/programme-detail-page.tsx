@@ -32,9 +32,9 @@ import {
   INSTITUTE_PROGRAMMES_PATH,
   instituteBatchDetailPath,
 } from "@/lib/routes";
+import type { CohortListItemDto } from "@/services/cohorts-api";
 import type { InstituteCourseTableRowDto } from "@/services/institute-courses-api";
-import type { BatchOptionDto } from "@/services/institute-students-api";
-import { useProgrammeLookups, useProgrammesTable } from "../hooks/use-programmes";
+import { useProgramme, useProgrammeLookups } from "../hooks/use-programmes";
 import { getEducationLevelLabel, getProgrammeStatusMeta } from "../lib/programme-labels";
 
 interface ProgrammeDetailPageProps {
@@ -52,16 +52,11 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
 
   const { data: lookups } = useProgrammeLookups();
   const {
-    data: programmesData,
-    isLoading: programmesLoading,
-    isError: programmesError,
-    refetch: refetchProgrammes,
-  } = useProgrammesTable({ page: 1, pageSize: 100 });
-
-  const programme = useMemo(
-    () => (programmesData?.items ?? []).find((p) => p.id === numericId) ?? null,
-    [programmesData?.items, numericId],
-  );
+    data: programme,
+    isLoading: programmeLoading,
+    isError: programmeError,
+    refetch: refetchProgramme,
+  } = useProgramme(numericId);
 
   const isSuperAdmin = Boolean(lookups?.isSuperAdmin || isAdminRoute);
   const coursesBasePath = isSuperAdmin ? ADMIN_COURSES_PATH : INSTITUTE_COURSES_PATH;
@@ -69,14 +64,16 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
   const { data: coursesData, isLoading: coursesLoading } = useInstituteCoursesTable(
     {
       universityId: programme?.universityId,
+      programmeId: programme?.id,
       page: 1,
       pageSize: 100,
     },
     { enabled: Boolean(programme) },
   );
 
-  const { data: cohortsData, isLoading: batchesLoading } = useCohorts(
+  const { data: batchesData, isLoading: batchesLoading } = useCohorts(
     {
+      programmeId: programme?.id,
       page: 1,
       pageSize: 100,
     },
@@ -84,28 +81,12 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
   );
 
   const courses = useMemo(() => coursesData?.items ?? [], [coursesData?.items]);
-  const batches = useMemo<BatchOptionDto[]>(
+  const batches = useMemo(
     () =>
-      (cohortsData?.items ?? [])
-        .filter(
-          (b) =>
-            !programme ||
-            ((!b.universityId || b.universityId === programme.universityId) &&
-              (!b.programmeId || b.programmeId === programme.id)),
-        )
-        .map((c) => ({
-          id: c.id,
-          name: c.name,
-          code: c.code,
-          programmeId: c.programmeId ?? undefined,
-          programmeName: c.programmeName ?? undefined,
-          startYear: c.startYear ?? undefined,
-          endYear: c.endYear ?? undefined,
-          currentSemester: c.currentSemester ?? undefined,
-          semesters: c.semesters ?? [],
-          studentCount: c.enrolledCount ?? 0,
-        })),
-    [cohortsData?.items, programme],
+      programme
+        ? (batchesData?.items ?? []).filter((b) => b.programmeId === programme.id)
+        : [],
+    [batchesData?.items, programme],
   );
 
   const semesterCount = useMemo(() => {
@@ -114,7 +95,7 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
   }, [courses]);
 
   const totalBatchStudents = useMemo(
-    () => batches.reduce((sum, b) => sum + (b.studentCount ?? 0), 0),
+    () => batches.reduce((sum, b) => sum + (b.enrolledCount ?? 0), 0),
     [batches],
   );
 
@@ -229,7 +210,7 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
     };
   }, [courses]);
 
-  const batchColumns = useMemo<ColumnDef<BatchOptionDto>[]>(
+  const batchColumns = useMemo<ColumnDef<CohortListItemDto>[]>(
     () => [
       {
         id: "name",
@@ -298,12 +279,12 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
       },
       {
         id: "studentCount",
-        accessorKey: "studentCount",
+        accessorKey: "enrolledCount",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Students" />,
         enableColumnFilter: false,
         cell: ({ row }) => (
           <Badge variant="secondary" className="tabular-nums">
-            {row.original.studentCount} {row.original.studentCount === 1 ? "student" : "students"}
+            {row.original.enrolledCount} {row.original.enrolledCount === 1 ? "student" : "students"}
           </Badge>
         ),
       },
@@ -344,7 +325,7 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
     [],
   );
 
-  if (programmesLoading) {
+  if (programmeLoading) {
     return (
       <div className="flex flex-col gap-6 pt-2">
         <Skeleton className="h-5 w-36" />
@@ -359,7 +340,7 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
     );
   }
 
-  if (programmesError || !programme) {
+  if (programmeError || !programme) {
     return (
       <div className="flex flex-col gap-4 pt-2">
         <Link
@@ -371,15 +352,15 @@ export function ProgrammeDetailPage({ programmeId }: ProgrammeDetailPageProps) {
         </Link>
         <div className="rounded-2xl border border-border bg-card p-10 text-center">
           <p className="text-base font-semibold text-foreground">
-            {programmesError ? "Failed to load programme" : "Programme not found"}
+            {programmeError ? "Failed to load programme" : "Programme not found"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {programmesError
+            {programmeError
               ? "There was a problem loading the programme details."
               : "This programme may have been removed or is not accessible."}
           </p>
-          {programmesError && (
-            <Button variant="outline" size="sm" className="mt-4" onClick={() => void refetchProgrammes()}>
+          {programmeError && (
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => void refetchProgramme()}>
               Retry
             </Button>
           )}

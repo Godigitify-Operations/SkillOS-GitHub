@@ -13400,8 +13400,22 @@ namespace SkillOS.Persistance.Migrations
                         {
                             Id = 109,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Invite and manage SkillOS course mentors",
+                            Description = "Manage student batches and cohorts across institutes",
                             DisplayOrder = 9,
+                            Icon = "Layers",
+                            IsDeleted = false,
+                            ModuleId = 1,
+                            Name = "Batches",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/admin/batches"
+                        },
+                        new
+                        {
+                            Id = 110,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Invite and manage SkillOS course mentors",
+                            DisplayOrder = 10,
                             Icon = "UserCheck",
                             IsDeleted = false,
                             ModuleId = 1,
@@ -14341,13 +14355,23 @@ namespace SkillOS.Persistance.Migrations
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
+                            MenuId = 109,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 52,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
                             MenuId = 406,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
                         },
                         new
                         {
-                            Id = 52,
+                            Id = 53,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14357,7 +14381,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 53,
+                            Id = 54,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14367,7 +14391,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 54,
+                            Id = 55,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14377,7 +14401,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 55,
+                            Id = 56,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14387,7 +14411,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 56,
+                            Id = 57,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14397,7 +14421,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 57,
+                            Id = 58,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14407,7 +14431,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 58,
+                            Id = 59,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14417,7 +14441,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 59,
+                            Id = 60,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14427,11 +14451,11 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 60,
+                            Id = 61,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
-                            MenuId = 109,
+                            MenuId = 110,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });

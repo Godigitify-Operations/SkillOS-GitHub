@@ -89,15 +89,15 @@ public sealed class GetInstituteContestsHandler
         }
 
         var nowUtc = DateTime.UtcNow;
-        var graceMinutes = ContestStatusRules.DefaultGracePeriodMinutes;
 
         var statusCounts = await baseQuery
-            .Select(c =>
-                c.Status == "draft" ? "draft" :
-                c.Status == "ended" || nowUtc >= (c.EndAtUtc ?? c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? graceMinutes : 0))) ? "ended" :
-                c.Status == "upcoming" && nowUtc < c.StartAtUtc ? "upcoming" :
-                c.Status == "live" || c.Status == "upcoming" ? "live" :
-                c.Status)
+            .ProjectStatusWithEffectiveEnd()
+            .Select(x =>
+                x.Status == "draft" ? "draft" :
+                x.Status == "ended" || nowUtc >= x.EffectiveEndAtUtc ? "ended" :
+                x.Status == "upcoming" && nowUtc < x.StartAtUtc ? "upcoming" :
+                x.Status == "live" || x.Status == "upcoming" ? "live" :
+                x.Status)
             .GroupBy(s => s)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -116,17 +116,12 @@ public sealed class GetInstituteContestsHandler
                      && (!batchScope.IsBatchScoped || (
                          batchLearnerUserIds!.Contains(p.UserId) &&
                          (!p.Contest.Cohorts.Any(cc => !cc.IsDeleted) ||
-                          p.Contest.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId)))))
-                     && p.Contest.Status != "draft"
-                     && p.Contest.Status != "ended"
-                     && (p.Contest.Status == "live" || (p.Contest.Status == "upcoming" && nowUtc >= p.Contest.StartAtUtc))
-                     && nowUtc < (p.Contest.EndAtUtc ?? p.Contest.StartAtUtc.AddMinutes(p.Contest.DurationMinutes + (p.Contest.GracePeriodEnabled ? graceMinutes : 0))))
+                          p.Contest.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId))))))
+            .Where(ContestStatusRules.IsParticipantContestLive(nowUtc))
             .CountAsync(cancellationToken);
 
         var nextUpcomingTitle = await baseQuery
-            .Where(c => c.Status == "upcoming"
-                     && nowUtc < c.StartAtUtc
-                     && nowUtc < (c.EndAtUtc ?? c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? graceMinutes : 0))))
+            .Where(ContestStatusRules.IsUpcomingAt(nowUtc))
             .OrderBy(c => c.StartAtUtc)
             .Select(c => c.Title)
             .FirstOrDefaultAsync(cancellationToken);
@@ -268,14 +263,9 @@ public sealed class GetInstituteContestsHandler
             query = status switch
             {
                 "draft" => query.Where(c => c.Status == "draft"),
-                "ended" => query.Where(c => c.Status == "ended"
-                    || (c.Status != "draft"
-                        && nowUtc >= (c.EndAtUtc ?? c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? graceMinutes : 0))))),
-                "upcoming" => query.Where(c => c.Status == "upcoming"
-                    && nowUtc < c.StartAtUtc
-                    && nowUtc < (c.EndAtUtc ?? c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? graceMinutes : 0)))),
-                "live" => query.Where(c => (c.Status == "live" || (c.Status == "upcoming" && nowUtc >= c.StartAtUtc))
-                    && nowUtc < (c.EndAtUtc ?? c.StartAtUtc.AddMinutes(c.DurationMinutes + (c.GracePeriodEnabled ? graceMinutes : 0)))),
+                "ended" => query.Where(ContestStatusRules.IsEndedAt(nowUtc)),
+                "upcoming" => query.Where(ContestStatusRules.IsUpcomingAt(nowUtc)),
+                "live" => query.Where(ContestStatusRules.IsLiveAt(nowUtc)),
                 _ => query.Where(c => c.Status == status),
             };
         }

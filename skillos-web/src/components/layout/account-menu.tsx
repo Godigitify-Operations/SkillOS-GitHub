@@ -5,13 +5,13 @@ import { Award, LogOut, User, UserCog, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { comingSoon } from "@/lib/coming-soon";
 import { useLogout } from "@/lib/auth/use-session";
-import { STUDENT_SKILL_PASSPORT_PATH } from "@/lib/routes";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { STUDENT_SETTINGS_PATH, STUDENT_SKILL_PASSPORT_PATH } from "@/lib/routes";
 import { NAV_ICON, NAV_ROW, NAV_ROW_IDLE } from "./nav-row";
 
 /**
@@ -49,8 +49,15 @@ export const ACCOUNT_MENU_ITEMS: readonly AccountMenuItem[] = [
   { label: "View Profile", href: "/profile", icon: User, ready: true },
 ] as const;
 
+const STUDENT_ACCOUNT_ITEM: AccountMenuItem = {
+  label: "Account Centre",
+  href: STUDENT_SETTINGS_PATH,
+  icon: UserCog,
+  ready: true,
+};
+
 const STUDENT_PASSPORT_ITEM: AccountMenuItem = {
-  label: "View Passport",
+  label: "Skill Passport",
   href: STUDENT_SKILL_PASSPORT_PATH,
   icon: Award,
   ready: true,
@@ -80,7 +87,11 @@ export function AccountMenuItems({
 }) {
   const logout = useLogout();
   const items = isStudent
-    ? ACCOUNT_MENU_ITEMS.map((item) => (item.href === "/profile" ? STUDENT_PASSPORT_ITEM : item))
+    ? ACCOUNT_MENU_ITEMS.map((item) => {
+        if (item.href === "/account") return STUDENT_ACCOUNT_ITEM;
+        if (item.href === "/profile") return STUDENT_PASSPORT_ITEM;
+        return item;
+      })
     : ACCOUNT_MENU_ITEMS;
 
   return (

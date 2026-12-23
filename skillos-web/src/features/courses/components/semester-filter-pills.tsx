@@ -28,45 +28,39 @@ const SEMESTERS = [
 export function SemesterFilterPills({
   selectedSemester,
   onSelectSemester,
-  availableSemesters,
   allowedSemester,
   configuredSemesters,
 }: Props) {
-  const availableSet = availableSemesters ? new Set(availableSemesters) : null;
-
   return (
-    <div className="w-full">
-      <div className="flex w-full items-center gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <div
+      role="tablist"
+      aria-label="Semester tabs"
+      className="w-full border-b border-slate-200"
+    >
+      <div className="flex w-full items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {Array.from(new Set([...SEMESTERS.map(s => s.id), ...(configuredSemesters ?? [])])).sort((a, b) => a - b).map((id) => {
           const sem = SEMESTERS.find(s => s.id === id) ?? { id, label: `Sem ${id}` };
           const locked = allowedSemester !== undefined && sem.id !== allowedSemester;
           const isActive = selectedSemester === sem.id;
-          const hasCourses = availableSet ? availableSet.has(sem.id) : false;
           return (
             <button
               key={sem.id}
               type="button"
+              role="tab"
               disabled={locked}
               title={locked ? "Only your invited semester is available" : undefined}
               onClick={() => onSelectSemester(sem.id)}
               className={cn(
-                "flex h-[41px] min-w-[110px] flex-1 items-center justify-center gap-1.5 rounded-[10px] text-sm font-bold tracking-tight transition-all duration-150 sm:min-w-[120px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
+                "relative inline-flex min-w-[84px] flex-1 shrink-0 items-center justify-center whitespace-nowrap px-2 pb-3 pt-1 text-[13px] transition-colors cursor-pointer disabled:cursor-not-allowed",
                 isActive
-                  ? "bg-brand text-white shadow-[0px_2px_6px_rgba(47,73,226,0.35)]"
-                  : "border border-slate-300 bg-white text-slate-900 font-bold hover:border-slate-400 hover:bg-slate-50",
+                  ? "font-semibold text-[#3546CA] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#3546CA]"
+                  : locked
+                    ? "font-medium text-slate-400"
+                    : "font-medium text-slate-600 hover:text-slate-900",
               )}
-              aria-pressed={isActive}
+              aria-selected={isActive}
             >
               <span>{sem.label}</span>
-              {hasCourses && (
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    isActive ? "bg-emerald-300" : "bg-emerald-500",
-                  )}
-                  title="Courses available"
-                />
-              )}
             </button>
           );
         })}

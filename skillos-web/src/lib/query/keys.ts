@@ -135,6 +135,8 @@ export const queryKeys = {
     lists: () => [...queryKeys.programmes.all(), "list"] as const,
     list: (params: ProgrammesQueryParams = {}) =>
       [...queryKeys.programmes.lists(), params] as const,
+    details: () => [...queryKeys.programmes.all(), "detail"] as const,
+    detail: (id: number) => [...queryKeys.programmes.details(), id] as const,
     lookups: () => [...queryKeys.programmes.all(), "lookups"] as const,
   },
   learnerContests: {
@@ -159,6 +161,7 @@ export const queryKeys = {
     list: (params: UniversityCoursesQueryParams = {}) =>
       [...queryKeys.learnerCourses.lists(), params] as const,
     enrolled: () => [...queryKeys.learnerCourses.all(), "enrolled"] as const,
+    learningProgress: () => [...queryKeys.learnerCourses.all(), "learning-progress"] as const,
   },
   courseLearning: {
     all: () => ["course-learning"] as const,
@@ -203,5 +206,10 @@ export const queryKeys = {
     all: () => ["activity-logs"] as const,
     list: (params: { page?: number; pageSize?: number } = {}) =>
       [...queryKeys.activityLogs.all(), "list", params] as const,
+  },
+  notifications: {
+    all: () => ["notifications"] as const,
+    list: (params: { page?: number; pageSize?: number; unreadOnly?: boolean } = {}) =>
+      [...queryKeys.notifications.all(), "list", params] as const,
   },
 } as const;

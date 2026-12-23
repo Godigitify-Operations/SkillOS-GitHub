@@ -25,6 +25,7 @@ export const API_PATH = {
     PLAYBACK: "learner/lectures/{id}/playback",
     DOWNLOAD: "learner/resources/{id}/download",
     PROGRESS: "learner/lectures/{id}/progress",
+    LEARNING_PROGRESS: "learner/learning-progress",
   },
   LEARNER_SUBMISSIONS: {
     OVERVIEW: "learner/submissions",
@@ -299,5 +300,10 @@ export const API_PATH = {
   CODE_STUDIO: {
     EXECUTE: "code-studio/execute",
     RUN: "code-studio/run",
+  },
+  NOTIFICATIONS: {
+    ME: "notifications/me",
+    MARK_READ: "notifications/{id}/read",
+    MARK_ALL_READ: "notifications/me/read-all",
   },
 } as const;

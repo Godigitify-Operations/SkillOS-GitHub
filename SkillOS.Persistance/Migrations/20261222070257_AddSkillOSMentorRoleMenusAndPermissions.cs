@@ -49,7 +49,7 @@ namespace SkillOS.Persistance.Migrations
 
             migrationBuilder.Sql("""
                 INSERT INTO tbl_menus (id, created_at, description, display_order, icon, is_deleted, module_id, name, nav_section, parent_menu_id, permissions_supported, route, updated_at)
-                VALUES (109, TIMESTAMPTZ '2025-01-01T00:00:00Z', 'Invite and manage SkillOS course mentors', 9, 'UserCheck', FALSE, 1, 'Mentors', 2, NULL, ARRAY[1,2,3,4]::integer[], '/admin/mentors', NULL)
+                VALUES (110, TIMESTAMPTZ '2025-01-01T00:00:00Z', 'Invite and manage SkillOS course mentors', 10, 'UserCheck', FALSE, 1, 'Mentors', 2, NULL, ARRAY[1,2,3,4]::integer[], '/admin/mentors', NULL)
                 ON CONFLICT (id) DO UPDATE SET
                     description = EXCLUDED.description,
                     display_order = EXCLUDED.display_order,
@@ -87,16 +87,16 @@ namespace SkillOS.Persistance.Migrations
             migrationBuilder.Sql("""
                 WITH desired(id, menu_id, permissions, role_id) AS (
                     VALUES
-                        (51, 406, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (52, 407, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (53, 408, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (54, 402, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (55, 404, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (56, 301, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (57, 302, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (58, 303, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (59, 304, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (60, 109, ARRAY[1,2,3,4]::integer[],  '3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3'::uuid)
+                        (52, 406, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (53, 407, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (54, 408, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (55, 402, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (56, 404, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (57, 301, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (58, 302, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (59, 303, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (60, 304, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (61, 110, ARRAY[1,2,3,4]::integer[],  '3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3'::uuid)
                 )
                 INSERT INTO tbl_role_permissions (id, created_at, created_by, is_active, is_deleted, menu_id, permissions, role_id, updated_at, updated_by)
                 SELECT d.id, TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, d.menu_id, d.permissions, d.role_id, NULL, NULL
@@ -117,7 +117,7 @@ namespace SkillOS.Persistance.Migrations
                         (302, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (303, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (304, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
-                        (109, ARRAY[1,2,3,4]::integer[],  '3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3'::uuid)
+                        (110, ARRAY[1,2,3,4]::integer[],  '3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3'::uuid)
                 )
                 UPDATE tbl_role_permissions rp
                 SET permissions = d.permissions,
@@ -158,11 +158,6 @@ namespace SkillOS.Persistance.Migrations
             migrationBuilder.DropIndex(
                 name: "IX_tbl_mentor_invitations_course_id_email",
                 table: "tbl_mentor_invitations");
-
-            migrationBuilder.DeleteData(
-                table: "tbl_role_permissions",
-                keyColumn: "id",
-                keyValue: 51);
 
             migrationBuilder.DeleteData(
                 table: "tbl_role_permissions",
@@ -210,9 +205,14 @@ namespace SkillOS.Persistance.Migrations
                 keyValue: 60);
 
             migrationBuilder.DeleteData(
+                table: "tbl_role_permissions",
+                keyColumn: "id",
+                keyValue: 61);
+
+            migrationBuilder.DeleteData(
                 table: "tbl_menus",
                 keyColumn: "id",
-                keyValue: 109);
+                keyValue: 110);
 
             migrationBuilder.DeleteData(
                 table: "tbl_roles",

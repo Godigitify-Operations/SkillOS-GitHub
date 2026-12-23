@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { CODE_STUDIO_PROBLEM_SOLVING_PATH } from "@/lib/routes";
 import type { AICoachRecommendation } from "../../types/professional-dashboard";
 
@@ -11,15 +12,11 @@ interface Props {
 
 /**
  * AI Coach Card
- * Pixel-accurate to Figma #959:240:
- * - 4-circle AI classify icon + "AI Coach" + "Beta" badge
- * - Bold recommendation heading and concise readiness helper
- * - 3D Robot Assistant SVG (#959:250) flush above CTA button
- * - Full-width "Try Now →" action button
+ * Unified white + soft blue surface matching the Courses design language.
  */
 export function AICoachCard({ recommendation }: Props) {
   return (
-    <div className="relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-[#DEE3FA] bg-[#EDE9FF] p-5 sm:p-5.5 shadow-xs">
+    <div className="relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E1E7FA] bg-gradient-to-br from-white via-[#F7F9FF] to-[#EEF2FF] p-5 sm:p-5.5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* 1. Header: AI Classify Icon + Title + Beta Badge */}
       <div className="flex items-center gap-2.5">
         <div className="relative size-6 shrink-0">
@@ -37,7 +34,7 @@ export function AICoachCard({ recommendation }: Props) {
           AI Coach
         </span>
 
-        <span className="rounded-full bg-[#AB8BFF] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+        <span className="rounded-full bg-[#EEF2FF] border border-[#D8E0FB] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#3546CA]">
           Beta
         </span>
       </div>
@@ -54,8 +51,8 @@ export function AICoachCard({ recommendation }: Props) {
           </p>
         </div>
 
-        {/* 3D Robot Assistant SVG (#959:250) positioned slightly above the button */}
-        <div className="relative z-10 -mr-1.5 self-end -translate-y-3 sm:-translate-y-3.5 w-[138px] h-[140px] shrink-0 sm:w-[152px] sm:h-[154px]">
+        {/* 3D Robot Assistant SVG */}
+        <div className="relative z-10 -mr-1.5 self-end -translate-y-2 sm:-translate-y-3 w-[132px] h-[134px] shrink-0 sm:w-[146px] sm:h-[148px]">
           <Image
             src="/dashboard/ai-coach-bot.svg"
             alt="AI Coach 3D Assistant Robot"
@@ -70,9 +67,14 @@ export function AICoachCard({ recommendation }: Props) {
       <div className="z-10 pt-1">
         <Link
           href={recommendation.ctaHref || CODE_STUDIO_PROBLEM_SOLVING_PATH}
-          className="flex h-[40px] w-full items-center justify-center rounded-md bg-[#3749E8] text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2e3ec4]"
+          className="group flex h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#3546CA] text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2a39b0]"
         >
-          {recommendation.ctaLabel ? `${recommendation.ctaLabel} →` : "Try Now →"}
+          <span>{recommendation.ctaLabel || "Try Now"}</span>
+          <FluidArrowRight
+            size={15}
+            strokeWidth={2.2}
+            className="transition-transform duration-150 group-hover:translate-x-0.5"
+          />
         </Link>
       </div>
     </div>
