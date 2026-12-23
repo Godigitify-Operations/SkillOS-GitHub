@@ -28,12 +28,11 @@ jobs:
   - job: backend
     displayName: Build API
     pool:
-      vmImage: ubuntu-latest
+      name: SkillOS-SelfHosted
 
     steps:
-      - task: UseDotNet@2
-        displayName: Use .NET SDK $(dotnetVersion)
-        inputs:
+      - template: steps/use-dotnet.yml
+        parameters:
           version: $(dotnetVersion)
 
       - script: dotnet restore SkillOS.sln
@@ -42,21 +41,20 @@ jobs:
       - script: dotnet build SkillOS.sln -c $(buildConfiguration) --no-restore
         displayName: Build
 
+      - template: steps/cleanup-workspace.yml
+
   - job: frontend
     displayName: Build web
     pool:
-      vmImage: ubuntu-latest
+      name: SkillOS-SelfHosted
     variables:
       webDir: $(Build.SourcesDirectory)/skillos-web
 
     steps:
-      - task: NodeTool@0
-        displayName: Use Node $(nodeVersion)
-        inputs:
-          versionSpec: $(nodeVersion)
-
-      - script: npm install --global bun
-        displayName: Install bun
+      - template: steps/use-node.yml
+        parameters:
+          version: $(nodeVersion)
+          bun: true
 
       # --frozen-lockfile: a PR that changes package.json without bun.lock fails here, instead of
       # passing and then failing the deploy on main.
@@ -78,3 +76,5 @@ jobs:
           SESSION_COOKIE_NAME: skillos_session
           NEXT_PUBLIC_API_BASE_URL: https://api.pr-build.invalid
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ''
+
+      - template: steps/cleanup-workspace.yml

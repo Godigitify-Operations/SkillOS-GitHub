@@ -12,20 +12,19 @@ stages:
       - job: build
         displayName: Build web
         pool:
-          vmImage: ubuntu-latest
+          name: SkillOS-SelfHosted
         variables:
           webDir: $(Build.SourcesDirectory)/skillos-web
 
         steps:
-          - task: NodeTool@0
-            displayName: Use Node $(nodeVersion)
-            inputs:
-              versionSpec: $(nodeVersion)
+          - template: ../steps/use-node.yml
+            parameters:
+              version: $(nodeVersion)
+              bun: true
 
-          # bun.lock is the only lockfile in the repo, so bun is the only tool that can reproduce
-          # the dependency tree the app was developed against.
-          - script: npm install --global bun
-            displayName: Install bun
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              zip: true
 
           - script: bun install --frozen-lockfile
             displayName: Install dependencies
@@ -85,15 +84,21 @@ stages:
               targetPath: $(Build.ArtifactStagingDirectory)/web.zip
               artifact: web
 
+          - template: ../steps/cleanup-workspace.yml
+
       - job: deploy
         displayName: Deploy web
         dependsOn: build
         condition: succeeded()
         pool:
-          vmImage: ubuntu-latest
+          name: SkillOS-SelfHosted
 
         steps:
           - checkout: none
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              azureCli: true
 
           - task: DownloadPipelineArtifact@2
             displayName: Download artifact
@@ -145,3 +150,5 @@ stages:
               curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
                 -o /dev/null "https://$(webAppName).azurewebsites.net/"
             displayName: Health check
+
+          - template: ../steps/cleanup-workspace.yml
