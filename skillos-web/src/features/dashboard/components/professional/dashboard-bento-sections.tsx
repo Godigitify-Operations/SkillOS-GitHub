@@ -68,6 +68,41 @@ const SHORTCUT_ITEMS = [
   },
 ] as const;
 
+export function QuickShortcutsCard({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-2.5", className)}>
+      <h2 className="m-0 px-0.5 text-[18px] font-bold tracking-tight text-[#0D1538]">
+        Quick shortcuts
+      </h2>
+      <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
+        {SHORTCUT_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="group flex items-center justify-between gap-3 px-1 py-3 transition-colors hover:bg-[#F8FAFC]/80"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <Icon className="size-[17px] shrink-0 text-[#475569] transition-colors group-hover:text-[#364DD2]" />
+                <div className="min-w-0">
+                  <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#0F172A] transition-colors group-hover:text-[#364DD2]">
+                    {item.label}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-[#64748B]">
+                    {item.description}
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="size-4 shrink-0 text-[#94A3B8] transition-all group-hover:translate-x-0.5 group-hover:text-[#364DD2]" />
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function ReadinessAndActivityBento({
   tasks,
   streak,
@@ -131,268 +166,226 @@ export function ReadinessAndActivityBento({
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(weeklyData.maxY * t));
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Row 1 — Asymmetric 5 / 7: Quick Shortcuts + Stats Strip */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
-        {/* Left (5 cols): Quick Shortcuts */}
-        <div className="flex min-w-0 flex-col justify-center lg:col-span-5">
-          <h2 className="mb-2 px-0.5 text-[15px] font-bold tracking-tight text-[#0F172A]">
-            Quick shortcuts
-          </h2>
-          <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
-            {SHORTCUT_ITEMS.map((item) => {
-              const Icon = item.icon;
+    <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 lg:gap-6">
+      {/* Left (7 cols): Unified 3-column Dark Navy KPI Card */}
+      <div className="relative grid grid-cols-1 divide-y divide-white/12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1437] via-[#1B2E7A] to-[#3047C4] shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:col-span-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -bottom-16 h-48 w-64 rounded-full bg-orange-500/22 blur-[72px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -left-10 h-44 w-56 rounded-full bg-indigo-400/20 blur-[68px]"
+        />
+        {/* Current Streak */}
+        <div className="relative z-10 flex flex-col justify-between p-5">
+          <div>
+            <span className="text-[13px] font-medium text-[#D6DFFF]">
+              Current streak
+            </span>
+            <div className="mt-2.5 flex items-baseline gap-1.5">
+              <span className="text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
+                {streak.currentStreakDays}
+              </span>
+              <span className="text-sm font-medium text-[#D6DFFF]/80">
+                {streak.currentStreakDays === 1 ? "day" : "days"}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-white/75">
+              {streak.currentStreakDays === 0
+                ? "Solve one problem today to start your streak."
+                : `Best streak: ${streak.maxStreakDays ?? streak.currentStreakDays} days.`}
+            </p>
+          </div>
+
+          <div className="mt-5 grid grid-cols-7 gap-1.5 text-center">
+            {streak.weeklyActivity.map((d, idx) => {
+              const isToday = idx === todayWeekdayIdx;
               return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="group flex items-center justify-between gap-3 px-1 py-2.5 transition-colors hover:bg-[#F8FAFC]/80"
+                <div
+                  key={d.day}
+                  className="flex flex-col items-center gap-2"
+                  title={`${d.day}: ${d.completed ? "Active" : isToday ? "Today" : "No activity"}`}
                 >
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <Icon className="size-[17px] shrink-0 text-[#475569] transition-colors group-hover:text-[#364DD2]" />
-                    <div className="min-w-0">
-                      <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#0F172A] transition-colors group-hover:text-[#364DD2]">
-                        {item.label}
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-[#64748B]">
-                        {item.description}
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 shrink-0 text-[#94A3B8] transition-all group-hover:translate-x-0.5 group-hover:text-[#364DD2]" />
-                </Link>
+                  <span
+                    className={cn(
+                      "text-[10.5px] font-medium",
+                      isToday ? "text-white" : "text-white/55",
+                    )}
+                  >
+                    {d.day[0]}
+                  </span>
+                  <span
+                    className={cn(
+                      "size-5 rounded-full border transition-colors",
+                      d.completed
+                        ? "border-white bg-white"
+                        : isToday
+                          ? "border-[1.5px] border-white bg-white/25"
+                          : "border-white/30 bg-transparent",
+                    )}
+                  />
+                </div>
               );
             })}
           </div>
         </div>
 
-        {/* Right (7 cols): Unified 3-column KPI Card */}
-        <div className="relative grid grid-cols-1 divide-y divide-white/12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1437] via-[#1B2E7A] to-[#3047C4] shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:col-span-7">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-14 -bottom-16 h-48 w-64 rounded-full bg-orange-500/22 blur-[72px]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -left-10 h-44 w-56 rounded-full bg-indigo-400/20 blur-[68px]"
-          />
-          {/* Current Streak */}
-          <div className="relative z-10 flex flex-col justify-between p-5">
-            <div>
-              <span className="text-[13px] font-medium text-[#D6DFFF]">
-                Current streak
-              </span>
-              <div className="mt-2.5 flex items-baseline gap-1.5">
-                <span className="text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
-                  {streak.currentStreakDays}
-                </span>
-                <span className="text-sm font-medium text-[#D6DFFF]/80">
-                  {streak.currentStreakDays === 1 ? "day" : "days"}
-                </span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-white/75">
-                {streak.currentStreakDays === 0
-                  ? "Solve one problem today to start your streak."
-                  : `Best streak: ${streak.maxStreakDays ?? streak.currentStreakDays} days.`}
-              </p>
-            </div>
-
-            <div className="mt-5 grid grid-cols-7 gap-1.5 text-center">
-              {streak.weeklyActivity.map((d, idx) => {
-                const isToday = idx === todayWeekdayIdx;
-                return (
-                  <div
-                    key={d.day}
-                    className="flex flex-col items-center gap-2"
-                    title={`${d.day}: ${d.completed ? "Active" : isToday ? "Today" : "No activity"}`}
-                  >
-                    <span
-                      className={cn(
-                        "text-[10.5px] font-medium",
-                        isToday ? "text-white" : "text-white/55",
-                      )}
-                    >
-                      {d.day[0]}
-                    </span>
-                    <span
-                      className={cn(
-                        "size-5 rounded-full border transition-colors",
-                        d.completed
-                          ? "border-white bg-white"
-                          : isToday
-                            ? "border-[1.5px] border-white bg-white/25"
-                            : "border-white/30 bg-transparent",
-                      )}
-                    />
-                  </div>
-                );
-              })}
-            </div>
+        {/* Active Days */}
+        <div className="relative z-10 flex flex-col justify-between p-5">
+          <div>
+            <span className="text-[13px] font-medium text-[#D6DFFF]">
+              Active days
+            </span>
+            <span className="mt-2.5 block text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
+              {streak.totalActiveDays ?? 0}
+            </span>
+            <span className="mt-2 block text-xs text-white/75">
+              In the past year
+            </span>
           </div>
 
-          {/* Active Days */}
-          <div className="relative z-10 flex flex-col justify-between p-5">
-            <div>
-              <span className="text-[13px] font-medium text-[#D6DFFF]">
-                Active days
-              </span>
-              <span className="mt-2.5 block text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
-                {streak.totalActiveDays ?? 0}
-              </span>
-              <span className="mt-2 block text-xs text-white/75">
-                In the past year
-              </span>
-            </div>
-
-            <div className="mt-5 flex items-center gap-1 pb-2" aria-hidden="true">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    "h-[2px] flex-1 rounded-full",
-                    (streak.totalActiveDays ?? 0) > i * 3
-                      ? "bg-white"
-                      : "bg-white/25",
-                  )}
-                />
-              ))}
-            </div>
+          <div className="mt-5 flex items-center gap-1 pb-2" aria-hidden="true">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "h-[2px] flex-1 rounded-full",
+                  (streak.totalActiveDays ?? 0) > i * 3
+                    ? "bg-white"
+                    : "bg-white/25",
+                )}
+              />
+            ))}
           </div>
+        </div>
 
-          {/* Submissions */}
-          <div className="relative z-10 flex flex-col p-5">
-            <div>
-              <span className="text-[13px] font-medium text-[#D6DFFF]">
-                Submissions
-              </span>
-              <span className="mt-2.5 block text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
-                {streak.totalSubmissions ?? 0}
-              </span>
-              <span className="mt-2 block text-xs text-white/75 tabular-nums">
-                <strong className="font-semibold text-white">
-                  {certificatesCount}
-                </strong>{" "}
-                certificate{certificatesCount === 1 ? "" : "s"} earned
-              </span>
-            </div>
+        {/* Submissions */}
+        <div className="relative z-10 flex flex-col p-5">
+          <div>
+            <span className="text-[13px] font-medium text-[#D6DFFF]">
+              Submissions
+            </span>
+            <span className="mt-2.5 block text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
+              {streak.totalSubmissions ?? 0}
+            </span>
+            <span className="mt-2 block text-xs text-white/75 tabular-nums">
+              <strong className="font-semibold text-white">
+                {certificatesCount}
+              </strong>{" "}
+              certificate{certificatesCount === 1 ? "" : "s"} earned
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Row 2 — Balanced 6 / 6: Today's Focus + Submissions per Week Chart */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
-        <div className="min-w-0 lg:col-span-6">
-          <TodaysFocusCard tasks={tasks} />
+      {/* Right (5 cols): Submissions per Week Chart */}
+      <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#0F172A]">Submissions per week</h2>
+          <div className="flex items-center gap-4 text-[11.5px] text-[#64748B]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-[#364DD2]" />
+              Submitted
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-[#10B981]" />
+              Accepted
+            </span>
+          </div>
         </div>
 
-        {/* Submissions per week dual-line chart */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-[#0F172A]">Submissions per week</h2>
-            <div className="flex items-center gap-4 text-[11.5px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#364DD2]" />
-                Submitted
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#10B981]" />
-                Accepted
-              </span>
-            </div>
-          </div>
-
-          <div className="my-auto w-full overflow-hidden pt-3">
-            <svg
-              viewBox={`0 0 ${chartW} ${chartH}`}
-              className="h-[155px] w-full"
-              role="img"
-              aria-label="Submissions per week line chart"
-            >
-              {/* Horizontal grid lines */}
-              {yTicks.map((tick) => {
-                const y = padT + plotH - (tick / weeklyData.maxY) * plotH;
-                return (
-                  <g key={tick}>
-                    <line
-                      x1={padL}
-                      y1={y}
-                      x2={padL + plotW}
-                      y2={y}
-                      stroke="#F1F5F9"
-                      strokeWidth="1"
-                    />
-                    <text
-                      x={padL - 8}
-                      y={y + 3}
-                      textAnchor="end"
-                      className="fill-[#94A3B8] text-[10px]"
-                    >
-                      {tick}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* X-axis labels */}
-              {[0, 2, 4, 6, 8, 10].map((idx) => {
-                const x = padL + (idx / 11) * plotW;
-                return (
+        <div className="my-auto w-full overflow-hidden pt-3">
+          <svg
+            viewBox={`0 0 ${chartW} ${chartH}`}
+            className="h-[155px] w-full"
+            role="img"
+            aria-label="Submissions per week line chart"
+          >
+            {/* Horizontal grid lines */}
+            {yTicks.map((tick) => {
+              const y = padT + plotH - (tick / weeklyData.maxY) * plotH;
+              return (
+                <g key={tick}>
+                  <line
+                    x1={padL}
+                    y1={y}
+                    x2={padL + plotW}
+                    y2={y}
+                    stroke="#F1F5F9"
+                    strokeWidth="1"
+                  />
                   <text
-                    key={idx}
-                    x={x}
-                    y={chartH - 4}
-                    textAnchor="middle"
+                    x={padL - 8}
+                    y={y + 3}
+                    textAnchor="end"
                     className="fill-[#94A3B8] text-[10px]"
                   >
-                    W{idx + 1}
+                    {tick}
                   </text>
-                );
-              })}
+                </g>
+              );
+            })}
 
-              {/* Accepted Area */}
-              <polygon points={accArea} fill="rgba(16, 185, 129, 0.12)" />
+            {/* X-axis labels */}
+            {[0, 2, 4, 6, 8, 10].map((idx) => {
+              const x = padL + (idx / 11) * plotW;
+              return (
+                <text
+                  key={idx}
+                  x={x}
+                  y={chartH - 4}
+                  textAnchor="middle"
+                  className="fill-[#94A3B8] text-[10px]"
+                >
+                  W{idx + 1}
+                </text>
+              );
+            })}
 
-              {/* Lines */}
-              <polyline
-                fill="none"
-                stroke="#364DD2"
-                strokeWidth="2.2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                points={subLine}
-              />
-              <polyline
-                fill="none"
-                stroke="#10B981"
-                strokeWidth="2.2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                points={accLine}
-              />
+            {/* Accepted Area */}
+            <polygon points={accArea} fill="rgba(16, 185, 129, 0.12)" />
 
-              {/* End dots */}
-              {subLast && (
-                <circle cx={subLast.x} cy={subLast.y} r="3.5" fill="#364DD2" />
-              )}
-              {accLast && (
-                <circle cx={accLast.x} cy={accLast.y} r="3.5" fill="#10B981" />
-              )}
-            </svg>
-          </div>
+            {/* Lines */}
+            <polyline
+              fill="none"
+              stroke="#364DD2"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              points={subLine}
+            />
+            <polyline
+              fill="none"
+              stroke="#10B981"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              points={accLine}
+            />
 
-          <p className="mt-2 text-[11.5px] text-[#64748B]">
-            {analytics?.growthPercent ? (
-              <>
-                <span className="font-semibold text-[#10B981]">
-                  {analytics.growthPercent > 0 ? `+${analytics.growthPercent}%` : `${analytics.growthPercent}%`}
-                </span>{" "}
-                accepted solutions compared with the previous period
-              </>
-            ) : (
-              "Weekly submission and acceptance trends from your recent activity"
+            {/* End dots */}
+            {subLast && (
+              <circle cx={subLast.x} cy={subLast.y} r="3.5" fill="#364DD2" />
             )}
-          </p>
+            {accLast && (
+              <circle cx={accLast.x} cy={accLast.y} r="3.5" fill="#10B981" />
+            )}
+          </svg>
         </div>
+
+        <p className="mt-2 text-[11.5px] text-[#64748B]">
+          {analytics?.growthPercent ? (
+            <>
+              <span className="font-semibold text-[#10B981]">
+                {analytics.growthPercent > 0 ? `+${analytics.growthPercent}%` : `${analytics.growthPercent}%`}
+              </span>{" "}
+              accepted solutions compared with the previous period
+            </>
+          ) : (
+            "Weekly submission and acceptance trends from your recent activity"
+          )}
+        </p>
       </div>
     </div>
   );
@@ -408,7 +401,7 @@ export function VerdictsDonutCard({
   analytics?: LearnerContestAnalytics;
 }) {
   const { segments, total, acceptedPct } = useMemo(() => {
-    let accepted = analytics?.totalSolvedCount ?? 0;
+    const accepted = analytics?.totalSolvedCount ?? 0;
     let totalProb = analytics?.totalProblemsCount ?? 0;
     let wrong = 0;
     let partial = 0;
@@ -445,15 +438,18 @@ export function VerdictsDonutCard({
 
   // Build SVG dash offsets cleanly without mutating during map
   const arcs = useMemo(() => {
-    let offset = 0;
     return segments
       .filter((s) => s.count > 0 && total > 0)
-      .map((s) => {
-        const len = (s.count / total) * circumference;
-        const arc = { ...s, len, offset };
-        offset += len;
-        return arc;
-      });
+      .reduce<Array<{ label: string; count: number; color: string; len: number; offset: number }>>(
+        (acc, s) => {
+          const len = (s.count / total) * circumference;
+          const prev = acc[acc.length - 1];
+          const offset = prev ? prev.offset + prev.len : 0;
+          acc.push({ ...s, len, offset });
+          return acc;
+        },
+        [],
+      );
   }, [segments, total, circumference]);
 
   return (

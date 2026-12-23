@@ -23,12 +23,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <TooltipProvider>
         {children}
         <Toaster
-          position="bottom-right"
+          position="top-right"
           expand={false}
           duration={4000}
           visibleToasts={3}
-          closeButton
-          offset={{ bottom: 24, right: 24 }}
+          offset={{ top: 38, right: 24 }}
           richColors={false}
         />
         {process.env.NODE_ENV !== "production" && <ReactQueryDevtools initialIsOpen={false} />}

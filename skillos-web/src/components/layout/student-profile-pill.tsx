@@ -37,11 +37,13 @@ export function StudentProfilePill() {
   const { user, isPending } = useSession();
   const { data: profile, isLoading: isProfileLoading } = useMyProfile();
   const logout = useLogout();
+  const [open, setOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (isLoggingOut) return;
+    setOpen(true);
     setIsLoggingOut(true);
     try {
       await logout();
@@ -84,7 +86,13 @@ export function StudentProfilePill() {
       : (words[0]?.slice(0, 2) || "S").toUpperCase();
 
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu
+      modal={false}
+      open={open || isLoggingOut}
+      onOpenChange={(next) => {
+        if (!isLoggingOut) setOpen(next);
+      }}
+    >
       <DropdownMenuTrigger
         suppressHydrationWarning
         className="group flex cursor-pointer items-center gap-1.5 rounded-full p-1 text-left transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3546CA]/30"
@@ -134,6 +142,7 @@ export function StudentProfilePill() {
 
         <div className="flex justify-center bg-gradient-to-r from-[#EEF2FF]/80 via-[#F5F3FF]/60 to-[#FFF4EB]/60 px-6 py-4">
           <DropdownMenuItem
+            closeOnClick={false}
             disabled={isLoggingOut}
             onClick={(e) => void handleLogout(e)}
             className="w-full cursor-pointer justify-center gap-2 rounded-md border border-indigo-200/80 bg-white/90 px-6 py-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700 transition-all hover:border-transparent hover:bg-gradient-to-r hover:from-[#364DD2] hover:to-indigo-500 hover:text-white focus:border-transparent focus:bg-gradient-to-r focus:from-[#364DD2] focus:to-indigo-500 focus:text-white disabled:cursor-not-allowed disabled:opacity-70"

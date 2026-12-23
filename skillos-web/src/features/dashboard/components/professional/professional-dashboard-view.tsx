@@ -16,9 +16,14 @@ import { ReferFriendCard } from "./refer-friend-card";
 import { FooterActivityTrio } from "./footer-activity-trio";
 import {
   ContinueSkillSpotlightRow,
+  QuickShortcutsCard,
   ReadinessAndActivityBento,
 } from "./dashboard-bento-sections";
-import { LastActivityAndContestsRow } from "./last-activity-and-contests";
+import {
+  ContestsForYouCard,
+  LastActivityCard,
+} from "./last-activity-and-contests";
+import { CareerRoadmapCard } from "./career-roadmap-card";
 import { useSaveOnboardingStepMutation } from "@/features/onboarding/data/queries";
 import { useMySkillPassport } from "@/features/skill-passport/data/queries";
 import {
@@ -137,9 +142,9 @@ export function ProfessionalDashboardView({
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6 sm:gap-8 pb-12 overflow-x-hidden">
-      {/* 1. Hero Greeting, Career Goal & Readiness Score Banner */}
-      <section aria-label="Overview & Career Goal" className="min-w-0">
+    <div className="flex w-full min-w-0 flex-col">
+      {/* 1. Full-width Hero Greeting, Career Goal, Readiness Score & Streak Strip */}
+      <section aria-label="Overview & Career Goal" className="w-full min-w-0">
         <ProfessionalHeroBanner
           learnerName={learnerName || data.learnerName}
           careerGoals={careerGoals}
@@ -151,64 +156,98 @@ export function ProfessionalDashboardView({
         />
       </section>
 
-      {/* 1.5 Your Last Activity & Contests */}
-      <section aria-label="Your last activity and contests" className="min-w-0">
-        <LastActivityAndContestsRow
-          enrolledCourses={enrolledCoursesQuery.data ?? []}
-          suggestedCourses={coursesQuery.data?.items ?? []}
-          progressPercent={learningProgressQuery.data?.progressPercent ?? 0}
-          contests={contestsQuery.data?.items ?? []}
-          isCoursesLoading={enrolledCoursesQuery.isLoading}
-          isContestsLoading={contestsQuery.isLoading}
-        />
-      </section>
+      <div className="mx-auto flex w-full max-w-[1260px] min-w-0 flex-col gap-6 sm:gap-7 px-4 py-6 sm:px-6 pb-12 overflow-x-hidden">
 
-      {/* 2. Asymmetric 5/7 Bento: Today's Focus + KPIs + Weekly Line Chart */}
-      <section aria-label="Today's Focus and Activity Overview" className="min-w-0">
-        <ReadinessAndActivityBento
-          tasks={data.focusTasks}
-          streak={data.streak}
-          certificatesCount={data.certificates.totalCount}
-          analytics={analyticsQuery.data}
-        />
-      </section>
+        {/* 1.5 & 2. Asymmetric Bento Grid: Left (Roadmap + Last Activity) | Right (Taller Contests + Boxless Shortcuts) */}
+        <section
+          aria-label="Roadmap, activity, contests, and quick shortcuts"
+          className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 min-w-0"
+        >
+          {/* Left column */}
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="shrink-0">
+              <CareerRoadmapCard
+                goalLabel={careerGoals.find((g) => g.id === activeGoalId)?.label}
+                skills={data.skillGraph}
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <LastActivityCard
+                enrolledCourses={enrolledCoursesQuery.data ?? []}
+                suggestedCourses={coursesQuery.data?.items ?? []}
+                progressPercent={learningProgressQuery.data?.progressPercent ?? 0}
+                isCoursesLoading={enrolledCoursesQuery.isLoading}
+              />
+            </div>
+          </div>
 
-      {/* 3. Full-width Activity Heatmap */}
-      <section aria-label="Activity Heatmap" className="min-w-0">
-        <PracticeStreakCard streak={data.streak} />
-      </section>
+          {/* Right column */}
+          <div className="flex min-w-0 flex-col justify-between gap-6">
+            <div className="shrink-0 min-w-0">
+              <ContestsForYouCard
+                contests={contestsQuery.data?.items ?? []}
+                isContestsLoading={contestsQuery.isLoading}
+              />
+            </div>
+            <div className="shrink-0 min-w-0">
+              <QuickShortcutsCard />
+            </div>
+          </div>
+        </section>
 
-      {/* 4. Balanced 2-Column Row: Skill Balance + Verdicts */}
-      <section aria-label="Skills and Verdicts" className="min-w-0">
-        <ContinueSkillSpotlightRow
-          skills={data.skillGraph}
-          analytics={analyticsQuery.data}
-        />
-      </section>
+        {/* 3. Dark Navy KPIs + Quick Shortcuts + Today's Focus + Weekly Line Chart */}
+        <section aria-label="Today's Focus and Activity Overview" className="min-w-0">
+          <ReadinessAndActivityBento
+            tasks={data.focusTasks}
+            streak={data.streak}
+            certificatesCount={data.certificates.totalCount}
+            analytics={analyticsQuery.data}
+          />
+        </section>
 
-      {/* 6. Leaderboard & Saved Courses */}
-      <section aria-label="Leaderboard & Bookmarked Courses" className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
-        <LeaderboardCard
-          globalRank={data.leaderboard.globalRank}
-          friendsRank={data.leaderboard.friendsRank}
-        />
-        <SavedCoursesCard courses={data.savedCourses} />
-      </section>
+        {/* 4. Full-width Dark Navy Activity Heatmap */}
+        <section aria-label="Activity Heatmap" className="min-w-0">
+          <PracticeStreakCard streak={data.streak} />
+        </section>
 
-      {/* 7. Certificates Earned & Refer a Friend */}
-      <section aria-label="Achievements & Referral" className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
-        <CertificatesEarnedCard certificates={data.certificates} />
-        <ReferFriendCard referral={data.referral} />
-      </section>
+        {/* 5. Balanced 2-Column Row: Skill Balance + Verdicts */}
+        <section aria-label="Skills and Verdicts" className="min-w-0">
+          <ContinueSkillSpotlightRow
+            skills={data.skillGraph}
+            analytics={analyticsQuery.data}
+          />
+        </section>
 
-      {/* 8. Bottom Trio: Community Discussions, Upcoming Events & Learning Stats */}
-      <section aria-label="Community, Events and Learning Overview">
-        <FooterActivityTrio
-          communityTopics={data.communityTopics}
-          upcomingEvents={data.upcomingEvents}
-          learningStats={data.learningStats}
-        />
-      </section>
+        {/* 6. Leaderboard & Saved Courses (spacious 2-column row) */}
+        <section
+          aria-label="Leaderboard & Bookmarked Courses"
+          className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6"
+        >
+          <LeaderboardCard
+            globalRank={data.leaderboard.globalRank}
+            friendsRank={data.leaderboard.friendsRank}
+          />
+          <SavedCoursesCard courses={data.savedCourses} />
+        </section>
+
+        {/* 7. Certificates Earned & Refer a Friend (spacious 2-column row) */}
+        <section
+          aria-label="Achievements & Referral"
+          className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6"
+        >
+          <CertificatesEarnedCard certificates={data.certificates} />
+          <ReferFriendCard referral={data.referral} />
+        </section>
+
+        {/* 8. Bottom Trio: Community Discussions, Upcoming Events & Learning Stats */}
+        <section aria-label="Community, Events and Learning Overview">
+          <FooterActivityTrio
+            communityTopics={data.communityTopics}
+            upcomingEvents={data.upcomingEvents}
+            learningStats={data.learningStats}
+          />
+        </section>
+      </div>
     </div>
   );
 }

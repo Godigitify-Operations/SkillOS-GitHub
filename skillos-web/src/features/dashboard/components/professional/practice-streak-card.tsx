@@ -22,11 +22,11 @@ const MONTH_NAMES = [
 ];
 
 const LEVEL_CLASSES = [
-  "bg-white/80 border border-black/[0.06]",
-  "bg-[#9BE9A8] border border-black/[0.04]",
-  "bg-[#40C463] border border-black/[0.04]",
-  "bg-[#30A14E] border border-black/[0.04]",
-  "bg-[#216E39] border border-black/[0.04]",
+  "bg-white/[0.08] border border-white/[0.04]",
+  "bg-[#065F46] border border-emerald-400/20",
+  "bg-[#059669] border border-emerald-300/25",
+  "bg-[#10B981] border border-emerald-200/30",
+  "bg-[#34D399] border border-emerald-100/40",
 ] as const;
 
 type RangeKey = "1m" | "3m" | "6m" | "1y";
@@ -205,7 +205,7 @@ export function PracticeStreakCard({ streak }: Props) {
   return (
     <div
       ref={cardRef}
-      className="relative rounded-2xl border border-[#E1E4F8] bg-gradient-to-r from-[#EEF2FF] via-[#F9F6FF] to-[#FFF2E8] p-5 sm:p-[21px] shadow-xs"
+      className="relative rounded-2xl bg-gradient-to-br from-[#0B1437] via-[#0F1B4A] to-[#0B1437] p-5 text-white shadow-sm sm:p-[21px]"
     >
       {/* Header Row: Total submissions, filters & LeetCode-style streak stats */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -221,21 +221,21 @@ export function PracticeStreakCard({ streak }: Props) {
             />
           </div>
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h2 className="text-[18px] font-bold text-[#0D1538] leading-tight">
+            <h2 className="text-[18px] font-bold leading-tight text-white">
               {totalSubmissions.toLocaleString()}
             </h2>
-            <span className="text-xs sm:text-sm text-[#5E6789]">
+            <span className="text-xs text-slate-300/85 sm:text-sm">
               {totalSubmissions === 1 ? "submission" : "submissions"} {summaryLabel}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#5E6789]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300/85">
           {/* Range Pills */}
           <div
             role="group"
             aria-label="Streak range filter"
-            className="inline-flex h-9 items-center gap-0.5 rounded-full border border-[#DEE3FA] bg-[#F4F6FD] p-1"
+            className="inline-flex h-9 items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.06] p-1"
           >
             {RANGE_OPTIONS.map((opt) => {
               const isActive = selectedYear === "rolling" && selectedRange === opt.key;
@@ -245,10 +245,10 @@ export function PracticeStreakCard({ streak }: Props) {
                   type="button"
                   onClick={() => handleRangeClick(opt.key)}
                   className={cn(
-                    "h-7 rounded-full px-3 text-[11px] font-semibold transition-all cursor-pointer",
+                    "h-7 cursor-pointer rounded-full px-3 text-[11px] font-semibold transition-all",
                     isActive
-                      ? "bg-[#3749E8] text-white shadow-xs"
-                      : "text-[#5E6789] hover:bg-white/80 hover:text-[#0D1538]",
+                      ? "bg-[#34D399] text-[#0B1437] shadow-xs"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white",
                   )}
                 >
                   {opt.label}
@@ -266,7 +266,7 @@ export function PracticeStreakCard({ streak }: Props) {
           >
             <SelectTrigger
               aria-label="Filter streak by year"
-              className="h-9 min-w-[116px] rounded-full border border-[#DEE3FA] bg-white px-4 text-xs font-semibold text-[#0D1538] shadow-2xs hover:border-[#C7CFF6] hover:bg-[#F8F9FE] focus-visible:border-[#3749E8] focus-visible:ring-[#3749E8]/20"
+              className="h-9 min-w-[116px] rounded-full border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-white shadow-2xs hover:border-white/25 hover:bg-white/10 focus-visible:border-emerald-400 focus-visible:ring-emerald-400/25 [&_svg]:text-slate-300"
             >
               <SelectValue placeholder="Past Year">
                 {selectedYear === "rolling" ? "Past Year" : String(selectedYear)}
@@ -279,7 +279,7 @@ export function PracticeStreakCard({ streak }: Props) {
             >
               <SelectItem
                 value="rolling"
-                className="rounded-full px-3.5 py-2 text-xs font-medium text-[#0D1538] cursor-pointer"
+                className="cursor-pointer rounded-full px-3.5 py-2 text-xs font-medium text-[#0D1538]"
               >
                 Past Year
               </SelectItem>
@@ -287,7 +287,7 @@ export function PracticeStreakCard({ streak }: Props) {
                 <SelectItem
                   key={yr}
                   value={String(yr)}
-                  className="rounded-full px-3.5 py-2 text-xs font-medium text-[#0D1538] cursor-pointer"
+                  className="cursor-pointer rounded-full px-3.5 py-2 text-xs font-medium text-[#0D1538]"
                 >
                   {yr}
                 </SelectItem>
@@ -295,17 +295,17 @@ export function PracticeStreakCard({ streak }: Props) {
             </SelectContent>
           </Select>
 
-          <div className="hidden sm:block h-4 w-px bg-[#E4E4E4]" />
+          <div className="hidden h-4 w-px bg-white/15 sm:block" />
 
           <div>
             Active days:{" "}
-            <span className="font-semibold text-[#0D1538]">{totalActiveDays}</span>
+            <span className="font-semibold text-white">{totalActiveDays}</span>
           </div>
           <div>
             Max streak:{" "}
-            <span className="font-semibold text-[#0D1538]">{maxStreakDays}</span>
+            <span className="font-semibold text-white">{maxStreakDays}</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0E9] px-3 py-1 text-xs font-bold text-[#A93B19]">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-300 ring-1 ring-orange-400/30">
             <span>{streak.currentStreakDays}</span>
             <span>{streak.currentStreakDays === 1 ? "Day" : "Days"} Streak</span>
           </div>
@@ -317,7 +317,7 @@ export function PracticeStreakCard({ streak }: Props) {
         <div className={cn(minGridWidthClass)}>
           {/* Month Labels Row */}
           <div
-            className="grid gap-[3px] pl-8 mb-1.5 text-[10px] font-medium text-[#5E6789]"
+            className="mb-1.5 grid gap-[3px] pl-8 text-[10px] font-medium text-slate-400"
             style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}
           >
             {weeks.map((_, colIdx) => {
@@ -325,7 +325,7 @@ export function PracticeStreakCard({ streak }: Props) {
               return (
                 <div key={colIdx} className="relative h-3.5">
                   {found ? (
-                    <span className="absolute left-0 top-0 whitespace-nowrap">
+                    <span className="absolute top-0 left-0 whitespace-nowrap">
                       {found.label}
                     </span>
                   ) : null}
@@ -337,7 +337,7 @@ export function PracticeStreakCard({ streak }: Props) {
           {/* Weekday Labels + 7 × N Heatmap Cells */}
           <div className="flex gap-2">
             {/* Weekday labels aligned to Mon / Wed / Fri rows */}
-            <div className="grid w-6 shrink-0 grid-rows-7 gap-[3px] text-[10px] font-medium text-[#5E6789] select-none">
+            <div className="grid w-6 shrink-0 select-none grid-rows-7 gap-[3px] text-[10px] font-medium text-slate-400">
               <span className="leading-none" />
               <span className="flex items-center leading-none">Mon</span>
               <span className="leading-none" />
@@ -385,7 +385,7 @@ export function PracticeStreakCard({ streak }: Props) {
                         }}
                         onMouseLeave={() => setHoveredTip(null)}
                         className={cn(
-                          "aspect-square w-full rounded-[2px] transition-transform hover:scale-125 hover:ring-1 hover:ring-[#3546CA]/60",
+                          "aspect-square w-full rounded-[2px] transition-transform hover:scale-125 hover:ring-1 hover:ring-emerald-300/80",
                           LEVEL_CLASSES[day.level],
                         )}
                       />
@@ -399,7 +399,7 @@ export function PracticeStreakCard({ streak }: Props) {
       </div>
 
       {/* Footer Legend: Less -> More */}
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] font-medium text-[#5E6789]">
+      <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] font-medium text-slate-400">
         <span>Less</span>
         {LEVEL_CLASSES.map((cls, idx) => (
           <div key={idx} className={cn("size-[11px] rounded-[2px]", cls)} />
@@ -416,7 +416,7 @@ export function PracticeStreakCard({ streak }: Props) {
             top: hoveredTip.y - 8,
           }}
           className={cn(
-            "pointer-events-none absolute z-50 -translate-y-full whitespace-nowrap rounded-[4px] bg-[#0D1538] px-2.5 py-1.5 text-[11px] text-white shadow-lg",
+            "pointer-events-none absolute z-50 -translate-y-full whitespace-nowrap rounded-[4px] border border-white/15 bg-[#162356] px-2.5 py-1.5 text-[11px] text-white shadow-xl",
             hoveredTip.align === "left"
               ? "-translate-x-3"
               : hoveredTip.align === "right"
@@ -432,7 +432,7 @@ export function PracticeStreakCard({ streak }: Props) {
           <span className="text-slate-300"> on {hoveredTip.dateLabel}</span>
           <span
             className={cn(
-              "absolute top-full border-4 border-transparent border-t-[#0D1538]",
+              "absolute top-full border-4 border-transparent border-t-[#162356]",
               hoveredTip.align === "left"
                 ? "left-3 -translate-x-1/2"
                 : hoveredTip.align === "right"

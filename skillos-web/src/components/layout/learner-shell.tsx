@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { COMPILER_PATH } from "@/lib/routes";
+import { COMPILER_PATH, DASHBOARD_PATH } from "@/lib/routes";
 import { StudentPageLayout } from "./student-page-layout";
 
 /**
@@ -69,6 +69,8 @@ export function LearnerShell({
 
   const isCompilerRoute =
     pathname === COMPILER_PATH || pathname.startsWith(`${COMPILER_PATH}/`);
+  const isDashboardRoute =
+    pathname === DASHBOARD_PATH || pathname.startsWith(`${DASHBOARD_PATH}/`);
 
   return (
     <LearnerShellContext.Provider value={value}>
@@ -77,8 +79,8 @@ export function LearnerShell({
         searchPlaceholder={searchPlaceholder ?? undefined}
         searchValue={search}
         onSearchChange={setSearch}
-        fullWidth={fullWidth || isCompilerRoute}
-        noPadding={noPadding || isCompilerRoute}
+        fullWidth={fullWidth || isCompilerRoute || isDashboardRoute}
+        noPadding={noPadding || isCompilerRoute || isDashboardRoute}
         className={isCompilerRoute ? "flex min-h-0 flex-col" : undefined}
       >
         {children}
