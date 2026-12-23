@@ -178,6 +178,38 @@ public sealed class SaveCourseAnnouncementHandler(
     }
 }
 
+public sealed class DeleteCourseAnnouncementHandler(
+    ICourseAnnouncementRepository announcements,
+    IProgrammeCourseRepository programmeCourses,
+    IUserRepository users,
+    ICohortMentorRepository cohortMentors,
+    UserContext user,
+    IStringLocalizer localizer) : IRequestHandler<DeleteCourseAnnouncement, ErrorOr<Success>>
+{
+    public async Task<ErrorOr<Success>> Handle(DeleteCourseAnnouncement request, CancellationToken ct)
+    {
+        var post = await announcements.Get()
+            .AsTracking()
+            .FirstOrDefaultAsync(a => a.Id == request.AnnouncementId && !a.IsDeleted && a.IsActive, ct);
+        if (post == null) return LearnerCourseAccessService.NotFound(localizer);
+
+        var mapping = await programmeCourses.Get()
+            .Include(x => x.Cohort)
+            .Include(x => x.Programme)
+            .FirstOrDefaultAsync(x => x.Id == post.ProgrammeCourseId && x.IsActive, ct);
+        if (mapping?.Cohort == null || mapping.Programme == null)
+            return LearnerCourseAccessService.NotFound(localizer);
+        if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
+            return Error.Forbidden(ErrorCodes.LearnerCourse.AnnouncementForbidden, localizer[ErrorCodes.LearnerCourse.AnnouncementForbidden]);
+
+        post.IsActive = false;
+        post.UpdatedAt = DateTime.UtcNow;
+        post.UpdatedBy = user.UserId;
+        await announcements.SoftDeleteAsync(post, ct);
+        return Result.Success;
+    }
+}
+
 internal static class CourseManagementAccess
 {
     public static async Task<bool> CanManage(
@@ -199,6 +231,7 @@ internal static class CourseManagementAccess
 }
 public sealed class SetCoursePublicationHandler(
     ICourseDetailRepository courses,
+    ICourseCurriculumModuleRepository modules,
     IProgrammeCourseRepository programmeCourses,
     IUserRepository users,
     ICohortMentorRepository cohortMentors,
@@ -217,9 +250,39 @@ public sealed class SetCoursePublicationHandler(
         {
             if (!await CourseManagementAccess.CanManage(users, cohortMentors, user.UserId, mapping, ct))
                 return Error.Forbidden(ErrorCodes.LearnerCourse.PublishForbidden, localizer[ErrorCodes.LearnerCourse.PublishForbidden]);
-            if (request.IsPublished && (mapping.Cohort == null || !mapping.Cohort.IsActive || mapping.Cohort.ProgrammeId != mapping.ProgrammeId ||
-                (!mapping.Cohort.Semesters.Contains(mapping.Semester) && mapping.Cohort.CurrentSemester != mapping.Semester)))
+            if (request.IsPublished && (mapping.Cohort == null || !mapping.Cohort.IsActive || mapping.Cohort.ProgrammeId != mapping.ProgrammeId))
                 return Error.Validation(ErrorCodes.LearnerCourse.BatchRequired, localizer[ErrorCodes.LearnerCourse.BatchRequired]);
+        }
+        if (request.IsPublished)
+        {
+            var activeModules = await modules.Get()
+                .AsNoTracking()
+                .Include(m => m.Lectures.Where(l => !l.IsDeleted && l.IsActive))
+                .Include(m => m.Labs.Where(l => !l.IsDeleted && l.IsActive))
+                .Include(m => m.Assignments.Where(a => !a.IsDeleted && a.IsActive))
+                .Where(m => m.CourseId == course.Id && !m.IsDeleted && m.IsActive)
+                .ToListAsync(ct);
+
+            if (activeModules.Count == 0)
+            {
+                return Error.Validation("Course.NoModules", "Add at least one curriculum module before publishing this course.");
+            }
+
+            var totalContentItems = activeModules.Sum(m => m.Lectures.Count + m.Labs.Count + m.Assignments.Count);
+            if (totalContentItems == 0)
+            {
+                return Error.Validation("Course.EmptyCurriculum", "Add at least one lecture, lab, or assignment before publishing this course.");
+            }
+
+            var invalidLecture = activeModules
+                .SelectMany(m => m.Lectures)
+                .FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.VideoBlob) && !CourseVideoUrlValidator.IsValidVideoSource(l.VideoBlob));
+            if (invalidLecture != null)
+            {
+                return Error.Validation(
+                    "Course.InvalidLectureVideo",
+                    $"Lecture \"{invalidLecture.Title}\" has an invalid video URL. Fix or remove it before publishing.");
+            }
         }
         course.IsPublished = request.IsPublished; course.UpdatedAt = DateTime.UtcNow; course.UpdatedBy = user.UserId;
         await courses.UpdateAsync(course, ct);

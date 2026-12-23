@@ -25,7 +25,26 @@ public class UserResponse
     public string? PortfolioUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+    public InstituteProfileDto? Institute { get; set; }
     public List<UserRoleResponse> Roles { get; set; } = new();
+}
+
+public class InstituteProfileDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? ShortName { get; set; }
+    public string? Code { get; set; }
+    public string ShortDescription { get; set; } = string.Empty;
+    public string? WebsiteUrl { get; set; }
+    public string? LogoUrl { get; set; }
+    public string City { get; set; } = string.Empty;
+    public string? Region { get; set; }
+    public string Country { get; set; } = "India";
+    public string? Address { get; set; }
+    public int? FoundedYear { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? ContactPhone { get; set; }
 }
 
 public class UserRoleResponse

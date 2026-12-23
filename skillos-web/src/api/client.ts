@@ -10,6 +10,7 @@ import { createCoursesApi } from "@/services/courses-api";
 import { createInstituteContestsApi } from "@/services/institute-contests-api";
 import { createInstituteCoursesApi } from "@/services/institute-courses-api";
 import { createInstituteDashboardApi } from "@/services/institute-dashboard-api";
+import { createInstituteReportsApi } from "@/services/institute-reports-api";
 import { createInstituteSubmissionsApi } from "@/services/institute-submissions-api";
 import { createProgrammesApi } from "@/services/programmes-api";
 import { createInstituteStudentsApi, createInvitationApi } from "@/services/institute-students-api";
@@ -51,6 +52,7 @@ export const api = {
   programmes: createProgrammesApi(directHttp),
   instituteContests: createInstituteContestsApi(directHttp),
   instituteDashboard: createInstituteDashboardApi(directHttp),
+  instituteReports: createInstituteReportsApi(directHttp),
   instituteSubmissions: createInstituteSubmissionsApi(directHttp),
   adminInstitutes: createAdminInstitutesApi(directHttp),
   activityLogs: createActivityLogsApi(directHttp),

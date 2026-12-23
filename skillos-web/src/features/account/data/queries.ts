@@ -7,6 +7,7 @@ import { queryKeys } from "@/lib/query/keys";
 import type {
   ChangePasswordRequest,
   UpdateMyConnectedAccountsRequest,
+  UpdateMyInstituteRequest,
   UpdateMyLanguageRequest,
   UpdateMyProfileRequest,
   UpdateNotificationPreferencesRequest,
@@ -37,6 +38,18 @@ export function useUpdateMyProfileMutation() {
     onSuccess: (response) => {
       queryClient.setQueryData(queryKeys.me.profile(), response);
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
+    },
+  });
+}
+
+export function useUpdateMyInstituteMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateMyInstituteRequest) => api.auth.updateInstitute(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.instituteStudents.batches() });
     },
   });
 }

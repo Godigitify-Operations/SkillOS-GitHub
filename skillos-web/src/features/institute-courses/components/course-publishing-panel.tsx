@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ChevronDown,
   Globe,
   Megaphone,
@@ -9,11 +10,13 @@ import {
   Pin,
   Plus,
   Save,
+  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill, DotPill } from "@/components/shared/status-pill";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,9 +30,11 @@ import type {
 } from "@/services/institute-courses-api";
 import {
   useCourseAnnouncements,
+  useDeleteCourseAnnouncement,
   useSaveCourseAnnouncement,
   useSetCoursePublication,
 } from "../hooks/use-course-publishing";
+import { isValidVideoSource } from "../lib/media-url";
 
 export function CoursePublishingPanel({
   course,
@@ -37,6 +42,47 @@ export function CoursePublishingPanel({
   course: InstituteCourseDetailDto;
 }) {
   const publication = useSetCoursePublication(course.courseId, course.slug);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const readinessIssues = useMemo(() => {
+    const issues: string[] = [];
+    const modules = course.modules ?? [];
+    if (modules.length === 0) {
+      issues.push("Add at least one curriculum module.");
+    } else {
+      const totalItems = modules.reduce(
+        (sum, m) =>
+          sum + (m.lectures?.length ?? 0) + (m.labs?.length ?? 0) + (m.assignments?.length ?? 0),
+        0,
+      );
+      if (totalItems === 0) {
+        issues.push("Add at least one lecture, lab, or assignment.");
+      }
+      const brokenLecture = modules
+        .flatMap((m) => m.lectures ?? [])
+        .find((lec) => Boolean(lec.videoBlob?.trim()) && !isValidVideoSource(lec.videoBlob));
+      if (brokenLecture) {
+        issues.push(`Lecture "${brokenLecture.title}" has an invalid video URL.`);
+      }
+    }
+    return issues;
+  }, [course.modules]);
+
+  const canPublish = course.isPublished || readinessIssues.length === 0;
+
+  const handleConfirmToggle = () => {
+    const nextPublished = !course.isPublished;
+    publication.mutate(nextPublished, {
+      onSuccess: () => {
+        setConfirmOpen(false);
+        toast.success(nextPublished ? "Course published" : "Course unpublished");
+      },
+      onError: (error: Error) => {
+        setConfirmOpen(false);
+        toast.error(error.message);
+      },
+    });
+  };
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
@@ -64,25 +110,23 @@ export function CoursePublishingPanel({
                 ? "Published to students in the assigned batch and semester."
                 : "Draft — students in the assigned batch cannot open this course yet."}
             </p>
+            {!course.isPublished && readinessIssues.length > 0 && (
+              <div className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>Not ready to publish: {readinessIssues.join(" ")}</span>
+              </div>
+            )}
           </div>
         </div>
 
         <Button
-          disabled={publication.isPending}
+          disabled={publication.isPending || !canPublish}
           variant={course.isPublished ? "outline" : "default"}
           className={cn(
             "h-10 shrink-0 self-start rounded-full px-5 text-[15px] font-semibold sm:self-center",
             !course.isPublished && "bg-brand text-white hover:bg-brand-hover",
           )}
-          onClick={() =>
-            publication.mutate(!course.isPublished, {
-              onSuccess: () =>
-                toast.success(
-                  course.isPublished ? "Course unpublished" : "Course published",
-                ),
-              onError: (error: Error) => toast.error(error.message),
-            })
-          }
+          onClick={() => setConfirmOpen(true)}
         >
           {publication.isPending
             ? "Saving…"
@@ -91,6 +135,21 @@ export function CoursePublishingPanel({
               : "Publish course"}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        variant={course.isPublished ? "warning" : undefined}
+        title={course.isPublished ? `Unpublish "${course.title}"?` : `Publish "${course.title}"?`}
+        description={
+          course.isPublished
+            ? "Students will no longer be able to access this course until you publish it again."
+            : "This will make the course and its curriculum visible to students in the assigned batch and semester."
+        }
+        confirmText={course.isPublished ? "Unpublish" : "Publish Course"}
+        loading={publication.isPending}
+        onConfirm={handleConfirmToggle}
+      />
 
       {course.programmeCourseId && (
         <AnnouncementEditor mappingId={course.programmeCourseId} />
@@ -108,6 +167,8 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
 
   const posts = useCourseAnnouncements(mappingId);
   const saveMutation = useSaveCourseAnnouncement(mappingId);
+  const removeAnnouncement = useDeleteCourseAnnouncement(mappingId);
+  const [deleteTarget, setDeleteTarget] = useState<ManagedCourseAnnouncement | null>(null);
 
   const resetForm = () => {
     setId(undefined);
@@ -385,15 +446,26 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
                             />
                           )}
                         </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs font-semibold"
-                          onClick={() => edit(post)}
-                        >
-                          <Pencil className="size-3" aria-hidden="true" />
-                          Edit
-                        </Button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-8 gap-1.5 rounded-full px-3 text-xs font-semibold"
+                            onClick={() => edit(post)}
+                          >
+                            <Pencil className="size-3" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-8 gap-1.5 rounded-full px-3 text-xs font-semibold text-rose-600 hover:border-rose-300 hover:bg-rose-50"
+                            onClick={() => setDeleteTarget(post)}
+                          >
+                            <Trash2 className="size-3" aria-hidden="true" />
+                            Delete
+                          </Button>
+                        </div>
                       </div>
                       <h4 className="mt-2 line-clamp-1 text-sm font-semibold text-foreground">
                         {post.title}
@@ -408,6 +480,28 @@ function AnnouncementEditor({ mappingId }: { mappingId: string }) {
             )}
           </div>
         </div>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(o) => !o && setDeleteTarget(null)}
+          variant="danger"
+          title={`Delete "${deleteTarget.title}"?`}
+          description="This permanently removes the announcement from this course."
+          confirmText="Delete Announcement"
+          loading={removeAnnouncement.isPending}
+          onConfirm={() => {
+            removeAnnouncement.mutate(deleteTarget.id, {
+              onSuccess: () => {
+                if (id === deleteTarget.id) resetForm();
+                setDeleteTarget(null);
+                toast.success("Announcement deleted");
+              },
+              onError: (error: Error) => toast.error(error.message),
+            });
+          }}
+        />
       )}
     </div>
   );

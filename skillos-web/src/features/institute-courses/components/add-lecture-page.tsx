@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
   ArrowLeft,
+  CheckCircle2,
   Clock,
   Edit3,
   ExternalLink,
@@ -22,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,7 +35,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -45,7 +46,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { resolveMediaUrl } from "../lib/media-url";
+import { isValidVideoSource, resolveMediaUrl } from "../lib/media-url";
 import {
   formatVideoDurationLabel,
   getVideoDurationSeconds,
@@ -294,11 +295,12 @@ function LectureForm({
   };
 
   const handleSaveReplaceUrl = () => {
-    if (!replaceUrlInput.trim()) {
-      toast.error("Please enter a valid video link or streaming URL");
+    const trimmed = replaceUrlInput.trim();
+    if (!trimmed || !isValidVideoSource(trimmed)) {
+      toast.error("Please enter a valid http(s) video URL (e.g. https://...)");
       return;
     }
-    setVideoBlob(replaceUrlInput.trim());
+    setVideoBlob(trimmed);
     setIsReplaceModalOpen(false);
     toast.success("Video URL updated");
   };
@@ -321,6 +323,11 @@ function LectureForm({
 
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Please complete all required fields");
+      return;
+    }
+
+    if (videoBlob.trim() && !isValidVideoSource(videoBlob)) {
+      toast.error("Please enter a valid http(s) video URL or upload a video file.");
       return;
     }
 
@@ -375,30 +382,43 @@ function LectureForm({
     isEditing && !fromModules ? "Back to Lecture Details" : "Back to Modules";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-16">
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col gap-3">
-        <Link
-          href={backLink}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors w-fit"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>{backLabel}</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Link
+            href={backLink}
+            className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>{backLabel}</span>
+          </Link>
+          {courseDetail?.title && (
+            <>
+              <span>/</span>
+              <Link
+                href={`${coursesBasePath}/${encodeURIComponent(slug)}`}
+                className="truncate max-w-[220px] hover:text-foreground transition-colors"
+              >
+                {courseDetail.title}
+              </Link>
+            </>
+          )}
+        </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
               <Video className="size-5" />
             </div>
             <div>
-              <div className="flex flex-wrap items-end gap-2.5">
-                <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {isEditing ? "Edit Lecture" : "Add New Lecture"}
                 </h1>
-                <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                <Badge variant="outline" className="text-xs font-semibold text-brand border-brand/20 bg-brand/5">
                   {courseDetail?.courseCode ?? "Course"}
-                </span>
+                </Badge>
               </div>
               <p className="text-sm text-muted-foreground mt-0.5">
                 {isEditing
@@ -413,7 +433,7 @@ function LectureForm({
               type="button"
               variant="outline"
               onClick={() => router.push(backLink)}
-              className="h-10 rounded-full px-5 text-[15px] font-semibold cursor-pointer"
+              className="h-9 rounded-xl px-4 text-sm font-semibold cursor-pointer"
             >
               Cancel
             </Button>
@@ -421,7 +441,7 @@ function LectureForm({
               type="button"
               disabled={createLectureMutation.isPending || updateLectureMutation.isPending || isUploading}
               onClick={handleSubmit}
-              className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover cursor-pointer"
+              className="h-9 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-2xs hover:bg-brand-light gap-1.5 cursor-pointer"
             >
               {createLectureMutation.isPending || updateLectureMutation.isPending ? (
                 <>
@@ -430,8 +450,8 @@ function LectureForm({
                 </>
               ) : (
                 <>
+                  <CheckCircle2 className="size-4" />
                   {isEditing ? "Save Changes" : "Create Lecture"}
-                  <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
                 </>
               )}
             </Button>
@@ -444,10 +464,10 @@ function LectureForm({
         {/* Left Column (2 Cols) */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           {/* Card 1: Lecture Identification */}
-          <Card className="gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
-            <div className="flex items-center gap-3 pb-3.5 border-b border-border/60">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
-                <Folder className="size-4.5" />
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs flex flex-col gap-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-border/60">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <Folder className="size-4" />
               </div>
               <div>
                 <h3 className="text-base font-semibold text-foreground">Lecture Details</h3>
@@ -459,29 +479,23 @@ function LectureForm({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Module Selection */}
-              <Field
-                label="Target Curriculum Module"
-                htmlFor="lecture-module"
-                required
-                className="sm:col-span-2"
-              >
+              <div className="sm:col-span-2 flex flex-col gap-1.5">
+                <Label className="text-sm font-medium text-foreground">
+                  Target Curriculum Module <span className="text-destructive">*</span>
+                </Label>
                 <Select
                   disabled={isEditing}
                   value={activeModuleId}
                   onValueChange={(val) => {
                     if (val) setSelectedModuleId(val);
                   }}
-                  modal={false}
                 >
-                  <SelectTrigger
-                    id="lecture-module"
-                    className="h-8 data-[size=default]:h-8 w-full justify-between rounded-md border-input bg-background px-2.5 py-1 text-base font-normal shadow-none md:text-sm"
-                  >
+                  <SelectTrigger className="h-10 w-full justify-between rounded-xl text-sm">
                     <SelectValue placeholder="Select target module">
                       {selectedModule?.title || "Choose a module"}
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent style={{ maxHeight: "200px" }}>
+                  <SelectContent>
                     {modules.map((m, idx) => (
                       <SelectItem key={m.moduleId || idx} value={m.moduleId || String(idx)}>
                         {m.title || `Module ${idx + 1}`}
@@ -489,66 +503,67 @@ function LectureForm({
                     ))}
                   </SelectContent>
                 </Select>
-              </Field>
+              </div>
 
               {/* Lecture Title */}
-              <Field
-                label="Lecture Title"
-                htmlFor="lecture-title"
-                required
-                className="sm:col-span-2"
-              >
+              <div className="sm:col-span-2 flex flex-col gap-1.5">
+                <Label className="text-sm font-medium text-foreground">
+                  Lecture Title <span className="text-destructive">*</span>
+                </Label>
                 <Input
-                  id="lecture-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Asymptotic Analysis & Big-O Notation"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
-              </Field>
+              </div>
 
               {/* Lecture Number */}
-              <Field
-                label="Lecture Number"
-                htmlFor="lecture-number"
-                labelAction={<span className="text-xs leading-5 text-muted-foreground">Auto-formatted</span>}
-              >
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium text-foreground">
+                    Lecture Number
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Auto-formatted
+                  </span>
+                </div>
                 <Input
-                  id="lecture-number"
                   value={lectureNumber}
                   onChange={(e) => setLectureNumber(e.target.value)}
                   placeholder={suggestedLectureNumber}
-                  className="font-mono"
+                  className="h-10 rounded-xl text-sm font-mono font-medium"
                 />
-              </Field>
+              </div>
 
               {/* Duration Minutes */}
-              <Field
-                label={
-                  <span className="inline-flex items-center gap-1.5">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     <Clock className="size-3.5 text-muted-foreground" />
                     Duration
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Auto-detected on upload
                   </span>
-                }
-                htmlFor="lecture-duration"
-                labelAction={<span className="text-xs leading-5 text-muted-foreground">Auto-detected on upload</span>}
-              >
+                </div>
                 <Input
-                  id="lecture-duration"
                   type="text"
                   value={durationFormatted}
                   onChange={(e) => setDurationFormatted(e.target.value)}
                   placeholder="e.g. 25 sec or 12 min"
+                  className="h-10 rounded-xl text-sm font-medium"
                 />
-              </Field>
+              </div>
             </div>
           </Card>
 
           {/* Card 2: Video Media & Streaming Setup */}
-          <Card className="gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
-            <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs flex flex-col gap-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border/60">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
-                  <FileVideo className="size-4.5" />
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600">
+                  <FileVideo className="size-4" />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-foreground">Video Stream &amp; Media</h3>
@@ -561,9 +576,10 @@ function LectureForm({
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
+                    size="sm"
                     onClick={handleOpenReplaceModal}
-                    className="h-8 rounded-full border-brand/25 bg-brand-soft px-3 text-xs font-semibold text-brand gap-1.5 hover:bg-brand/15"
+                    className="h-8 px-3 rounded-lg text-xs text-brand hover:text-brand hover:bg-brand-tint gap-1.5 font-medium"
                   >
                     <Edit3 className="size-3.5" />
                     Replace Video
@@ -571,12 +587,13 @@ function LectureForm({
                   <Button
                     type="button"
                     variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setVideoBlob("");
                       setDurationFormatted("");
                       lastDetectedUrlRef.current = "";
                     }}
-                    className="h-8 rounded-full px-3 text-xs font-semibold text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5"
+                    className="h-8 px-3 rounded-lg text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 font-medium"
                   >
                     <Trash2 className="size-3.5" />
                     Remove Video
@@ -585,8 +602,8 @@ function LectureForm({
               )}
             </div>
 
-            {/* Video Player Preview (matches LectureDetailPage) */}
-            {videoBlob ? (
+            {/* Video Player Preview (only when videoBlob is a valid URL or uploaded blob path) */}
+            {videoBlob && isValidVideoSource(videoBlob) ? (
               <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black shadow-inner flex items-center justify-center">
                 {youtubeUrl ? (
                   <iframe
@@ -632,26 +649,32 @@ function LectureForm({
                   label="Video Stream URL (YouTube or Direct Link)"
                   htmlFor="lecture-video-url"
                   description="Paste a YouTube URL or direct link. Alternatively, upload an MP4/WebM video below."
+                  error={
+                    videoBlob.trim() && !isValidVideoSource(videoBlob)
+                      ? "Enter a valid http(s) URL (e.g. https://www.youtube.com/watch?v=... or https://cdn.example.com/lecture.mp4)"
+                      : undefined
+                  }
                 >
                   <Input
-                    id="lecture-video-url"
                     value={videoBlob}
                     onChange={(e) => {
                       setVideoBlob(e.target.value);
                     }}
+                    aria-invalid={Boolean(videoBlob.trim() && !isValidVideoSource(videoBlob))}
                     placeholder="https://www.youtube.com/watch?v=... or https://cdn.example.com/lecture.mp4"
-                    className="font-mono"
+                    className="h-10 rounded-xl text-sm font-mono"
                   />
+                  <span className="text-xs text-muted-foreground">
+                    Paste a YouTube URL or direct link. Alternatively, upload an MP4/WebM video below.
+                  </span>
                 </Field>
 
                 {/* Upload Area */}
                 <div className="flex flex-col gap-2">
-                  <div className="flex min-h-5 items-center">
-                    <Label className="leading-5 text-foreground">
-                      Or Upload Video File
-                    </Label>
-                  </div>
-                  <div className="relative border-2 border-dashed border-border/80 hover:border-brand/40 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2 bg-muted/25 transition-colors">
+                  <Label className="text-sm font-medium text-foreground">
+                    Or Upload Video File
+                  </Label>
+                  <div className="relative border-2 border-dashed border-border/80 hover:border-brand/40 rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-2 bg-muted/10 transition-colors">
                     <input
                       type="file"
                       accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
@@ -663,7 +686,7 @@ function LectureForm({
                         if (file) handleFileUpload(file);
                       }}
                     />
-                    <div className="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand">
+                    <div className="flex size-10 items-center justify-center rounded-full bg-brand/10 text-brand">
                       {isUploading ? (
                         <Loader2 className="size-5 animate-spin" />
                       ) : (
@@ -695,13 +718,13 @@ function LectureForm({
 
         {/* Right Column (1 Col): Settings */}
         <div className="flex flex-col gap-6">
-          <Card className="gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <Card className="rounded-2xl border border-border p-5 shadow-2xs flex flex-col gap-4">
             <h3 className="text-base font-semibold text-foreground border-b border-border/60 pb-3">
               Access &amp; Visibility
             </h3>
 
             {/* Free Preview Toggle */}
-            <div className="flex items-start justify-between gap-3 p-3.5 rounded-xl border border-border/70 bg-muted/25">
+            <div className="flex items-start justify-between gap-3 p-3 rounded-xl border border-border bg-muted/10">
               <div className="flex flex-col gap-0.5">
                 <Label htmlFor="free-preview" className="text-sm font-medium text-foreground cursor-pointer">
                   Free Preview
@@ -725,7 +748,7 @@ function LectureForm({
 
       {/* Replace Lecture Video Dialog */}
       <Dialog open={isReplaceModalOpen} onOpenChange={setIsReplaceModalOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 sm:p-7">
+        <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">
               Replace Lecture Video
@@ -736,13 +759,13 @@ function LectureForm({
           </DialogHeader>
 
           {/* Mode Switcher */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-muted/40 rounded-full border border-border/80">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-muted/40 rounded-xl border border-border/80">
             <button
               type="button"
               onClick={() => setReplaceMode("url")}
-              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${replaceMode === "url"
-                  ? "bg-brand text-white shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${replaceMode === "url"
+                ? "bg-card text-foreground shadow-2xs border border-border"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <LinkIcon className="size-3.5" />
@@ -751,9 +774,9 @@ function LectureForm({
             <button
               type="button"
               onClick={() => setReplaceMode("file")}
-              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${replaceMode === "file"
-                  ? "bg-brand text-white shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+              className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all ${replaceMode === "file"
+                ? "bg-card text-foreground shadow-2xs border border-border"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <Upload className="size-3.5" />
@@ -763,36 +786,37 @@ function LectureForm({
 
           <div className="space-y-4 py-2">
             {replaceMode === "url" ? (
-              <Field
-                label="Video URL / Stream Link"
-                htmlFor="replace-video-url"
-                description="Supports YouTube, Vimeo, or direct cloud MP4 streaming links."
-              >
+              <div className="space-y-2">
+                <Label htmlFor="replace-video-url" className="text-sm font-medium text-foreground">
+                  Video URL / Stream Link
+                </Label>
                 <Input
                   id="replace-video-url"
                   placeholder="https://www.youtube.com/watch?v=... or https://.../video.mp4"
                   value={replaceUrlInput}
                   onChange={(e) => setReplaceUrlInput(e.target.value)}
+                  className="h-10 rounded-xl text-sm"
                 />
-              </Field>
+                <p className="text-xs text-muted-foreground">
+                  Supports YouTube, Vimeo, or direct cloud MP4 streaming links.
+                </p>
+              </div>
             ) : (
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-foreground">
                   Upload MP4 / WebM File
                 </Label>
-                <input
-                  ref={replaceFileInputRef}
-                  type="file"
-                  accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
-                  className="hidden"
-                  onChange={handleReplaceFileUpload}
-                />
-                <button
-                  type="button"
-                  aria-label="Choose a lecture video file"
+                <div
                   onClick={() => replaceFileInputRef.current?.click()}
-                  className="w-full border-2 border-dashed border-border hover:border-brand/50 rounded-xl p-6 text-center cursor-pointer bg-muted/25 transition-colors flex flex-col items-center justify-center gap-2"
+                  className="border-2 border-dashed border-border hover:border-brand/50 rounded-xl p-6 text-center cursor-pointer bg-muted/10 transition-colors flex flex-col items-center justify-center gap-2"
                 >
+                  <input
+                    ref={replaceFileInputRef}
+                    type="file"
+                    accept={ALLOWED_LECTURE_VIDEO_EXTENSIONS.join(",")}
+                    className="hidden"
+                    onChange={handleReplaceFileUpload}
+                  />
                   {isUploading ? (
                     <>
                       <Loader2 className="size-6 text-brand animate-spin" />
@@ -812,18 +836,18 @@ function LectureForm({
                       <span className="text-xs text-muted-foreground">Supported: MP4, WebM, MOV</span>
                     </>
                   )}
-                </button>
+                </div>
               </div>
             )}
           </div>
 
-          <DialogFooter className="border-t-0 bg-transparent p-0 gap-2.5">
+          <DialogFooter className="gap-2.5">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsReplaceModalOpen(false)}
               disabled={isUploading}
-              className="h-10 rounded-full px-5 text-[15px] font-semibold"
+              className="h-9 rounded-xl px-4 text-sm font-medium"
             >
               Cancel
             </Button>
@@ -832,10 +856,9 @@ function LectureForm({
                 type="button"
                 onClick={handleSaveReplaceUrl}
                 disabled={isUploading}
-                className="group h-10 gap-2 rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover"
+                className="h-9 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light"
               >
                 Apply Video URL
-                <FluidArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
               </Button>
             )}
           </DialogFooter>

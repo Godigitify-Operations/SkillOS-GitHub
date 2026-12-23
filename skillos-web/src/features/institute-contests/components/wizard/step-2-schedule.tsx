@@ -36,6 +36,7 @@ import {
 interface Step2Props {
   state: ContestWizardState;
   onChange: (patch: Partial<ContestWizardState>) => void;
+  errors?: Record<string, string>;
 }
 
 function LanguageLogo({ id }: { id: WizardLanguageCard["id"] }) {
@@ -81,7 +82,7 @@ function LanguageLogo({ id }: { id: WizardLanguageCard["id"] }) {
   );
 }
 
-export function Step2Schedule({ state, onChange }: Step2Props) {
+export function Step2Schedule({ state, onChange, errors }: Step2Props) {
   const toggleLanguage = (langId: WizardLanguageCard["id"]) => {
     onChange({
       languages: state.languages.includes(langId)
@@ -165,8 +166,15 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   type="datetime-local"
                   value={state.startDateTime}
                   onChange={(e) => handleScheduleChange({ startDateTime: e.target.value })}
-                  className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs"
+                  aria-invalid={Boolean(errors?.startDateTime)}
+                  className={cn(
+                    "mt-1.5 h-9 rounded-[10px] bg-[#F9FBFF] text-xs",
+                    errors?.startDateTime ? "border-destructive" : "border-[#E3E0F3]",
+                  )}
                 />
+                {errors?.startDateTime && (
+                  <p className="mt-1 text-xs font-medium text-destructive">{errors.startDateTime}</p>
+                )}
               </div>
 
               <div>
@@ -178,8 +186,15 @@ export function Step2Schedule({ state, onChange }: Step2Props) {
                   type="datetime-local"
                   value={state.endDateTime}
                   onChange={(e) => handleScheduleChange({ endDateTime: e.target.value })}
-                  className="mt-1.5 h-9 rounded-[10px] border-[#E3E0F3] bg-[#F9FBFF] text-xs"
+                  aria-invalid={Boolean(errors?.endDateTime)}
+                  className={cn(
+                    "mt-1.5 h-9 rounded-[10px] bg-[#F9FBFF] text-xs",
+                    errors?.endDateTime ? "border-destructive" : "border-[#E3E0F3]",
+                  )}
                 />
+                {errors?.endDateTime && (
+                  <p className="mt-1 text-xs font-medium text-destructive">{errors.endDateTime}</p>
+                )}
               </div>
             </div>
 

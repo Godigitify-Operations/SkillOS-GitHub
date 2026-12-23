@@ -257,3 +257,31 @@ export function useDeleteInstituteCourse() {
     },
   });
 }
+
+export function useDeleteCourseModule(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (moduleId: string) => api.instituteCourses.deleteModule(slug, moduleId),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteCourseLecture(slug: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (lectureId: string) => api.instituteCourses.deleteLecture(slug, lectureId),
+    onSuccess: () => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.detail(slug) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.lists() }),
+      ]);
+    },
+  });
+}

@@ -383,7 +383,7 @@ export function Step5Review({
         <div>
           <p className="text-[15px] font-bold text-emerald-800">Ready to Launch!</p>
           <p className="text-xs text-emerald-700">
-            All 4 stages are completed and validated. You can now publish the contest.
+            All 5 steps are completed and validated. You can now publish the contest.
           </p>
         </div>
       </div>

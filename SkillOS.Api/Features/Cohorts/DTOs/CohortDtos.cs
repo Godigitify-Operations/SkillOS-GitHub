@@ -42,6 +42,8 @@ public class CohortListItemDto
     public int? MaxSeats { get; set; }
     public int? MinSeats { get; set; }
     public int EnrolledCount { get; set; }
+    public int PendingInviteCount { get; set; }
+    public bool HasAttachedData { get; set; }
     public int? SeatsLeft { get; set; }
     public string EnrollmentState { get; set; } = "Open";
     public string? ProgressLabel { get; set; }
@@ -88,6 +90,7 @@ public class CohortMemberDto
     public Guid LearnerId { get; set; }
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string? RollNumber { get; set; }
     public string? AvatarUrl { get; set; }
     public CohortMemberStatus Status { get; set; }
     public DateTime JoinedAt { get; set; }
@@ -105,6 +108,8 @@ public class CohortProgrammeLookupDto
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Code { get; set; }
+    public decimal? DurationYears { get; set; }
+    public int MaxSemesters { get; set; }
 }
 
 public class CohortUniversityLookupDto

@@ -55,7 +55,10 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
         RuleFor(x => x.CohortIds).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
         RuleFor(x => x.Domains).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
         RuleFor(x => x.Environments).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
-        RuleFor(x => x.Languages).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+        RuleFor(x => x.Languages)
+            .NotNull().WithErrorCode(ErrorCodes.Validation.Required)
+            .Must(langs => langs is null || langs.All(l => !string.IsNullOrWhiteSpace(l) && ContestStarterTemplates.FunctionRunnerLanguages.Contains(l.Trim().ToLowerInvariant())))
+            .WithMessage("One or more selected programming languages are not supported.");
         RuleFor(x => x.Problems).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
 
         RuleFor(x => x.EndAtUtc)
@@ -73,7 +76,12 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
         {
             problem.RuleFor(p => p.Code).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Title).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(200).WithErrorCode(ErrorCodes.Validation.MaxLength);
-            problem.RuleFor(p => p.Description).MaximumLength(16384).WithErrorCode(ErrorCodes.Validation.MaxLength);
+            problem.RuleFor(p => p.Description)
+                .NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
+                .Must(d => !string.IsNullOrWhiteSpace(System.Text.RegularExpressions.Regex.Replace(d ?? string.Empty, "<[^>]*>", " ")))
+                .WithErrorCode(ErrorCodes.Validation.Required)
+                .WithMessage("Problem description is required.")
+                .MaximumLength(16384).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Difficulty).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required).MaximumLength(20).WithErrorCode(ErrorCodes.Validation.MaxLength);
             problem.RuleFor(p => p.Points).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
             problem.RuleFor(p => p.TestCasesCount).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
@@ -116,7 +124,10 @@ public sealed class CreateInstituteContestValidator : LocalizedValidatorBase<Cre
                     .MaximumLength(ContestStatusRules.MaxTestCaseTextLength)
                     .WithErrorCode(ErrorCodes.Validation.MaxLength);
                 testCase.RuleFor(tc => tc.ExpectedOutput)
-                    .NotNull().WithErrorCode(ErrorCodes.Validation.Required)
+                    .NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
+                    .Must(s => !string.IsNullOrWhiteSpace(s))
+                    .WithErrorCode(ErrorCodes.Validation.Required)
+                    .WithMessage("Expected output is required for each test case.")
                     .MaximumLength(ContestStatusRules.MaxTestCaseTextLength)
                     .WithErrorCode(ErrorCodes.Validation.MaxLength);
                 testCase.RuleFor(tc => tc.PointsWeight)

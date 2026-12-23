@@ -16,6 +16,7 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
     private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
     private readonly IStudentInvitationRepository _studentInvitationRepository;
+    private readonly IProgrammeCourseRepository _programmeCourseRepository;
     private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
@@ -25,6 +26,7 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
         ICohortMentorRepository cohortMentorRepository,
         IMentorInvitationRepository mentorInvitationRepository,
         IStudentInvitationRepository studentInvitationRepository,
+        IProgrammeCourseRepository programmeCourseRepository,
         ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
@@ -33,6 +35,7 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
         _cohortMentorRepository = cohortMentorRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
         _studentInvitationRepository = studentInvitationRepository;
+        _programmeCourseRepository = programmeCourseRepository;
         _tenantScope = tenantScope;
         _localizer = localizer;
     }
@@ -64,6 +67,26 @@ public class DeleteCohortHandler : IRequestHandler<DeleteCohortCommand, ErrorOr<
             return Error.Conflict(
                 ErrorCodes.Cohort.CannotDeleteWithMembers,
                 _localizer[ErrorCodes.Cohort.CannotDeleteWithMembers]);
+        }
+
+        var hasPendingStudentInvites = await _studentInvitationRepository.Get()
+            .AnyAsync(si => si.CohortId == cohort.Id && !si.IsDeleted && si.Status == InvitationStatus.Pending, cancellationToken);
+        var hasMentors = await _cohortMentorRepository.Get()
+            .AnyAsync(cm => cm.CohortId == cohort.Id && !cm.IsDeleted, cancellationToken);
+        var hasPendingMentorInvites = await _mentorInvitationRepository.Get()
+            .AnyAsync(mi => mi.CohortId == cohort.Id && !mi.IsDeleted && mi.Status == InvitationStatus.Pending, cancellationToken);
+        var hasLinkedCourses = cohort.CourseId.HasValue || await _programmeCourseRepository.Get()
+            .AnyAsync(pc => pc.CohortId == cohort.Id && !pc.IsDeleted, cancellationToken);
+
+        if (hasPendingStudentInvites || hasMentors || hasPendingMentorInvites || hasLinkedCourses)
+        {
+            var attachedParts = new List<string>();
+            if (hasPendingStudentInvites) attachedParts.Add("pending student invitations");
+            if (hasMentors || hasPendingMentorInvites) attachedParts.Add("assigned or invited mentors");
+            if (hasLinkedCourses) attachedParts.Add("associated courses");
+            return Error.Conflict(
+                ErrorCodes.Cohort.CannotDeleteWithMembers,
+                $"Cannot delete batch '{cohort.Name}' because it still has {string.Join(", ", attachedParts)}. Remove or reassign them before deleting.");
         }
 
         if (cohort.Status == CohortStatus.InProgress || cohort.Status == CohortStatus.Completed)

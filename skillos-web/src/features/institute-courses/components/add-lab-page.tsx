@@ -213,6 +213,12 @@ export function AddLabPage({ slug, labId }: Props) {
       : labsTabHref;
 
   const { data: courseDetail, isLoading: isDetailLoading } = useCourseContentManagerDetail(slug);
+
+  useEffect(() => {
+    if (courseDetail?.title) {
+      document.title = `${isEditing ? "Edit Lab" : "Add Lab"} — ${courseDetail.title}`;
+    }
+  }, [courseDetail?.title, isEditing]);
   const modules = courseDetail?.modules ?? [];
 
   const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || "");
@@ -471,9 +477,14 @@ export function AddLabPage({ slug, labId }: Props) {
     }
 
     if (supportsTestCases) {
-      const invalidCase = testCases.find((tc) => !tc.title.trim());
-      if (invalidCase) {
+      const invalidTitleCase = testCases.find((tc) => !tc.title.trim());
+      if (invalidTitleCase) {
         toast.error("Each test case must have a title.");
+        return;
+      }
+      const invalidOutputCase = testCases.find((tc) => !tc.expectedOutput.trim());
+      if (invalidOutputCase) {
+        toast.error("Each test case must have a non-empty expected output.");
         return;
       }
     }

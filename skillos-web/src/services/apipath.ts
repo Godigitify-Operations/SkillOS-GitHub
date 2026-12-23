@@ -15,6 +15,7 @@ export const API_PATH = {
     PUBLICATION: "institute/courses/{id}/publication",
     ANNOUNCEMENTS: "institute/course-announcements",
     ANNOUNCEMENT_LIST: "institute/course-announcements/{id}",
+    ANNOUNCEMENT_BY_ID: "institute/course-announcements/{id}",
   },
   LEARNER_COURSES: {
     LIST: "learner/courses",
@@ -169,6 +170,7 @@ export const API_PATH = {
     DEPARTMENTS: "institute/departments",
     META: "institute/course-metadata",
     MODULES: "institute/courses/{slug}/modules",
+    MODULE_BY_ID: "institute/courses/{slug}/modules/{id}",
     MEDIA_UPLOAD: "institute/media/upload",
     MEDIA_UPLOAD_URL: "institute/media/upload-url",
     MEDIA_CONFIRM: "institute/media/confirm",
@@ -187,6 +189,11 @@ export const API_PATH = {
     BATCHES: "institute/students/batches",
     INVITE: "institute/students/invite",
     INVITATION_TEMPLATE: "institute/students/invitation-template",
+    UPDATE_ROLL_NUMBER: "institute/students/{id}/roll-number",
+    RESEND_INVITE: (id: string) => `institute/students/${id}/resend-invite`,
+    REVOKE: (id: string) => `institute/students/${id}/revoke`,
+    REMOVE: "institute/students/{id}",
+    MOVE_BATCH: (id: string) => `institute/students/${id}/move-batch`,
   },
 
   ADMIN_LEARNERS: {
@@ -221,6 +228,7 @@ export const API_PATH = {
 
   INSTITUTE_CONTESTS: {
     LIST: "institute/contests",
+    CHECK_CODE: "institute/contests/check-code",
     INSTITUTIONS: "institute/contest-lookups/institutions",
     PROBLEM_BANK: "institute/contest-lookups/problem-bank",
     BY_SLUG: "institute/contests/{slug}",
@@ -252,6 +260,9 @@ export const API_PATH = {
     VALIDATE: "auth/invitation/validate",
     ACTIVATE: "auth/invitation/activate",
   },
+  INSTITUTE_SETTINGS: {
+    ROOT: "institute/settings",
+  },
 
   SKILL_PASSPORTS: {
     ME: "skill-passports/me",
@@ -263,6 +274,9 @@ export const API_PATH = {
   },
   INSTITUTE_DASHBOARD: {
     OVERVIEW: "institute-admin/dashboard",
+  },
+  INSTITUTE_REPORTS: {
+    STUDENT_PERFORMANCE: "institute/reports/student-performance",
   },
   ADMIN_INSTITUTES: {
     SUMMARY: "admin/institutes/summary",

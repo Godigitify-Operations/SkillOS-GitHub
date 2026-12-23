@@ -23,6 +23,7 @@ import type {
 } from "@/services/institute-students-api";
 import { formatDisplayDate } from "@/lib/date-format";
 import { InviteStatusPill } from "@/components/shared/invite-status-pill";
+import { StudentRowActions } from "./student-row-actions";
 
 interface Props {
   students: InstituteStudentTableRowDto[];
@@ -158,6 +159,28 @@ export function StudentRosterTable({
                   : formatDisplayDate(student.createdAt)}
               </span>
             </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableSorting: false,
+        enableHiding: false,
+        enableColumnFilter: false,
+        header: () => <div className="text-right">Actions</div>,
+        cell: ({ row }) => {
+          const s = row.original;
+          return (
+            <StudentRowActions
+              student={{
+                id: s.id,
+                fullName: s.fullName,
+                email: s.email,
+                rollNumber: s.rollNumber,
+                cohortId: s.cohortId,
+                status: s.status,
+              }}
+            />
           );
         },
       },

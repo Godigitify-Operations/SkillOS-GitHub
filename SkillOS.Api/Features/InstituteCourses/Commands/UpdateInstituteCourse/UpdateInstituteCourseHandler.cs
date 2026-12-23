@@ -117,8 +117,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
                         _localizer[ErrorCodes.Cohort.NotFound]);
                 }
 
-                if (cohort.ProgrammeId != request.DepartmentId || !cohort.IsActive ||
-                    (!cohort.Semesters.Contains(request.Semester) && cohort.CurrentSemester != request.Semester))
+                if (cohort.ProgrammeId != request.DepartmentId || !cohort.IsActive)
                 {
                     return Error.Validation(
                         ErrorCodes.Cohort.ProgrammeMismatch,

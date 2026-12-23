@@ -103,6 +103,17 @@ function ProgrammeFormModalInner({
     programme?.status ?? ProgrammeStatus.Active,
   );
 
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const selectedUniversity = (lookups?.universities ?? []).find(
     (u) => u.id === universityId,
   );
@@ -115,15 +126,14 @@ function ProgrammeFormModalInner({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const nextErrors: Record<string, string> = {};
     const trimmedName = name.trim();
     if (!trimmedName) {
-      toast.error("Programme name is required.");
-      return;
+      nextErrors.name = "Programme name is required.";
     }
 
     if (lookups?.isSuperAdmin && !universityId) {
-      toast.error("Please select a university.");
-      return;
+      nextErrors.universityId = "Please select a university.";
     }
 
     const parsedDuration = durationYears.trim()
@@ -133,9 +143,15 @@ function ProgrammeFormModalInner({
       parsedDuration !== null &&
       (Number.isNaN(parsedDuration) || parsedDuration < 0.5 || parsedDuration > 15)
     ) {
-      toast.error("Duration must be between 0.5 and 15 years.");
+      nextErrors.durationYears = "Duration must be between 0.5 and 15 years.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      toast.error(Object.values(nextErrors)[0]);
       return;
     }
+    setErrors({});
 
     const commonPayload = {
       name: trimmedName,
@@ -202,9 +218,17 @@ function ProgrammeFormModalInner({
               </Label>
               <Select
                 value={universityId}
-                onValueChange={(v) => setUniversityId(v ?? "")}
+                onValueChange={(v) => {
+                  setUniversityId(v ?? "");
+                  clearError("universityId");
+                }}
               >
-                <SelectTrigger id="prog-university" size="lg" className={SELECT_TRIGGER_CLASS}>
+                <SelectTrigger
+                  id="prog-university"
+                  size="lg"
+                  aria-invalid={Boolean(errors.universityId)}
+                  className={SELECT_TRIGGER_CLASS}
+                >
                   <SelectValue placeholder="Select university">
                     {selectedUniversity?.name || "Select university"}
                   </SelectValue>
@@ -217,6 +241,9 @@ function ProgrammeFormModalInner({
                   ))}
                 </SelectContent>
               </Select>
+              {errors.universityId && (
+                <p className="text-xs font-medium text-destructive">{errors.universityId}</p>
+              )}
             </div>
           )}
 
@@ -228,12 +255,19 @@ function ProgrammeFormModalInner({
             <Input
               id="prog-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                clearError("name");
+              }}
               placeholder="e.g. B.Tech Computer Science"
               maxLength={250}
+              aria-invalid={Boolean(errors.name)}
               className={INPUT_CLASS}
               required
             />
+            {errors.name && (
+              <p className="text-xs font-medium text-destructive">{errors.name}</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -311,10 +345,17 @@ function ProgrammeFormModalInner({
                 min="0.5"
                 max="15"
                 value={durationYears}
-                onChange={(e) => setDurationYears(e.target.value)}
+                onChange={(e) => {
+                  setDurationYears(e.target.value);
+                  clearError("durationYears");
+                }}
                 placeholder="e.g. 4"
+                aria-invalid={Boolean(errors.durationYears)}
                 className={INPUT_CLASS}
               />
+              {errors.durationYears && (
+                <p className="text-xs font-medium text-destructive">{errors.durationYears}</p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">

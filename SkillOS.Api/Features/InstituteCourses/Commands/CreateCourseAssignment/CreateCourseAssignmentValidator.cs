@@ -1,5 +1,6 @@
 using FluentValidation;
 using SkillOS.Api.Shared.Validation;
+using SkillOS.Domain.Enum;
 using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.InstituteCourses.Commands.CreateCourseAssignment;
@@ -28,5 +29,17 @@ public class CreateCourseAssignmentValidator : LocalizedValidatorBase<CreateCour
         RuleFor(x => x.Visibility)
             .IsInEnum()
             .WithErrorCode(ErrorCodes.Validation.InvalidRequest);
+
+        RuleFor(x => x.Description)
+            .Must(d => !string.IsNullOrWhiteSpace(System.Text.RegularExpressions.Regex.Replace(d ?? string.Empty, "<[^>]*>", " ")))
+            .When(x => x.Visibility == ContentVisibility.VisibleToStudents)
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .WithMessage("Instructions are required before publishing an assignment.");
+
+        RuleFor(x => x.DueDate)
+            .NotNull()
+            .When(x => x.Visibility == ContentVisibility.VisibleToStudents)
+            .WithErrorCode(ErrorCodes.Validation.Required)
+            .WithMessage("A due date is required before publishing an assignment.");
     }
 }

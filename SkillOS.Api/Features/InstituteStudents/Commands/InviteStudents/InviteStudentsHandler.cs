@@ -185,6 +185,43 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             .Distinct()
             .ToList();
 
+        if (resolvedCohort != null && resolvedCohort.MaxSeats.HasValue)
+        {
+            var activeMemberEmails = (await _cohortMemberRepository.Get()
+                .AsNoTracking()
+                .Where(m => m.CohortId == resolvedCohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active)
+                .Select(m => m.Learner != null && m.Learner.User != null ? m.Learner.User.Email : null)
+                .ToListAsync(cancellationToken))
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim().ToLowerInvariant())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var activeMemberCount = await _cohortMemberRepository.Get()
+                .AsNoTracking()
+                .CountAsync(m => m.CohortId == resolvedCohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
+
+            var pendingInviteEmails = (await _studentInvitationRepository.Get()
+                .AsNoTracking()
+                .Where(si => si.CohortId == resolvedCohort.Id && !si.IsDeleted && si.Status == InvitationStatus.Pending)
+                .Select(si => si.Email)
+                .ToListAsync(cancellationToken))
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e.Trim().ToLowerInvariant())
+                .Where(e => !activeMemberEmails.Contains(e))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var currentOccupiedSeats = activeMemberCount + pendingInviteEmails.Count;
+            var netNewSeats = candidateEmails.Count(e => !activeMemberEmails.Contains(e) && !pendingInviteEmails.Contains(e));
+
+            if (currentOccupiedSeats + netNewSeats > resolvedCohort.MaxSeats.Value)
+            {
+                var remainingSeats = Math.Max(0, resolvedCohort.MaxSeats.Value - currentOccupiedSeats);
+                return Error.Validation(
+                    ErrorCodes.Cohort.Full,
+                    $"Batch '{resolvedCohort.Name}' has {remainingSeats} seat(s) remaining (max capacity {resolvedCohort.MaxSeats.Value}), cannot add {netNewSeats} new student(s).");
+            }
+        }
+
         // Fetch existing invitations for these emails in this university (or global pool) to avoid duplicate records
         var targetUniversityId = university?.Id;
         var existingInvitations = await _studentInvitationRepository.Get()

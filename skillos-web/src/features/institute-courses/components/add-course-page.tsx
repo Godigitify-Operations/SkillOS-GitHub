@@ -153,11 +153,11 @@ export function AddCoursePage({
   );
 
   const availableSemesters = useMemo(() => {
-    if (!selectedBatch) return [];
-    if (selectedBatch.semesters && selectedBatch.semesters.length > 0) {
-      return [...new Set(selectedBatch.semesters)].sort((a, b) => a - b);
+    const base = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    if (selectedBatch?.semesters && selectedBatch.semesters.length > 0) {
+      return [...new Set([...selectedBatch.semesters, ...base])].sort((a, b) => a - b);
     }
-    return selectedBatch.currentSemester ? [selectedBatch.currentSemester] : [];
+    return base;
   }, [selectedBatch]);
 
   const selectedUniversityLabel = useMemo(() => {
@@ -179,22 +179,40 @@ export function AddCoursePage({
     return selectedBatch ? selectedBatch.name : "Select Batch / Cohort";
   }, [departmentId, batchId, selectedBatch]);
 
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleUniversityChange = (val: string | null) => {
     setUniversityId(val || "");
     setDepartmentId("");
     setBatchId("");
     setSemester("");
+    clearError("universityId");
+    clearError("departmentId");
+    clearError("batchId");
+    clearError("semester");
   };
 
   const handleProgrammeChange = (val: string | null) => {
     setDepartmentId(val || "");
     setBatchId("");
     setSemester("");
+    clearError("departmentId");
+    clearError("batchId");
+    clearError("semester");
   };
 
   const handleBatchChange = (val: string | null) => {
     setBatchId(val || "");
     setSemester("");
+    clearError("batchId");
+    clearError("semester");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -395,7 +413,10 @@ export function AddCoursePage({
               <Input
                 id="course-title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  clearError("title");
+                }}
                 placeholder="e.g. Design & Analysis of Algorithms"
                 aria-invalid={Boolean(errors.title)}
               />
@@ -412,7 +433,10 @@ export function AddCoursePage({
               <Input
                 id="course-code"
                 value={courseCode}
-                onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setCourseCode(e.target.value.toUpperCase());
+                  clearError("courseCode");
+                }}
                 placeholder="e.g. CS401"
                 className="font-mono uppercase placeholder:normal-case placeholder:font-sans"
                 aria-invalid={Boolean(errors.courseCode)}
@@ -531,7 +555,10 @@ export function AddCoursePage({
             >
               <Select
                 value={semester}
-                onValueChange={(val) => setSemester(val || "")}
+                onValueChange={(val) => {
+                  setSemester(val || "");
+                  clearError("semester");
+                }}
                 disabled={!batchId}
                 modal={false}
               >
@@ -573,7 +600,10 @@ export function AddCoursePage({
                 max="10"
                 value={credits}
                 placeholder="e.g. 4"
-                onChange={(e) => setCredits(e.target.value)}
+                onChange={(e) => {
+                  setCredits(e.target.value);
+                  clearError("credits");
+                }}
                 aria-invalid={Boolean(errors.credits)}
               />
             </Field>
@@ -682,7 +712,10 @@ export function AddCoursePage({
                 max="52"
                 value={durationWeeks}
                 placeholder="e.g. 16"
-                onChange={(e) => setDurationWeeks(e.target.value)}
+                onChange={(e) => {
+                  setDurationWeeks(e.target.value);
+                  clearError("durationWeeks");
+                }}
                 aria-invalid={Boolean(errors.durationWeeks)}
               />
             </Field>
@@ -702,7 +735,10 @@ export function AddCoursePage({
                 max="500"
                 value={totalHours}
                 placeholder="e.g. 60"
-                onChange={(e) => setTotalHours(e.target.value)}
+                onChange={(e) => {
+                  setTotalHours(e.target.value);
+                  clearError("totalHours");
+                }}
                 aria-invalid={Boolean(errors.totalHours)}
               />
             </Field>

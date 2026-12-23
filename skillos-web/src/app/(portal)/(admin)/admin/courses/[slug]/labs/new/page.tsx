@@ -6,10 +6,9 @@ interface Props {
 }
 
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: `Add Lab — ${slug}`,
+    title: "Add Lab",
     description: "Create a coding lab with learning content, starter code, and submission settings.",
   };
 }

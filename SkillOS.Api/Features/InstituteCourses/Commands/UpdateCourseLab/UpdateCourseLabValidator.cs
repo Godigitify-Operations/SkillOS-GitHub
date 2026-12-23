@@ -118,7 +118,11 @@ public class UpdateCourseLabValidator : LocalizedValidatorBase<UpdateCourseLabCo
             testCase.RuleFor(t => t.Title).NotEmpty().WithErrorCode(ErrorCodes.Validation.Required)
                 .MaximumLength(200).WithErrorCode(ErrorCodes.Validation.MaxLength);
             testCase.RuleFor(t => t.PointsWeight).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Validation.InvalidRange);
-            testCase.RuleFor(t => t.ExpectedOutput).NotNull().WithErrorCode(ErrorCodes.Validation.Required);
+            testCase.RuleFor(t => t.ExpectedOutput)
+                .NotEmpty()
+                .Must(s => !string.IsNullOrWhiteSpace(s))
+                .WithErrorCode(ErrorCodes.Validation.Required)
+                .WithMessage("Expected output is required for each test case.");
         });
     }
 }
