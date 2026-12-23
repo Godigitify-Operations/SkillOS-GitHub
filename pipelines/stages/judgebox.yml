@@ -10,13 +10,16 @@ stages:
       - job: build
         displayName: Build JudgeBox
         pool:
-          vmImage: ubuntu-latest
+          name: SkillOS-SelfHosted
 
         steps:
-          - task: UseDotNet@2
-            displayName: Use .NET SDK $(dotnetVersion)
-            inputs:
+          - template: ../steps/use-dotnet.yml
+            parameters:
               version: $(dotnetVersion)
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              zip: true
 
           # Only the JudgeBox project: it references nothing else in the solution, and restoring
           # the whole thing would make a JudgeBox deploy wait on (and fail with) the API.
@@ -40,15 +43,21 @@ stages:
               targetPath: $(Build.ArtifactStagingDirectory)/judgebox.zip
               artifact: judgebox
 
+          - template: ../steps/cleanup-workspace.yml
+
       - job: deploy
         displayName: Deploy JudgeBox
         dependsOn: build
         condition: succeeded()
         pool:
-          vmImage: ubuntu-latest
+          name: SkillOS-SelfHosted
 
         steps:
           - checkout: none
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              azureCli: true
 
           - task: DownloadPipelineArtifact@2
             displayName: Download artifact
@@ -102,3 +111,5 @@ stages:
             env:
               RESOURCE_GROUP: $(resourceGroup)
               JUDGEBOX_APP_NAME: $(judgeBoxAppName)
+
+          - template: ../steps/cleanup-workspace.yml

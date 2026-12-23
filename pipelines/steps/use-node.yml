@@ -1,0 +1,47 @@
+# Put a Node matching `version` (e.g. 22.x) on PATH, installing it only when the agent does not
+# already have one, and optionally bun on top of it.
+#
+# Same idea as use-dotnet.yml: the self-hosted agent keeps $(Agent.ToolsDirectory) between runs,
+# so a Node that NodeTool@0 installed once is reused. bun is installed with `npm install --global`
+# into that same Node's folder, so it is reused along with it.
+
+parameters:
+  - name: version
+    type: string
+  - name: bun
+    type: boolean
+    default: false
+
+steps:
+  - script: |
+      set -euo pipefail
+      PREFIX="${VERSION%x}"   # 22.x -> 22.
+      FOUND=$(ls -d "$(Agent.ToolsDirectory)/node/$PREFIX"*/x64 2>/dev/null | sort -V | tail -1 || true)
+      if [ -n "$FOUND" ] && [ -x "$FOUND/bin/node" ]; then
+        echo "Found Node $("$FOUND/bin/node" --version) in $FOUND, skipping install."
+        echo "##vso[task.prependpath]$FOUND/bin"
+        echo "##vso[task.setvariable variable=nodeCached]true"
+      else
+        echo "No Node $VERSION in $(Agent.ToolsDirectory)/node, installing."
+      fi
+    displayName: Check for Node ${{ parameters.version }}
+    env:
+      VERSION: ${{ parameters.version }}
+
+  - task: NodeTool@0
+    displayName: Install Node ${{ parameters.version }}
+    condition: and(succeeded(), ne(variables['nodeCached'], 'true'))
+    inputs:
+      versionSpec: ${{ parameters.version }}
+
+  # bun.lock is the only lockfile in the repo, so bun is the only tool that can reproduce the
+  # dependency tree the app was developed against.
+  - ${{ if parameters.bun }}:
+      - script: |
+          set -euo pipefail
+          if command -v bun >/dev/null 2>&1; then
+            echo "Found bun $(bun --version), skipping install."
+          else
+            npm install --global bun
+          fi
+        displayName: Install bun (if missing)

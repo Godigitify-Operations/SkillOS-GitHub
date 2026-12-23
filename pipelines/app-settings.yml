@@ -50,10 +50,13 @@ stages:
           - job: apply
             displayName: Apply API settings
             pool:
-              vmImage: ubuntu-latest
+              name: SkillOS-SelfHosted
             steps:
               # Templates are expanded at compile time; nothing here reads the repository.
               - checkout: none
+              - template: steps/ensure-tools.yml
+                parameters:
+                  azureCli: true
               - template: steps/api-app-settings.yml
 
               - script: |
@@ -61,6 +64,8 @@ stages:
                   curl -fsS --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
                     "https://$(apiAppName).azurewebsites.net/api/health"
                 displayName: Health check
+
+              - template: steps/cleanup-workspace.yml
 
   - ${{ if in(parameters.target, 'both', 'web') }}:
       - stage: web
@@ -72,10 +77,13 @@ stages:
           - job: apply
             displayName: Apply web settings
             pool:
-              vmImage: ubuntu-latest
+              name: SkillOS-SelfHosted
             steps:
               # Templates are expanded at compile time; nothing here reads the repository.
               - checkout: none
+              - template: steps/ensure-tools.yml
+                parameters:
+                  azureCli: true
               # Nothing is deployed after this write, so there is no rsync to protect from the
               # recycle and no reason to wait.
               - template: steps/web-app-settings.yml
@@ -88,6 +96,8 @@ stages:
                     -o /dev/null "https://$(webAppName).azurewebsites.net/"
                 displayName: Health check
 
+              - template: steps/cleanup-workspace.yml
+
   # Not part of `both`: JudgeBox is deployed by its own pipeline (pipelines/judgebox.yml), and
   # `both` predates it — widening it would make every settings run restart a third site.
   - ${{ if eq(parameters.target, 'judgebox') }}:
@@ -98,9 +108,14 @@ stages:
           - job: apply
             displayName: Apply JudgeBox settings
             pool:
-              vmImage: ubuntu-latest
+              name: SkillOS-SelfHosted
             steps:
               - checkout: none
+              - template: steps/ensure-tools.yml
+                parameters:
+                  azureCli: true
               # Fails without writing anything if either JudgeBox Key Vault secret is missing.
               # No health check after it: this agent is outside JudgeBox's access restriction.
               - template: steps/judgebox-app-settings.yml
+
+              - template: steps/cleanup-workspace.yml
