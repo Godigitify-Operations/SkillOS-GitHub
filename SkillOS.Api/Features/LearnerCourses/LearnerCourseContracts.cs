@@ -77,3 +77,39 @@ public sealed class EnrollLearnerCourse : IRequest<ErrorOr<EnrollCourseResultDto
 }
 public sealed record EnrollCourseResultDto(bool Enrolled, DateTime EnrolledAt);
 public sealed record GetEnrolledCourses : IRequest<ErrorOr<List<CourseSummaryDto>>>;
+public sealed record GetLearningProgressSummary : IRequest<ErrorOr<LearningProgressSummaryDto>>;
+public sealed record MonthlyLearningHoursDto(string Label, double Hours);
+public static class SemesterCourseStatus
+{
+    public const string Completed = "Completed";
+    public const string InProgress = "In Progress";
+    public const string Pending = "Pending";
+}
+
+public static class UpcomingDeadlineKind
+{
+    public const string Assignment = "Assignment";
+}
+
+public sealed record SemesterCourseProgressDto(
+    Guid ProgrammeCourseId,
+    string Slug,
+    string Title,
+    string CourseCode,
+    string Status);
+public sealed record UpcomingDeadlineDto(
+    Guid Id,
+    string Title,
+    string Kind,
+    DateTime DueAtUtc,
+    string CourseSlug);
+public sealed record LearningProgressSummaryDto(
+    int CoursesInProgress,
+    int TotalSemesterCourses,
+    int ProgressPercent,
+    int CertificatesEarned,
+    double LearningHoursThisSemester,
+    List<MonthlyLearningHoursDto> MonthlyHours,
+    int CompletedSemesterCourses,
+    List<SemesterCourseProgressDto> SemesterCourses,
+    List<UpcomingDeadlineDto> UpcomingDeadlines);

@@ -12,7 +12,7 @@ export default function CompilerPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-[calc(100vh-132px)] w-full items-center justify-center">
+        <div className="flex flex-1 min-h-[480px] w-full items-center justify-center">
           <div className="size-8 animate-spin rounded-full border-2 border-slate-300 border-t-[#4F46E5]" />
         </div>
       }

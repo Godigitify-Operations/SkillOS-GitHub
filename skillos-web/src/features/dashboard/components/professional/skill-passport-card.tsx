@@ -30,7 +30,7 @@ export function SkillPassportCard({ passport }: Props) {
   };
 
   return (
-    <div className="flex h-full min-h-[255px] flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#E5F8EF] p-5 sm:p-5.5 shadow-xs">
+    <div className="flex h-full min-h-[255px] flex-col justify-between rounded-2xl border border-[#E1E7FA] bg-white p-5 sm:p-5.5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* 1. Header */}
       <div className="flex items-center gap-3">
         <div className="relative size-[34px] shrink-0">
@@ -55,8 +55,8 @@ export function SkillPassportCard({ passport }: Props) {
       </div>
 
       {/* 2. Main Content Layout: 3D Illustration + Skills + Divider + QR & Button */}
-      <div className="my-auto flex flex-col items-center justify-around gap-4 pt-3 sm:flex-row sm:justify-center sm:gap-4 lg:gap-6 sm:pt-1">
-        {/* Left: 3D Learning Platform Illustration (Figma #959:266) */}
+      <div className="my-auto flex flex-col items-center justify-around gap-4 rounded-xl border border-[#E8EDFA] bg-[#F7F9FF] p-4 sm:flex-row sm:justify-center sm:gap-5 lg:gap-6">
+        {/* Left: 3D Learning Platform Illustration */}
         <div className="relative h-[93px] w-[112px] shrink-0">
           <Image
             src="/dashboard/skill-passport-illustration.svg"
@@ -67,46 +67,48 @@ export function SkillPassportCard({ passport }: Props) {
           />
         </div>
 
-        {/* Center: Verified Skills Checklist (Figma #959:267) */}
-        <div className="space-y-2">
-          {passport.verifiedSkills.map((skill) => (
-            <div key={skill} className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-[#0E9E54]">
-              <svg className="size-4 shrink-0" viewBox="0 0 18 18" fill="none">
-                <circle cx="9" cy="9" r="8" fill="#0E9E54" />
-                <path d="M5.5 9.2L7.8 11.5L12.5 6.8" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span>{skill}</span>
-            </div>
-          ))}
+        {/* Center: Verified Skills Checklist */}
+        {passport.verifiedSkills.length > 0 && (
+          <div className="space-y-2">
+            {passport.verifiedSkills.map((skill) => (
+              <div key={skill} className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-[#0E9E54]">
+                <svg className="size-4 shrink-0" viewBox="0 0 18 18" fill="none">
+                  <circle cx="9" cy="9" r="8" fill="#0E9E54" />
+                  <path d="M5.5 9.2L7.8 11.5L12.5 6.8" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{skill}</span>
+              </div>
+            ))}
 
-          {passport.additionalSkillsCount > 0 && (
-            <div className="pt-0.5">
-              <span className="inline-block rounded-full bg-[#C3ECD7] border border-[#0E9E54]/20 px-3.5 py-1 text-xs font-semibold text-[#0E9E54]">
-                +{passport.additionalSkillsCount} more
-              </span>
-            </div>
-          )}
-        </div>
+            {passport.additionalSkillsCount > 0 && (
+              <div className="pt-0.5">
+                <span className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  +{passport.additionalSkillsCount} more
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* Vertical Divider (Figma #959:282) */}
-        <div className="hidden h-32 w-px bg-black/10 sm:block" />
+        {/* Vertical Divider */}
+        <div className="hidden h-28 w-px bg-[#E1E7FA] sm:block" />
 
-        {/* Right: QR Code & Share Button (Figma #959:259) */}
+        {/* Right: QR Code & Share Button */}
         <div className="flex flex-col items-center gap-2.5 shrink-0">
-          <div className="relative h-[78px] w-[80px] shrink-0">
+          <div className="relative h-[78px] w-[80px] shrink-0 rounded-lg bg-white p-1.5 border border-[#E8EDFA]">
             <Image
               src="/dashboard/skill-passport-qr.svg"
               alt="Skill Passport QR Code"
               fill
               priority
-              className="object-contain"
+              className="object-contain p-1"
             />
           </div>
 
           <button
             type="button"
             onClick={handleShare}
-            className="flex h-[30px] w-[98px] items-center justify-center rounded-lg border border-[#DEE3FA] bg-white text-[11px] font-semibold text-[#3749E8] shadow-2xs hover:bg-slate-50 transition-colors cursor-pointer"
+            className="flex h-[32px] items-center justify-center rounded-lg bg-[#3546CA] px-3.5 text-[11.5px] font-semibold text-white shadow-2xs hover:bg-[#2a39b0] transition-colors cursor-pointer"
           >
             Share Profile
           </button>

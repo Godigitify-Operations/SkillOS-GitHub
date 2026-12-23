@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { StudentPortalShell } from "@/components/layout/student-portal-shell";
+import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { ContestNavButton } from "./contest-nav-button";
 import { useSession } from "@/lib/auth/use-session";
 import { useMyProfile } from "@/features/account/data/queries";
@@ -59,7 +59,7 @@ export function ContestScorePage({ slug }: { slug: string }) {
     detailQuery.isLoading || (!myScore && analyticsQuery.isLoading);
 
   return (
-    <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+    <StudentPageLayout fullWidth noPadding>
       <div className="flex min-h-[calc(100vh-84px)] flex-col items-center justify-center bg-[#F8FAFC] px-4 py-4 text-[#0F172A]">
         <div className="flex w-full max-w-[768px] flex-col items-center rounded-[20px] border border-[#E2E8F0] bg-white p-6 shadow-[0px_12px_40px_-8px_rgba(15,23,42,0.08)] lg:p-7">
           <h1 className="text-center text-[30px] font-bold leading-[38px] tracking-[-0.0208em] text-[#0F172A] lg:text-[34px] lg:leading-[42px]">
@@ -235,6 +235,6 @@ export function ContestScorePage({ slug }: { slug: string }) {
           </div>
         </div>
       </div>
-    </StudentPortalShell>
+    </StudentPageLayout>
   );
 }

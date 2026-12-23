@@ -18,7 +18,7 @@ import {
 import { AccountMenuItems } from "./account-menu";
 import { AppSidebar } from "./app-sidebar";
 import { MobileNav } from "./mobile-nav";
-import { TopbarIconButton, TopbarSearch, TopbarShell } from "./topbar-parts";
+import { TopbarSearch, TopbarShell } from "./topbar-parts";
 import { getInitials } from "@/lib/initials";
 
 /**

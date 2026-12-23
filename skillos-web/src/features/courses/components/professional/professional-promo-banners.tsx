@@ -2,91 +2,68 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, Briefcase, GraduationCap } from "lucide-react";
 
 /**
- * Value Proposition Side-by-Side Promo Banners
- * Built with native HTML structure, real typography, interactive buttons,
- * CSS background colors, and isolated SVG/vector illustrations from Figma #314:4845 and #314:4865.
- *
- * Left Banner: Emerald (#149D4B), 5% OFF Student, Green Concentric Circles + Jumping Students + Floating Skill Chips
- * Right Banner: Orange (#F66D18), Working Professional Job Assistance, Office Woman SVG with Peach Panel (#FFEBDE)
+ * Refined Side-by-Side Value Proposition Banners
+ * Left: Deep Navy-Indigo Student Perk card
+ * Right: Clean Slate-White Working Professional Career Assistance card
  */
 export function ProfessionalPromoBanners() {
   return (
-    <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      {/* Banner 1: Emerald Student Offer (#314:4845) */}
-      <div className="relative flex h-[220px] flex-col justify-between overflow-hidden rounded-3xl bg-[#149D4B] p-6 text-white shadow-xs sm:p-7 sm:pl-8">
-        {/* Right Graphic Cluster: Concentric Circles + Jumping Students + Floating Skill Chips */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 h-full w-[270px] select-none sm:w-[320px]">
-          {/* Concentric Green Circles (#314:4848) */}
-          <div className="absolute -top-7 right-3 size-[230px] sm:-top-8 sm:right-4 sm:size-[243px]">
-            <Image
-              src="/courses/promo-circles.svg"
-              alt="Decorative green circles"
-              fill
-              className="object-contain"
-            />
-          </div>
+    <section
+      aria-label="Learner benefits"
+      className="grid grid-cols-1 gap-5 lg:grid-cols-2"
+    >
+      {/* Banner 1: Deep Indigo Student Offer */}
+      <div
+        className="relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-2xl border border-[#2C3EA8]/40 p-6 text-white shadow-[0_10px_30px_-12px_rgba(15,31,75,0.35)] sm:p-7"
+        style={{
+          background: "linear-gradient(125deg, #0B1739 0%, #16286B 52%, #3144C4 100%)",
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 size-48 rounded-full bg-[#6D4AFF]/30 blur-2xl"
+        />
 
-          {/* Jumping Students Celebrating (Exact Vector SVG from Figma) */}
-          <div className="absolute right-[44px] top-[26px] z-10 size-[145px] sm:right-[50px] sm:top-[24px] sm:size-[155px]">
-            <Image
-              src="/courses/jumping-students.svg"
-              alt="Students celebrating"
-              fill
-              priority
-              className="object-contain"
-            />
-          </div>
-
-          {/* Floating HTML Chip (#314:4855) */}
-          <div className="absolute left-4 top-5 z-20 flex h-7 items-center justify-center rounded-[6px] bg-gradient-to-br from-[#45B6EE] to-[#10EFBA] px-2.5 shadow-md sm:left-6 sm:top-6 sm:h-8 sm:px-3">
-            <span className="font-sans text-[11px] font-bold text-white tracking-wide sm:text-xs">
-              HTML
-            </span>
-          </div>
-
-          {/* Floating CSS Chip (#314:4853) */}
-          <div className="absolute bottom-3 left-6 z-20 flex h-8 items-center justify-center rounded-[6px] bg-[#E23744] px-3 shadow-md sm:bottom-4 sm:left-10 sm:h-9 sm:px-4">
-            <span className="font-sans text-[11px] font-bold text-white tracking-wide sm:text-xs">
-              CSS
-            </span>
-          </div>
-
-          {/* Floating JS Chip (#314:4851) */}
-          <div className="absolute bottom-6 right-3 z-20 flex h-7 items-center justify-center rounded-[6px] bg-[#F66D18] px-3 shadow-md sm:bottom-7 sm:right-6 sm:h-8 sm:px-3.5">
-            <span className="font-sans text-[11px] font-bold text-white tracking-wide sm:text-xs">
-              JS
-            </span>
-          </div>
+        <div className="pointer-events-none absolute right-2 bottom-0 h-[175px] w-[175px] select-none sm:right-4 sm:h-[190px] sm:w-[190px]">
+          <Image
+            src="/courses/jumping-students.svg"
+            alt="Students celebrating"
+            fill
+            priority
+            className="object-contain object-bottom"
+          />
         </div>
 
-        {/* Content */}
-        <div className="relative z-10 max-w-[200px] sm:max-w-[240px]">
-          <h3 className="text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl lg:text-[25px]">
-            Get 5% OFF for
-            <br />
-            Student
+        <div className="relative z-10 max-w-[270px] space-y-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-100">
+            <GraduationCap className="size-3.5" aria-hidden="true" />
+            Student Perk
+          </span>
+          <h3 className="text-xl leading-snug font-bold tracking-tight text-white sm:text-2xl">
+            Get 5% off for Students
           </h3>
+          <p className="text-xs leading-relaxed text-indigo-100/80">
+            Verify your university email to unlock instant student pricing on all roadmaps.
+          </p>
         </div>
 
-        {/* Action Button */}
-        <div className="relative z-10">
+        <div className="relative z-10 pt-4">
           <Link
             href="#explore-courses"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF541] px-5 py-2.5 text-xs font-semibold text-[#134795] shadow-xs transition-all hover:bg-yellow-300 hover:shadow-md active:scale-95 cursor-pointer sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#0F1F4B] shadow-xs transition-colors hover:bg-indigo-50"
           >
-            <span>View Courses</span>
-            <ChevronRight className="size-4 shrink-0 text-[#134795]" strokeWidth={2.5} />
+            <span>Explore Courses</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* Banner 2: Orange Working Professional Assistance (#314:4865) */}
-      <div className="relative flex h-[220px] flex-col justify-between overflow-hidden rounded-3xl bg-[#F66D18] p-6 text-white shadow-xs sm:p-7 sm:pl-8">
-        {/* Right Office Woman SVG with Peach Panel (#FFEBDE) (#314:4875) */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 h-full w-[170px] select-none overflow-hidden rounded-r-[19px] sm:w-[212px]">
+      {/* Banner 2: Clean Slate-White Career Assistance */}
+      <div className="relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] p-6 text-[#0D0F12] shadow-2xs sm:p-7">
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 h-full w-[160px] select-none overflow-hidden sm:w-[190px]">
           <Image
             src="/courses/promo-working-pro.svg"
             alt="Working professional career assistance"
@@ -96,23 +73,26 @@ export function ProfessionalPromoBanners() {
           />
         </div>
 
-        {/* Content */}
-        <div className="relative z-10 max-w-[220px] sm:max-w-[260px]">
-          <h3 className="text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl lg:text-[25px]">
-            Get Job assistance
-            <br />
-            for Working Professional
+        <div className="relative z-10 max-w-[280px] space-y-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#3546CA]">
+            <Briefcase className="size-3.5" aria-hidden="true" />
+            Career Support
+          </span>
+          <h3 className="text-xl leading-snug font-bold tracking-tight text-[#0D0F12] sm:text-2xl">
+            Job Assistance for Professionals
           </h3>
+          <p className="text-xs leading-relaxed text-slate-600">
+            Portfolio reviews, mock interviews, and verified Skill Passport credentials.
+          </p>
         </div>
 
-        {/* Action Button */}
-        <div className="relative z-10">
+        <div className="relative z-10 pt-4">
           <Link
             href="#explore-courses"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF541] px-5 py-2.5 text-xs font-semibold text-[#134795] shadow-xs transition-all hover:bg-yellow-300 hover:shadow-md active:scale-95 cursor-pointer sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#3546CA] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#2836a5]"
           >
-            <span>View Courses</span>
-            <ChevronRight className="size-4 shrink-0 text-[#134795]" strokeWidth={2.5} />
+            <span>Explore Courses</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>

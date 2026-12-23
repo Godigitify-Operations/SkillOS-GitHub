@@ -23,4 +23,8 @@ export interface Course {
   thumbnailGradient?: string;
   category: string;
   isEnrolled?: boolean;
+  basePrice?: number;
+  discountedPrice?: number;
+  totalLearners?: number;
+  totalRatings?: number;
 }

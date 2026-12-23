@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { FaChrome } from "react-icons/fa";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
-import { StudentPortalShell } from "@/components/layout/student-portal-shell";
+import { StudentPageLayout } from "@/components/layout/student-page-layout";
 import { STUDENT_CONTESTS_PATH } from "@/lib/routes";
 
 type CheckStatus = "checking" | "passed" | "warning";
@@ -226,7 +226,7 @@ export function ContestSystemCheckPage({ slug }: { slug: string }) {
   };
 
   return (
-    <StudentPortalShell brandHref={STUDENT_CONTESTS_PATH}>
+    <StudentPageLayout fullWidth noPadding>
       <div className="relative flex min-h-[calc(100vh-84px)] flex-col justify-center bg-[#F8FAFC] text-[#0F172A]">
         <CornerWavesBackground />
 
@@ -395,6 +395,6 @@ export function ContestSystemCheckPage({ slug }: { slug: string }) {
           </div>
         </div>
       </div>
-    </StudentPortalShell>
+    </StudentPageLayout>
   );
 }

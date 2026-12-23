@@ -1,20 +1,32 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Star,
   BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Search,
+  SlidersHorizontal,
   Sparkles,
+  Star,
   Terminal,
   Database,
   Cloud,
   Shield,
   Cpu,
   Layers,
+  Users,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useCourses, useEnrolledCourses } from "../../hooks/use-courses";
 import { courseDetailsPath } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
@@ -46,6 +58,8 @@ export const CATEGORIES = [
 
 interface ProfessionalCategoriesSectionProps {
   searchQuery?: string;
+  onSearchChange?: (value: string) => void;
+  headerActions?: ReactNode;
 }
 
 /**
@@ -54,9 +68,21 @@ interface ProfessionalCategoriesSectionProps {
  */
 export function ProfessionalCategoriesSection({
   searchQuery = "",
+  onSearchChange,
+  headerActions,
 }: ProfessionalCategoriesSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [showAll, setShowAll] = useState<boolean>(false);
+  const [startIndex, setStartIndex] = useState(0);
+  const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleLike = (courseId: string) => {
+    setLikedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(courseId)) next.delete(courseId);
+      else next.add(courseId);
+      return next;
+    });
+  };
 
   const { data: coursesData, isLoading, isError, error } = useCourses({
     page: 1,
@@ -90,53 +116,129 @@ export function ProfessionalCategoriesSection({
     });
   }, [allCourses, activeCategory, searchQuery]);
 
-  const displayedCourses = showAll
-    ? filteredCourses
-    : filteredCourses.slice(0, 8);
+  const VISIBLE_COUNT = 4;
+  const maxStartIndex = Math.max(0, filteredCourses.length - VISIBLE_COUNT);
+  const safeStartIndex = Math.min(startIndex, maxStartIndex);
+  const canPrev = safeStartIndex > 0;
+  const canNext = safeStartIndex < maxStartIndex;
+
+  const activeCategoryObj =
+    CATEGORIES.find((c) => c.id === activeCategory) ?? CATEGORIES[0];
 
   return (
-    <section id="explore-courses" className="space-y-8">
-      {/* Title */}
-      <div className="text-center">
-        <h2 className="text-2xl font-semibold tracking-tight text-[#0D0F12] sm:text-3xl">
-          Explore categories
+    <section id="explore-courses" className="space-y-6">
+      {/* Centered Heading & Subheading */}
+      <div className="mx-auto max-w-2xl text-center">
+        <h2 className="text-2xl font-bold tracking-tight text-[#0D0F12] sm:text-3xl">
+          Explore our{" "}
+          <span className="relative inline-block">
+            courses
+            <svg
+              viewBox="0 0 120 12"
+              fill="none"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-full -rotate-2 text-orange-500"
+            >
+              <path
+                d="M2 10C38 3.5 82 2 118 6.5"
+                stroke="currentColor"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
         </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+          Explore our complete collection of programming roadmaps designed to help you master various
+          technologies and concepts.
+        </p>
       </div>
 
-      {/* Category Pills — single line */}
-      <div className="flex flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-1 lg:justify-center">
-        {CATEGORIES.map((cat) => {
-          const isActive = activeCategory === cat.id;
-          const Icon = cat.icon;
+      {/* Toolbar: Mode Switcher + Compact Search + Category Filter Dropdown */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>{headerActions}</div>
 
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setActiveCategory(cat.id);
-                setShowAll(false);
-              }}
-              className={`inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-all cursor-pointer sm:text-[13px] ${
-                isActive
-                  ? "bg-[#3546CA] text-white shadow-xs"
-                  : "border border-[#D4D4D4] bg-[#F2F2F2] text-[#0D0F12] hover:bg-[#EAEAEA]"
-              }`}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onSearchChange && (
+            <div className="relative w-full sm:w-60">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  onSearchChange(e.target.value);
+                  setStartIndex(0);
+                }}
+                placeholder="Search courses..."
+                aria-label="Search courses"
+                className="h-9 w-full rounded-full border border-slate-200 bg-slate-50/80 pr-3.5 pl-9 text-xs text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#3546CA] focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#3546CA]/15"
+              />
+            </div>
+          )}
+
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              suppressHydrationWarning
+              aria-label="Filter courses by category"
+              className="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#3546CA] hover:text-[#3546CA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3546CA]/20"
             >
-              <Icon className="size-3.5 shrink-0" />
-              <span>{cat.label}</span>
-            </button>
-          );
-        })}
+              <SlidersHorizontal className="size-3.5 text-slate-500 group-hover:text-[#3546CA]" aria-hidden="true" />
+              <span>{activeCategory === "all" ? "Filter" : activeCategoryObj.label}</span>
+              <svg
+                viewBox="0 0 10 6"
+                className="h-1.5 w-2.5 shrink-0 text-slate-500 transition-transform duration-150 group-hover:text-[#3546CA] group-aria-[expanded=true]:rotate-180"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M0 0.5L5 5.5L10 0.5H0Z" />
+              </svg>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-60 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-lg"
+            >
+              {CATEGORIES.map((cat) => {
+                const isActive = activeCategory === cat.id;
+                const Icon = cat.icon;
+                return (
+                  <DropdownMenuItem
+                    key={cat.id}
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setStartIndex(0);
+                    }}
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium ${
+                      isActive
+                        ? "bg-[#EEF2FF] font-semibold text-[#3546CA]"
+                        : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{cat.label}</span>
+                    </span>
+                    {isActive && <Check className="size-3.5 shrink-0 text-[#3546CA]" />}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {/* Courses Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-[340px] animate-pulse rounded-[16px] border border-[#C1CBDB] bg-white/80"
+              className="h-[380px] animate-pulse rounded-[16px] border border-[#C1CBDB] bg-white/80"
             />
           ))}
         </div>
@@ -149,7 +251,7 @@ export function ProfessionalCategoriesSection({
             {getErrorMessage(error, "Please check your connection and try again.")}
           </p>
         </div>
-      ) : displayedCourses.length === 0 ? (
+      ) : filteredCourses.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center">
           <BookOpen className="size-10 text-slate-400" />
           <p className="mt-3 text-sm font-semibold text-slate-700">
@@ -160,116 +262,171 @@ export function ProfessionalCategoriesSection({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {displayedCourses.map((course, idx) => {
-            const partner = course.instructorName || "Techlearns Academy";
-            const gradient = CARD_GRADIENTS[idx % CARD_GRADIENTS.length];
-            const rating = Number(course.averageRating || 0);
-            const detailsHref = courseDetailsPath(course.slug);
+        <div className="relative">
+          {canPrev && (
+            <button
+              type="button"
+              onClick={() => setStartIndex((i) => Math.max(0, i - 1))}
+              aria-label="Previous course"
+              className="hidden lg:flex absolute -left-5 top-1/2 z-10 size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition-colors hover:border-[#3546CA] hover:text-[#3546CA]"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
 
-            return (
-              <div
-                key={course.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-[16px] border border-[#C1CBDB] bg-white p-2.5 shadow-xs transition-all hover:border-[#3546CA] hover:shadow-md"
-              >
-                <div>
-                  {/* Thumbnail Preview */}
+          <div className="overflow-x-auto lg:overflow-hidden">
+            <div
+              className="flex gap-4 transition-transform duration-300 ease-out"
+              style={{
+                transform: `translateX(calc(-${safeStartIndex} * ((100% + 16px) / 4)))`,
+              }}
+            >
+              {filteredCourses.map((course, idx) => {
+                const gradient = CARD_GRADIENTS[idx % CARD_GRADIENTS.length];
+                const detailsHref = courseDetailsPath(course.slug);
+                const rating = Number(course.averageRating || 0);
+                const lessonCount = course.totalLessons || course.totalModules;
+                const isFree = course.discountedPrice === 0 && course.basePrice === 0;
+                const hasDiscount = course.basePrice > course.discountedPrice;
+                const isLiked = likedIds.has(course.id);
+
+                return (
                   <div
-                    className={`relative flex h-[130px] w-full items-center justify-center overflow-hidden rounded-[8px] bg-gradient-to-br ${gradient}`}
+                    key={course.id}
+                    className="group flex min-h-[380px] w-[270px] shrink-0 flex-col justify-between overflow-hidden rounded-[16px] border border-slate-200 bg-white p-3 shadow-xs transition-all hover:border-[#3546CA] hover:shadow-md lg:w-[calc((100%-48px)/4)]"
                   >
-                    {course.thumbnailUrl ? (
-                      <Image
-                        src={course.thumbnailUrl}
-                        alt={course.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 280px"
-                        className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <span className="px-3 text-center font-mono text-xs font-bold tracking-wider text-white/90 uppercase">
-                        {course.category || "Techlearns Course"}
-                      </span>
-                    )}
-                    {course.badgeText && (
-                      <span className="absolute top-2 right-2 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-slate-900 shadow-xs">
-                        {course.badgeText}
-                      </span>
-                    )}
-                  </div>
+                    <div>
+                      {/* Thumbnail Preview + Heart Like Button */}
+                      <div
+                        className={`relative flex h-[142px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-gradient-to-br ${gradient}`}
+                      >
+                        <Link
+                          href={detailsHref}
+                          className="flex size-full items-center justify-center"
+                        >
+                          <Image
+                            src={course.thumbnailUrl || "/courses/default-course-banner.jpg"}
+                            alt={course.title}
+                            fill
+                            sizes="270px"
+                            className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => toggleLike(course.id)}
+                          aria-pressed={isLiked}
+                          aria-label={isLiked ? `Unlike ${course.title}` : `Like ${course.title}`}
+                          className="absolute top-2.5 right-2.5 z-10 flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/95 p-0 leading-none text-slate-600 shadow-xs transition-colors hover:bg-rose-50 hover:text-rose-500"
+                        >
+                          <Heart
+                            className={`size-3.5 shrink-0 transition-colors ${
+                              isLiked ? "fill-rose-500 text-rose-500" : ""
+                            }`}
+                          />
+                        </button>
+                      </div>
 
-                  {/* Partner Row */}
-                  <div className="mt-3 flex items-center gap-2 px-1">
-                    <div className="flex size-[18px] shrink-0 items-center justify-center rounded-[4px] border border-[#C1CBDB] bg-slate-100 text-[10px] font-bold text-[#3546CA]">
-                      {partner.charAt(0)}
-                    </div>
-                    <span className="truncate text-xs font-semibold text-[#0D0F12]">
-                      {partner}
-                    </span>
-                  </div>
+                      {/* Title */}
+                      <Link href={detailsHref} className="block">
+                        <h3 className="mt-3 line-clamp-2 text-[15px] leading-snug font-bold text-[#0D0F12] group-hover:text-[#3546CA]">
+                          {course.title}
+                        </h3>
+                      </Link>
 
-                  {/* Title */}
-                  <h3 className="mt-2 line-clamp-2 px-1 text-sm sm:text-[15px] font-semibold text-[#0D0F12] group-hover:text-[#3546CA] leading-snug">
-                    {course.title}
-                  </h3>
+                      {/* Description */}
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                        {course.subtitle}
+                      </p>
 
-                  {/* Rating & Level Row */}
-                  <div className="mt-1.5 flex items-center gap-1 px-1 text-xs text-[#48546E]">
-                    {rating > 0 && (
-                      <>
-                        <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                        <span className="font-semibold text-slate-800">
-                          {rating.toFixed(1)}
+                      {/* Ratings, Stars & Hours Pills */}
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2 py-0.5 font-bold text-amber-800 tabular-nums">
+                          <Star className="size-3 fill-amber-400 text-amber-400" />
+                          {rating > 0 ? rating.toFixed(1) : "New"}
                         </span>
-                        <span>({course.totalRatings}) ·</span>
-                      </>
-                    )}
-                    <span>{course.difficultyLevel || "Course"}</span>
+                        {course.totalRatings > 0 && (
+                          <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 tabular-nums">
+                            {course.totalRatings.toLocaleString("en-IN")} ratings
+                          </span>
+                        )}
+                        {course.totalHours > 0 && (
+                          <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 tabular-nums">
+                            {course.totalHours} total hours
+                          </span>
+                        )}
+                        {course.difficultyLevel && (
+                          <span className="rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-2 py-0.5 font-semibold text-[#3546CA]">
+                            {course.difficultyLevel}
+                          </span>
+                        )}
+                        {lessonCount > 0 && (
+                          <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 tabular-nums">
+                            {lessonCount} {lessonCount === 1 ? "lecture" : "lectures"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Price + Full-Width CTA */}
+                    <div className="mt-3.5 space-y-2.5 border-t border-slate-100 pt-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        {isFree ? (
+                          <span className="text-sm font-extrabold text-emerald-700">Free</span>
+                        ) : (
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="text-sm font-extrabold tabular-nums text-[#0D0F12]">
+                              ₹{course.discountedPrice.toLocaleString("en-IN")}
+                            </span>
+                            {hasDiscount && (
+                              <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                                ₹{course.basePrice.toLocaleString("en-IN")}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {course.totalLearners > 0 && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 tabular-nums">
+                            <Users className="size-3 text-slate-400" />
+                            {course.totalLearners.toLocaleString("en-IN")}
+                          </span>
+                        )}
+                      </div>
+
+                      {enrolledCourseIds.has(course.id) ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-emerald-600 text-sm font-semibold text-white shadow-xs cursor-default"
+                        >
+                          <Check className="size-4" />
+                          <span>Enrolled</span>
+                        </button>
+                      ) : (
+                        <Link
+                          href={detailsHref}
+                          className="flex h-10 w-full items-center justify-center rounded-[7px] bg-[#3546CA] text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2836a5] cursor-pointer"
+                        >
+                          Start learning
+                        </Link>
+                      )}
+                    </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          </div>
 
-                {/* Action Buttons */}
-                <div className="mt-4 space-y-2">
-                  <Link
-                    href={detailsHref}
-                    className="block text-center text-xs font-semibold text-[#3546CA] underline decoration-[#3546CA]/50 hover:decoration-[#3546CA]"
-                  >
-                    View Details
-                  </Link>
-
-                  {enrolledCourseIds.has(course.id) ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-emerald-600 text-xs font-semibold text-white shadow-xs cursor-default"
-                    >
-                      <Check className="size-3.5" />
-                      <span>Enrolled</span>
-                    </button>
-                  ) : (
-                    <Link
-                      href={detailsHref}
-                      className="flex h-10 w-full items-center justify-center rounded-[10px] bg-[#E4E9FE] text-xs font-semibold text-[#3546CA] transition-all hover:bg-[#3546CA] hover:text-white cursor-pointer shadow-xs"
-                    >
-                      Enroll Now
-                    </Link>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* View All Button */}
-      {filteredCourses.length > 8 && (
-        <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            className="flex h-11 w-[231px] items-center justify-center rounded-[12px] bg-[#3546CA] text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2836a5] cursor-pointer"
-          >
-            {showAll ? "Show Less" : "View All"}
-          </button>
+          {canNext && (
+            <button
+              type="button"
+              onClick={() => setStartIndex((i) => Math.min(maxStartIndex, i + 1))}
+              aria-label="Next course"
+              className="hidden lg:flex absolute -right-5 top-1/2 z-10 size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition-colors hover:border-[#3546CA] hover:text-[#3546CA]"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
         </div>
       )}
     </section>
