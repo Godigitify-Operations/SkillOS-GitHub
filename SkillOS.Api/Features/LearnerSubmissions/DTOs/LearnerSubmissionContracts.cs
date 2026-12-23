@@ -242,3 +242,98 @@ public sealed class SubmissionDetailDto
     public SubmissionBriefDto? Brief { get; set; }
     public SubmissionUploadRulesDto? Upload { get; set; }
 }
+
+public sealed record GetLearnerContestResult(Guid ContestId) : IRequest<ErrorOr<LearnerContestResultDto>>;
+
+public sealed class LearnerContestResultDto
+{
+    public Guid ContestId { get; set; }
+    public string ContestSlug { get; set; } = string.Empty;
+    public string ContestCode { get; set; } = string.Empty;
+    public string ContestTitle { get; set; } = string.Empty;
+    public string Status { get; set; } = "Graded";
+    public DateTime? SubmittedAtUtc { get; set; }
+    public int DurationMinutes { get; set; }
+    public int TotalMarks { get; set; }
+    public int YourScore { get; set; }
+    public int AccuracyPercent { get; set; }
+    public int AutoGradedMarks { get; set; }
+    public int ManualAdjustment { get; set; }
+    public DateTime? GradedAtUtc { get; set; }
+    public string GradedBy { get; set; } = "Auto-graded";
+    public string GradingSummaryNote { get; set; } = string.Empty;
+    public LearnerContestEvaluationDto Evaluation { get; set; } = new();
+    public List<LearnerContestQuestionResultDto> Questions { get; set; } = [];
+    public LearnerContestLeaderboardDto Leaderboard { get; set; } = new();
+}
+
+public sealed class LearnerContestEvaluationDto
+{
+    public bool IsFinalized { get; set; }
+    public bool AutoEvaluationDone { get; set; }
+    public bool PlagiarismCheckDone { get; set; }
+    public bool AdminReviewDone { get; set; }
+    public bool FinalGradingDone { get; set; }
+    public string EvaluationType { get; set; } = "Auto-graded";
+    public string EvaluationVersion { get; set; } = "v1.0";
+    public bool PlagiarismScanEnabled { get; set; }
+    public int? SimilarityPercent { get; set; }
+    public string IntegrityNote { get; set; } = "Clean";
+    public string? EvaluatorNotes { get; set; }
+}
+
+public sealed class LearnerContestQuestionResultDto
+{
+    public Guid ProblemId { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Prompt { get; set; }
+    public string Difficulty { get; set; } = "Medium";
+    public int MaxMarks { get; set; }
+    public int YourMarks { get; set; }
+    public int AutoGradedMarks { get; set; }
+    public int ManualAdjustment { get; set; }
+    public string Verdict { get; set; } = "Not Attempted";
+    public bool IsCorrect { get; set; }
+    public string StatusLabel { get; set; } = "Not Attempted";
+    public string? Language { get; set; }
+    public string? SourceCode { get; set; }
+    public int? RuntimeMs { get; set; }
+    public int TestsPassed { get; set; }
+    public int TestsTotal { get; set; }
+    public List<LearnerContestTestCaseResultDto> TestResults { get; set; } = [];
+}
+
+public sealed class LearnerContestTestCaseResultDto
+{
+    public int Index { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Input { get; set; } = string.Empty;
+    public string ExpectedOutput { get; set; } = string.Empty;
+    public string ActualOutput { get; set; } = string.Empty;
+    public bool? Passed { get; set; }
+    public string? Verdict { get; set; }
+    public bool IsHidden { get; set; }
+}
+
+public sealed class LearnerContestLeaderboardDto
+{
+    public int? YourRank { get; set; }
+    public int TotalParticipants { get; set; }
+    public int? Percentile { get; set; }
+    public bool AutoIssueCertificate { get; set; }
+    public bool CertificateEarned { get; set; }
+    public List<LearnerContestLeaderboardRowDto> Rows { get; set; } = [];
+}
+
+public sealed class LearnerContestLeaderboardRowDto
+{
+    public int Rank { get; set; }
+    public string Initials { get; set; } = string.Empty;
+    public string StudentName { get; set; } = string.Empty;
+    public string RollNumber { get; set; } = string.Empty;
+    public int Score { get; set; }
+    public int MaxMarks { get; set; }
+    public bool IsCurrentUser { get; set; }
+    public bool IsSameInstitute { get; set; }
+}

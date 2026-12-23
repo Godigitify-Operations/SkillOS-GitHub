@@ -29,6 +29,7 @@ export const API_PATH = {
   LEARNER_SUBMISSIONS: {
     OVERVIEW: "learner/submissions",
     DETAIL: "learner/submissions/{id}",
+    CONTEST_RESULT: "learner/submissions/contests/{id}",
     UPLOAD_URL: "learner/submissions/{id}/upload-url",
     UPLOAD_FILE: "learner/submissions/{id}/upload",
     SUBMIT_ASSIGNMENT: "learner/submissions/{id}/assignment",
