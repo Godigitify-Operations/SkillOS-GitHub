@@ -1,0 +1,21 @@
+# Delete everything this run left on the agent: the checkout, the staging and binaries folders, and
+# any downloaded pipeline artifacts, all of which live under $(Pipeline.Workspace).
+#
+# Put it last in every job. `always()` so a failed or cancelled job is cleaned too, since those are
+# the ones most likely to leave a half-built tree behind. Nothing is lost: the artifact was already
+# published to Azure DevOps, and the next run checks out the source again.
+#
+# Deliberately left alone, because they are what make the next run fast:
+#   $(Agent.ToolsDirectory)  the .NET SDK, Node and bun (see use-dotnet.yml, use-node.yml)
+#   ~/.nuget/packages, ~/.bun/install/cache, ~/.npm   package caches
+# The agent recreates the folders it needs at the start of the next job.
+
+steps:
+  - script: |
+      set -uo pipefail
+      WS="$(Pipeline.Workspace)"
+      before=$(du -sh "$WS" 2>/dev/null | cut -f1)
+      find "$WS" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+      echo "Removed ${before:-0} from $WS. Disk now: $(df -h "$WS" | awk 'NR==2 {print $4 " free of " $2}')"
+    displayName: Clean up workspace
+    condition: always()

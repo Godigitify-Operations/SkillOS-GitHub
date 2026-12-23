@@ -15,7 +15,7 @@ export default async function AdminBatchDetailRoutePage({
 }) {
   const { id } = await params;
   return (
-    <AccessGate menu={MenuType.ManageLearners} permission={PermissionType.View}>
+    <AccessGate menu={MenuType.ManageBatches} permission={PermissionType.View}>
       <CohortDetailPage cohortId={id} />
     </AccessGate>
   );

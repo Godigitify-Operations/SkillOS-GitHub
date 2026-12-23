@@ -10,13 +10,16 @@ stages:
       - job: build
         displayName: Build API
         pool:
-          vmImage: ubuntu-latest
+          name: SkillOS-SelfHosted
 
         steps:
-          - task: UseDotNet@2
-            displayName: Use .NET SDK $(dotnetVersion)
-            inputs:
+          - template: ../steps/use-dotnet.yml
+            parameters:
               version: $(dotnetVersion)
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              zip: true
 
           - script: dotnet restore SkillOS.sln
             displayName: Restore
@@ -44,16 +47,22 @@ stages:
               targetPath: $(Build.ArtifactStagingDirectory)/api.zip
               artifact: api
 
+          - template: ../steps/cleanup-workspace.yml
+
       - job: deploy
         displayName: Deploy API
         dependsOn: build
         condition: succeeded()
         pool:
-          vmImage: ubuntu-latest
+          name: SkillOS-SelfHosted
 
         steps:
           # Nothing in this job reads the repository; the artifact is the input.
           - checkout: none
+
+          - template: ../steps/ensure-tools.yml
+            parameters:
+              azureCli: true
 
           - task: DownloadPipelineArtifact@2
             displayName: Download artifact
@@ -80,3 +89,5 @@ stages:
               curl -fsS --retry 12 --retry-delay 15 --retry-all-errors --max-time 60 \
                 "https://$(apiAppName).azurewebsites.net/api/health"
             displayName: Health check
+
+          - template: ../steps/cleanup-workspace.yml

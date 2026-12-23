@@ -22,6 +22,18 @@ export function useProgrammesTable(
   });
 }
 
+export function useProgramme(
+  id: number,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: queryKeys.programmes.detail(id),
+    queryFn: ({ signal }) => api.programmes.getById(id, signal),
+    select: (response) => response.data,
+    enabled: (options?.enabled ?? true) && Number.isFinite(id) && id > 0,
+  });
+}
+
 export function useProgrammeLookups(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.programmes.lookups(),
@@ -48,8 +60,9 @@ export function useUpdateProgramme() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: UpdateProgrammeRequest }) =>
       api.programmes.update(id, payload),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programmes.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programmes.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.departments() });
     },
   });
@@ -59,8 +72,9 @@ export function useDeleteProgramme() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => api.programmes.delete(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programmes.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programmes.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.instituteCourses.departments() });
     },
   });

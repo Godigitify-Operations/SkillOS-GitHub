@@ -842,4 +842,22 @@
   <data name="INSTITUTE_011" xml:space="preserve">
     <value>इस खाते की SkillOS पर पहले से कोई अन्य भूमिका है, इसलिए इसे संस्थान व्यवस्थापक नहीं बनाया जा सकता।</value>
   </data>
+  <data name="ADMLRN_001" xml:space="preserve">
+    <value>छात्र आमंत्रण नहीं मिला।</value>
+  </data>
+  <data name="ADMLRN_002" xml:space="preserve">
+    <value>छात्र आमंत्रण पहले ही स्वीकार किया जा चुका है।</value>
+  </data>
+  <data name="ADMLRN_003" xml:space="preserve">
+    <value>छात्र आमंत्रण रद्द कर दिया गया है।</value>
+  </data>
+  <data name="ADMLRN_004" xml:space="preserve">
+    <value>छात्र रिकॉर्ड नहीं मिला।</value>
+  </data>
+  <data name="ADMLRN_005" xml:space="preserve">
+    <value>रोल नंबर 100 अक्षरों या उससे कम का होना चाहिए।</value>
+  </data>
+  <data name="ADMLRN_006" xml:space="preserve">
+    <value>रोल नंबर केवल संस्थान द्वारा आमंत्रित छात्रों को ही दिया जा सकता है।</value>
+  </data>
 </root>

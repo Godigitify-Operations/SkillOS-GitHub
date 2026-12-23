@@ -43,6 +43,7 @@ export interface InstituteCourseTableRowDto {
 export interface InstituteCoursesQueryParams {
   search?: string;
   fieldOfStudyId?: number;
+  programmeId?: number;
   universityId?: string;
   semester?: number;
   courseType?: "all" | "skillos" | "university";

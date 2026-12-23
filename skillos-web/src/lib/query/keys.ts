@@ -135,6 +135,8 @@ export const queryKeys = {
     lists: () => [...queryKeys.programmes.all(), "list"] as const,
     list: (params: ProgrammesQueryParams = {}) =>
       [...queryKeys.programmes.lists(), params] as const,
+    details: () => [...queryKeys.programmes.all(), "detail"] as const,
+    detail: (id: number) => [...queryKeys.programmes.details(), id] as const,
     lookups: () => [...queryKeys.programmes.all(), "lookups"] as const,
   },
   learnerContests: {

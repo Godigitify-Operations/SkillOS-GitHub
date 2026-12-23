@@ -3,7 +3,12 @@
 import { useState, useMemo, useRef, type KeyboardEvent, type ClipboardEvent } from "react";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { StudentInviteItemDto } from "@/services/institute-students-api";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  STUDENT_ROLL_NUMBER_MAX_LENGTH,
+  type StudentInviteItemDto,
+} from "@/services/institute-students-api";
 
 interface Props {
   onSubmit: (students: StudentInviteItemDto[]) => void;
@@ -312,68 +317,36 @@ export function StepManualEmails({
                   {email}
                 </span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {invalidEmails.map((bad) => (
-            <span
-              key={`invalid-${bad}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
-            >
-              <span>{bad}</span>
-              <span className="rounded-full bg-rose-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900 dark:bg-rose-900/60 dark:text-rose-200">
-                Invalid
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeInvalidEmail(bad);
-                }}
-                aria-label={`Remove invalid ${bad}`}
-                className="rounded-full p-0.5 text-rose-600 transition-colors hover:bg-rose-200/60 cursor-pointer"
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-          <input
-                    type="text"
-                    maxLength={100}
-                    value={fullNames[email] ?? ""}
-                    onChange={(e) => setFullNames((prev) => ({ ...prev, [email]: e.target.value }))}
-                    placeholder="Full name (optional)"
-                    disabled={isSubmitting}
-                    className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
-                  {invalidEmails.map((bad) => (
-            <span
-              key={`invalid-${bad}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
-            >
-              <span>{bad}</span>
-              <span className="rounded-full bg-rose-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900 dark:bg-rose-900/60 dark:text-rose-200">
-                Invalid
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeInvalidEmail(bad);
-                }}
-                aria-label={`Remove invalid ${bad}`}
-                className="rounded-full p-0.5 text-rose-600 transition-colors hover:bg-rose-200/60 cursor-pointer"
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-          <input
-                    type="text"
-                    maxLength={50}
-                    value={rollNumbers[email] ?? ""}
-                    onChange={(e) => setRollNumbers((prev) => ({ ...prev, [email]: e.target.value }))}
-                    placeholder="Roll number (e.g. CS-001)"
-                    disabled={isSubmitting}
-                    className="h-9 w-full rounded-lg border border-input bg-background px-3 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
+                  <Field className="gap-0">
+                    <FieldLabel htmlFor={`invite-fullname-${email}`} className="sr-only">
+                      Full name for {email}
+                    </FieldLabel>
+                    <Input
+                      id={`invite-fullname-${email}`}
+                      type="text"
+                      maxLength={100}
+                      value={fullNames[email] ?? ""}
+                      onChange={(e) => setFullNames((prev) => ({ ...prev, [email]: e.target.value }))}
+                      placeholder="Full name (optional)"
+                      disabled={isSubmitting}
+                      className="h-9 rounded-lg bg-background px-3 text-xs"
+                    />
+                  </Field>
+                  <Field className="gap-0">
+                    <FieldLabel htmlFor={`invite-roll-${email}`} className="sr-only">
+                      Roll number for {email}
+                    </FieldLabel>
+                    <Input
+                      id={`invite-roll-${email}`}
+                      type="text"
+                      maxLength={STUDENT_ROLL_NUMBER_MAX_LENGTH}
+                      value={rollNumbers[email] ?? ""}
+                      onChange={(e) => setRollNumbers((prev) => ({ ...prev, [email]: e.target.value }))}
+                      placeholder="Roll number (e.g. CS-001)"
+                      disabled={isSubmitting}
+                      className="h-9 rounded-lg bg-background px-3 font-mono text-xs placeholder:font-sans"
+                    />
+                  </Field>
                 </div>
               </div>
             ))}

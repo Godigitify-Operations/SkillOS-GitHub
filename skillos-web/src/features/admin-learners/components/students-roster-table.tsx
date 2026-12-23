@@ -19,6 +19,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { STUDENT_ROLL_NUMBER_MAX_LENGTH } from "@/services/institute-students-api";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -489,29 +492,34 @@ export function StudentsRosterTable({
                   </p>
                 </div>
                 <div className="sm:col-span-2 border-t border-border/60 pt-3">
-                  <label htmlFor="student-roll-input" className="text-xs font-medium text-muted-foreground">
-                    Roll Number
-                  </label>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <input
-                      id="student-roll-input"
-                      type="text"
-                      maxLength={100}
-                      value={rollDraft}
-                      onChange={(e) => setRollDraft(e.target.value)}
-                      placeholder="e.g. CS-2024-001"
-                      className="h-9 flex-1 rounded-lg border border-input bg-background px-3 font-mono text-xs text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={updateRollMutation.isPending || rollDraft.trim() === (selectedStudent.rollNumber ?? "")}
-                      onClick={() => void handleSaveRollNumber()}
-                      className="h-9 rounded-lg bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
+                  <Field className="gap-1.5">
+                    <FieldLabel
+                      htmlFor="student-roll-input"
+                      className="text-xs font-medium text-muted-foreground"
                     >
-                      {updateRollMutation.isPending ? "Saving..." : "Save"}
-                    </Button>
-                  </div>
+                      Roll Number
+                    </FieldLabel>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="student-roll-input"
+                        type="text"
+                        maxLength={STUDENT_ROLL_NUMBER_MAX_LENGTH}
+                        value={rollDraft}
+                        onChange={(e) => setRollDraft(e.target.value)}
+                        placeholder="e.g. CS-2024-001"
+                        className="h-9 flex-1 rounded-lg bg-background px-3 font-mono text-xs placeholder:font-sans"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={updateRollMutation.isPending || rollDraft.trim() === (selectedStudent.rollNumber ?? "")}
+                        onClick={() => void handleSaveRollNumber()}
+                        className="h-9 rounded-lg bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
+                      >
+                        {updateRollMutation.isPending ? "Saving..." : "Save"}
+                      </Button>
+                    </div>
+                  </Field>
                 </div>
               </div>
 

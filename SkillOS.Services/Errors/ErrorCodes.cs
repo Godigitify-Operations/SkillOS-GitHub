@@ -388,4 +388,14 @@ public static class ErrorCodes
         public const string PublishForbidden = "LCRS_012";
         public const string BatchRequired = "LCRS_013";
     }
+
+    public static class AdminLearner
+    {
+        public const string InviteNotFound = "ADMLRN_001";
+        public const string InviteAlreadyAccepted = "ADMLRN_002";
+        public const string InviteAlreadyRevoked = "ADMLRN_003";
+        public const string LearnerNotFound = "ADMLRN_004";
+        public const string RollNumberTooLong = "ADMLRN_005";
+        public const string RollNumberRequiresInvite = "ADMLRN_006";
+    }
 }

@@ -2,6 +2,8 @@ import type { Http } from "@/api/core/http";
 import type { QueryParams } from "@/services/utils/list-query-params";
 import { API_PATH } from "./apipath";
 
+export const STUDENT_ROLL_NUMBER_MAX_LENGTH = 100;
+
 export interface InstituteStudentTableRowDto {
   id: string;
   email: string;
