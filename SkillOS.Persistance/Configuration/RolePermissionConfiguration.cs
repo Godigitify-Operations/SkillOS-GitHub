@@ -88,6 +88,9 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // id 51: SuperAdmin — Batches
         (51, SeedData.AdminRoleId,      MenuTypes.ManageBatches,        PermissionTypeExtensions.AllPermission),
+
+        // id 52: Learner — Submissions
+        (52, SeedData.LearnerRoleId,    MenuTypes.StudentSubmissions,   PermissionTypeExtensions.AllPermission),
     ];
 
     public void Configure(EntityTypeBuilder<RolePermission> builder)
