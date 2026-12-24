@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -48,7 +47,11 @@ export interface CustomVideoPlayerProps {
   className?: string;
 }
 
-export function CustomVideoPlayer({
+export function CustomVideoPlayer(props: CustomVideoPlayerProps) {
+  return <CustomVideoPlayerInner key={props.src} {...props} />;
+}
+
+function CustomVideoPlayerInner({
   src,
   title,
   poster,
@@ -88,7 +91,7 @@ export function CustomVideoPlayer({
     }
   };
 
-  const revealControls = useCallback(() => {
+  const revealControls = () => {
     setShowControls(true);
     clearHideTimer();
     if (videoRef.current && !videoRef.current.paused) {
@@ -97,17 +100,7 @@ export function CustomVideoPlayer({
         setSpeedOpen(false);
       }, 2600);
     }
-  }, [videoRef]);
-
-  useEffect(() => {
-    appliedInitialSeek.current = false;
-    setHasError(false);
-    setIsBuffering(true);
-    setCurrentTime(0);
-    setBufferedEnd(0);
-    setDuration(0);
-    setIsPlaying(false);
-  }, [src]);
+  };
 
   useEffect(() => {
     const onFsChange = () => {
@@ -120,7 +113,7 @@ export function CustomVideoPlayer({
     };
   }, []);
 
-  const updateBuffered = useCallback(() => {
+  const updateBuffered = () => {
     const el = videoRef.current;
     if (!el || el.buffered.length === 0) return;
     const t = el.currentTime;
@@ -132,9 +125,9 @@ export function CustomVideoPlayer({
       }
     }
     setBufferedEnd(end);
-  }, [videoRef]);
+  };
 
-  const togglePlay = useCallback(async () => {
+  const togglePlay = async () => {
     const el = videoRef.current;
     if (!el) return;
     if (el.paused || el.ended) {
@@ -147,21 +140,18 @@ export function CustomVideoPlayer({
       el.pause();
     }
     revealControls();
-  }, [videoRef, revealControls]);
+  };
 
-  const seekBy = useCallback(
-    (deltaSeconds: number) => {
-      const el = videoRef.current;
-      if (!el || !Number.isFinite(el.duration)) return;
-      const next = Math.max(0, Math.min(el.duration, el.currentTime + deltaSeconds));
-      el.currentTime = next;
-      setCurrentTime(next);
-      revealControls();
-    },
-    [videoRef, revealControls],
-  );
+  const seekBy = (deltaSeconds: number) => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    const next = Math.max(0, Math.min(el.duration, el.currentTime + deltaSeconds));
+    el.currentTime = next;
+    setCurrentTime(next);
+    revealControls();
+  };
 
-  const toggleMute = useCallback(() => {
+  const toggleMute = () => {
     const el = videoRef.current;
     if (!el) return;
     if (el.muted || el.volume === 0) {
@@ -176,7 +166,7 @@ export function CustomVideoPlayer({
       setIsMuted(true);
     }
     revealControls();
-  }, [videoRef, revealControls]);
+  };
 
   const handleVolumeChange = (nextVal: number) => {
     const el = videoRef.current;
@@ -195,7 +185,7 @@ export function CustomVideoPlayer({
     setSpeedOpen(false);
   };
 
-  const toggleFullscreen = useCallback(async () => {
+  const toggleFullscreen = async () => {
     const el = containerRef.current;
     if (!el) return;
     if (document.fullscreenElement === el) {
@@ -204,9 +194,9 @@ export function CustomVideoPlayer({
       await el.requestFullscreen();
     }
     revealControls();
-  }, [revealControls]);
+  };
 
-  const togglePiP = useCallback(async () => {
+  const togglePiP = async () => {
     const el = videoRef.current;
     if (!el || !("pictureInPictureEnabled" in document)) return;
     try {
@@ -218,7 +208,7 @@ export function CustomVideoPlayer({
     } catch {
       // Ignore unsupported PiP errors
     }
-  }, [videoRef]);
+  };
 
   const handleScrub = (e: MouseEvent<HTMLDivElement>) => {
     const el = videoRef.current;
