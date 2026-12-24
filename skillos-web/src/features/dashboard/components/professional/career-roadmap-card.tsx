@@ -1,29 +1,115 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { COURSES_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import type { CareerRoadmapDto } from "@/services/career-roadmaps-api";
 import type { SkillProficiency } from "../../types/professional-dashboard";
 
 interface CareerRoadmapCardProps {
   goalLabel?: string;
+  roadmap?: CareerRoadmapDto | null;
+  isLoading?: boolean;
   skills: SkillProficiency[];
 }
 
-const DEFAULT_STAGES = [
-  "DSA",
-  "Web & APIs",
-  "Databases",
-  "AI & Data",
-  "Cloud & DevOps",
+interface ComputedStage {
+  key: string;
+  order: number;
+  name: string;
+  description?: string | null;
+  percentage: number;
+  status: "done" | "current" | "upcoming";
+  ctaHref: string;
+}
+
+const FALLBACK_STAGES = [
+  { name: "DSA", keywords: ["dsa", "algorithms", "data structures"] },
+  { name: "Web & APIs", keywords: ["web", "api", "rest", "frontend", "backend"] },
+  { name: "Databases", keywords: ["database", "sql", "postgres", "mongodb"] },
+  { name: "System Design", keywords: ["system design", "architecture", "microservices"] },
+  { name: "Cloud & DevOps", keywords: ["cloud", "devops", "docker", "kubernetes", "aws", "azure"] },
 ] as const;
+
+function buildStageHref(ctaHref?: string | null, searchQuery?: string | null): string {
+  if (ctaHref?.trim()) return ctaHref.trim();
+  const q = searchQuery?.trim();
+  return q ? `${COURSES_PATH}?q=${encodeURIComponent(q)}` : COURSES_PATH;
+}
+
+function matchSkillPercentage(
+  stageName: string,
+  keywords: string[],
+  skills: SkillProficiency[],
+): number {
+  const candidates = [stageName.toLowerCase(), ...keywords.map((k) => k.toLowerCase())];
+  let best = 0;
+
+  for (const s of skills) {
+    const skillName = s.skill.trim().toLowerCase();
+    const matched = candidates.some(
+      (kw) => kw.length > 0 && (skillName === kw || skillName.includes(kw) || kw.includes(skillName)),
+    );
+    if (matched && s.percentage > best) {
+      best = s.percentage;
+    }
+  }
+
+  return best;
+}
 
 export function CareerRoadmapCard({
   goalLabel,
+  roadmap,
+  isLoading = false,
   skills,
 }: CareerRoadmapCardProps) {
-  const stages = useMemoStages(skills);
+  const stages: ComputedStage[] = useMemo(() => {
+    const rawStages =
+      roadmap && roadmap.stages.length > 0
+        ? roadmap.stages.map((s) => ({
+            key: s.id,
+            order: s.order,
+            name: s.name,
+            description: s.description,
+            keywords: s.skillKeywords ?? [],
+            ctaHref: buildStageHref(s.ctaHref, s.searchQuery ?? s.name),
+          }))
+        : FALLBACK_STAGES.map((s, idx) => ({
+            key: `fallback-${idx}`,
+            order: idx + 1,
+            name: s.name,
+            description: null,
+            keywords: [...s.keywords],
+            ctaHref: buildStageHref(null, s.name),
+          }));
+
+    const mapped = rawStages.map((stage) => ({
+      ...stage,
+      percentage: matchSkillPercentage(stage.name, stage.keywords, skills),
+    }));
+
+    const firstIncompleteIdx = mapped.findIndex((s) => s.percentage < 100);
+    const activeIdx = firstIncompleteIdx === -1 ? mapped.length - 1 : firstIncompleteIdx;
+
+    return mapped.map((stage, idx) => ({
+      key: stage.key,
+      order: stage.order,
+      name: stage.name,
+      description: stage.description,
+      percentage: stage.percentage,
+      ctaHref: stage.ctaHref,
+      status:
+        stage.percentage >= 100
+          ? ("done" as const)
+          : idx === activeIdx
+            ? ("current" as const)
+            : ("upcoming" as const),
+    }));
+  }, [roadmap, skills]);
+
   const completedCount = stages.filter((s) => s.status === "done").length;
   const activeIdx = Math.max(
     0,
@@ -31,12 +117,18 @@ export function CareerRoadmapCard({
   );
   const activeStage = stages[activeIdx];
   const otherStages = stages
-    .map((stage, idx) => ({ stage, number: idx + 1, prevName: idx > 0 ? stages[idx - 1].name : null }))
+    .map((stage, idx) => ({
+      stage,
+      number: idx + 1,
+      prevName: idx > 0 ? stages[idx - 1].name : null,
+    }))
     .filter((_, idx) => idx !== activeIdx);
 
   // Clean short goal name (e.g. "Data Engineer (PySpark / SQL / Big Data)" -> "Data Engineer")
   const shortGoal = goalLabel?.split("(")[0]?.trim() || goalLabel?.trim() || "";
-  const heading = shortGoal ? `${shortGoal} roadmap` : "Your learning roadmap";
+  const heading =
+    roadmap?.title?.trim() ||
+    (shortGoal ? `${shortGoal} roadmap` : "Your learning roadmap");
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs">
@@ -46,7 +138,7 @@ export function CareerRoadmapCard({
           {heading}
         </h2>
         <span className="text-xs font-medium text-[#64748B] tabular-nums">
-          {completedCount} of {stages.length} complete
+          {isLoading ? "Loading..." : `${completedCount} of ${stages.length} complete`}
         </span>
       </div>
 
@@ -58,18 +150,20 @@ export function CareerRoadmapCard({
             <span className="block text-xs font-medium text-white/80">
               Stage {activeIdx + 1}, you are here
             </span>
-            <div className="text-[36px] font-bold leading-none tracking-tight text-white sm:text-[42px]">
+            <div className="text-[32px] font-bold leading-tight tracking-tight text-white sm:text-[36px]">
               {activeStage.name}
             </div>
             <p className="m-0 pt-1 text-xs leading-relaxed text-white/80">
-              {activeIdx === 0 ? "Your first stage" : "Your next stage"}
-              {shortGoal ? ` towards ${shortGoal}.` : " on your roadmap."}
+              {activeStage.description?.trim() ||
+                `${activeIdx === 0 ? "Your first stage" : "Your next stage"}${
+                  shortGoal ? ` towards ${shortGoal}.` : " on your roadmap."
+                }`}
             </p>
           </div>
 
           <div>
             <Link
-              href={COURSES_PATH}
+              href={activeStage.ctaHref}
               className="inline-flex h-9 items-center justify-center rounded-md bg-[#F5C451] px-5 text-xs font-semibold text-[#1A1230] shadow-xs transition-colors hover:bg-[#eab53c]"
             >
               Start {activeStage.name}
@@ -83,7 +177,7 @@ export function CareerRoadmapCard({
             const isDone = stage.status === "done";
             return (
               <div
-                key={stage.name}
+                key={stage.key}
                 className="flex flex-1 items-center justify-between gap-4 py-3"
               >
                 <div className="flex min-w-0 items-center gap-4">
@@ -120,28 +214,4 @@ export function CareerRoadmapCard({
       </div>
     </div>
   );
-}
-
-function useMemoStages(skills: SkillProficiency[]) {
-  const mapped = DEFAULT_STAGES.map((name) => {
-    const match = skills.find(
-      (s) => s.skill.toLowerCase() === name.toLowerCase(),
-    );
-    return {
-      name,
-      percentage: match?.percentage ?? 0,
-    };
-  });
-
-  const firstIncompleteIdx = mapped.findIndex((s) => s.percentage < 100);
-
-  return mapped.map((stage, idx) => ({
-    ...stage,
-    status:
-      stage.percentage >= 100
-        ? ("done" as const)
-        : idx === (firstIncompleteIdx === -1 ? mapped.length - 1 : firstIncompleteIdx)
-          ? ("current" as const)
-          : ("upcoming" as const),
-  }));
 }

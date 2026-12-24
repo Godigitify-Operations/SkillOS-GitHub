@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/lib/query/keys";
 import {
   useLecturePlayback,
   useSaveLectureProgress,
 } from "../hooks/use-course-learning";
+import { CustomVideoPlayer } from "./custom-video-player";
 import { toEmbedUrl } from "@/lib/video-embed";
 import type { LessonDto } from "@/services/courses-api";
 
@@ -81,6 +83,7 @@ export function LessonPlayer({
               variant={markedWatched ? "outline" : "default"}
               disabled={progressMutation.isPending || markedWatched}
               onClick={() => void markWatched()}
+              className="rounded-full px-5"
             >
               {markedWatched
                 ? "Marked as watched"
@@ -91,12 +94,16 @@ export function LessonPlayer({
           )}
           <Button
             variant="outline"
+            size="icon"
+            aria-label="Close lesson"
+            title="Close lesson"
+            className="rounded-full"
             onClick={() => {
               if (!iframeSrc) save(false, true);
               onClose();
             }}
           >
-            Close lesson
+            <X className="size-4" />
           </Button>
         </div>
       </div>
@@ -116,15 +123,11 @@ export function LessonPlayer({
           className="aspect-video w-full rounded-xl border-0 bg-black"
         />
       ) : (
-        <video
-          ref={video}
-          controls
-          playsInline
-          className="aspect-video w-full rounded-xl bg-black"
+        <CustomVideoPlayer
           src={playback.data.url}
-          onLoadedMetadata={() => {
-            if (video.current) video.current.currentTime = Math.min(position, video.current.duration || position);
-          }}
+          title={lesson.title}
+          initialPosition={position}
+          videoRef={video}
           onTimeUpdate={() => save()}
           onPause={() => save(false, true)}
           onEnded={() => save(true, true)}

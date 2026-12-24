@@ -23,10 +23,17 @@ export function ResourceButton({ resource, iconOnly = false }: { resource: Cours
   const [error, setError] = useState("");
   async function open() {
     setError("");
+    const popup = window.open("", "_blank");
+    if (popup) popup.opener = null;
     try {
       const href = await download.mutateAsync(resource.id);
-      window.location.assign(href);
+      if (popup && !popup.closed) {
+        popup.location.href = href;
+      } else {
+        window.open(href, "_blank", "noopener,noreferrer");
+      }
     } catch (e) {
+      popup?.close();
       setError(e instanceof Error ? e.message : "Download failed");
     }
   }

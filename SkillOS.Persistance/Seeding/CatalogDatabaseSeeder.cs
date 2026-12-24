@@ -25,6 +25,25 @@ public static class CatalogDatabaseSeeder
         public List<string>? roles { get; set; }
     }
 
+    private sealed class RawCareerRoadmap
+    {
+        public string? roleTitle { get; set; }
+        public string? title { get; set; }
+        public string? description { get; set; }
+        public bool isDefault { get; set; }
+        public List<RawCareerRoadmapStage>? stages { get; set; }
+    }
+
+    private sealed class RawCareerRoadmapStage
+    {
+        public int order { get; set; }
+        public string? name { get; set; }
+        public string? description { get; set; }
+        public string? skillKeywords { get; set; }
+        public string? searchQuery { get; set; }
+        public string? ctaHref { get; set; }
+    }
+
     public static async Task SeedCatalogDataAsync(
         ApplicationDbContext db,
         ILogger? logger = null,
@@ -106,6 +125,77 @@ public static class CatalogDatabaseSeeder
 
                     await db.SaveChangesAsync(ct);
                     logger?.LogInformation("Seeded {Count} tech roles.", order);
+                }
+            }
+        }
+
+        if (!await db.CareerRoadmaps.AnyAsync(ct))
+        {
+            var roadmapsFile = Path.Combine(dataDir, "roadmaps.json");
+            if (File.Exists(roadmapsFile))
+            {
+                logger?.LogInformation("Seeding career roadmaps from {File}...", roadmapsFile);
+                var json = await File.ReadAllTextAsync(roadmapsFile, ct);
+                var rawRoadmaps = JsonSerializer.Deserialize<List<RawCareerRoadmap>>(json);
+
+                if (rawRoadmaps != null && rawRoadmaps.Count > 0)
+                {
+                    var techRoleLookup = await db.TechRoles
+                        .Where(r => !r.IsDeleted)
+                        .ToDictionaryAsync(r => r.Title.ToLower(), r => r.Id, ct);
+
+                    var count = 0;
+                    foreach (var raw in rawRoadmaps)
+                    {
+                        if (string.IsNullOrWhiteSpace(raw.roleTitle) || string.IsNullOrWhiteSpace(raw.title))
+                            continue;
+
+                        var roleKey = raw.roleTitle.Trim().ToLowerInvariant();
+                        Guid? techRoleId = techRoleLookup.TryGetValue(roleKey, out var matchedId)
+                            ? matchedId
+                            : null;
+
+                        var roadmap = new CareerRoadmap
+                        {
+                            Id = Guid.NewGuid(),
+                            TechRoleId = techRoleId,
+                            RoleTitle = raw.roleTitle.Trim(),
+                            Title = raw.title.Trim(),
+                            Description = raw.description?.Trim(),
+                            IsDefault = raw.isDefault,
+                            CreatedAt = DateTime.UtcNow,
+                            IsActive = true,
+                            IsDeleted = false,
+                        };
+
+                        if (raw.stages != null)
+                        {
+                            foreach (var stage in raw.stages.OrderBy(s => s.order))
+                            {
+                                if (string.IsNullOrWhiteSpace(stage.name)) continue;
+                                roadmap.Stages.Add(new CareerRoadmapStage
+                                {
+                                    Id = Guid.NewGuid(),
+                                    CareerRoadmapId = roadmap.Id,
+                                    Order = stage.order,
+                                    Name = stage.name.Trim(),
+                                    Description = stage.description?.Trim(),
+                                    SkillKeywords = stage.skillKeywords?.Trim(),
+                                    SearchQuery = stage.searchQuery?.Trim(),
+                                    CtaHref = stage.ctaHref?.Trim(),
+                                    CreatedAt = DateTime.UtcNow,
+                                    IsActive = true,
+                                    IsDeleted = false,
+                                });
+                            }
+                        }
+
+                        db.CareerRoadmaps.Add(roadmap);
+                        count++;
+                    }
+
+                    await db.SaveChangesAsync(ct);
+                    logger?.LogInformation("Seeded {Count} career roadmaps.", count);
                 }
             }
         }

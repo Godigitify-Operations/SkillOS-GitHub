@@ -344,6 +344,161 @@ namespace SkillOS.Persistance.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Catalog.CareerRoadmap", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("RoleTitle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("role_title");
+
+                    b.Property<Guid?>("TechRoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tech_role_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("IsDefault");
+
+                    b.HasIndex("RoleTitle");
+
+                    b.HasIndex("TechRoleId")
+                        .HasDatabaseName("ix_tbl_career_roadmaps_tech_role_id");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.ToTable("tbl_career_roadmaps");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Catalog.CareerRoadmapStage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CareerRoadmapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("career_roadmap_id");
+
+                    b.Property<Guid?>("CourseDetailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_detail_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CtaHref")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("cta_href");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.Property<string>("SearchQuery")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("search_query");
+
+                    b.Property<string>("SkillKeywords")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("skill_keywords");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseDetailId")
+                        .HasDatabaseName("ix_tbl_career_roadmap_stages_course_detail_id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("CareerRoadmapId", "Order");
+
+                    b.ToTable("tbl_career_roadmap_stages");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Catalog.Course", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14718,6 +14873,69 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("SkillOS.Domain.Catalog.CareerRoadmap", b =>
+                {
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_career_roadmaps_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.Catalog.TechRole", "TechRole")
+                        .WithMany()
+                        .HasForeignKey("TechRoleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_career_roadmaps_tbl_tech_roles_tech_role_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_career_roadmaps_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("TechRole");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Catalog.CareerRoadmapStage", b =>
+                {
+                    b.HasOne("SkillOS.Domain.Catalog.CareerRoadmap", "CareerRoadmap")
+                        .WithMany("Stages")
+                        .HasForeignKey("CareerRoadmapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tbl_career_roadmap_stages_tbl_career_roadmaps_career_roadma~");
+
+                    b.HasOne("SkillOS.Domain.Courses.CourseDetail", "CourseDetail")
+                        .WithMany()
+                        .HasForeignKey("CourseDetailId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_career_roadmap_stages_tbl_courses_detail_course_detail_~");
+
+                    b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_career_roadmap_stages_tbl_users_created_by_user_id");
+
+                    b.HasOne("SkillOS.Domain.User.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tbl_career_roadmap_stages_tbl_users_updated_by_user_id");
+
+                    b.Navigation("CareerRoadmap");
+
+                    b.Navigation("CourseDetail");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("SkillOS.Domain.Catalog.Course", b =>
                 {
                     b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")
@@ -16686,6 +16904,11 @@ namespace SkillOS.Persistance.Migrations
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("SkillOS.Domain.Catalog.CareerRoadmap", b =>
+                {
+                    b.Navigation("Stages");
                 });
 
             modelBuilder.Entity("SkillOS.Domain.Courses.CourseCurriculumLecture", b =>

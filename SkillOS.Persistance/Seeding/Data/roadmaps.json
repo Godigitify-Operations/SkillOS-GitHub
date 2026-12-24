@@ -1,0 +1,432 @@
+[
+  {
+    "roleTitle": "Default",
+    "title": "Software Engineering roadmap",
+    "description": "Core foundations across problem solving, APIs, databases, data, and cloud delivery.",
+    "isDefault": true,
+    "stages": [
+      {
+        "order": 1,
+        "name": "DSA",
+        "description": "Master arrays, trees, graphs, and algorithmic problem solving.",
+        "skillKeywords": "dsa,algorithms,data structures,problem solving",
+        "searchQuery": "DSA"
+      },
+      {
+        "order": 2,
+        "name": "Web & APIs",
+        "description": "Build RESTful services, authentication flows, and responsive UIs.",
+        "skillKeywords": "web,api,apis,rest,http,frontend,backend,react,node",
+        "searchQuery": "API"
+      },
+      {
+        "order": 3,
+        "name": "Databases",
+        "description": "Design schemas, write efficient SQL queries, and tune indexes.",
+        "skillKeywords": "database,databases,sql,postgres,postgresql,mongodb,rdbms",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 4,
+        "name": "System Design",
+        "description": "Learn caching, queues, scalability, and distributed architecture.",
+        "skillKeywords": "system design,architecture,microservices,caching,kafka",
+        "searchQuery": "System Design"
+      },
+      {
+        "order": 5,
+        "name": "Cloud & DevOps",
+        "description": "Ship and monitor apps with Docker, CI/CD, and cloud platforms.",
+        "skillKeywords": "cloud,devops,docker,kubernetes,aws,azure,gcp,ci/cd",
+        "searchQuery": "DevOps"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Data Engineer (PySpark / SQL / Big Data)",
+    "title": "Data Engineer roadmap",
+    "description": "Go from SQL modeling to distributed PySpark pipelines, warehouses, and cloud orchestration.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "SQL & Modeling",
+        "description": "Write analytical SQL, window functions, and star-schema data models.",
+        "skillKeywords": "sql,database,databases,data modeling,postgresql,rdbms",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 2,
+        "name": "Python & ETL",
+        "description": "Build reliable ingestion, cleaning, and transformation pipelines in Python.",
+        "skillKeywords": "python,etl,pandas,data engineering,scripting",
+        "searchQuery": "Python"
+      },
+      {
+        "order": 3,
+        "name": "PySpark",
+        "description": "Process large-scale batch and streaming datasets with Apache Spark.",
+        "skillKeywords": "pyspark,spark,big data,distributed computing,hadoop",
+        "searchQuery": "PySpark"
+      },
+      {
+        "order": 4,
+        "name": "Data Warehousing",
+        "description": "Architect lakehouses, partitioning, and transformations with dbt.",
+        "skillKeywords": "data warehouse,snowflake,bigquery,dbt,lakehouse,delta lake",
+        "searchQuery": "Data Warehouse"
+      },
+      {
+        "order": 5,
+        "name": "Orchestration & Cloud",
+        "description": "Schedule, monitor, and deploy pipelines using Airflow and cloud services.",
+        "skillKeywords": "airflow,orchestration,kafka,cloud,aws,azure,gcp,docker",
+        "searchQuery": "Cloud"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Software Development Engineer (SDE 1 / SDE 2)",
+    "title": "SDE roadmap",
+    "description": "Structured preparation from core DSA through backend systems and production engineering.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "DSA",
+        "description": "Solve coding problems across arrays, DP, trees, and graphs.",
+        "skillKeywords": "dsa,algorithms,data structures,problem solving",
+        "searchQuery": "DSA"
+      },
+      {
+        "order": 2,
+        "name": "Core CS & OOP",
+        "description": "Strengthen OOP design, OS fundamentals, and computer networks.",
+        "skillKeywords": "oop,operating systems,networks,computer science,java,c++",
+        "searchQuery": "OOP"
+      },
+      {
+        "order": 3,
+        "name": "Databases & SQL",
+        "description": "Master transactions, indexing, normalization, and query tuning.",
+        "skillKeywords": "sql,database,databases,rdbms,nosql,mongodb",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 4,
+        "name": "LLD & System Design",
+        "description": "Design extensible services, APIs, and scalable distributed systems.",
+        "skillKeywords": "system design,lld,hld,architecture,design patterns,microservices",
+        "searchQuery": "System Design"
+      },
+      {
+        "order": 5,
+        "name": "Testing & Cloud",
+        "description": "Write automated tests, containerize services, and ship via CI/CD.",
+        "skillKeywords": "testing,docker,ci/cd,cloud,devops,kubernetes",
+        "searchQuery": "Cloud"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Full-Stack Software Engineer (Java / MERN / Python)",
+    "title": "Full-Stack Engineer roadmap",
+    "description": "Build end-to-end web products from polished UIs to scalable APIs and cloud deployments.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "HTML, CSS & JS",
+        "description": "Master modern JavaScript/TypeScript, layout systems, and accessibility.",
+        "skillKeywords": "html,css,javascript,typescript,js",
+        "searchQuery": "JavaScript"
+      },
+      {
+        "order": 2,
+        "name": "Frontend Frameworks",
+        "description": "Build responsive apps with React, Next.js, and client state management.",
+        "skillKeywords": "react,nextjs,next.js,frontend,ui,tailwind",
+        "searchQuery": "React"
+      },
+      {
+        "order": 3,
+        "name": "Backend & APIs",
+        "description": "Design REST/GraphQL APIs, authentication, and business logic.",
+        "skillKeywords": "backend,api,node,express,spring boot,django,fastapi,rest",
+        "searchQuery": "Backend"
+      },
+      {
+        "order": 4,
+        "name": "Databases",
+        "description": "Model relational and document stores with migrations and indexing.",
+        "skillKeywords": "sql,database,databases,postgres,mongodb,orm,prisma",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 5,
+        "name": "Deployment & Cloud",
+        "description": "Ship full-stack apps with Docker, CI/CD pipelines, and observability.",
+        "skillKeywords": "docker,ci/cd,cloud,devops,aws,azure,deployment",
+        "searchQuery": "DevOps"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Backend Software Engineer (Java Spring Boot / Go / Node.js)",
+    "title": "Backend Engineer roadmap",
+    "description": "Master API design, data persistence, concurrency, distributed systems, and reliability.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "Core Language & DSA",
+        "description": "Build fluency in Java, Go, or Node.js alongside data structures.",
+        "skillKeywords": "java,go,golang,node,nodejs,dsa,algorithms",
+        "searchQuery": "DSA"
+      },
+      {
+        "order": 2,
+        "name": "APIs & Auth",
+        "description": "Design clean REST/gRPC contracts, OAuth/JWT, and validation.",
+        "skillKeywords": "api,rest,grpc,spring boot,auth,jwt,oauth,backend",
+        "searchQuery": "API"
+      },
+      {
+        "order": 3,
+        "name": "Databases & Caching",
+        "description": "Optimize SQL schemas, transactions, Redis caching, and replication.",
+        "skillKeywords": "sql,database,postgres,mysql,redis,caching,mongodb",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 4,
+        "name": "Messaging & Microservices",
+        "description": "Use queues, event-driven patterns, and resilient service boundaries.",
+        "skillKeywords": "microservices,kafka,rabbitmq,queues,architecture,system design",
+        "searchQuery": "Microservices"
+      },
+      {
+        "order": 5,
+        "name": "Containers & Cloud",
+        "description": "Deploy, trace, and scale backend workloads on cloud infrastructure.",
+        "skillKeywords": "docker,kubernetes,cloud,aws,azure,devops,observability",
+        "searchQuery": "Docker"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Frontend Software Engineer (React / Next.js / TypeScript)",
+    "title": "Frontend Engineer roadmap",
+    "description": "Go from semantic web fundamentals to high-performance React and Next.js applications.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "HTML, CSS & A11y",
+        "description": "Craft responsive layouts, design tokens, and accessible markup.",
+        "skillKeywords": "html,css,tailwind,accessibility,a11y,responsive",
+        "searchQuery": "CSS"
+      },
+      {
+        "order": 2,
+        "name": "TypeScript & JS",
+        "description": "Master async patterns, closures, generics, and strict typing.",
+        "skillKeywords": "javascript,typescript,js,ts,es6",
+        "searchQuery": "TypeScript"
+      },
+      {
+        "order": 3,
+        "name": "React & State",
+        "description": "Architect reusable components, hooks, forms, and server state.",
+        "skillKeywords": "react,hooks,redux,tanstack,state management,frontend",
+        "searchQuery": "React"
+      },
+      {
+        "order": 4,
+        "name": "Next.js & Performance",
+        "description": "Optimize SSR/RSC, bundling, Core Web Vitals, and caching.",
+        "skillKeywords": "nextjs,next.js,ssr,performance,web vitals,seo",
+        "searchQuery": "Next.js"
+      },
+      {
+        "order": 5,
+        "name": "Testing & Tooling",
+        "description": "Ship confidently with unit/E2E tests, Storybook, and CI checks.",
+        "skillKeywords": "testing,playwright,jest,vitest,cypress,ci/cd",
+        "searchQuery": "Testing"
+      }
+    ]
+  },
+  {
+    "roleTitle": "AI & Machine Learning Engineer",
+    "title": "AI & ML Engineer roadmap",
+    "description": "Progress from Python & math foundations to deep learning, MLOps, and production AI.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "Python & Math",
+        "description": "Review linear algebra, probability, statistics, and NumPy/Pandas.",
+        "skillKeywords": "python,math,statistics,probability,linear algebra,numpy,pandas",
+        "searchQuery": "Python"
+      },
+      {
+        "order": 2,
+        "name": "Classical ML",
+        "description": "Train and evaluate regression, tree, and clustering models.",
+        "skillKeywords": "machine learning,ml,scikit-learn,feature engineering",
+        "searchQuery": "Machine Learning"
+      },
+      {
+        "order": 3,
+        "name": "Deep Learning",
+        "description": "Build neural networks, CNNs, and transformers with PyTorch.",
+        "skillKeywords": "deep learning,pytorch,tensorflow,neural networks,ai",
+        "searchQuery": "Deep Learning"
+      },
+      {
+        "order": 4,
+        "name": "LLMs & NLP",
+        "description": "Fine-tune, evaluate, and build RAG pipelines with foundation models.",
+        "skillKeywords": "llm,genai,generative ai,nlp,rag,transformers",
+        "searchQuery": "LLM"
+      },
+      {
+        "order": 5,
+        "name": "MLOps & Deployment",
+        "description": "Serve models reliably with Docker, monitoring, and experiment tracking.",
+        "skillKeywords": "mlops,docker,cloud,aws,azure,kubernetes,deployment",
+        "searchQuery": "MLOps"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Data Scientist",
+    "title": "Data Scientist roadmap",
+    "description": "Turn raw datasets into statistical insights, predictive models, and business impact.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "SQL & Analytics",
+        "description": "Extract, aggregate, and validate data using SQL and cohort analysis.",
+        "skillKeywords": "sql,database,analytics,data analysis",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 2,
+        "name": "Python & EDA",
+        "description": "Explore and visualize datasets with Pandas, Matplotlib, and Seaborn.",
+        "skillKeywords": "python,pandas,numpy,eda,visualization",
+        "searchQuery": "Python"
+      },
+      {
+        "order": 3,
+        "name": "Statistics & Testing",
+        "description": "Apply hypothesis testing, A/B experiments, and probability models.",
+        "skillKeywords": "statistics,probability,ab testing,hypothesis testing",
+        "searchQuery": "Statistics"
+      },
+      {
+        "order": 4,
+        "name": "Machine Learning",
+        "description": "Build predictive models, tune hyperparameters, and interpret features.",
+        "skillKeywords": "machine learning,ml,scikit-learn,modeling,xgboost",
+        "searchQuery": "Machine Learning"
+      },
+      {
+        "order": 5,
+        "name": "Model Production",
+        "description": "Package, evaluate, and communicate model outcomes to stakeholders.",
+        "skillKeywords": "mlops,deployment,docker,storytelling,power bi,tableau",
+        "searchQuery": "Data Science"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Data Analyst & Business Intelligence (Power BI / Tableau)",
+    "title": "Data Analyst roadmap",
+    "description": "Build fluency in SQL, spreadsheets, statistics, and executive dashboards.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "Excel & Fundamentals",
+        "description": "Master pivot tables, lookups, and structured data cleaning.",
+        "skillKeywords": "excel,spreadsheets,data cleaning,analytics",
+        "searchQuery": "Excel"
+      },
+      {
+        "order": 2,
+        "name": "SQL & Querying",
+        "description": "Write joins, CTEs, and window functions for business reporting.",
+        "skillKeywords": "sql,database,querying,mysql,postgres",
+        "searchQuery": "SQL"
+      },
+      {
+        "order": 3,
+        "name": "BI Dashboards",
+        "description": "Create interactive dashboards and KPIs in Power BI or Tableau.",
+        "skillKeywords": "power bi,tableau,bi,business intelligence,dashboards,dax",
+        "searchQuery": "Power BI"
+      },
+      {
+        "order": 4,
+        "name": "Statistics & Python",
+        "description": "Automate analysis and run statistical tests with Pandas.",
+        "skillKeywords": "statistics,python,pandas,eda",
+        "searchQuery": "Python"
+      },
+      {
+        "order": 5,
+        "name": "Data Storytelling",
+        "description": "Translate metrics into clear product and leadership recommendations.",
+        "skillKeywords": "storytelling,visualization,metrics,kpi",
+        "searchQuery": "Analytics"
+      }
+    ]
+  },
+  {
+    "roleTitle": "Cloud & DevOps Engineer (AWS / Azure / GCP)",
+    "title": "Cloud & DevOps roadmap",
+    "description": "Automate infrastructure, CI/CD, containers, and resilient cloud operations.",
+    "isDefault": false,
+    "stages": [
+      {
+        "order": 1,
+        "name": "Linux & Networking",
+        "description": "Master shell scripting, DNS, HTTP/TLS, and system troubleshooting.",
+        "skillKeywords": "linux,bash,shell,networking,dns,http",
+        "searchQuery": "Linux"
+      },
+      {
+        "order": 2,
+        "name": "Git & CI/CD",
+        "description": "Build automated test, build, and release pipelines.",
+        "skillKeywords": "git,ci/cd,github actions,jenkins,devops,automation",
+        "searchQuery": "CI/CD"
+      },
+      {
+        "order": 3,
+        "name": "Docker & Containers",
+        "description": "Package services with minimal, secure, multi-stage images.",
+        "skillKeywords": "docker,containers,containerization",
+        "searchQuery": "Docker"
+      },
+      {
+        "order": 4,
+        "name": "Kubernetes & IaC",
+        "description": "Orchestrate clusters and provision infra using Terraform.",
+        "skillKeywords": "kubernetes,k8s,terraform,iac,ansible,helm",
+        "searchQuery": "Kubernetes"
+      },
+      {
+        "order": 5,
+        "name": "Cloud & Monitoring",
+        "description": "Operate AWS/Azure/GCP workloads with logs, metrics, and alerts.",
+        "skillKeywords": "cloud,aws,azure,gcp,prometheus,grafana,monitoring,sre",
+        "searchQuery": "Cloud"
+      }
+    ]
+  }
+]

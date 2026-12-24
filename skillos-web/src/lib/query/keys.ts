@@ -52,6 +52,10 @@ export const queryKeys = {
   techRoles: {
     all: () => ["tech-roles"] as const,
   },
+  careerRoadmaps: {
+    all: () => ["career-roadmaps"] as const,
+    byRole: (role?: string) => [...queryKeys.careerRoadmaps.all(), role?.trim().toLowerCase() || "default"] as const,
+  },
   courses: {
     all: () => ["courses"] as const,
     lists: () => [...queryKeys.courses.all(), "list"] as const,

@@ -210,7 +210,15 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
             else
             {
                 matchedRoleTitle = await ApplyTargetRoleAsync(learner, roleTitle, cancellationToken);
-                learner.TargetRoles = new List<string> { roleTitle };
+                var existingRoles = (learner.TargetRoles ?? new List<string>())
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .ToList();
+
+                // Promote the selected role to primary without discarding other saved goals
+                existingRoles.RemoveAll(r => r.Equals(roleTitle, StringComparison.OrdinalIgnoreCase));
+                existingRoles.Insert(0, roleTitle);
+                learner.TargetRoles = existingRoles;
             }
         }
 

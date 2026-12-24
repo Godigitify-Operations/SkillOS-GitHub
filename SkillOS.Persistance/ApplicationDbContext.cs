@@ -339,6 +339,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Institution> Institutions { get; set; } = null!;
     public DbSet<Course> Courses { get; set; } = null!;
     public DbSet<TechRole> TechRoles { get; set; } = null!;
+    public DbSet<CareerRoadmap> CareerRoadmaps { get; set; } = null!;
+    public DbSet<CareerRoadmapStage> CareerRoadmapStages { get; set; } = null!;
     public DbSet<SkillCatalogItem> SkillCatalogItems { get; set; } = null!;
     public DbSet<BadgeDefinition> BadgeDefinitions { get; set; } = null!;
 
