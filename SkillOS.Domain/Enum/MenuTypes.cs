@@ -25,6 +25,7 @@ public enum MenuTypes
     StudentContests = 204,
     StudentLeaderboard = 205,
     CodeStudio = 206,
+    StudentSubmissions = 207,
 
     // Settings Module (3)
     Settings = 301,

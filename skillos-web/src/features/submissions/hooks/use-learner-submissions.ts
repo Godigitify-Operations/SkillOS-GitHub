@@ -48,6 +48,17 @@ export function useLearnerSubmissionQuery(id: string) {
   });
 }
 
+export function useLearnerContestResultQuery(contestId: string) {
+  return useQuery({
+    queryKey: queryKeys.learnerSubmissions.contestResult(contestId),
+    queryFn: async ({ signal }) => {
+      const res = await api.learnerSubmissions.contestResult(contestId, signal);
+      return res.data;
+    },
+    staleTime: 30_000,
+  });
+}
+
 export function useSubmitAssignmentMutation(workItemId: string) {
   const queryClient = useQueryClient();
 

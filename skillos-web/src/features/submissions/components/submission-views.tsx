@@ -60,7 +60,15 @@ function ItemAction({
       variant={usePrimary ? "default" : "outline"}
       className={compact ? "shrink-0" : "w-full"}
       nativeButton={false}
-      render={<Link href={studentSubmissionPath(item.id)} />}
+      render={
+        <Link
+          href={
+            item.kind === "contest"
+              ? `${studentSubmissionPath(item.id)}?source=contest`
+              : studentSubmissionPath(item.id)
+          }
+        />
+      }
     >
       {action.label}
       <span className="sr-only">: {item.title}</span>

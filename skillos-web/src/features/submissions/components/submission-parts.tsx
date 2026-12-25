@@ -1,4 +1,4 @@
-import { Clock, Code2, FileText } from "lucide-react";
+import { Clock, Code2, FileText, Trophy } from "lucide-react";
 import type { SubmissionItem, SubmissionKind } from "../data/types";
 import type { DueTone } from "../utils/submission-format";
 import { DotPill } from "@/components/shared/status-pill";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const KIND_STYLE: Record<SubmissionKind, { box: string; Icon: typeof Code2; label: string }> = {
   lab: { box: "bg-violet-50 text-violet-700", Icon: Code2, label: "Lab" },
   assignment: { box: "bg-orange-50 text-orange-700", Icon: FileText, label: "Assignment" },
+  contest: { box: "bg-indigo-50 text-[#3546CA]", Icon: Trophy, label: "Contest" },
 };
 
 export function KindIcon({ kind, size = "sm" }: { kind: SubmissionKind; size?: "sm" | "md" }) {
@@ -83,5 +84,6 @@ export function CourseBadge({
 }
 
 export function courseBadgeLabel(code: string): string {
-  return code.replace(/^[A-Za-z]+/, "") || code;
+  if (code === "CONTESTS") return "ASM";
+  return code.replace(/^[A-Za-z]+/, "") || code.slice(0, 3);
 }

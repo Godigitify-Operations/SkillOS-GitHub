@@ -43,6 +43,7 @@ export const MenuType = {
   StudentContests: 204,
   StudentLeaderboard: 205,
   CodeStudio: 206,
+  StudentSubmissions: 207,
 
   // Settings (3)
   Settings: 301,

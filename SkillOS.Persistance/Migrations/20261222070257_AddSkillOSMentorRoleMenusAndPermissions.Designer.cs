@@ -14368,13 +14368,23 @@ namespace SkillOS.Persistance.Migrations
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
+                            MenuId = 207,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
+                        },
+                        new
+                        {
+                            Id = 53,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
                             MenuId = 406,
                             Permissions = new[] { 1 },
                             RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
                         },
                         new
                         {
-                            Id = 53,
+                            Id = 54,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14384,7 +14394,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 54,
+                            Id = 55,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14394,7 +14404,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 55,
+                            Id = 56,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14404,7 +14414,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 56,
+                            Id = 57,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14414,7 +14424,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 57,
+                            Id = 58,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14424,7 +14434,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 58,
+                            Id = 59,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14434,7 +14444,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 59,
+                            Id = 60,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14444,7 +14454,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 60,
+                            Id = 61,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,
@@ -14454,7 +14464,7 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 61,
+                            Id = 62,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             IsDeleted = false,

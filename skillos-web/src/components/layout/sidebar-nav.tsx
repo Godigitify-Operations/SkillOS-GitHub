@@ -27,6 +27,7 @@ import {
   INSTITUTE_PROGRAMMES_PATH,
   INSTITUTE_STUDENTS_PATH,
   INSTITUTE_SUBMISSIONS_PATH,
+  STUDENT_SUBMISSIONS_PATH,
   toMentorPortalRoute,
 } from "@/lib/routes";
 import { MenuType } from "@/services/types/enums";
@@ -306,6 +307,17 @@ export function SidebarNav({ onNavigate }: Props) {
   if (isSuperAdmin) {
     // Array.prototype.sort is stable, so unlisted rows keep their API order at the end.
     mainRows.sort((a, b) => superAdminRank(a) - superAdminRank(b));
+  } else if (
+    canSeeMenu(MenuType.LearnerDashboard) &&
+    !mainRows.some((row) => row.menuId === MenuType.StudentSubmissions || row.route === STUDENT_SUBMISSIONS_PATH)
+  ) {
+    mainRows.push({
+      menuId: MenuType.StudentSubmissions,
+      label: "Submissions",
+      icon: "FileText",
+      route: STUDENT_SUBMISSIONS_PATH,
+      children: [],
+    });
   }
 
   return (
