@@ -132,8 +132,13 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
             var batchScope = await _instructorBatchScope.ResolveAsync(programme.UniversityId, cancellationToken);
             if (batchScope.IsBatchScoped)
             {
-                if (!batchScope.AssignedProgrammeIds.Contains(programme.Id) ||
-                    (cohort is not null && !batchScope.HasCohort(cohort.Id)))
+                if (pc is null ||
+                    cohort is null ||
+                    !pc.CohortId.HasValue ||
+                    !batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId) ||
+                    !batchScope.HasCohort(pc.CohortId.Value) ||
+                    !batchScope.AssignedProgrammeIds.Contains(programme.Id) ||
+                    !batchScope.HasCohort(cohort.Id))
                 {
                     return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
                 }

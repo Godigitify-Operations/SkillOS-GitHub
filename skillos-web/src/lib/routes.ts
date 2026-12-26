@@ -144,6 +144,9 @@ export function toMentorPortalRoute(route: string): string {
 export function instituteSubmissionPath(id: string): string {
   return `${INSTITUTE_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
 }
+export function mentorSubmissionPath(id: string): string {
+  return `${MENTOR_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
+}
 
 export function instituteReportPath(reportId: string): string {
   return `${INSTITUTE_REPORTS_PATH}/${encodeURIComponent(reportId)}`;

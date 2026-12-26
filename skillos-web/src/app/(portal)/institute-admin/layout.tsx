@@ -19,7 +19,9 @@ export default function InstituteAdminLayout({ children }: { children: React.Rea
 
   useEffect(() => {
     if (!isLoading && isBatchScopedInstructor && !isSkillOsMentor && pathname) {
-      router.replace(toMentorPortalRoute(pathname));
+      const target = toMentorPortalRoute(pathname);
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      router.replace(search ? `${target}${search}` : target);
     }
   }, [isLoading, isBatchScopedInstructor, isSkillOsMentor, pathname, router]);
 

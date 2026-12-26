@@ -25,7 +25,6 @@ public sealed class GetAdminMentorsHandler(
     IMentorInvitationRepository mentorInvitations)
     : IRequestHandler<GetAdminMentorsQuery, ErrorOr<AdminMentorsResponseDto>>
 {
-    private static readonly Guid DefaultSkillOsInstructorId = Guid.Parse("9e1a6c20-4b7d-4e3a-9f12-200000000002");
     public async Task<ErrorOr<AdminMentorsResponseDto>> Handle(
         GetAdminMentorsQuery request,
         CancellationToken cancellationToken)
@@ -44,7 +43,7 @@ public sealed class GetAdminMentorsHandler(
                 c.CourseCode,
                 c.InstructorId,
                 HasActiveAssignedInstructor =
-                    c.InstructorId != DefaultSkillOsInstructorId &&
+                    c.InstructorId != SystemInstructors.DefaultSkillOsInstructorId &&
                     c.Instructor != null &&
                     !c.Instructor.IsDeleted &&
                     c.Instructor.IsActive,
@@ -57,163 +56,246 @@ public sealed class GetAdminMentorsHandler(
                 g => g.Key,
                 g => g.Select(c => new AdminMentorCourseDto(c.Id, c.Title, c.Slug, c.CourseCode)).ToList());
 
-        var mentorInstructors = await instructors.Get()
+        var pendingInvitedCourseIds = await mentorInvitations.Get()
             .AsNoTracking()
-            .Include(i => i.User)
-                .ThenInclude(u => u!.UserRoles)
+            .Where(mi => !mi.CohortId.HasValue &&
+                         !mi.UniversityId.HasValue &&
+                         !mi.IsDeleted &&
+                         mi.Status == InvitationStatus.Pending &&
+                         mi.ExpiresAt > now &&
+                         mi.CourseId.HasValue)
+            .Select(mi => mi.CourseId!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var pendingCourseIdSet = pendingInvitedCourseIds.ToHashSet();
+
+        var availableCourses = standaloneCourses
+            .Where(c => !c.HasActiveAssignedInstructor && !pendingCourseIdSet.Contains(c.Id))
+            .Select(c => new AdminMentorCourseDto(c.Id, c.Title, c.Slug, c.CourseCode))
+            .ToList();
+
+        var baseMentorsQuery = instructors.Get()
+            .AsNoTracking()
             .Where(i => !i.IsDeleted &&
                         ((i.User != null &&
                           !i.User.IsDeleted &&
                           i.User.UserRoles.Any(ur => !ur.IsDeleted && ur.IsActive && ur.RoleId == SystemRoles.SkillOSMentor)) ||
-                         i.Courses.Any(c => !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted))))
-            .ToListAsync(cancellationToken);
+                         i.Courses.Any(c => !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted))));
 
-        var rows = new List<AdminMentorRowDto>();
-        var activeEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var inst in mentorInstructors)
-        {
-            var email = inst.User?.Email ?? string.Empty;
-            if (!string.IsNullOrWhiteSpace(email))
-            {
-                activeEmails.Add(email);
-            }
-
-            var assigned = coursesByInstructorId.GetValueOrDefault(inst.Id, []);
-            rows.Add(new AdminMentorRowDto
-            {
-                Id = inst.Id,
-                RowKind = "mentor",
-                InstructorId = inst.Id,
-                UserId = inst.UserId,
-                FullName = inst.Name,
-                Email = email,
-                Title = string.IsNullOrWhiteSpace(inst.Title) ? "SkillOS Mentor" : inst.Title,
-                Status = inst.User != null && inst.User.IsActive ? "Active" : "Inactive",
-                AssignedCourses = assigned,
-                CreatedAt = inst.CreatedAt,
-                AcceptedAt = inst.User?.CreatedAt,
-            });
-        }
-
-        var skillOsInvites = await mentorInvitations.Get()
+        var baseInvitesQuery = mentorInvitations.Get()
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(mi => !mi.CohortId.HasValue &&
                          !mi.UniversityId.HasValue &&
                          ((!mi.IsDeleted && mi.Status != InvitationStatus.Accepted) ||
-                          (mi.IsDeleted && mi.Status == InvitationStatus.Revoked)))
-            .OrderByDescending(mi => mi.CreatedAt)
-            .ToListAsync(cancellationToken);
+                          (mi.IsDeleted && mi.Status == InvitationStatus.Revoked)) &&
+                         !instructors.Get().Any(i =>
+                             !i.IsDeleted &&
+                             i.User != null &&
+                             !i.User.IsDeleted &&
+                             i.User.Email != null &&
+                             i.User.Email.ToLower() == mi.Email.ToLower() &&
+                             (i.User.UserRoles.Any(ur => !ur.IsDeleted && ur.IsActive && ur.RoleId == SystemRoles.SkillOSMentor) ||
+                              i.Courses.Any(c => !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted)))));
 
-        foreach (var inv in skillOsInvites)
-        {
-            if (activeEmails.Contains(inv.Email))
-            {
-                continue;
-            }
+        var totalMentorsCount =
+            await baseMentorsQuery.CountAsync(cancellationToken) +
+            await baseInvitesQuery.CountAsync(cancellationToken);
 
-            var status = inv.Status == InvitationStatus.Revoked
-                ? "Revoked"
-                : (inv.Status == InvitationStatus.Pending && inv.ExpiresAt <= now) || inv.Status == InvitationStatus.Expired
-                    ? "Expired"
-                    : "Pending";
+        var activeMentorsCount = await baseMentorsQuery
+            .CountAsync(i => i.User != null && i.User.IsActive, cancellationToken);
 
-            var assigned = inv.CourseId.HasValue
-                ? standaloneCourses
-                    .Where(c => c.Id == inv.CourseId.Value)
-                    .Select(c => new AdminMentorCourseDto(c.Id, c.Title, c.Slug, c.CourseCode))
-                    .ToList()
-                : new List<AdminMentorCourseDto>();
-
-            rows.Add(new AdminMentorRowDto
-            {
-                Id = inv.Id,
-                RowKind = "invite",
-                InstructorId = inv.InstructorId,
-                UserId = inv.UserId,
-                FullName = string.IsNullOrWhiteSpace(inv.FullName) ? inv.Email : inv.FullName,
-                Email = inv.Email,
-                Title = "SkillOS Mentor",
-                Status = status,
-                AssignedCourses = assigned,
-                CreatedAt = inv.CreatedAt,
-                ExpiresAt = inv.ExpiresAt,
-            });
-        }
-
-        var pendingInvitedCourseIds = skillOsInvites
-            .Where(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && mi.ExpiresAt > now && mi.CourseId.HasValue)
-            .Select(mi => mi.CourseId!.Value)
-            .ToHashSet();
-
-        var availableCourses = standaloneCourses
-            .Where(c => !c.HasActiveAssignedInstructor && !pendingInvitedCourseIds.Contains(c.Id))
-            .Select(c => new AdminMentorCourseDto(c.Id, c.Title, c.Slug, c.CourseCode))
-            .ToList();
+        var pendingInvitesCount = await baseInvitesQuery
+            .CountAsync(
+                mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && mi.ExpiresAt > now,
+                cancellationToken);
 
         var summary = new AdminMentorsSummaryDto(
-            TotalMentors: rows.Count,
-            ActiveMentors: rows.Count(r => r.Status == "Active"),
-            PendingInvites: rows.Count(r => r.Status == "Pending"),
+            TotalMentors: totalMentorsCount,
+            ActiveMentors: activeMentorsCount,
+            PendingInvites: pendingInvitesCount,
             AssignedCourses: standaloneCourses.Count);
 
-        IEnumerable<AdminMentorRowDto> filtered = rows;
-        if (!string.IsNullOrWhiteSpace(request.Status) &&
-            !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
-        {
-            var s = request.Status.Trim();
-            filtered = filtered.Where(r => string.Equals(r.Status, s, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Mentor))
-        {
-            var mentorTerm = request.Mentor.Trim();
-            filtered = filtered.Where(r =>
-                r.FullName.Contains(mentorTerm, StringComparison.OrdinalIgnoreCase) ||
-                r.Email.Contains(mentorTerm, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Title))
-        {
-            var titleTerm = request.Title.Trim();
-            filtered = filtered.Where(r =>
-                r.Title.Contains(titleTerm, StringComparison.OrdinalIgnoreCase));
-        }
+        var filteredMentors = baseMentorsQuery;
+        var filteredInvites = baseInvitesQuery;
 
         if (!string.IsNullOrWhiteSpace(request.Course))
         {
             var courseTerm = request.Course.Trim();
-            filtered = filtered.Where(r =>
-                r.AssignedCourses.Any(c =>
-                    c.Title.Contains(courseTerm, StringComparison.OrdinalIgnoreCase) ||
-                    (c.CourseCode != null && c.CourseCode.Contains(courseTerm, StringComparison.OrdinalIgnoreCase))) ||
-                (r.AssignedCourses.Count == 0 && "Unassigned".Contains(courseTerm, StringComparison.OrdinalIgnoreCase)));
+            var coursePattern = $"%{courseTerm}%";
+            var matchesUnassigned = "Unassigned".Contains(courseTerm, StringComparison.OrdinalIgnoreCase);
+
+            filteredMentors = filteredMentors.Where(i =>
+                courses.Get().Any(c =>
+                    c.InstructorId == i.Id &&
+                    !c.IsDeleted &&
+                    !c.ProgrammeCourses.Any(pc => !pc.IsDeleted) &&
+                    (EF.Functions.ILike(c.Title, coursePattern) ||
+                     (c.CourseCode != null && EF.Functions.ILike(c.CourseCode, coursePattern)))) ||
+                (matchesUnassigned && !courses.Get().Any(c =>
+                    c.InstructorId == i.Id &&
+                    !c.IsDeleted &&
+                    !c.ProgrammeCourses.Any(pc => !pc.IsDeleted))));
+
+            filteredInvites = filteredInvites.Where(mi =>
+                (mi.CourseId.HasValue && courses.Get().Any(c =>
+                    c.Id == mi.CourseId.Value &&
+                    !c.IsDeleted &&
+                    !c.ProgrammeCourses.Any(pc => !pc.IsDeleted) &&
+                    (EF.Functions.ILike(c.Title, coursePattern) ||
+                     (c.CourseCode != null && EF.Functions.ILike(c.CourseCode, coursePattern))))) ||
+                (matchesUnassigned && !mi.CourseId.HasValue));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var term = request.Search.Trim();
-            filtered = filtered.Where(r =>
-                r.FullName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                r.Email.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                r.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                r.AssignedCourses.Any(c =>
-                    c.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (c.CourseCode != null && c.CourseCode.Contains(term, StringComparison.OrdinalIgnoreCase))));
+            var termPattern = $"%{request.Search.Trim()}%";
+
+            filteredMentors = filteredMentors.Where(i =>
+                EF.Functions.ILike(i.Name, termPattern) ||
+                (i.User != null && i.User.Email != null && EF.Functions.ILike(i.User.Email, termPattern)) ||
+                EF.Functions.ILike(
+                    i.Title != null && i.Title.Trim() != "" ? i.Title : "SkillOS Mentor",
+                    termPattern) ||
+                courses.Get().Any(c =>
+                    c.InstructorId == i.Id &&
+                    !c.IsDeleted &&
+                    !c.ProgrammeCourses.Any(pc => !pc.IsDeleted) &&
+                    (EF.Functions.ILike(c.Title, termPattern) ||
+                     (c.CourseCode != null && EF.Functions.ILike(c.CourseCode, termPattern)))));
+
+            filteredInvites = filteredInvites.Where(mi =>
+                (mi.FullName != null && EF.Functions.ILike(mi.FullName, termPattern)) ||
+                EF.Functions.ILike(mi.Email, termPattern) ||
+                EF.Functions.ILike("SkillOS Mentor", termPattern) ||
+                (mi.CourseId.HasValue && courses.Get().Any(c =>
+                    c.Id == mi.CourseId.Value &&
+                    !c.IsDeleted &&
+                    !c.ProgrammeCourses.Any(pc => !pc.IsDeleted) &&
+                    (EF.Functions.ILike(c.Title, termPattern) ||
+                     (c.CourseCode != null && EF.Functions.ILike(c.CourseCode, termPattern))))));
         }
 
-        var ordered = filtered.OrderByDescending(r => r.CreatedAt).ToList();
+        var combined = filteredMentors
+            .Select(i => new MentorCombinedRow
+            {
+                Id = i.Id,
+                RowKind = "mentor",
+                InstructorId = i.Id,
+                UserId = i.UserId,
+                FullName = i.Name,
+                Email = i.User != null ? i.User.Email ?? string.Empty : string.Empty,
+                Title = i.Title != null && i.Title.Trim() != "" ? i.Title : "SkillOS Mentor",
+                Status = i.User != null && i.User.IsActive ? "Active" : "Inactive",
+                CreatedAt = i.CreatedAt,
+                AcceptedAt = i.User != null ? i.User.CreatedAt : null,
+                ExpiresAt = null,
+                InviteCourseId = null,
+            })
+            .Concat(filteredInvites.Select(mi => new MentorCombinedRow
+            {
+                Id = mi.Id,
+                RowKind = "invite",
+                InstructorId = mi.InstructorId,
+                UserId = mi.UserId,
+                FullName = mi.FullName != null && mi.FullName.Trim() != "" ? mi.FullName : mi.Email,
+                Email = mi.Email,
+                Title = "SkillOS Mentor",
+                Status = mi.Status == InvitationStatus.Revoked
+                    ? "Revoked"
+                    : (mi.Status == InvitationStatus.Pending && mi.ExpiresAt <= now) || mi.Status == InvitationStatus.Expired
+                        ? "Expired"
+                        : "Pending",
+                CreatedAt = mi.CreatedAt,
+                AcceptedAt = null,
+                ExpiresAt = mi.ExpiresAt,
+                InviteCourseId = mi.CourseId,
+            }));
+
+        if (!string.IsNullOrWhiteSpace(request.Status) &&
+            !string.Equals(request.Status, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var statusLower = request.Status.Trim().ToLower();
+            combined = combined.Where(r => r.Status.ToLower() == statusLower);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Mentor))
+        {
+            var mentorPattern = $"%{request.Mentor.Trim()}%";
+            combined = combined.Where(r =>
+                EF.Functions.ILike(r.FullName, mentorPattern) ||
+                EF.Functions.ILike(r.Email, mentorPattern));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Title))
+        {
+            var titlePattern = $"%{request.Title.Trim()}%";
+            combined = combined.Where(r => EF.Functions.ILike(r.Title, titlePattern));
+        }
+
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
-        var paged = ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+        var totalCount = await combined.CountAsync(cancellationToken);
+
+        var pagedRows = await combined
+            .OrderByDescending(r => r.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var coursesById = standaloneCourses.ToDictionary(
+            c => c.Id,
+            c => new AdminMentorCourseDto(c.Id, c.Title, c.Slug, c.CourseCode));
+
+        var items = pagedRows.Select(r =>
+        {
+            var assigned = r.RowKind == "mentor"
+                ? coursesByInstructorId.GetValueOrDefault(r.Id, [])
+                : r.InviteCourseId.HasValue && coursesById.TryGetValue(r.InviteCourseId.Value, out var courseDto)
+                    ? new List<AdminMentorCourseDto> { courseDto }
+                    : new List<AdminMentorCourseDto>();
+
+            return new AdminMentorRowDto
+            {
+                Id = r.Id,
+                RowKind = r.RowKind,
+                InstructorId = r.InstructorId,
+                UserId = r.UserId,
+                FullName = r.FullName,
+                Email = r.Email,
+                Title = r.Title,
+                Status = r.Status,
+                AssignedCourses = assigned,
+                CreatedAt = r.CreatedAt,
+                AcceptedAt = r.AcceptedAt,
+                ExpiresAt = r.ExpiresAt,
+            };
+        }).ToList();
 
         return new AdminMentorsResponseDto
         {
             Summary = summary,
-            Items = paged,
-            TotalCount = ordered.Count,
+            Items = items,
+            TotalCount = totalCount,
             AvailableCourses = availableCourses,
         };
+    }
+
+    private sealed class MentorCombinedRow
+    {
+        public Guid Id { get; init; }
+        public string RowKind { get; init; } = string.Empty;
+        public Guid? InstructorId { get; init; }
+        public Guid? UserId { get; init; }
+        public string FullName { get; init; } = string.Empty;
+        public string Email { get; init; } = string.Empty;
+        public string Title { get; init; } = string.Empty;
+        public string Status { get; init; } = string.Empty;
+        public DateTime CreatedAt { get; init; }
+        public DateTime? AcceptedAt { get; init; }
+        public DateTime? ExpiresAt { get; init; }
+        public Guid? InviteCourseId { get; init; }
     }
 }

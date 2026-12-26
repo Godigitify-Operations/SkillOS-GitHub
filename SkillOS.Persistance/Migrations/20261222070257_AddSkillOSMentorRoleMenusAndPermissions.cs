@@ -21,17 +21,10 @@ namespace SkillOS.Persistance.Migrations
                 oldClrType: typeof(Guid),
                 oldType: "uuid");
 
-            migrationBuilder.AddColumn<Guid>(
-                name: "course_id",
-                table: "tbl_mentor_invitations",
-                type: "uuid",
-                nullable: true);
-
-            migrationBuilder.AddColumn<Guid>(
-                name: "instructor_id",
-                table: "tbl_mentor_invitations",
-                type: "uuid",
-                nullable: true);
+            migrationBuilder.Sql("""
+                ALTER TABLE tbl_mentor_invitations ADD COLUMN IF NOT EXISTS course_id uuid;
+                ALTER TABLE tbl_mentor_invitations ADD COLUMN IF NOT EXISTS instructor_id uuid;
+                """);
 
             migrationBuilder.UpdateData(
                 table: "tbl_menus",
@@ -66,7 +59,7 @@ namespace SkillOS.Persistance.Migrations
                 SELECT '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70', TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, 'Mentor/instructor assigned to individual SkillOS catalog courses', TRUE, FALSE, 'SkillOSMentor', NULL, NULL
                 WHERE NOT EXISTS (
                     SELECT 1 FROM tbl_roles
-                    WHERE id = '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70' OR name = 'SkillOSMentor'
+                    WHERE name = 'SkillOSMentor'
                 );
                 """);
 
@@ -75,7 +68,7 @@ namespace SkillOS.Persistance.Migrations
                 keyColumn: "id",
                 keyValue: 34,
                 column: "permissions",
-                value: new[] { 1, 2, 3, 4 });
+                value: new[] { 1 });
 
             migrationBuilder.UpdateData(
                 table: "tbl_role_permissions",
@@ -85,12 +78,17 @@ namespace SkillOS.Persistance.Migrations
                 value: new[] { 1, 2, 3, 4 });
 
             migrationBuilder.Sql("""
+                SELECT setval(
+                    pg_get_serial_sequence('tbl_role_permissions', 'id'),
+                    COALESCE((SELECT MAX(id) FROM tbl_role_permissions), 1)
+                );
+
                 WITH desired(id, menu_id, permissions, role_id) AS (
                     VALUES
                         (53, 406, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (54, 407, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (55, 408, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (56, 402, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (54, 407, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (55, 408, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (56, 402, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (57, 404, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (58, 301, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (59, 302, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
@@ -99,19 +97,25 @@ namespace SkillOS.Persistance.Migrations
                         (62, 110, ARRAY[1,2,3,4]::integer[],  '3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3'::uuid)
                 )
                 INSERT INTO tbl_role_permissions (id, created_at, created_by, is_active, is_deleted, menu_id, permissions, role_id, updated_at, updated_by)
-                SELECT d.id, TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, d.menu_id, d.permissions, d.role_id, NULL, NULL
+                SELECT
+                    CASE
+                        WHEN EXISTS (SELECT 1 FROM tbl_role_permissions rp_id WHERE rp_id.id = d.id)
+                            THEN nextval(pg_get_serial_sequence('tbl_role_permissions', 'id'))
+                        ELSE d.id
+                    END,
+                    TIMESTAMPTZ '2025-01-01T00:00:00Z', NULL, TRUE, FALSE, d.menu_id, d.permissions, d.role_id, NULL, NULL
                 FROM desired d
                 WHERE NOT EXISTS (
                     SELECT 1 FROM tbl_role_permissions rp
-                    WHERE rp.id = d.id OR (rp.role_id = d.role_id AND rp.menu_id = d.menu_id)
+                    WHERE rp.role_id = d.role_id AND rp.menu_id = d.menu_id
                 );
 
                 WITH desired(menu_id, permissions, role_id) AS (
                     VALUES
                         (406, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (407, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (408, ARRAY[1,2,3,4]::integer[],  '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
-                        (402, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
+                        (407, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (408, ARRAY[1]::integer[],        '5a8d1c73-9e42-4b6f-a315-7c2e9f04b618'::uuid),
+                        (402, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (404, ARRAY[1,2,3,4]::integer[],  '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (301, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
                         (302, ARRAY[1]::integer[],        '8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70'::uuid),
@@ -137,15 +141,10 @@ namespace SkillOS.Persistance.Migrations
                 );
                 """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_tbl_mentor_invitations_course_id",
-                table: "tbl_mentor_invitations",
-                column: "course_id");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_tbl_mentor_invitations_course_id_email",
-                table: "tbl_mentor_invitations",
-                columns: new[] { "course_id", "email" });
+            migrationBuilder.Sql("""
+                CREATE INDEX IF NOT EXISTS "IX_tbl_mentor_invitations_course_id" ON tbl_mentor_invitations (course_id);
+                CREATE INDEX IF NOT EXISTS "IX_tbl_mentor_invitations_course_id_email" ON tbl_mentor_invitations (course_id, email);
+                """);
         }
 
         /// <inheritdoc />
@@ -226,6 +225,8 @@ namespace SkillOS.Persistance.Migrations
             migrationBuilder.DropColumn(
                 name: "instructor_id",
                 table: "tbl_mentor_invitations");
+
+            migrationBuilder.Sql("DELETE FROM tbl_mentor_invitations WHERE cohort_id IS NULL;");
 
             migrationBuilder.AlterColumn<Guid>(
                 name: "cohort_id",

@@ -4,6 +4,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Api.Features.AdminMentors.DTOs;
 using SkillOS.Api.Features.Courses.Shared;
@@ -22,6 +23,7 @@ public sealed class ResendAdminMentorInviteHandler(
     IMentorInvitationRepository mentorInvitations,
     AppConfiguration configuration,
     IServiceScopeFactory serviceScopeFactory,
+    IStringLocalizer localizer,
     ILogger<ResendAdminMentorInviteHandler> logger)
     : IRequestHandler<ResendAdminMentorInviteCommand, ErrorOr<InviteSkillOsMentorResultDto>>
 {
@@ -37,12 +39,12 @@ public sealed class ResendAdminMentorInviteHandler(
 
         if (invite is null)
         {
-            return Error.NotFound(ErrorCodes.User.NotFound, "Mentor invitation not found.");
+            return Error.NotFound(ErrorCodes.AdminMentor.InviteNotFound, localizer[ErrorCodes.AdminMentor.InviteNotFound]);
         }
 
         if (invite.Status == InvitationStatus.Accepted)
         {
-            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, "Mentor invitation has already been accepted.");
+            return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, localizer[ErrorCodes.Institute.InviteAlreadyAccepted]);
         }
 
         var now = DateTime.UtcNow;
@@ -90,11 +92,12 @@ public sealed class RevokeAdminMentorHandler(
     IMentorInvitationRepository mentorInvitations,
     IInstructorRepository instructors,
     ICourseDetailRepository courses,
-    IUserRoleRepository userRoles)
+    ICohortMentorRepository cohortMentors,
+    ICohortRepository cohorts,
+    IUserRoleRepository userRoles,
+    IStringLocalizer localizer)
     : IRequestHandler<RevokeAdminMentorCommand, ErrorOr<Success>>
 {
-    private static readonly Guid DefaultSkillOsInstructorId = Guid.Parse("9e1a6c20-4b7d-4e3a-9f12-200000000002");
-
     public async Task<ErrorOr<Success>> Handle(
         RevokeAdminMentorCommand request,
         CancellationToken cancellationToken)
@@ -108,6 +111,8 @@ public sealed class RevokeAdminMentorHandler(
 
         if (invite is not null)
         {
+            await using var inviteTx = await mentorInvitations.BeginTransactionAsync(cancellationToken);
+
             invite.Status = InvitationStatus.Revoked;
             invite.IsDeleted = true;
             invite.UpdatedAt = now;
@@ -117,12 +122,13 @@ public sealed class RevokeAdminMentorHandler(
                 await courses.Get()
                     .Where(c => c.InstructorId == invite.InstructorId.Value && !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted))
                     .ExecuteUpdateAsync(s => s
-                        .SetProperty(c => c.InstructorId, DefaultSkillOsInstructorId)
+                        .SetProperty(c => c.InstructorId, SystemInstructors.DefaultSkillOsInstructorId)
                         .SetProperty(c => c.UpdatedAt, now),
                         cancellationToken);
             }
 
             await mentorInvitations.SaveChangesAsync(cancellationToken);
+            await inviteTx.CommitAsync(cancellationToken);
             return Result.Success;
         }
 
@@ -132,8 +138,17 @@ public sealed class RevokeAdminMentorHandler(
 
         if (instructor is null)
         {
-            return Error.NotFound(ErrorCodes.User.NotFound, "Mentor not found.");
+            return Error.NotFound(ErrorCodes.AdminMentor.MentorNotFound, localizer[ErrorCodes.AdminMentor.MentorNotFound]);
         }
+
+        if (instructor.Id == SystemInstructors.DefaultSkillOsInstructorId)
+        {
+            return Error.Validation(
+                ErrorCodes.AdminMentor.DefaultInstructorProtected,
+                localizer[ErrorCodes.AdminMentor.DefaultInstructorProtected]);
+        }
+
+        await using var tx = await instructors.BeginTransactionAsync(cancellationToken);
 
         if (instructor.UserId.HasValue)
         {
@@ -151,18 +166,34 @@ public sealed class RevokeAdminMentorHandler(
             }
         }
 
-        instructor.IsActive = false;
-        instructor.IsDeleted = true;
-        instructor.UpdatedAt = now;
-
         await courses.Get()
             .Where(c => c.InstructorId == instructor.Id && !c.IsDeleted && !c.ProgrammeCourses.Any(pc => !pc.IsDeleted))
             .ExecuteUpdateAsync(s => s
-                .SetProperty(c => c.InstructorId, DefaultSkillOsInstructorId)
+                .SetProperty(c => c.InstructorId, SystemInstructors.DefaultSkillOsInstructorId)
                 .SetProperty(c => c.UpdatedAt, now),
                 cancellationToken);
 
+        var hasBatchAssignments =
+            await cohortMentors.Get().AnyAsync(
+                cm => cm.InstructorId == instructor.Id && !cm.IsDeleted,
+                cancellationToken) ||
+            await cohorts.Get().AnyAsync(
+                c => c.LeadInstructorId == instructor.Id && !c.IsDeleted,
+                cancellationToken);
+
+        var hasProgrammeCourses = await courses.Get().AnyAsync(
+            c => c.InstructorId == instructor.Id && !c.IsDeleted && c.ProgrammeCourses.Any(pc => !pc.IsDeleted),
+            cancellationToken);
+
+        if (!hasBatchAssignments && !hasProgrammeCourses)
+        {
+            instructor.IsActive = false;
+            instructor.IsDeleted = true;
+            instructor.UpdatedAt = now;
+        }
+
         await instructors.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
         return Result.Success;
     }
 }

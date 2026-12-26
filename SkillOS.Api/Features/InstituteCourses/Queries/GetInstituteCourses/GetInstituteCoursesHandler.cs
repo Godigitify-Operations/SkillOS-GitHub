@@ -61,7 +61,17 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
             ? request.UniversityId
             : _userContext.UniversityId;
 
-        if (!isSuperAdmin && !isSkillOsMentor && (!effectiveUniversityId.HasValue || effectiveUniversityId.Value == Guid.Empty))
+        var hasUniversityAccess = isSuperAdmin ||
+            (effectiveUniversityId.HasValue &&
+             effectiveUniversityId.Value != Guid.Empty &&
+             await _userRoles.ExistsAsync(
+                 ur => ur.UserId == _userContext.UserId &&
+                       !ur.IsDeleted &&
+                       ur.IsActive &&
+                       (ur.RoleId == SystemRoles.InstituteAdmin || ur.RoleId == SystemRoles.Instructor),
+                 cancellationToken));
+
+        if (!isSuperAdmin && !isSkillOsMentor && !hasUniversityAccess)
         {
             return new PagedResult<InstituteCourseTableRowDto>
             {
@@ -121,7 +131,7 @@ public class GetInstituteCoursesHandler : IRequestHandler<GetInstituteCoursesQue
         }
 
         var normalizedCourseType = request.CourseType?.Trim().ToLowerInvariant();
-        var includeUniversityCourses = !isSkillOsMentor && normalizedCourseType != "skillos";
+        var includeUniversityCourses = hasUniversityAccess && normalizedCourseType != "skillos";
         var includeStandaloneSkillOs =
             (isSuperAdmin || isSkillOsMentor) &&
             normalizedCourseType != "university" &&

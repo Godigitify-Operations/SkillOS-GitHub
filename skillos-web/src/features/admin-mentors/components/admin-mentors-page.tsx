@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnFiltersState, PaginationState } from "@tanstack/react-table";
 import {
   BookOpen,
@@ -12,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "@/api/client";
+import { applyApiFieldErrors } from "@/components/form/api-field-errors";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -34,14 +35,23 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { queryKeys } from "@/lib/query/keys";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import type { AdminMentorRowDto } from "@/services/admin-mentors-api";
 import { getErrorMessage } from "@/services/errors";
+import {
+  useInviteSkillOsMentorMutation,
+  useRemoveAdminMentorMutation,
+  useResendAdminMentorInviteMutation,
+} from "../data/mutations";
+import { useAdminMentors } from "../data/queries";
+import {
+  INVITE_MENTOR_DEFAULTS,
+  inviteMentorSchema,
+  type InviteMentorFormValues,
+} from "../schemas/invite-mentor";
 import { AdminMentorsDataTable } from "./admin-mentors-data-table";
 
 export function AdminMentorsPage() {
-  const queryClient = useQueryClient();
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 20,
@@ -51,13 +61,14 @@ export function AdminMentorsPage() {
   const debouncedSearch = useDebouncedValue(globalFilter.trim(), 300);
 
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [title, setTitle] = useState("SkillOS Mentor");
-  const [bio, setBio] = useState("");
-  const [courseId, setCourseId] = useState<string>("none");
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
   const [lastActivationUrl, setLastActivationUrl] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<AdminMentorRowDto | null>(null);
+
+  const form = useForm<InviteMentorFormValues>({
+    resolver: zodResolver(inviteMentorSchema),
+    defaultValues: INVITE_MENTOR_DEFAULTS,
+  });
 
   const statusFilter = useMemo(() => {
     const entry = columnFilters.find((f) => f.id === "status");
@@ -92,26 +103,60 @@ export function AdminMentorsPage() {
     [debouncedSearch, statusFilter, mentorFilter, titleFilter, courseFilter, pagination.pageIndex, pagination.pageSize],
   );
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: queryKeys.adminMentors.list(queryParams),
-    queryFn: ({ signal }) => api.adminMentors.list(queryParams, signal),
-    select: (res) => res.data,
-    staleTime: 30_000,
-  });
+  const { data, isLoading, isError, refetch } = useAdminMentors(queryParams);
+  const inviteMutation = useInviteSkillOsMentorMutation();
+  const { mutate: resendInviteMutate, isPending: isResending } = useResendAdminMentorInviteMutation();
+  const removeMutation = useRemoveAdminMentorMutation();
 
-  const inviteMutation = useMutation({
-    mutationFn: () =>
-      api.adminMentors.invite({
-        fullName: fullName.trim(),
-        email: email.trim(),
-        title: title.trim() || undefined,
-        bio: bio.trim() || undefined,
-        courseId: courseId === "none" ? undefined : courseId,
-      }),
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.adminMentors.all() });
+  const resetForm = useCallback(() => {
+    form.reset(INVITE_MENTOR_DEFAULTS);
+    setInvitedEmail(null);
+    setLastActivationUrl(null);
+  }, [form]);
+
+  const handleOpenInvite = useCallback(() => {
+    resetForm();
+    setInviteOpen(true);
+  }, [resetForm]);
+
+  const handleResendInvite = useCallback(
+    (id: string) => {
+      resendInviteMutate(id, {
+        onSuccess: (res) => {
+          toast.success("Mentor invitation resent.");
+          if (res.data?.activationUrl) {
+            navigator.clipboard?.writeText(res.data.activationUrl).catch(() => {});
+          }
+        },
+        onError: (err) => toast.error(getErrorMessage(err, "Failed to resend invitation.")),
+      });
+    },
+    [resendInviteMutate],
+  );
+
+  const handleRemoveConfirm = useCallback(() => {
+    if (!removeTarget) return;
+    removeMutation.mutate(removeTarget.id, {
+      onSuccess: () => {
+        toast.success("Mentor / invitation removed.");
+        setRemoveTarget(null);
+      },
+      onError: (err) => toast.error(getErrorMessage(err, "Failed to remove mentor.")),
+    });
+  }, [removeMutation, removeTarget]);
+
+  const onSubmitInvite = form.handleSubmit(async (values) => {
+    try {
+      const res = await inviteMutation.mutateAsync({
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        title: values.title.trim() || undefined,
+        bio: values.bio.trim() || undefined,
+        courseId: values.courseId === "none" ? undefined : values.courseId,
+      });
       const url = res.data?.activationUrl;
       if (url) {
+        setInvitedEmail(values.email.trim());
         setLastActivationUrl(url);
         toast.success("SkillOS Mentor invited! Activation link is ready.");
       } else {
@@ -119,47 +164,11 @@ export function AdminMentorsPage() {
         setInviteOpen(false);
         resetForm();
       }
-    },
-    onError: (err) => {
+    } catch (err) {
+      applyApiFieldErrors(err, form.setError, ["fullName", "email", "title", "bio", "courseId"]);
       toast.error(getErrorMessage(err, "Failed to invite SkillOS mentor."));
-    },
+    }
   });
-
-  const { mutate: resendInvite, isPending: isResending } = useMutation({
-    mutationFn: (id: string) => api.adminMentors.resendInvite(id),
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.adminMentors.all() });
-      toast.success("Mentor invitation resent.");
-      if (res.data?.activationUrl) {
-        navigator.clipboard?.writeText(res.data.activationUrl).catch(() => { });
-      }
-    },
-    onError: (err) => toast.error(getErrorMessage(err, "Failed to resend invitation.")),
-  });
-
-  const removeMutation = useMutation({
-    mutationFn: (id: string) => api.adminMentors.revokeOrRemove(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.adminMentors.all() });
-      toast.success("Mentor / invitation removed.");
-      setRemoveTarget(null);
-    },
-    onError: (err) => toast.error(getErrorMessage(err, "Failed to remove mentor.")),
-  });
-
-  const resetForm = useCallback(() => {
-    setFullName("");
-    setEmail("");
-    setTitle("SkillOS Mentor");
-    setBio("");
-    setCourseId("none");
-    setLastActivationUrl(null);
-  }, []);
-
-  const handleOpenInvite = useCallback(() => {
-    resetForm();
-    setInviteOpen(true);
-  }, [resetForm]);
 
   const handleGlobalFilterChange = useCallback(
     (updater: string | ((old: string) => string)) => {
@@ -184,10 +193,13 @@ export function AdminMentorsPage() {
     () => data?.availableCourses ?? [],
     [data?.availableCourses],
   );
+  const watchedCourseId = form.watch("courseId");
   const selectedCourseTitle = useMemo(() => {
-    if (courseId === "none") return "No course assigned yet";
-    return availableCourses.find((c) => c.id === courseId)?.title ?? "No course assigned yet";
-  }, [availableCourses, courseId]);
+    if (watchedCourseId === "none") return "No course assigned yet";
+    return availableCourses.find((c) => c.id === watchedCourseId)?.title ?? "No course assigned yet";
+  }, [availableCourses, watchedCourseId]);
+
+  const { errors } = form.formState;
 
   return (
     <div className="flex flex-col gap-5 pt-2">
@@ -250,7 +262,7 @@ export function AdminMentorsPage() {
           columnFilters={columnFilters}
           onColumnFiltersChange={handleColumnFiltersChange}
           onInviteMentor={handleOpenInvite}
-          onResendInvite={resendInvite}
+          onResendInvite={handleResendInvite}
           isResending={isResending}
           onRemoveMentor={setRemoveTarget}
         />
@@ -274,7 +286,7 @@ export function AdminMentorsPage() {
           {lastActivationUrl ? (
             <div className="space-y-3 py-2">
               <p className="text-sm text-foreground">
-                Invitation created for <span className="font-semibold">{email}</span>. Share or copy the activation link below:
+                Invitation created for <span className="font-semibold">{invitedEmail}</span>. Share or copy the activation link below:
               </p>
               <div className="flex items-center gap-2">
                 <Input readOnly value={lastActivationUrl} className="font-mono text-xs" />
@@ -302,72 +314,82 @@ export function AdminMentorsPage() {
               </DialogFooter>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                inviteMutation.mutate();
-              }}
-              className="space-y-4"
-            >
+            <form onSubmit={onSubmitInvite} noValidate className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="mentor-name">Full Name</Label>
                 <Input
                   id="mentor-name"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  {...form.register("fullName")}
                   placeholder="e.g. Dr. Aarav Sharma"
+                  aria-invalid={Boolean(errors.fullName)}
                 />
+                {errors.fullName && (
+                  <p className="text-xs text-destructive">{errors.fullName.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mentor-email">Email</Label>
                 <Input
                   id="mentor-email"
                   type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  {...form.register("email")}
                   placeholder="mentor@domain.com"
+                  aria-invalid={Boolean(errors.email)}
                 />
+                {errors.email && (
+                  <p className="text-xs text-destructive">{errors.email.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mentor-title">Title</Label>
                 <Input
                   id="mentor-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  {...form.register("title")}
                   placeholder="SkillOS Mentor"
+                  aria-invalid={Boolean(errors.title)}
                 />
+                {errors.title && (
+                  <p className="text-xs text-destructive">{errors.title.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mentor-course">Assign SkillOS Course (Optional)</Label>
-                <Select value={courseId} onValueChange={(v) => setCourseId(v ?? "none")}>
-                  <SelectTrigger id="mentor-course" className="w-full font-normal">
-                    <SelectValue placeholder="No course assigned yet">
-                      <span className={courseId === "none" ? "text-muted-foreground" : "text-foreground truncate"}>
-                        {selectedCourseTitle}
-                      </span>
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent className="max-h-64">
-                    <SelectItem value="none">No course assigned yet</SelectItem>
-                    {availableCourses.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={form.control}
+                  name="courseId"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "none")}>
+                      <SelectTrigger id="mentor-course" className="w-full font-normal">
+                        <SelectValue placeholder="No course assigned yet">
+                          <span className={field.value === "none" ? "text-muted-foreground" : "text-foreground truncate"}>
+                            {selectedCourseTitle}
+                          </span>
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="max-h-64">
+                        <SelectItem value="none">No course assigned yet</SelectItem>
+                        {availableCourses.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mentor-bio">Bio (Optional)</Label>
                 <Textarea
                   id="mentor-bio"
                   rows={2}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
+                  {...form.register("bio")}
                   placeholder="Short mentor bio..."
+                  aria-invalid={Boolean(errors.bio)}
                 />
+                {errors.bio && (
+                  <p className="text-xs text-destructive">{errors.bio.message}</p>
+                )}
               </div>
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>
@@ -400,9 +422,7 @@ export function AdminMentorsPage() {
         confirmText={removeTarget?.rowKind === "invite" ? "Revoke" : "Remove"}
         variant="danger"
         loading={removeMutation.isPending}
-        onConfirm={() => {
-          if (removeTarget) removeMutation.mutate(removeTarget.id);
-        }}
+        onConfirm={handleRemoveConfirm}
       />
     </div>
   );

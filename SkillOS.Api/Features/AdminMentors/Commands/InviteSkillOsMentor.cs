@@ -54,8 +54,6 @@ public sealed class InviteSkillOsMentorHandler(
     ILogger<InviteSkillOsMentorHandler> logger)
     : IRequestHandler<InviteSkillOsMentorCommand, ErrorOr<InviteSkillOsMentorResultDto>>
 {
-    private static readonly Guid DefaultSkillOsInstructorId = Guid.Parse("9e1a6c20-4b7d-4e3a-9f12-200000000002");
-
     public async Task<ErrorOr<InviteSkillOsMentorResultDto>> Handle(
         InviteSkillOsMentorCommand request,
         CancellationToken cancellationToken)
@@ -82,7 +80,7 @@ public sealed class InviteSkillOsMentorHandler(
             }
 
             var hasAssignedMentor =
-                targetCourse.InstructorId != DefaultSkillOsInstructorId &&
+                targetCourse.InstructorId != SystemInstructors.DefaultSkillOsInstructorId &&
                 targetCourse.Instructor is not null &&
                 !targetCourse.Instructor.IsDeleted &&
                 targetCourse.Instructor.IsActive;
@@ -99,8 +97,8 @@ public sealed class InviteSkillOsMentorHandler(
             if (hasAssignedMentor || hasPendingInviteForCourse)
             {
                 return Error.Conflict(
-                    "Course.MentorAlreadyAssigned",
-                    "This course already has a mentor assigned. Only one mentor can be assigned to a SkillOS course.");
+                    ErrorCodes.Course.MentorAlreadyAssigned,
+                    localizer[ErrorCodes.Course.MentorAlreadyAssigned]);
             }
         }
 
@@ -108,6 +106,8 @@ public sealed class InviteSkillOsMentorHandler(
             .AsTracking()
             .Include(u => u.UserRoles)
             .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email && !u.IsDeleted, cancellationToken);
+
+        await using var tx = await instructors.BeginTransactionAsync(cancellationToken);
 
         if (existingUser is not null && existingUser.IsActive)
         {
@@ -154,6 +154,7 @@ public sealed class InviteSkillOsMentorHandler(
             }
 
             await instructors.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
 
             return new InviteSkillOsMentorResultDto(
                 instructor.Id,
@@ -164,17 +165,38 @@ public sealed class InviteSkillOsMentorHandler(
                 null);
         }
 
-        var instructorRecord = new Instructor
+        var existingInvite = await mentorInvitations.Get()
+            .AsTracking()
+            .FirstOrDefaultAsync(
+                mi => !mi.CohortId.HasValue &&
+                      !mi.UniversityId.HasValue &&
+                      mi.Email.ToLower() == email &&
+                      mi.Status == InvitationStatus.Pending &&
+                      !mi.IsDeleted,
+                cancellationToken);
+
+        Instructor? instructorRecord = null;
+        if (existingInvite?.InstructorId is Guid existingInstructorId)
         {
-            Id = Guid.CreateVersion7(),
-            Name = fullName,
-            Title = title,
-            Bio = bio,
-            IsVerified = true,
-            IsActive = true,
-            CreatedAt = now,
-        };
-        await instructors.AddAsync(instructorRecord, cancellationToken);
+            instructorRecord = await instructors.Get()
+                .AsTracking()
+                .FirstOrDefaultAsync(i => i.Id == existingInstructorId && !i.IsDeleted, cancellationToken);
+        }
+
+        if (instructorRecord is null)
+        {
+            instructorRecord = new Instructor
+            {
+                Id = Guid.CreateVersion7(),
+                Name = fullName,
+                Title = title,
+                Bio = bio,
+                IsVerified = true,
+                IsActive = true,
+                CreatedAt = now,
+            };
+            await instructors.AddAsync(instructorRecord, cancellationToken);
+        }
 
         if (targetCourse is not null)
         {
@@ -193,16 +215,6 @@ public sealed class InviteSkillOsMentorHandler(
             : (configuration.Cors.AllowedOrigins.FirstOrDefault()?.TrimEnd('/') ?? "http://localhost:3000");
         var activationUrl = $"{baseUrl}/activate?token={Uri.EscapeDataString(rawToken)}";
         var expiresAt = now.AddDays(7);
-
-        var existingInvite = await mentorInvitations.Get()
-            .AsTracking()
-            .FirstOrDefaultAsync(
-                mi => !mi.CohortId.HasValue &&
-                      !mi.UniversityId.HasValue &&
-                      mi.Email.ToLower() == email &&
-                      mi.Status == InvitationStatus.Pending &&
-                      !mi.IsDeleted,
-                cancellationToken);
 
         Guid inviteId;
         if (existingInvite is not null)
@@ -236,6 +248,7 @@ public sealed class InviteSkillOsMentorHandler(
         }
 
         await mentorInvitations.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
 
         SkillOsMentorInviteHelper.DispatchInviteEmail(
             new SkillOsMentorInviteHelper.InviteEmailJob(

@@ -15,8 +15,6 @@ namespace SkillOS.Api.Features.Courses.Commands.CreateCourse;
 
 public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<CreatedCourseDto>>
 {
-    private static readonly Guid DefaultSkillOsInstructorId = Guid.Parse("9e1a6c20-4b7d-4e3a-9f12-200000000002");
-
     private readonly ICourseDetailRepository _courses;
     private readonly IInstructorRepository _instructors;
     private readonly ICourseCurriculumModuleRepository _modules;
@@ -158,21 +156,28 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
             await _modules.AddAsync(initialModule, cancellationToken);
         }
 
-        var inviteJob = await SkillOsMentorInviteHelper.PrepareLinkOrInviteAsync(
+        var inviteResult = await SkillOsMentorInviteHelper.PrepareLinkOrInviteAsync(
             course,
             instructor.Value,
             request.NewInstructor?.Email,
             _userContext.UserId,
             _users,
+            _instructors,
             _mentorInvitations,
             _configuration,
+            _localizer,
             now,
             cancellationToken);
+
+        if (inviteResult.IsError)
+        {
+            return inviteResult.Errors;
+        }
 
         await _courses.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
-        SkillOsMentorInviteHelper.DispatchInviteEmail(inviteJob, _serviceScopeFactory, _logger);
+        SkillOsMentorInviteHelper.DispatchInviteEmail(inviteResult.Value, _serviceScopeFactory, _logger);
 
         return new CreatedCourseDto
         {
@@ -245,14 +250,14 @@ public class CreateCourseHandler : IRequestHandler<CreateCourseCommand, ErrorOr<
         }
 
         var fallback = await _instructors.FindFirstAsync(
-            i => i.Id == DefaultSkillOsInstructorId && !i.IsDeleted,
+            i => i.Id == SystemInstructors.DefaultSkillOsInstructorId && !i.IsDeleted,
             cancellationToken);
 
         if (fallback is null)
         {
             fallback = new Instructor
             {
-                Id = DefaultSkillOsInstructorId,
+                Id = SystemInstructors.DefaultSkillOsInstructorId,
                 Name = "SkillOS Faculty",
                 Title = "Industry Curriculum Team",
                 Bio = "Designed and reviewed by SkillOS engineering mentors and industry practitioners.",

@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Courses;
@@ -11,6 +13,7 @@ using SkillOS.Domain.Universities;
 using SkillOS.Domain.User;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
+using SkillOS.Services.Errors;
 using SkillOS.Services.Notifications.Interfaces;
 
 namespace SkillOS.Api.Features.Courses.Shared;
@@ -23,20 +26,22 @@ internal static class SkillOsMentorInviteHelper
 {
     public sealed record InviteEmailJob(string Email, string? FullName, string CourseTitle, string ActivationUrl);
 
-    public static async Task<InviteEmailJob?> PrepareLinkOrInviteAsync(
+    public static async Task<ErrorOr<InviteEmailJob?>> PrepareLinkOrInviteAsync(
         CourseDetail course,
         Instructor instructor,
         string? rawEmail,
         Guid invitedByUserId,
         IUserRepository users,
+        IInstructorRepository instructors,
         IMentorInvitationRepository mentorInvitations,
         AppConfiguration configuration,
+        IStringLocalizer localizer,
         DateTime now,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(rawEmail) || instructor.UserId.HasValue)
         {
-            return null;
+            return (InviteEmailJob?)null;
         }
 
         var email = rawEmail.Trim().ToLowerInvariant();
@@ -47,7 +52,13 @@ internal static class SkillOsMentorInviteHelper
 
         if (existingUser is not null && existingUser.IsActive)
         {
-            instructor.UserId = existingUser.Id;
+            if (existingUser.UserRoles.Any(ur => !ur.IsDeleted && ur.IsActive && ur.RoleId == SystemRoles.Learner))
+            {
+                return Error.Conflict(
+                    ErrorCodes.Cohort.CannotInviteLearnerAsMentor,
+                    localizer[ErrorCodes.Cohort.CannotInviteLearnerAsMentor]);
+            }
+
             if (!existingUser.UserRoles.Any(ur => ur.RoleId == SystemRoles.SkillOSMentor && !ur.IsDeleted))
             {
                 existingUser.UserRoles.Add(new UserRole
@@ -59,7 +70,26 @@ internal static class SkillOsMentorInviteHelper
                 });
             }
 
-            return null;
+            var existingInstructor = await instructors.Get()
+                .AsTracking()
+                .FirstOrDefaultAsync(i => i.UserId == existingUser.Id && !i.IsDeleted, cancellationToken);
+
+            if (existingInstructor is not null)
+            {
+                if (course.InstructorId == instructor.Id && instructor.Id != existingInstructor.Id)
+                {
+                    course.InstructorId = existingInstructor.Id;
+                    instructor.IsActive = false;
+                    instructor.IsDeleted = true;
+                    instructor.UpdatedAt = now;
+                }
+            }
+            else
+            {
+                instructor.UserId = existingUser.Id;
+            }
+
+            return (InviteEmailJob?)null;
         }
 
         var rawTokenBytes = RandomNumberGenerator.GetBytes(32);

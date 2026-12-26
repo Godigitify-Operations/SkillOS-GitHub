@@ -57,7 +57,7 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // ids 33-41: Instructor (aligned with InstituteAdmin)
         (33, SeedData.InstructorRoleId, MenuTypes.InstituteDashboard,   PermissionTypeExtensions.ViewOnly),
-        (34, SeedData.InstructorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+        (34, SeedData.InstructorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.ViewOnly),
         (35, SeedData.InstructorRoleId, MenuTypes.InstituteStudents,    PermissionTypeExtensions.AllPermission),
         (36, SeedData.InstructorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
         (37, SeedData.InstructorRoleId, MenuTypes.InstituteGrading,     PermissionTypeExtensions.AllPermission),
@@ -94,11 +94,11 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         // ids 53-55: Instructor — remaining InstituteAdmin grants
         (53, SeedData.InstructorRoleId,    MenuTypes.InstituteReports,     PermissionTypeExtensions.ViewOnly),
-        (54, SeedData.InstructorRoleId,    MenuTypes.InstituteSettings,    PermissionTypeExtensions.AllPermission),
-        (55, SeedData.InstructorRoleId,    MenuTypes.InstituteContests,    PermissionTypeExtensions.AllPermission),
+        (54, SeedData.InstructorRoleId,    MenuTypes.InstituteSettings,    PermissionTypeExtensions.ViewOnly),
+        (55, SeedData.InstructorRoleId,    MenuTypes.InstituteContests,    PermissionTypeExtensions.ViewOnly),
 
         // ids 56-61: SkillOSMentor — individual SkillOS courses & submissions only
-        (56, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.AllPermission),
+        (56, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteCourses,     PermissionTypeExtensions.ViewOnly),
         (57, SeedData.SkillOSMentorRoleId, MenuTypes.InstituteSubmissions, PermissionTypeExtensions.AllPermission),
         (58, SeedData.SkillOSMentorRoleId, MenuTypes.Settings,             PermissionTypeExtensions.ViewOnly),
         (59, SeedData.SkillOSMentorRoleId, MenuTypes.SettingsAccount,      PermissionTypeExtensions.ViewOnly),

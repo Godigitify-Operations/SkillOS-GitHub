@@ -110,7 +110,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             !((invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin) ||
                invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.Instructor)) &&
               university != null && invitingUser.UniversityId == university.Id)))
-            return Error.Forbidden("Courses.InviteForbidden", "You cannot invite students to this university.");
+            return Error.Forbidden(ErrorCodes.Course.InviteForbidden, _localizer[ErrorCodes.Course.InviteForbidden]);
 
         var batchScope = await _instructorBatchScope.ResolveAsync(university?.Id, cancellationToken);
 
@@ -154,7 +154,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
 
         if (batchScope.IsBatchScoped && (resolvedCohort == null || !batchScope.HasCohort(resolvedCohort.Id)))
         {
-            return Error.Forbidden("Courses.InviteForbidden", "You can only invite students to your assigned batch.");
+            return Error.Forbidden(ErrorCodes.Course.InviteBatchForbidden, _localizer[ErrorCodes.Course.InviteBatchForbidden]);
         }
 
         if (resolvedCohort != null &&

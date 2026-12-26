@@ -111,16 +111,25 @@ public class UpdateCourseHandler : IRequestHandler<UpdateCourseCommand, ErrorOr<
             var created = SkillOsCourseHelper.BuildInstructor(request.NewInstructor, now);
             await _instructors.AddAsync(created, cancellationToken);
             course.InstructorId = created.Id;
-            inviteJob = await SkillOsMentorInviteHelper.PrepareLinkOrInviteAsync(
+            var inviteResult = await SkillOsMentorInviteHelper.PrepareLinkOrInviteAsync(
                 course,
                 created,
                 request.NewInstructor.Email,
                 _userContext.UserId,
                 _users,
+                _instructors,
                 _mentorInvitations,
                 _configuration,
+                _localizer,
                 now,
                 cancellationToken);
+
+            if (inviteResult.IsError)
+            {
+                return inviteResult.Errors;
+            }
+
+            inviteJob = inviteResult.Value;
         }
         else if (isSuperAdmin && request.InstructorId.HasValue && request.InstructorId.Value != Guid.Empty)
         {

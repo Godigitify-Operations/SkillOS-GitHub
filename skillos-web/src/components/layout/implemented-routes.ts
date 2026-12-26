@@ -89,7 +89,6 @@ export const IMPLEMENTED_ROUTES: ReadonlySet<string> = new Set([
   MENTOR_REPORTS_PATH,
   MENTOR_SUBMISSIONS_PATH,
   "/mentor/settings",
-  "/mentor/activity",
   "/settings/account",
   "/settings/notifications",
   "/settings/privacy",
