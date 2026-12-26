@@ -878,4 +878,7 @@
   <data name="ADMMNT_003" xml:space="preserve">
     <value>डिफ़ॉल्ट SkillOS प्रशिक्षक को हटाया नहीं जा सकता।</value>
   </data>
+  <data name="ROADMAP_001" xml:space="preserve">
+    <value>अभी तक कोई करियर रोडमैप कॉन्फ़िगर नहीं किया गया है।</value>
+  </data>
 </root>

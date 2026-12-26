@@ -286,7 +286,7 @@ export function OnboardingEducationStep() {
   return (
     <div className="w-full max-w-[1240px] xl:max-w-[1320px] 2xl:max-w-[1380px] mx-auto py-1 sm:py-3 px-1 sm:px-6 lg:px-8">
       {/* Responsive Grid: 1 col mobile, 2 cols tablet, 3 cols desktop (Image + wider form col + slightly narrower university col) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[310px_1.15fr_0.85fr] xl:grid-cols-[350px_1.15fr_0.85fr] 2xl:grid-cols-[370px_1.15fr_0.85fr] gap-3.5 sm:gap-4 xl:gap-5 items-stretch min-w-0 min-h-0 lg:min-h-[500px] xl:min-h-[535px] 2xl:min-h-[565px]">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[310px_1.15fr_0.85fr] xl:grid-cols-[350px_1.15fr_0.85fr] 2xl:grid-cols-[370px_1.15fr_0.85fr] gap-3.5 sm:gap-4 xl:gap-5 items-stretch min-w-0 lg:min-h-[500px] xl:min-h-[535px] 2xl:min-h-[565px]">
 
         {/* ======================================================== */}
         {/* Column 1: Onboarding.svg Hero Illustration (Desktop)     */}
@@ -307,7 +307,7 @@ export function OnboardingEducationStep() {
         {/* ======================================================== */}
         {/* Column 2: Current Education / Career Stage & Course Name */}
         {/* ======================================================== */}
-        <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 min-h-0 h-full">
+        <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 lg:min-h-0 lg:h-full">
 
           {/* Card 1: Current Education / Career Stage */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm shrink-0">
@@ -350,7 +350,7 @@ export function OnboardingEducationStep() {
           </div>
 
           {/* Card 2: Course Name */}
-          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
+          <div className="lg:flex-1 lg:min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
             <div className="flex flex-col">
               <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
                 <div className="flex items-center gap-2">
@@ -492,11 +492,12 @@ export function OnboardingEducationStep() {
                     {activeCourse && !suggestedCourses.includes(activeCourse) && (
                       <button
                         type="button"
+                        title={activeCourse}
                         onClick={() => handleSelectCourse(activeCourse)}
-                        className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs cursor-pointer"
+                        className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-left text-xs font-medium text-primary-foreground shadow-xs cursor-pointer"
                       >
-                        <Check className="size-3 stroke-[3]" />
-                        <span>{activeCourse}</span>
+                        <Check className="size-3 shrink-0 stroke-[3]" />
+                        <span className="min-w-0 truncate">{activeCourse}</span>
                       </button>
                     )}
 
@@ -509,14 +510,14 @@ export function OnboardingEducationStep() {
                           title={course}
                           onClick={() => handleSelectCourse(course)}
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer select-none active:scale-95",
+                            "inline-flex max-w-full items-center gap-1 rounded-full px-3 py-1.5 text-left text-xs font-medium transition-all cursor-pointer select-none active:scale-95",
                             isSelected
                               ? "bg-primary text-primary-foreground shadow-xs border border-transparent"
                               : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                           )}
                         >
-                          {isSelected && <Check className="size-3 stroke-[3]" />}
-                          <span>{course}</span>
+                          {isSelected && <Check className="size-3 shrink-0 stroke-[3]" />}
+                          <span className="min-w-0 truncate">{course}</span>
                         </button>
                       );
                     })}
@@ -552,10 +553,10 @@ export function OnboardingEducationStep() {
         {/* ======================================================== */}
         {/* Column 3: University / Institution & Continue Button     */}
         {/* ======================================================== */}
-        <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 min-h-0 h-full">
+        <div className="flex flex-col gap-3 xl:gap-3.5 justify-between min-w-0 lg:min-h-0 lg:h-full">
 
           {/* Card 3: Institution (Optional) */}
-          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
+          <div className="lg:flex-1 lg:min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 xl:p-4 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">

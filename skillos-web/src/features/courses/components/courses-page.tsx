@@ -120,7 +120,8 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
     [pathname, router, searchParams],
   );
 
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const initialSearchQuery = searchParams.get("q") ?? "";
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery);
   const [sortBy, setSortBy] = useState<string>("recommended");
   const [universityStartIndex, setUniversityStartIndex] = useState<number>(0);
 
@@ -227,6 +228,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
         <section aria-label="All Courses Catalog" id="all-courses-section">
           <ProfessionalCoursesView
             showHero={false}
+            initialSearchQuery={initialSearchQuery}
             headerActions={
               <CourseModeSwitcher
                 mode={mode}

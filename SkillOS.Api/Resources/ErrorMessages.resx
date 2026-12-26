@@ -878,4 +878,7 @@
   <data name="ADMMNT_003" xml:space="preserve">
     <value>The default SkillOS instructor cannot be removed.</value>
   </data>
+  <data name="ROADMAP_001" xml:space="preserve">
+    <value>No career roadmap is configured yet.</value>
+  </data>
 </root>

@@ -22,7 +22,7 @@ export function OnboardingBenefitsFooter() {
   ];
 
   return (
-    <footer className="w-full shrink-0 border-t border-slate-200/80 bg-white/95 py-2.5 sm:py-3.5 backdrop-blur-md overflow-x-hidden">
+    <footer className="w-full shrink-0 border-t border-slate-200/80 bg-white/95 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:py-3.5 backdrop-blur-md overflow-x-hidden">
       <div className="mx-auto max-w-[1360px] xl:max-w-[1440px] 2xl:max-w-[1520px] px-2 sm:px-6 lg:px-8 min-w-0">
         <div className="grid grid-cols-3 divide-x divide-slate-200/80 sm:divide-slate-200 min-w-0">
           {benefits.map((b, idx) => {

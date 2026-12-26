@@ -8,6 +8,10 @@ import {
   useEnrolledCourses,
   useUniversityCourses,
 } from "@/features/courses/hooks/use-courses";
+import {
+  isUniversityStudentProfile,
+  useOnboardingProfile,
+} from "@/features/onboarding/data/queries";
 import { COURSES_PATH, courseDetailsPath } from "@/lib/routes";
 import type { CourseSummaryDto } from "@/services/courses-api";
 import { cn } from "@/lib/utils";
@@ -33,9 +37,12 @@ function CaretDownIcon({ className }: { className?: string }) {
 
 export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
   const [open, setOpen] = useState(false);
-  const [selectedTab, setSelectedTab] = useState<CourseTabId>("university");
+  const [selectedTab, setSelectedTab] = useState<CourseTabId | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+
+  const profileQuery = useOnboardingProfile();
+  const isUniversityStudent = isUniversityStudentProfile(profileQuery.data);
 
   // Lazy-fetch only when the dropdown has been opened at least once (or is currently open)
   const [hasOpened, setHasOpened] = useState(false);
@@ -43,7 +50,7 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
 
   const universityQuery = useUniversityCourses(
     { page: 1, pageSize: 7 },
-    shouldFetch,
+    shouldFetch && isUniversityStudent,
   );
   const skillOsQuery = useCourses({ page: 1, pageSize: 7 }, shouldFetch);
   const enrolledQuery = useEnrolledCourses(shouldFetch);
@@ -100,14 +107,18 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
     description: string;
     count: number;
   }[] = [
-    {
-      id: "university",
-      label: "University",
-      description:
-        universityQuery.data?.programmeName ||
-        "Your degree and semester courses assigned by your institution.",
-      count: universityCourses.length,
-    },
+    ...(isUniversityStudent
+      ? [
+          {
+            id: "university" as const,
+            label: "University",
+            description:
+              universityQuery.data?.programmeName ||
+              "Your degree and semester courses assigned by your institution.",
+            count: universityCourses.length,
+          },
+        ]
+      : []),
     {
       id: "skillos",
       label: "SkillOS",
@@ -123,19 +134,24 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
     },
   ];
 
-  const activeTabMeta = tabs.find((t) => t.id === selectedTab) ?? tabs[0];
+  const effectiveTab: CourseTabId =
+    selectedTab && tabs.some((t) => t.id === selectedTab)
+      ? selectedTab
+      : tabs[0].id;
+
+  const activeTabMeta = tabs.find((t) => t.id === effectiveTab) ?? tabs[0];
 
   const isLoading =
-    selectedTab === "university"
+    effectiveTab === "university"
       ? universityQuery.isLoading
-      : selectedTab === "skillos"
+      : effectiveTab === "skillos"
         ? skillOsQuery.isLoading
         : enrolledQuery.isLoading;
 
   const list =
-    selectedTab === "university"
+    effectiveTab === "university"
       ? universityCourses
-      : selectedTab === "skillos"
+      : effectiveTab === "skillos"
         ? skillOsCourses
         : enrolledCourses;
 
@@ -157,7 +173,7 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
             No {activeTabMeta.label.toLowerCase()} courses yet
           </p>
           <p className="mt-1 max-w-[260px] text-xs text-slate-500">
-            {selectedTab === "university"
+            {effectiveTab === "university"
               ? "Your university courses will appear here once assigned."
               : "Explore the catalog to start learning something new."}
           </p>
@@ -227,7 +243,7 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
               {/* Left Side: Category Tags */}
               <div className="flex flex-col gap-2 border-r border-slate-100 bg-[#FAFBFF] p-5">
                 {tabs.map((tab) => {
-                  const isSelected = selectedTab === tab.id;
+                  const isSelected = effectiveTab === tab.id;
                   return (
                     <button
                       key={tab.id}

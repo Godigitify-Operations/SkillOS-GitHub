@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/lib/query/keys";
 import {
   useLecturePlayback,
   useSaveLectureProgress,
 } from "../hooks/use-course-learning";
+import { CustomVideoPlayer } from "./custom-video-player";
 import { toEmbedUrl } from "@/lib/video-embed";
 import type { LessonDto } from "@/services/courses-api";
 
@@ -27,9 +29,17 @@ export function LessonPlayer({
   const saved = useRef(-1);
   const queue = useRef(Promise.resolve());
   const [error, setError] = useState("");
+  const [playbackFailed, setPlaybackFailed] = useState(false);
   const [markedWatched, setMarkedWatched] = useState(false);
   const playback = useLecturePlayback(lesson.id);
   const progressMutation = useSaveLectureProgress();
+
+  async function retryPlayback() {
+    setPlaybackFailed(false);
+    setError("");
+    await client.invalidateQueries({ queryKey: queryKeys.courseLearning.playback(lesson.id) });
+    await playback.refetch();
+  }
 
   function save(completed = false, force = false) {
     const seconds = Math.floor(video.current?.currentTime ?? position);
@@ -81,6 +91,7 @@ export function LessonPlayer({
               variant={markedWatched ? "outline" : "default"}
               disabled={progressMutation.isPending || markedWatched}
               onClick={() => void markWatched()}
+              className="rounded-full px-5"
             >
               {markedWatched
                 ? "Marked as watched"
@@ -91,12 +102,16 @@ export function LessonPlayer({
           )}
           <Button
             variant="outline"
+            size="icon"
+            aria-label="Close lesson"
+            title="Close lesson"
+            className="rounded-full"
             onClick={() => {
               if (!iframeSrc) save(false, true);
               onClose();
             }}
           >
-            Close lesson
+            <X className="size-4" />
           </Button>
         </div>
       </div>
@@ -116,25 +131,36 @@ export function LessonPlayer({
           className="aspect-video w-full rounded-xl border-0 bg-black"
         />
       ) : (
-        <video
-          ref={video}
-          controls
-          playsInline
-          className="aspect-video w-full rounded-xl bg-black"
+        <CustomVideoPlayer
           src={playback.data.url}
-          onLoadedMetadata={() => {
-            if (video.current) video.current.currentTime = Math.min(position, video.current.duration || position);
-          }}
+          title={lesson.title}
+          initialPosition={position}
+          videoRef={video}
           onTimeUpdate={() => save()}
           onPause={() => save(false, true)}
           onEnded={() => save(true, true)}
-          onError={() => setError("Playback failed. Reopen the lesson to refresh its video link.")}
+          onError={() => {
+            setPlaybackFailed(true);
+            setError("Playback failed. Retry to refresh the video link.");
+            void client.invalidateQueries({ queryKey: queryKeys.courseLearning.playback(lesson.id) });
+          }}
         />
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700">
+          <p className="m-0">{error}</p>
+          {playbackFailed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={playback.isFetching}
+              onClick={() => void retryPlayback()}
+            >
+              {playback.isFetching ? "Refreshing…" : "Retry"}
+            </Button>
+          )}
+        </div>
       )}
     </section>
   );

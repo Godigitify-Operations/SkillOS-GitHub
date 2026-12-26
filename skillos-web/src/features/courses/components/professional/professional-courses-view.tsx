@@ -11,6 +11,7 @@ import { ProfessionalFaqSection } from "./professional-faq-section";
 interface ProfessionalCoursesViewProps {
   showHero?: boolean;
   headerActions?: ReactNode;
+  initialSearchQuery?: string;
 }
 
 /**
@@ -20,8 +21,9 @@ interface ProfessionalCoursesViewProps {
 export function ProfessionalCoursesView({
   showHero = true,
   headerActions,
+  initialSearchQuery = "",
 }: ProfessionalCoursesViewProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
 
   return (
     <div className="space-y-10 pb-2">

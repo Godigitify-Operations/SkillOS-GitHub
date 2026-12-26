@@ -24,6 +24,7 @@ import {
   LastActivityCard,
 } from "./last-activity-and-contests";
 import { CareerRoadmapCard } from "./career-roadmap-card";
+import { useCareerRoadmap } from "../../hooks/use-career-roadmap";
 import { useSaveOnboardingStepMutation } from "@/features/onboarding/data/queries";
 import { useMySkillPassport } from "@/features/skill-passport/data/queries";
 import {
@@ -104,6 +105,8 @@ export function ProfessionalDashboardView({
 
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   const activeGoalId = selectedGoalId ?? defaultGoalId;
+  const activeGoalLabel = careerGoals.find((g) => g.id === activeGoalId)?.label;
+  const roadmapQuery = useCareerRoadmap(activeGoalLabel);
   const saveStepMutation = useSaveOnboardingStepMutation();
 
   const data = useMemo(
@@ -133,8 +136,15 @@ export function ProfessionalDashboardView({
     const chosen = careerGoals.find((g) => g.id === goalId);
     const roleLabel = chosen ? chosen.label : goalId;
 
+    // Preserve all saved roles and move the selected one to the front as primary
+    const existingRoles = careerGoals.map((g) => g.label);
+    const reorderedRoles = [
+      roleLabel,
+      ...existingRoles.filter((r) => r.toLowerCase() !== roleLabel.toLowerCase()),
+    ];
+
     saveStepMutation.mutate(
-      { targetRole: roleLabel },
+      { targetRole: roleLabel, targetRoles: reorderedRoles },
       {
         onSuccess: () => toast.success(`Career goal updated to ${roleLabel}`),
       }
@@ -167,7 +177,9 @@ export function ProfessionalDashboardView({
           <div className="flex min-w-0 flex-col gap-6">
             <div className="shrink-0">
               <CareerRoadmapCard
-                goalLabel={careerGoals.find((g) => g.id === activeGoalId)?.label}
+                goalLabel={activeGoalLabel}
+                roadmap={roadmapQuery.data}
+                isLoading={roadmapQuery.isLoading}
                 skills={data.skillGraph}
               />
             </div>

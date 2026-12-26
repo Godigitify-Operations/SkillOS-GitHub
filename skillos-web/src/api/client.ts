@@ -22,6 +22,7 @@ import { createOnboardingApi } from "@/services/onboarding-api";
 import { createRegistrationApi } from "@/services/registration-api";
 import { createSkillPassportApi } from "@/services/skill-passport-api";
 import { createTechRolesApi } from "@/services/tech-roles-api";
+import { createCareerRoadmapsApi } from "@/services/career-roadmaps-api";
 import { directHttp, publicDirectHttp } from "./transports/direct";
 
 /**
@@ -90,6 +91,7 @@ export const publicApi = {
   courses: createCoursesApi(publicDirectHttp),
   institutions: createInstitutionsApi(publicDirectHttp),
   techRoles: createTechRolesApi(publicDirectHttp),
+  careerRoadmaps: createCareerRoadmapsApi(publicDirectHttp),
   invitation: createInvitationApi(publicDirectHttp),
   skillPassports: (() => {
     const { getPublicByHandle } = createSkillPassportApi(publicDirectHttp);

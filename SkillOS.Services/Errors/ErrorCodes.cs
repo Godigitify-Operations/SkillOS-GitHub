@@ -408,4 +408,9 @@ public static class ErrorCodes
         public const string MentorNotFound = "ADMMNT_002";
         public const string DefaultInstructorProtected = "ADMMNT_003";
     }
+
+    public static class CareerRoadmap
+    {
+        public const string NotFound = "ROADMAP_001";
+    }
 }

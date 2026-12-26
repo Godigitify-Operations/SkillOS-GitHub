@@ -158,6 +158,10 @@ export const API_PATH = {
     LIST: "tech-roles",
   },
 
+  CAREER_ROADMAPS: {
+    BY_ROLE: "career-roadmaps",
+  },
+
   INSTITUTE_PROGRAMMES: {
     LIST: "institute/programmes",
     BY_ID: "institute/programmes/{id}",

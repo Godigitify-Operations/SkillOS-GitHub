@@ -28,8 +28,9 @@ export function useLecturePlayback(lessonId: string) {
       if (!result.data) throw new Error("Video unavailable");
       return result.data;
     },
-    staleTime: 0,
-    gcTime: 0,
+    // Cache below the 15-min SAS TTL so reopening/re-rendering reuses the same URL & browser media cache
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
     retry: false,
   });
 }
