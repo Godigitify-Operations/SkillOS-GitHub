@@ -29,9 +29,17 @@ export function LessonPlayer({
   const saved = useRef(-1);
   const queue = useRef(Promise.resolve());
   const [error, setError] = useState("");
+  const [playbackFailed, setPlaybackFailed] = useState(false);
   const [markedWatched, setMarkedWatched] = useState(false);
   const playback = useLecturePlayback(lesson.id);
   const progressMutation = useSaveLectureProgress();
+
+  async function retryPlayback() {
+    setPlaybackFailed(false);
+    setError("");
+    await client.invalidateQueries({ queryKey: queryKeys.courseLearning.playback(lesson.id) });
+    await playback.refetch();
+  }
 
   function save(completed = false, force = false) {
     const seconds = Math.floor(video.current?.currentTime ?? position);
@@ -131,13 +139,28 @@ export function LessonPlayer({
           onTimeUpdate={() => save()}
           onPause={() => save(false, true)}
           onEnded={() => save(true, true)}
-          onError={() => setError("Playback failed. Reopen the lesson to refresh its video link.")}
+          onError={() => {
+            setPlaybackFailed(true);
+            setError("Playback failed. Retry to refresh the video link.");
+            void client.invalidateQueries({ queryKey: queryKeys.courseLearning.playback(lesson.id) });
+          }}
         />
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700">
+          <p className="m-0">{error}</p>
+          {playbackFailed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={playback.isFetching}
+              onClick={() => void retryPlayback()}
+            >
+              {playback.isFetching ? "Refreshing…" : "Retry"}
+            </Button>
+          )}
+        </div>
       )}
     </section>
   );

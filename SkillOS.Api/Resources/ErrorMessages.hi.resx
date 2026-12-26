@@ -860,4 +860,7 @@
   <data name="ADMLRN_006" xml:space="preserve">
     <value>रोल नंबर केवल संस्थान द्वारा आमंत्रित छात्रों को ही दिया जा सकता है।</value>
   </data>
+  <data name="ROADMAP_001" xml:space="preserve">
+    <value>अभी तक कोई करियर रोडमैप कॉन्फ़िगर नहीं किया गया है।</value>
+  </data>
 </root>

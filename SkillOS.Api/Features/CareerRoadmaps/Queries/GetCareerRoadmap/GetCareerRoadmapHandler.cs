@@ -1,18 +1,24 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.CareerRoadmaps.DTOs;
 using SkillOS.Persistance.Interfaces;
+using SkillOS.Services.Errors;
 
 namespace SkillOS.Api.Features.CareerRoadmaps.Queries.GetCareerRoadmap;
 
 public class GetCareerRoadmapHandler : IRequestHandler<GetCareerRoadmapQuery, ErrorOr<CareerRoadmapDto>>
 {
     private readonly ICareerRoadmapRepository _roadmaps;
+    private readonly IStringLocalizer _localizer;
 
-    public GetCareerRoadmapHandler(ICareerRoadmapRepository roadmaps)
+    public GetCareerRoadmapHandler(
+        ICareerRoadmapRepository roadmaps,
+        IStringLocalizer localizer)
     {
         _roadmaps = roadmaps;
+        _localizer = localizer;
     }
 
     public async Task<ErrorOr<CareerRoadmapDto>> Handle(
@@ -44,7 +50,7 @@ public class GetCareerRoadmapHandler : IRequestHandler<GetCareerRoadmapQuery, Er
 
         if (roadmap == null)
         {
-            return Error.NotFound("CareerRoadmap.NotFound", "No career roadmap is configured yet.");
+            return Error.NotFound(ErrorCodes.CareerRoadmap.NotFound, _localizer[ErrorCodes.CareerRoadmap.NotFound]);
         }
 
         return new CareerRoadmapDto

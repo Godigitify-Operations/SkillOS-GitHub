@@ -215,10 +215,11 @@ public class SaveLearnerOnboardingHandler : IRequestHandler<SaveLearnerOnboardin
                     .Select(r => r.Trim())
                     .ToList();
 
-                // Promote the selected role to primary without discarding other saved goals
+                // Promote the selected role to primary without discarding other saved goals,
+                // enforcing the same limit as SaveLearnerOnboardingValidator.
                 existingRoles.RemoveAll(r => r.Equals(roleTitle, StringComparison.OrdinalIgnoreCase));
                 existingRoles.Insert(0, roleTitle);
-                learner.TargetRoles = existingRoles;
+                learner.TargetRoles = existingRoles.Take(10).ToList();
             }
         }
 

@@ -398,4 +398,9 @@ public static class ErrorCodes
         public const string RollNumberTooLong = "ADMLRN_005";
         public const string RollNumberRequiresInvite = "ADMLRN_006";
     }
+
+    public static class CareerRoadmap
+    {
+        public const string NotFound = "ROADMAP_001";
+    }
 }

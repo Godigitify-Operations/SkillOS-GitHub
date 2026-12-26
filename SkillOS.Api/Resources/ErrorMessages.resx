@@ -860,4 +860,7 @@
   <data name="ADMLRN_006" xml:space="preserve">
     <value>Roll number can only be assigned to institute-invited students.</value>
   </data>
+  <data name="ROADMAP_001" xml:space="preserve">
+    <value>No career roadmap is configured yet.</value>
+  </data>
 </root>

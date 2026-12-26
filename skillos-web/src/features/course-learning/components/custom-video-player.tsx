@@ -185,13 +185,29 @@ function CustomVideoPlayerInner({
     setSpeedOpen(false);
   };
 
+  const seekTo = (nextTime: number) => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    const clamped = Math.max(0, Math.min(el.duration, nextTime));
+    el.currentTime = clamped;
+    setCurrentTime(clamped);
+    revealControls();
+  };
+
   const toggleFullscreen = async () => {
     const el = containerRef.current;
+    const videoEl = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (!el) return;
-    if (document.fullscreenElement === el) {
-      await document.exitFullscreen();
-    } else {
-      await el.requestFullscreen();
+    try {
+      if (document.fullscreenElement === el) {
+        await document.exitFullscreen();
+      } else if (typeof el.requestFullscreen === "function") {
+        await el.requestFullscreen();
+      } else if (videoEl && typeof videoEl.webkitEnterFullscreen === "function") {
+        videoEl.webkitEnterFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen rejections or unsupported environments
     }
     revealControls();
   };
@@ -230,8 +246,14 @@ function CustomVideoPlayerInner({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) {
-      if (e.key === " " || e.key === "Enter") return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const isInput =
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      e.target instanceof HTMLSelectElement;
+    if (isInput) return;
+    if (e.target instanceof HTMLButtonElement && (e.key === " " || e.key === "Enter")) {
+      return;
     }
     switch (e.key.toLowerCase()) {
       case " ":
@@ -264,6 +286,11 @@ function CustomVideoPlayerInner({
   const bufferedPct = duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0;
   const controlsVisible = showControls || !isPlaying || speedOpen;
   const pipSupported = typeof document !== "undefined" && Boolean(document.pictureInPictureEnabled);
+  const fullscreenSupported =
+    typeof document !== "undefined" &&
+    (Boolean(document.fullscreenEnabled) ||
+      (typeof HTMLVideoElement !== "undefined" &&
+        "webkitEnterFullscreen" in HTMLVideoElement.prototype));
 
   return (
     <div
@@ -372,14 +399,35 @@ function CustomVideoPlayerInner({
         {/* Scrub / Buffered Bar */}
         <div
           role="slider"
+          tabIndex={0}
           aria-label="Seek video"
           aria-valuemin={0}
           aria-valuemax={Math.floor(duration)}
           aria-valuenow={Math.floor(currentTime)}
+          aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
           onClick={handleScrub}
           onMouseMove={handleScrubHover}
           onMouseLeave={() => setHoverTime(null)}
-          className="group/bar relative mb-3 flex h-4 cursor-pointer items-center"
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+              e.preventDefault();
+              e.stopPropagation();
+              seekBy(-5);
+            } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+              e.preventDefault();
+              e.stopPropagation();
+              seekBy(5);
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              e.stopPropagation();
+              seekTo(0);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              e.stopPropagation();
+              seekTo(duration);
+            }
+          }}
+          className="group/bar relative mb-3 flex h-4 cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-[#F5C451] rounded"
         >
           {hoverTime !== null && (
             <div
@@ -509,14 +557,16 @@ function CustomVideoPlayerInner({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => void toggleFullscreen()}
-              aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-white/15"
-            >
-              {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
-            </button>
+            {fullscreenSupported && (
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-white/15"
+              >
+                {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+              </button>
+            )}
           </div>
         </div>
       </div>

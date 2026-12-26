@@ -39,18 +39,35 @@ function buildStageHref(ctaHref?: string | null, searchQuery?: string | null): s
   return q ? `${COURSES_PATH}?q=${encodeURIComponent(q)}` : COURSES_PATH;
 }
 
+function normalizeSkillToken(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesWholeWord(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const pattern = new RegExp(`(?:^|[^a-z0-9+#])${escapeRegExp(needle)}(?:$|[^a-z0-9+#])`, "i");
+  return pattern.test(haystack);
+}
+
 function matchSkillPercentage(
   stageName: string,
   keywords: string[],
   skills: SkillProficiency[],
 ): number {
-  const candidates = [stageName.toLowerCase(), ...keywords.map((k) => k.toLowerCase())];
+  const candidates = [stageName, ...keywords]
+    .map(normalizeSkillToken)
+    .filter((k) => k.length > 0);
   let best = 0;
 
   for (const s of skills) {
-    const skillName = s.skill.trim().toLowerCase();
+    const skillName = normalizeSkillToken(s.skill);
+    if (!skillName) continue;
     const matched = candidates.some(
-      (kw) => kw.length > 0 && (skillName === kw || skillName.includes(kw) || kw.includes(skillName)),
+      (kw) => skillName === kw || matchesWholeWord(skillName, kw) || matchesWholeWord(kw, skillName),
     );
     if (matched && s.percentage > best) {
       best = s.percentage;

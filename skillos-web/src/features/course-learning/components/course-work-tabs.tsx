@@ -30,7 +30,7 @@ export function ResourceButton({ resource, iconOnly = false }: { resource: Cours
       if (popup && !popup.closed) {
         popup.location.href = href;
       } else {
-        window.open(href, "_blank", "noopener,noreferrer");
+        window.location.assign(href);
       }
     } catch (e) {
       popup?.close();

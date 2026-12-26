@@ -24,10 +24,11 @@ export interface CareerRoadmapDto {
 
 export function createCareerRoadmapsApi(http: Http) {
   return {
-    getByRole: (role?: string) =>
+    getByRole: (role?: string, signal?: AbortSignal) =>
       http.get<CareerRoadmapDto>(
         API_PATH.CAREER_ROADMAPS.BY_ROLE,
         role?.trim() ? { role: role.trim() } : undefined,
+        signal,
       ),
   };
 }

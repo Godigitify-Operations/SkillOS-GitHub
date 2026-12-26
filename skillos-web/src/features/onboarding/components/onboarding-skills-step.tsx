@@ -398,7 +398,7 @@ export function OnboardingSkillsStep({
   return (
     <div className="w-full max-w-[1040px] xl:max-w-[1120px] 2xl:max-w-[1180px] mx-auto py-1 sm:py-3 px-1 sm:px-6 lg:px-8">
       {/* 2-Column Layout: Column 1 = Image (Desktop), Column 2 = Language, Skills, Role, Action */}
-      <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] xl:grid-cols-[360px_1fr] 2xl:grid-cols-[380px_1fr] gap-3.5 sm:gap-4 xl:gap-5 items-stretch min-w-0 min-h-0 lg:min-h-[500px] xl:min-h-[535px] 2xl:min-h-[565px]">
+      <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] xl:grid-cols-[360px_1fr] 2xl:grid-cols-[380px_1fr] gap-3.5 sm:gap-4 xl:gap-5 items-stretch min-w-0 lg:min-h-[500px] xl:min-h-[535px] 2xl:min-h-[565px]">
 
         {/* ======================================================== */}
         {/* Column 1: Onboarding.svg Hero Illustration (Desktop)     */}
@@ -419,7 +419,7 @@ export function OnboardingSkillsStep({
         {/* ======================================================== */}
         {/* Column 2: Language, Skills, Target Role & Action Area    */}
         {/* ======================================================== */}
-        <div className="flex flex-col gap-2.5 xl:gap-3 justify-between min-w-0 min-h-0 h-full">
+        <div className="flex flex-col gap-2.5 xl:gap-3 justify-between min-w-0 lg:min-h-0 lg:h-full">
 
           {/* Card 1: Preferred Learning Language & Medium */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3 xl:p-3.5 shadow-xs transition-all hover:shadow-sm shrink-0">
@@ -570,7 +570,7 @@ export function OnboardingSkillsStep({
           </div>
 
           {/* Card 3: What is your target role in tech? */}
-          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3 xl:p-3.5 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
+          <div className="lg:flex-1 lg:min-h-0 rounded-2xl border border-slate-200/90 bg-white p-3 xl:p-3.5 shadow-xs transition-all hover:shadow-sm flex flex-col justify-between">
             <div className="flex flex-col">
               <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
                 <div className="flex items-center gap-2">
