@@ -9,6 +9,8 @@ import type {
   NotificationPreferencesResponse,
   RefreshTokenRequest,
   UpdateMyConnectedAccountsRequest,
+  UpdateMyInstituteRequest,
+  InstituteProfileDto,
   UpdateMyLanguageRequest,
   UpdateMyProfileRequest,
   UpdateNotificationPreferencesRequest,
@@ -50,6 +52,8 @@ export type {
   NotificationPreferencesResponse,
   RefreshTokenRequest,
   UpdateMyConnectedAccountsRequest,
+  UpdateMyInstituteRequest,
+  InstituteProfileDto,
   UpdateMyLanguageRequest,
   UpdateMyProfileRequest,
   UpdateNotificationPreferencesRequest,
@@ -77,6 +81,10 @@ export function createAuthApi(http: Http) {
     /** Updates the signed-in user's basic profile details. */
     updateProfile: (payload: UpdateMyProfileRequest) =>
       http.put<UserResponse>(API_PATH.AUTH.PROFILE, payload),
+
+    /** Updates the signed-in institute admin's university/institute profile. */
+    updateInstitute: (payload: UpdateMyInstituteRequest) =>
+      http.put<InstituteProfileDto>(API_PATH.INSTITUTE_SETTINGS.ROOT, payload),
 
     /** Uploads a new profile photo to blob storage. */
     uploadProfileImage: (file: File) => {

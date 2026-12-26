@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Domain.Universities;
 using SkillOS.Persistance.Interfaces;
@@ -17,6 +18,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
     private readonly IProgrammeRepository _programmes;
     private readonly ICohortRepository _cohorts;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -26,6 +28,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         IProgrammeRepository programmes,
         ICohortRepository cohorts,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer)
     {
@@ -34,6 +37,7 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
         _programmes = programmes;
         _cohorts = cohorts;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -117,12 +121,26 @@ public class UpdateInstituteCourseHandler : IRequestHandler<UpdateInstituteCours
                         _localizer[ErrorCodes.Cohort.NotFound]);
                 }
 
-                if (cohort.ProgrammeId != request.DepartmentId || !cohort.IsActive ||
-                    (!cohort.Semesters.Contains(request.Semester) && cohort.CurrentSemester != request.Semester))
+                if (cohort.ProgrammeId != request.DepartmentId || !cohort.IsActive)
                 {
                     return Error.Validation(
                         ErrorCodes.Cohort.ProgrammeMismatch,
                         _localizer[ErrorCodes.Cohort.ProgrammeMismatch]);
+                }
+            }
+
+            var batchScope = await _instructorBatchScope.ResolveAsync(programme.UniversityId, cancellationToken);
+            if (batchScope.IsBatchScoped)
+            {
+                if (pc is null ||
+                    cohort is null ||
+                    !pc.CohortId.HasValue ||
+                    !batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId) ||
+                    !batchScope.HasCohort(pc.CohortId.Value) ||
+                    !batchScope.AssignedProgrammeIds.Contains(programme.Id) ||
+                    !batchScope.HasCohort(cohort.Id))
+                {
+                    return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
                 }
             }
 

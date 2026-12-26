@@ -3,9 +3,12 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useSession } from "@/lib/auth/use-session";
+import { useMyProfile } from "@/features/account/data/queries";
 import { useCohorts } from "@/features/cohorts/data/queries";
+import { useContestProblemBank } from "@/features/institute-contests/data/queries";
 import { useInstituteContests } from "@/features/institute-contests/hooks/use-institute-contests";
 import { useInstituteDashboardQuery } from "../hooks/use-institute-dashboard";
 import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
@@ -13,6 +16,13 @@ import {
   useInstituteBatches,
   useInstituteStudents,
 } from "@/features/institute-students/data/queries";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   INSTITUTE_CONTESTS_PATH,
   INSTITUTE_COURSES_PATH,
@@ -44,22 +54,25 @@ const TABS: { id: DashboardTab; label: string; iconSrc: string }[] = [
 
 const QUICK_ACTIONS = [
   {
+    key: "student",
     label: "+ Add Student",
-    href: INSTITUTE_STUDENTS_PATH,
+    href: `${INSTITUTE_STUDENTS_PATH}?tab=roster`,
     bg: "bg-[#F1EDFF]",
     border: "border-[#6D28D9]",
     text: "text-[#6D28D9]",
     iconSrc: "/icons/institute-dashboard/qa-add-student.svg",
   },
   {
+    key: "batch",
     label: "+ Add Batch",
-    href: INSTITUTE_STUDENTS_PATH,
+    href: `${INSTITUTE_STUDENTS_PATH}?tab=batches&action=new-batch`,
     bg: "bg-[#E9F3FF]",
     border: "border-[#2563EB]",
     text: "text-[#2563EB]",
     iconSrc: "/icons/institute-dashboard/qa-add-batch.svg",
   },
   {
+    key: "course",
     label: "+ Add Course",
     href: `${INSTITUTE_COURSES_PATH}/new`,
     bg: "bg-[#E7F8EC]",
@@ -68,6 +81,7 @@ const QUICK_ACTIONS = [
     iconSrc: "/icons/institute-dashboard/qa-add-course.svg",
   },
   {
+    key: "lab",
     label: "+ Add Lab",
     href: INSTITUTE_COURSES_PATH,
     bg: "bg-[#FFF4E5]",
@@ -76,6 +90,7 @@ const QUICK_ACTIONS = [
     iconSrc: "/icons/institute-dashboard/qa-add-lab.svg",
   },
   {
+    key: "assignment",
     label: "+ Add Assignment",
     href: INSTITUTE_COURSES_PATH,
     bg: "bg-[#FFEAF0]",
@@ -84,6 +99,7 @@ const QUICK_ACTIONS = [
     iconSrc: "/icons/institute-dashboard/qa-add-assignment.svg",
   },
   {
+    key: "problem",
     label: "+ Add Problem",
     href: `${INSTITUTE_CONTESTS_PATH}/new`,
     bg: "bg-[#F1EDFF]",
@@ -94,17 +110,25 @@ const QUICK_ACTIONS = [
 ] as const;
 
 export function InstituteDashboardView() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
+  const [coursePickerTarget, setCoursePickerTarget] = useState<"lab" | "assignment" | null>(null);
   const { user } = useSession();
+  const { data: profile } = useMyProfile();
 
   const { data: studentsData } = useInstituteStudents({ page: 1, pageSize: 1 });
   const { data: batchesData } = useInstituteBatches();
   const { data: cohortsData } = useCohorts({ page: 1, pageSize: 1 });
-  const { data: coursesData } = useInstituteCoursesTable({ page: 1, pageSize: 6 });
-  const { totalCount: contestsCount } = useInstituteContests({ page: 1, pageSize: 5 });
+  const { data: coursesData } = useInstituteCoursesTable({ page: 1, pageSize: 12 });
+  const { contests, totalCount: contestsCount } = useInstituteContests({ page: 1, pageSize: 6 });
+  const { data: problemBank = [] } = useContestProblemBank();
   const { data: dashboardData } = useInstituteDashboardQuery();
 
   const firstName = useMemo(() => {
+    const profileFirst = profile?.firstName?.trim();
+    if (profileFirst) return profileFirst;
+    const profileFull = profile?.fullName?.trim();
+    if (profileFull) return profileFull.split(/\s+/)[0];
     const raw = user?.userName?.trim() || "Admin";
     if (raw.includes("@")) {
       const localPart = raw.split("@")[0];
@@ -115,7 +139,7 @@ export function InstituteDashboardView() {
         .join(" ");
     }
     return raw.split(/\s+/)[0];
-  }, [user?.userName]);
+  }, [profile?.firstName, profile?.fullName, user?.userName]);
 
   const universityName = batchesData?.universityName?.trim() || "Your University";
   const totalStudents = studentsData?.totalCount ?? 0;
@@ -211,27 +235,44 @@ export function InstituteDashboardView() {
             </p>
 
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {QUICK_ACTIONS.map((action) => (
-                <Link
-                  key={action.label}
-                  href={action.href}
-                  className={cn(
-                    "flex h-[108px] flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed px-2 text-center transition-transform hover:-translate-y-0.5",
-                    action.bg,
-                    action.border,
-                    action.text,
-                  )}
-                >
-                  <Image
-                    src={action.iconSrc}
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="size-8 shrink-0"
-                  />
-                  <span className="text-[13.5px] leading-tight font-semibold">{action.label}</span>
-                </Link>
-              ))}
+              {QUICK_ACTIONS.map((action) => {
+                const isCourseScoped = action.key === "lab" || action.key === "assignment";
+                const cardClass = cn(
+                  "flex h-[108px] flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed px-2 text-center transition-transform hover:-translate-y-0.5 cursor-pointer",
+                  action.bg,
+                  action.border,
+                  action.text,
+                );
+                const inner = (
+                  <>
+                    <Image
+                      src={action.iconSrc}
+                      alt=""
+                      width={32}
+                      height={32}
+                      className="size-8 shrink-0"
+                    />
+                    <span className="text-[13.5px] leading-tight font-semibold">{action.label}</span>
+                  </>
+                );
+                if (isCourseScoped) {
+                  return (
+                    <button
+                      key={action.key}
+                      type="button"
+                      onClick={() => setCoursePickerTarget(action.key)}
+                      className={cardClass}
+                    >
+                      {inner}
+                    </button>
+                  );
+                }
+                return (
+                  <Link key={action.key} href={action.href} className={cardClass}>
+                    {inner}
+                  </Link>
+                );
+              })}
             </div>
           </section>
 
@@ -301,9 +342,11 @@ export function InstituteDashboardView() {
                   href={
                     activeTab === "batches"
                       ? INSTITUTE_STUDENTS_PATH
-                      : activeTab === "assessments" || activeTab === "problems"
+                      : activeTab === "assessments"
                         ? INSTITUTE_CONTESTS_PATH
-                        : INSTITUTE_COURSES_PATH
+                        : activeTab === "problems"
+                          ? `${INSTITUTE_CONTESTS_PATH}/new`
+                          : INSTITUTE_COURSES_PATH
                   }
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#3546CA] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2A38A8]"
                 >
@@ -315,27 +358,89 @@ export function InstituteDashboardView() {
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {activeTab === "batches" &&
                   (batchesData?.batches ?? []).slice(0, 6).map((batch) => (
-                    <div
+                    <Link
                       key={batch.id ?? batch.name}
-                      className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4"
+                      href={batch.id ? `${INSTITUTE_STUDENTS_PATH}/${batch.id}` : INSTITUTE_STUDENTS_PATH}
+                      className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4 transition-colors hover:border-[#3546CA]/40"
                     >
                       <p className="truncate font-semibold text-[#111027]">{batch.name}</p>
                       <p className="mt-1 text-xs text-[#4B4A63]">
                         {batch.studentCount} enrolled students
                       </p>
-                    </div>
+                    </Link>
                   ))}
-                {activeTab !== "batches" &&
+                {activeTab === "courses" &&
                   courseItems.slice(0, 6).map((course) => (
-                    <div
+                    <Link
                       key={course.id}
-                      className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4"
+                      href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(course.slug)}`}
+                      className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4 transition-colors hover:border-[#3546CA]/40"
                     >
                       <p className="truncate font-semibold text-[#111027]">{course.title}</p>
                       <p className="mt-1 text-xs text-[#4B4A63]">
                         {course.totalLabs} labs • {course.totalAssignments} assignments
                       </p>
-                    </div>
+                    </Link>
+                  ))}
+                {activeTab === "assessments" &&
+                  (contests.length === 0 ? (
+                    <p className="col-span-full py-6 text-center text-sm text-[#4B4A63]">
+                      No assessments or contests created yet.
+                    </p>
+                  ) : (
+                    contests.slice(0, 6).map((contest) => (
+                      <Link
+                        key={contest.id}
+                        href={`${INSTITUTE_CONTESTS_PATH}/${encodeURIComponent(contest.slug)}/monitor`}
+                        className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4 transition-colors hover:border-[#3546CA]/40"
+                      >
+                        <p className="truncate font-semibold text-[#111027]">{contest.title}</p>
+                        <p className="mt-1 text-xs text-[#4B4A63]">
+                          {contest.code} • {contest.status}
+                        </p>
+                      </Link>
+                    ))
+                  ))}
+                {activeTab === "labs" &&
+                  (courseItems.filter((c) => c.totalLabs > 0).length === 0 ? (
+                    <p className="col-span-full py-6 text-center text-sm text-[#4B4A63]">
+                      No coding labs added to courses yet.
+                    </p>
+                  ) : (
+                    courseItems
+                      .filter((c) => c.totalLabs > 0)
+                      .slice(0, 6)
+                      .map((course) => (
+                        <Link
+                          key={course.id}
+                          href={`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(course.slug)}?tab=labs`}
+                          className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4 transition-colors hover:border-[#3546CA]/40"
+                        >
+                          <p className="truncate font-semibold text-[#111027]">{course.title}</p>
+                          <p className="mt-1 text-xs text-[#4B4A63]">
+                            {course.totalLabs} {course.totalLabs === 1 ? "coding lab" : "coding labs"}
+                          </p>
+                        </Link>
+                      ))
+                  ))}
+                {activeTab === "problems" &&
+                  (problemBank.length === 0 ? (
+                    <p className="col-span-full py-6 text-center text-sm text-[#4B4A63]">
+                      No coding problems in the problem bank yet.
+                    </p>
+                  ) : (
+                    problemBank.slice(0, 6).map((problem) => (
+                      <Link
+                        key={problem.id}
+                        href={`${INSTITUTE_CONTESTS_PATH}/new`}
+                        className="rounded-xl border border-[#EEEDF5] bg-[#F9F9FC] p-4 transition-colors hover:border-[#3546CA]/40"
+                      >
+                        <p className="truncate font-semibold text-[#111027]">{problem.title}</p>
+                        <p className="mt-1 text-xs text-[#4B4A63]">
+                          {problem.code} • {problem.difficulty} • {problem.points} pts
+                        </p>
+                      </Link>
+                    ))
                   ))}
               </div>
             </section>
@@ -343,6 +448,46 @@ export function InstituteDashboardView() {
         </div>
 
         {/* Right Column */}
+        <Dialog
+          open={Boolean(coursePickerTarget)}
+          onOpenChange={(open) => !open && setCoursePickerTarget(null)}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {coursePickerTarget === "lab" ? "Select Course for New Lab" : "Select Course for New Assignment"}
+              </DialogTitle>
+              <DialogDescription>
+                Choose which course this {coursePickerTarget === "lab" ? "coding lab" : "assignment"} belongs to.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto py-1">
+              {courseItems.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  No courses available yet. Create a course first.
+                </p>
+              ) : (
+                courseItems.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      const target = coursePickerTarget === "lab" ? "labs/new" : "assignments/new";
+                      setCoursePickerTarget(null);
+                      router.push(`${INSTITUTE_COURSES_PATH}/${encodeURIComponent(c.slug)}/${target}`);
+                    }}
+                    className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:border-brand/40 hover:bg-brand-tint/40 cursor-pointer"
+                  >
+                    <span className="truncate">{c.title}</span>
+                    <span className="ml-2 shrink-0 text-xs font-normal text-muted-foreground">
+                      {c.courseCode}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
         <div className="flex flex-col gap-5">
           <CampusLicenseCard allocatedSeats={totalStudents} />
           <RecentActivityCard items={recentActivities} />

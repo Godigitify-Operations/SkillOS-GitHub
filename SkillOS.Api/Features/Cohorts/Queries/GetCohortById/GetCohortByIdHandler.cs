@@ -14,17 +14,20 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public GetCohortByIdHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
+        IStudentInvitationRepository studentInvitationRepository,
         ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _studentInvitationRepository = studentInvitationRepository;
         _tenantScope = tenantScope;
         _localizer = localizer;
     }
@@ -39,6 +42,7 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
             return scopeResult.Errors;
         }
         var tenant = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(tenant.UniversityId, cancellationToken);
 
         var cohort = await _cohortRepository.Get()
             .AsNoTracking()
@@ -48,14 +52,18 @@ public class GetCohortByIdHandler : IRequestHandler<GetCohortByIdQuery, ErrorOr<
             .Include(c => c.LeadInstructor)
             .FirstOrDefaultAsync(c => c.Id == request.Id && !c.IsDeleted, cancellationToken);
 
-        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId))
+        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId) || !batchScope.HasCohort(cohort.Id))
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
 
-        var enrolledCount = await _memberRepository.Get()
+        var activeCount = await _memberRepository.Get()
             .CountAsync(m => m.CohortId == cohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
+        var pendingInviteCount = await _studentInvitationRepository.Get()
+            .CountAsync(si => si.CohortId == cohort.Id && !si.IsDeleted && si.Status == InvitationStatus.Pending, cancellationToken);
 
-        return CohortMapper.ToDetailDto(cohort, enrolledCount, DateTime.UtcNow);
+        var dto = CohortMapper.ToDetailDto(cohort, activeCount + pendingInviteCount, DateTime.UtcNow);
+        dto.PendingInviteCount = pendingInviteCount;
+        return dto;
     }
 }

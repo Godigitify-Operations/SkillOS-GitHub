@@ -260,5 +260,15 @@ export function createInstituteContestsApi(http: Http) {
         universityId ? { universityId } : undefined,
         signal,
       ),
+
+    checkCode: (code: string, universityId?: string | null, excludeId?: string | null) =>
+      http.get<{ available: boolean }>(
+        API_PATH.INSTITUTE_CONTESTS.CHECK_CODE,
+        {
+          code,
+          ...(universityId ? { universityId } : {}),
+          ...(excludeId ? { excludeId } : {}),
+        },
+      ),
   };
 }

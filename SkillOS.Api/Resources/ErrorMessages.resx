@@ -860,6 +860,24 @@
   <data name="ADMLRN_006" xml:space="preserve">
     <value>Roll number can only be assigned to institute-invited students.</value>
   </data>
+  <data name="COURSE_026" xml:space="preserve">
+    <value>This course already has a mentor assigned. Only one mentor can be assigned to a SkillOS course.</value>
+  </data>
+  <data name="COURSE_027" xml:space="preserve">
+    <value>You cannot invite students to this university.</value>
+  </data>
+  <data name="COURSE_028" xml:space="preserve">
+    <value>You can only invite students to your assigned batch.</value>
+  </data>
+  <data name="ADMMNT_001" xml:space="preserve">
+    <value>Mentor invitation not found.</value>
+  </data>
+  <data name="ADMMNT_002" xml:space="preserve">
+    <value>Mentor not found.</value>
+  </data>
+  <data name="ADMMNT_003" xml:space="preserve">
+    <value>The default SkillOS instructor cannot be removed.</value>
+  </data>
   <data name="ROADMAP_001" xml:space="preserve">
     <value>No career roadmap is configured yet.</value>
   </data>

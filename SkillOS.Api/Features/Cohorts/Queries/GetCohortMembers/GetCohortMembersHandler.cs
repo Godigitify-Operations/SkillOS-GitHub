@@ -42,6 +42,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             return scopeResult.Errors;
         }
         var tenant = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(tenant.UniversityId, cancellationToken);
 
         var cohort = await _cohortRepository.Get()
             .AsNoTracking()
@@ -49,7 +50,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             .Select(c => new { c.Id, c.UniversityId })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId))
+        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId) || !batchScope.HasCohort(cohort.Id))
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }
@@ -70,20 +71,35 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             .OrderByDescending(m => m.JoinedAt)
             .ToListAsync(cancellationToken);
 
-        var dtos = members.Select(m => new CohortMemberDto
+        var memberInviteRollNumbers = members.Count == 0
+            ? new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+            : (await _studentInvitationRepository.Get()
+                .AsNoTracking()
+                .Where(si => si.CohortId == request.CohortId && !si.IsDeleted && si.RollNumber != null)
+                .Select(si => new { si.Email, si.RollNumber })
+                .ToListAsync(cancellationToken))
+                .GroupBy(x => x.Email, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().RollNumber, StringComparer.OrdinalIgnoreCase);
+
+        var dtos = members.Select(m =>
         {
-            Id = m.Id,
-            CohortId = m.CohortId,
-            LearnerId = m.LearnerId,
-            FullName = m.Learner?.FullName ?? m.Learner?.User?.UserName ?? "Student",
-            Email = m.Learner?.User?.Email ?? string.Empty,
-            Status = m.Status,
-            JoinedAt = m.JoinedAt,
-            LeftAt = m.LeftAt,
-            LeftReason = m.LeftReason,
-            TransferredToCohortId = m.TransferredToCohortId,
-            TransferredToCohortName = m.TransferredToCohort?.Name,
-            PaymentId = m.PaymentId,
+            var email = m.Learner?.User?.Email ?? string.Empty;
+            return new CohortMemberDto
+            {
+                Id = m.Id,
+                CohortId = m.CohortId,
+                LearnerId = m.LearnerId,
+                FullName = m.Learner?.FullName ?? m.Learner?.User?.UserName ?? "Student",
+                Email = email,
+                RollNumber = !string.IsNullOrWhiteSpace(email) && memberInviteRollNumbers.TryGetValue(email, out var rn) ? rn : null,
+                Status = m.Status,
+                JoinedAt = m.JoinedAt,
+                LeftAt = m.LeftAt,
+                LeftReason = m.LeftReason,
+                TransferredToCohortId = m.TransferredToCohortId,
+                TransferredToCohortName = m.TransferredToCohort?.Name,
+                PaymentId = m.PaymentId,
+            };
         }).ToList();
 
         if (!request.Status.HasValue)
@@ -126,6 +142,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
                         ? inv.FullName
                         : inv.Email.Split('@')[0],
                     Email = inv.Email,
+                    RollNumber = inv.RollNumber,
                     Status = CohortMemberStatus.Active,
                     JoinedAt = inv.CreatedAt,
                     IsPendingInvite = true,

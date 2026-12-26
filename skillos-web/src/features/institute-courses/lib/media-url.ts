@@ -37,3 +37,37 @@ export function resolveMediaUrl(url: string | null | undefined): string {
   const base = publicEnv.apiBaseUrl;
   return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
 }
+
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogg|ogv|m3u8|mkv|avi)$/i;
+
+/**
+ * Validates that a lecture video source is either a well-formed http(s) URL
+ * (with a valid host) or an internal uploaded blob path (e.g. `courses/.../file.mp4`).
+ */
+export function isValidVideoSource(rawUrl: string | null | undefined): boolean {
+  if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+      const host = parsed.hostname;
+      return Boolean(host && (host.includes(".") || host === "localhost"));
+    } catch {
+      return false;
+    }
+  }
+
+  if (trimmed.includes("/") && !/\s/.test(trimmed)) {
+    const pathOnly = trimmed.split(/[?#]/)[0] ?? "";
+    return (
+      VIDEO_EXT_RE.test(pathOnly) ||
+      trimmed.startsWith("courses/") ||
+      trimmed.startsWith("media/")
+    );
+  }
+
+  return false;
+}

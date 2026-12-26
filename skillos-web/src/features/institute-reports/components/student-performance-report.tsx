@@ -24,10 +24,9 @@ import { ProgressBar } from "@/components/shared/progress-bar";
 import { StatTile } from "@/components/shared/stat-tile";
 import { DotPill, type StatusTone } from "@/components/shared/status-pill";
 import type { ReportDefinition } from "../data/report-catalogue";
+import { useStudentPerformanceReport } from "../data/queries";
 import {
   PERFORMANCE_BANDS,
-  SAMPLE_BATCHES,
-  STUDENT_PERFORMANCE_SAMPLE,
   averageByBatch,
   bandCounts,
   formatLastActive,
@@ -51,7 +50,6 @@ const BAND_LABEL: Record<PerformanceBand, string> = Object.fromEntries(
   PERFORMANCE_BANDS.map((band) => [band.id, band.label]),
 ) as Record<PerformanceBand, string>;
 
-const BATCH_OPTIONS = [{ value: ALL, label: "All batches" }, ...SAMPLE_BATCHES.map((b) => ({ value: b.name, label: b.name }))];
 const BAND_OPTIONS = [{ value: ALL, label: "All statuses" }, ...PERFORMANCE_BANDS.map((b) => ({ value: b.id, label: b.label }))];
 
 const CSV_COLUMNS = ["name", "rollNo", "batch", "averageScore", "assignments", "labCompletion", "lastActive", "status"];
@@ -126,22 +124,32 @@ const columns: ColumnDef<StudentPerformanceRow>[] = [
   },
 ];
 
-/** The Student Performance report, on sample data until its endpoint exists. */
 export function StudentPerformanceReport({ report }: { report: ReportDefinition }) {
   const [batch, setBatch] = useState<string>(ALL);
   const [band, setBand] = useState<string>(ALL);
   const [search, setSearch] = useState("");
 
+  const { data: allRows = [], isLoading } = useStudentPerformanceReport();
+
+  const batchNames = useMemo(
+    () => Array.from(new Set(allRows.map((r) => r.batch).filter(Boolean))).sort(),
+    [allRows],
+  );
+  const batchOptions = useMemo(
+    () => [{ value: ALL, label: "All batches" }, ...batchNames.map((name) => ({ value: name, label: name }))],
+    [batchNames],
+  );
+
   const query = search.trim().toLowerCase();
   const rows = useMemo(
     () =>
-      STUDENT_PERFORMANCE_SAMPLE.filter(
+      allRows.filter(
         (row) =>
           (batch === ALL || row.batch === batch) &&
           (band === ALL || row.band === band) &&
           (!query || row.name.toLowerCase().includes(query) || row.rollNo.toLowerCase().includes(query)),
       ),
-    [batch, band, query],
+    [allRows, batch, band, query],
   );
 
   const summary = useMemo(() => summarise(rows), [rows]);
@@ -179,8 +187,12 @@ export function StudentPerformanceReport({ report }: { report: ReportDefinition 
         report={report}
         meta={
           <span className="flex flex-wrap items-center gap-2">
-            <DotPill tone="warning" label="Sample data · not live" />
-            <span>{STUDENT_PERFORMANCE_SAMPLE.length} students across {SAMPLE_BATCHES.length} batches</span>
+            <DotPill tone="positive" label="Live data" />
+            <span>
+              {isLoading
+                ? "Loading student metrics..."
+                : `${allRows.length} student${allRows.length === 1 ? "" : "s"} across ${batchNames.length} batch${batchNames.length === 1 ? "" : "es"}`}
+            </span>
           </span>
         }
         actions={
@@ -189,7 +201,7 @@ export function StudentPerformanceReport({ report }: { report: ReportDefinition 
               <Download aria-hidden="true" />
               Export CSV
             </Button>
-            <Button size="lg" className="h-11 rounded-xl px-4" onClick={() => window.print()}>
+            <Button size="lg" className="h-11 rounded-xl px-4" onClick={() => window.print()} disabled={rows.length === 0}>
               <FileText aria-hidden="true" />
               Print or save PDF
             </Button>
@@ -204,10 +216,10 @@ export function StudentPerformanceReport({ report }: { report: ReportDefinition 
           </Label>
           <Select value={batch} onValueChange={(value) => setBatch(value ?? ALL)}>
             <SelectTrigger id="sp-batch" size="lg" className="w-full">
-              <SelectValue>{BATCH_OPTIONS.find((o) => o.value === batch)?.label}</SelectValue>
+              <SelectValue>{batchOptions.find((o) => o.value === batch)?.label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {BATCH_OPTIONS.map((option) => (
+              {batchOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>

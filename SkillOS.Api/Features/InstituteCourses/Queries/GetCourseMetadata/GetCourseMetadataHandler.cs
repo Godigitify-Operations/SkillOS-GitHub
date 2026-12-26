@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
+using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
@@ -52,7 +53,10 @@ public class GetCourseMetadataHandler : IRequestHandler<GetCourseMetadataQuery, 
         var instructors = await _instructors.Get()
             .Where(i => i.IsActive
                 && !i.IsDeleted
-                && i.UserId == null
+                && (i.UserId == null
+                    || (i.User != null
+                        && !i.User.IsDeleted
+                        && i.User.UserRoles.Any(ur => !ur.IsDeleted && ur.IsActive && ur.RoleId == SystemRoles.SkillOSMentor)))
                 && !i.Courses.Any(c => !c.IsDeleted && c.ProgrammeCourses.Any(pc => !pc.IsDeleted)))
             .OrderBy(i => i.Name)
             .Select(i => new InstructorOptionDto

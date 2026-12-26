@@ -5,7 +5,7 @@
  * and the client turns them into display labels (see `features/submissions/utils/submission-format.ts`).
  */
 
-export type SubmissionKind = "lab" | "assignment";
+export type SubmissionKind = "lab" | "assignment" | "contest";
 
 /** Where an item stands for this learner. Drives the board columns. */
 export type SubmissionStatus = "overdue" | "todo" | "awaiting" | "graded";
@@ -153,4 +153,91 @@ export interface SubmissionDetail {
   rubric?: { criterion: string; points: number }[];
   /** Assignments: what the upload panel accepts. */
   upload?: { fileTypes: string; maxFileMb: number; allowsLink: boolean };
+}
+
+export interface LearnerContestTestCaseResult {
+  index: number;
+  name: string;
+  input: string;
+  expectedOutput: string;
+  actualOutput: string;
+  passed: boolean | null;
+  verdict: string | null;
+  isHidden: boolean;
+}
+
+export interface LearnerContestQuestionResult {
+  problemId: string;
+  code: string;
+  title: string;
+  prompt: string | null;
+  difficulty: string;
+  maxMarks: number;
+  yourMarks: number;
+  autoGradedMarks: number;
+  manualAdjustment: number;
+  verdict: string;
+  isCorrect: boolean;
+  statusLabel: string;
+  language: string | null;
+  sourceCode: string | null;
+  runtimeMs: number | null;
+  testsPassed: number;
+  testsTotal: number;
+  testResults: LearnerContestTestCaseResult[];
+}
+
+export interface LearnerContestEvaluation {
+  isFinalized: boolean;
+  autoEvaluationDone: boolean;
+  plagiarismCheckDone: boolean;
+  adminReviewDone: boolean;
+  finalGradingDone: boolean;
+  evaluationType: string;
+  evaluationVersion: string;
+  plagiarismScanEnabled: boolean;
+  similarityPercent: number | null;
+  integrityNote: string;
+  evaluatorNotes: string | null;
+}
+
+export interface LearnerContestLeaderboardRow {
+  rank: number;
+  initials: string;
+  studentName: string;
+  rollNumber: string;
+  score: number;
+  maxMarks: number;
+  isCurrentUser: boolean;
+  isSameInstitute: boolean;
+}
+
+export interface LearnerContestLeaderboard {
+  yourRank: number | null;
+  totalParticipants: number;
+  percentile: number | null;
+  autoIssueCertificate: boolean;
+  certificateEarned: boolean;
+  rows: LearnerContestLeaderboardRow[];
+}
+
+export interface LearnerContestResult {
+  contestId: string;
+  contestSlug: string;
+  contestCode: string;
+  contestTitle: string;
+  status: string;
+  submittedAtUtc: string | null;
+  durationMinutes: number;
+  totalMarks: number;
+  yourScore: number;
+  accuracyPercent: number;
+  autoGradedMarks: number;
+  manualAdjustment: number;
+  gradedAtUtc: string | null;
+  gradedBy: string;
+  gradingSummaryNote: string;
+  evaluation: LearnerContestEvaluation;
+  questions: LearnerContestQuestionResult[];
+  leaderboard: LearnerContestLeaderboard;
 }

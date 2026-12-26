@@ -411,6 +411,10 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                 return Error.Conflict(ErrorCodes.Institute.InviteAlreadyAccepted, _localizer[ErrorCodes.Institute.InviteAlreadyAccepted]);
             }
 
+            var targetRoleId = (invitation.CourseId.HasValue || (!invitation.CohortId.HasValue && !invitation.UniversityId.HasValue))
+                ? SystemRoles.SkillOSMentor
+                : SystemRoles.Instructor;
+
             var user = await _userRepository.Get()
                 .AsTracking()
                 .Include(u => u.UserRoles)
@@ -435,7 +439,7 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                 user.UserRoles.Add(new UserRole
                 {
                     UserId = user.Id,
-                    RoleId = SystemRoles.Instructor
+                    RoleId = targetRoleId
                 });
 
                 await _userRepository.AddAsync(user, cancellationToken);
@@ -457,20 +461,23 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                 user.RefreshToken = hashedRefreshToken;
                 user.RefreshTokenExpiresAt = refreshTokenExpiresAt;
 
-                if (!user.UserRoles.Any(ur => ur.RoleId == SystemRoles.Instructor))
+                if (!user.UserRoles.Any(ur => ur.RoleId == targetRoleId))
                 {
                     user.UserRoles.Add(new UserRole
                     {
                         UserId = user.Id,
-                        RoleId = SystemRoles.Instructor
+                        RoleId = targetRoleId
                     });
                 }
 
                 await _userRepository.UpdateAsync(user, cancellationToken);
             }
 
-            var instructor = await _instructorRepository.Get()
-                .FirstOrDefaultAsync(i => i.UserId == user.Id && !i.IsDeleted, cancellationToken);
+            var instructor = invitation.InstructorId.HasValue
+                ? await _instructorRepository.Get()
+                    .FirstOrDefaultAsync(i => i.Id == invitation.InstructorId.Value && !i.IsDeleted, cancellationToken)
+                : await _instructorRepository.Get()
+                    .FirstOrDefaultAsync(i => i.UserId == user.Id && !i.IsDeleted, cancellationToken);
 
             if (instructor == null)
             {
@@ -479,43 +486,50 @@ public class ActivateStudentAccountHandler : IRequestHandler<ActivateStudentAcco
                     Id = Guid.CreateVersion7(),
                     UserId = user.Id,
                     Name = resolvedFullName,
-                    Title = "Faculty Mentor",
+                    Title = targetRoleId == SystemRoles.SkillOSMentor ? "SkillOS Mentor" : "Faculty Mentor",
                     Bio = string.Empty,
                     IsVerified = true,
                     CreatedAt = now
                 };
                 await _instructorRepository.AddAsync(instructor, cancellationToken);
             }
-            else if (!string.IsNullOrWhiteSpace(resolvedFullName))
+            else
             {
-                instructor.Name = resolvedFullName;
+                instructor.UserId ??= user.Id;
+                if (!string.IsNullOrWhiteSpace(resolvedFullName))
+                {
+                    instructor.Name = resolvedFullName;
+                }
                 await _instructorRepository.UpdateAsync(instructor, cancellationToken);
             }
 
-            var cohortOpen = await _cohortRepository.Get()
-                .AnyAsync(c => c.Id == invitation.CohortId &&
-                               !c.IsDeleted &&
-                               c.Status != CohortStatus.Cancelled &&
-                               c.Status != CohortStatus.Completed,
-                    cancellationToken);
-
-            if (cohortOpen)
+            if (invitation.CohortId.HasValue)
             {
-                var alreadyAssigned = await _cohortMentorRepository.Get()
-                    .AnyAsync(cm => cm.CohortId == invitation.CohortId && cm.InstructorId == instructor.Id && !cm.IsDeleted, cancellationToken);
+                var cohortOpen = await _cohortRepository.Get()
+                    .AnyAsync(c => c.Id == invitation.CohortId.Value &&
+                                   !c.IsDeleted &&
+                                   c.Status != CohortStatus.Cancelled &&
+                                   c.Status != CohortStatus.Completed,
+                        cancellationToken);
 
-                if (!alreadyAssigned)
+                if (cohortOpen)
                 {
-                    await _cohortMentorRepository.AddAsync(new CohortMentor
+                    var alreadyAssigned = await _cohortMentorRepository.Get()
+                        .AnyAsync(cm => cm.CohortId == invitation.CohortId.Value && cm.InstructorId == instructor.Id && !cm.IsDeleted, cancellationToken);
+
+                    if (!alreadyAssigned)
                     {
-                        Id = Guid.CreateVersion7(),
-                        CohortId = invitation.CohortId,
-                        InstructorId = instructor.Id,
-                        IsLead = false,
-                        Semester = invitation.Semester,
-                        AssignedAt = now,
-                        CreatedAt = now
-                    }, cancellationToken);
+                        await _cohortMentorRepository.AddAsync(new CohortMentor
+                        {
+                            Id = Guid.CreateVersion7(),
+                            CohortId = invitation.CohortId.Value,
+                            InstructorId = instructor.Id,
+                            IsLead = false,
+                            Semester = invitation.Semester,
+                            AssignedAt = now,
+                            CreatedAt = now
+                        }, cancellationToken);
+                    }
                 }
             }
 

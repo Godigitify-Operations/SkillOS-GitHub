@@ -35,6 +35,11 @@ public class UpdateCohortStatusHandler : IRequestHandler<UpdateCohortStatusComma
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.Id))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
+        }
 
         if (!Enum.IsDefined(typeof(CohortStatus), request.Status))
         {

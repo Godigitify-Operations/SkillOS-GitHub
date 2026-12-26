@@ -190,7 +190,7 @@ export function createInitialWizardState(
   initialScope: ContestScope = "private",
 ): ContestWizardState {
   const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  start.setMinutes(0, 0, 0);
+  start.setHours(10, 0, 0, 0);
   const end = new Date(start.getTime() + 8 * 60 * 60 * 1000);
 
   return {
@@ -287,11 +287,22 @@ export const contestStep3Schema = z.object({
   problems: z
     .array(
       z.object({
+        description: z
+          .string()
+          .nullable()
+          .optional()
+          .refine(
+            (val) => Boolean(val && val.replace(/<[^>]*>/g, " ").trim().length > 0),
+            "Every problem must have a non-empty description.",
+          ),
         points: z.number().min(10, "Each problem must be 10–500 points.").max(500, "Each problem must be 10–500 points."),
         testCases: z.array(z.object({
           title: z.string().trim().min(1, "Each test case needs a title.").max(200),
           input: z.string().max(4096, "Test case input must be 4,096 characters or fewer."),
-          expectedOutput: z.string().max(4096, "Expected output must be 4,096 characters or fewer."),
+          expectedOutput: z
+            .string()
+            .max(4096, "Expected output must be 4,096 characters or fewer.")
+            .refine((val) => val.trim().length > 0, "Each test case must have a non-empty expected output."),
           isHidden: z.boolean(),
           pointsWeight: z.number().int().min(0).max(10000),
         })).min(1, "Add at least one test case to every problem.").max(50, "Each problem can have at most 50 test cases."),

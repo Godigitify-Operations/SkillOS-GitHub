@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpDown,
   BookOpen,
@@ -40,6 +40,7 @@ import { useSession } from "@/lib/auth/use-session";
 import {
   ADMIN_SUBMISSIONS_PATH,
   INSTITUTE_SUBMISSIONS_PATH,
+  MENTOR_SUBMISSIONS_PATH,
 } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
@@ -110,9 +111,14 @@ export function SubmissionsGradingWorkspace() {
   const searchParams = useSearchParams();
   const { can, canSeeMenu } = useSession();
 
+  const pathname = usePathname();
   const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
   const canEdit = can(MenuType.InstituteSubmissions, PermissionType.Edit);
-  const basePath = isSuperAdmin ? ADMIN_SUBMISSIONS_PATH : INSTITUTE_SUBMISSIONS_PATH;
+  const basePath = isSuperAdmin
+    ? ADMIN_SUBMISSIONS_PATH
+    : pathname.startsWith(MENTOR_SUBMISSIONS_PATH)
+      ? MENTOR_SUBMISSIONS_PATH
+      : INSTITUTE_SUBMISSIONS_PATH;
 
   const urlState = useMemo(() => parseListSearchParams(searchParams), [searchParams]);
   const [searchInput, setSearchInput] = useState(urlState.search);

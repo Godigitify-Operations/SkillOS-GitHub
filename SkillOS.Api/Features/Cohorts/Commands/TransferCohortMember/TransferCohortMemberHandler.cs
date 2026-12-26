@@ -15,17 +15,20 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly ICohortTenantScope _tenantScope;
     private readonly IStringLocalizer _localizer;
 
     public TransferCohortMemberHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
+        IStudentInvitationRepository studentInvitationRepository,
         ICohortTenantScope tenantScope,
         IStringLocalizer localizer)
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _studentInvitationRepository = studentInvitationRepository;
         _tenantScope = tenantScope;
         _localizer = localizer;
     }
@@ -40,6 +43,11 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.CohortId))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
+        }
 
         if (request.CohortId == request.TargetCohortId)
         {
@@ -88,7 +96,9 @@ public class TransferCohortMemberHandler : IRequestHandler<TransferCohortMemberC
         {
             var targetActiveCount = await _memberRepository.Get()
                 .CountAsync(m => m.CohortId == targetCohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
-            if (targetActiveCount >= targetCohort.MaxSeats.Value)
+            var targetPendingInviteCount = await _studentInvitationRepository.Get()
+                .CountAsync(si => si.CohortId == targetCohort.Id && !si.IsDeleted && si.Status == InvitationStatus.Pending, cancellationToken);
+            if (targetActiveCount + targetPendingInviteCount >= targetCohort.MaxSeats.Value)
             {
                 return Error.Validation(ErrorCodes.Cohort.TargetFull, _localizer[ErrorCodes.Cohort.TargetFull]);
             }

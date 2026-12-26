@@ -23,6 +23,7 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
     private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -32,6 +33,7 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
         IStudentInvitationRepository studentInvitationRepository,
         IUserRepository users,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer)
     {
@@ -40,6 +42,7 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
         _studentInvitationRepository = studentInvitationRepository;
         _users = users;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -76,6 +79,8 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
             return Error.NotFound(ErrorCodes.Institute.NotFound, "No university found for the current institute administrator.");
         }
 
+        var batchScope = await _instructorBatchScope.ResolveAsync(university.Id, cancellationToken);
+
         // 1. Fetch enrolled learners for this university
         // TODO: For scale, push Search/CohortId/Status predicates into these EF queries
         //       before ToListAsync instead of filtering in-memory after the merge.
@@ -88,6 +93,14 @@ public class GetInstituteStudentsHandler : IRequestHandler<GetInstituteStudentsQ
         var invitationsQuery = _studentInvitationRepository.Get()
             .Include(si => si.Cohort)
             .Where(si => si.UniversityId == university.Id && !si.IsDeleted);
+
+        if (batchScope.IsBatchScoped)
+        {
+            learnersQuery = learnersQuery.Where(l => batchScope.AssignedLearnerIds.Contains(l.Id));
+
+            invitationsQuery = invitationsQuery.Where(si =>
+                si.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(si.CohortId.Value));
+        }
 
         var enrolledLearners = await learnersQuery.ToListAsync(cancellationToken);
         var invitations = await invitationsQuery.ToListAsync(cancellationToken);

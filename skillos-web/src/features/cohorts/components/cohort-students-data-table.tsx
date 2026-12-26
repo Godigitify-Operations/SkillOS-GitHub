@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { MemberStatusBadge } from "./cohort-badges";
 import { formatDisplayDate } from "@/lib/date-format";
 import { getInitials } from "@/lib/initials";
+import { StudentRowActions } from "./student-row-actions";
 
 interface Props {
   members: CohortMemberDto[];
@@ -148,7 +149,25 @@ export function CohortStudentsDataTable({
         header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const m = row.original;
-          if (m.isPendingInvite || m.status !== CohortMemberStatus.Active || isCancelled || !canEditCohort) {
+          if (isCancelled || !canEditCohort) {
+            return null;
+          }
+          if (m.isPendingInvite) {
+            return (
+              <StudentRowActions
+                student={{
+                  id: m.id,
+                  fullName: m.fullName,
+                  email: m.email,
+                  rollNumber: m.rollNumber,
+                  cohortId: m.cohortId,
+                  status: m.inviteStatus || "Invited",
+                  isPendingInvite: true,
+                }}
+              />
+            );
+          }
+          if (m.status !== CohortMemberStatus.Active) {
             return null;
           }
           return (
@@ -174,6 +193,16 @@ export function CohortStudentsDataTable({
                   <UserMinus className="size-3.5" />
                   Withdraw
                 </Button>
+                <StudentRowActions
+                  student={{
+                    id: m.learnerId,
+                    fullName: m.fullName,
+                    email: m.email,
+                    rollNumber: m.rollNumber,
+                    cohortId: m.cohortId,
+                    status: "Enrolled",
+                  }}
+                />
               </div>
             </div>
           );

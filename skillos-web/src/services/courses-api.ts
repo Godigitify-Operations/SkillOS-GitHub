@@ -59,6 +59,7 @@ export interface InstructorDto {
   experienceYears: string;
   totalCourses: string;
   totalLearners: string;
+  email?: string | null;
 }
 
 export interface ReviewDto {
@@ -212,6 +213,7 @@ export interface CourseInstructorInputDto {
   experienceYears: string;
   totalCourses: string;
   totalLearners: string;
+  email?: string | null;
 }
 
 export interface AdminCourseDetailDto {

@@ -41,6 +41,8 @@ import {
   ADMIN_COURSES_PATH,
   ADMIN_SUBMISSIONS_PATH,
   INSTITUTE_SUBMISSIONS_PATH,
+  MENTOR_COURSES_PATH,
+  MENTOR_SUBMISSIONS_PATH,
 } from "@/lib/routes";
 import { buildListQueryString } from "@/features/institute-submissions/utils/submission-format";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
@@ -384,7 +386,9 @@ export function LabDetailPage({ slug, labId }: Props) {
   const submissionsBasePath =
     coursesBasePath === ADMIN_COURSES_PATH
       ? ADMIN_SUBMISSIONS_PATH
-      : INSTITUTE_SUBMISSIONS_PATH;
+      : coursesBasePath === MENTOR_COURSES_PATH
+        ? MENTOR_SUBMISSIONS_PATH
+        : INSTITUTE_SUBMISSIONS_PATH;
   const reviewSubmissionsQuery = buildListQueryString({
     cohortId: course.cohortId ?? undefined,
     programmeCourseId: course.programmeCourseId ?? undefined,

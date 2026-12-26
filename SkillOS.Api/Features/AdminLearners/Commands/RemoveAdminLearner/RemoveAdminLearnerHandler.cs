@@ -15,6 +15,7 @@ public sealed class RemoveAdminLearnerHandler(
     ILearnerRepository learners,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer,
     ICohortMemberRepository cohortMembers,
@@ -32,6 +33,7 @@ public sealed class RemoveAdminLearnerHandler(
             return tenantResult.Errors;
         }
 
+        var batchScope = await instructorBatchScope.ResolveAsync(tenantResult.Value.UniversityId, cancellationToken);
         var now = DateTime.UtcNow;
 
         var learner = await learners.Get()
@@ -44,6 +46,22 @@ public sealed class RemoveAdminLearnerHandler(
             if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, learner.UniversityId, localizer) is { } forbidden)
             {
                 return forbidden;
+            }
+
+            if (batchScope.IsBatchScoped)
+            {
+                var inAssignedBatch =
+                    (learner.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(learner.CohortId.Value)) ||
+                    await cohortMembers.Get().AnyAsync(
+                        m => m.LearnerId == learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active &&
+                             batchScope.AssignedCohortIds.Contains(m.CohortId),
+                        cancellationToken);
+                if (!inAssignedBatch)
+                {
+                    return Error.NotFound(
+                        ErrorCodes.AdminLearner.LearnerNotFound,
+                        localizer[ErrorCodes.AdminLearner.LearnerNotFound]);
+                }
             }
 
             await using var tx = await learners.BeginTransactionAsync(cancellationToken);
@@ -104,6 +122,13 @@ public sealed class RemoveAdminLearnerHandler(
             if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, invite.UniversityId, localizer) is { } forbidden)
             {
                 return forbidden;
+            }
+
+            if (batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+            {
+                return Error.NotFound(
+                    ErrorCodes.AdminLearner.LearnerNotFound,
+                    localizer[ErrorCodes.AdminLearner.LearnerNotFound]);
             }
 
             invite.IsDeleted = true;

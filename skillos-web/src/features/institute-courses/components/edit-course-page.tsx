@@ -32,7 +32,7 @@ import { ImageDropZone } from "@/components/shared/image-drop-zone";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { SkillOsCourseForm } from "@/features/courses/components/admin/skillos-course-form";
 import { useAdminCourseDetail } from "@/features/courses/hooks/use-courses";
-import { ADMIN_COURSES_PATH } from "@/lib/routes";
+import { ADMIN_COURSES_PATH, MENTOR_COURSES_PATH } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
 import { CohortStatus } from "@/services/cohorts-api";
 import { useCohorts } from "@/features/cohorts/data/queries";
@@ -80,7 +80,9 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
   const { data: metadata } = useCourseMetadata();
 
   const isSkillOsCourse =
-    coursesBasePath === ADMIN_COURSES_PATH && Boolean(course) && !course?.departmentId;
+    (coursesBasePath === ADMIN_COURSES_PATH || coursesBasePath === MENTOR_COURSES_PATH) &&
+    Boolean(course) &&
+    !course?.departmentId;
   const {
     data: adminCourse,
     isLoading: isAdminCourseLoading,
@@ -223,13 +225,11 @@ function EditCourseForm({
   );
 
   const availableSemesters = useMemo(() => {
-    if (selectedBatch) {
-      if (selectedBatch.semesters && selectedBatch.semesters.length > 0) {
-        return [...new Set(selectedBatch.semesters)].sort((a, b) => a - b);
-      }
-      return selectedBatch.currentSemester ? [selectedBatch.currentSemester] : [];
+    const base = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    if (selectedBatch?.semesters && selectedBatch.semesters.length > 0) {
+      return [...new Set([...selectedBatch.semesters, ...base])].sort((a, b) => a - b);
     }
-    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    return base;
   }, [selectedBatch]);
 
   const selectedDepartmentLabel = useMemo(() => {
@@ -244,27 +244,32 @@ function EditCourseForm({
     return selectedBatch ? `${selectedBatch.name} (${selectedBatch.code})` : "All / Keep current semester";
   }, [departmentId, batchId, selectedBatch]);
 
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleProgrammeChange = (val: string | null) => {
     setDepartmentId(val || "");
     setBatchId("");
     setSemester("");
+    clearError("departmentId");
+    clearError("batchId");
+    clearError("semester");
   };
 
   const handleBatchChange = (val: string | null) => {
     const nextBatchId = val || "";
     setBatchId(nextBatchId);
-    if (nextBatchId) {
+    if (nextBatchId && !semester) {
       const batch = availableBatches.find((b) => b.id === nextBatchId);
-      const batchSemesters =
-        batch?.semesters && batch.semesters.length > 0
-          ? [...new Set(batch.semesters)].sort((a, b) => a - b)
-          : batch?.currentSemester
-            ? [batch.currentSemester]
-            : [];
-      if (batchSemesters.length > 0 && !batchSemesters.includes(Number(semester))) {
-        setSemester(String(batchSemesters[0]));
-      } else if (batchSemesters.length === 0) {
-        setSemester("");
+      const defaultSem = batch?.currentSemester ?? batch?.semesters?.[0];
+      if (defaultSem) {
+        setSemester(String(defaultSem));
       }
     }
   };
@@ -274,20 +279,20 @@ function EditCourseForm({
 
     const parsed = isSkillOsCourse
       ? baseCourseSchema.safeParse({
-          title,
-          courseCode,
-          durationWeeks: Number(durationWeeks) || 0,
-          totalHours: Number(totalHours) || 0,
-        })
+        title,
+        courseCode,
+        durationWeeks: Number(durationWeeks) || 0,
+        totalHours: Number(totalHours) || 0,
+      })
       : universityCourseSchema.safeParse({
-          title,
-          courseCode,
-          departmentId: Number(departmentId) || 0,
-          semester: Number(semester) || 0,
-          credits: Number(credits) || 0,
-          durationWeeks: Number(durationWeeks) || 0,
-          totalHours: Number(totalHours) || 0,
-        });
+        title,
+        courseCode,
+        departmentId: Number(departmentId) || 0,
+        semester: Number(semester) || 0,
+        credits: Number(credits) || 0,
+        durationWeeks: Number(durationWeeks) || 0,
+        totalHours: Number(totalHours) || 0,
+      });
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -412,7 +417,10 @@ function EditCourseForm({
               <Input
                 id="course-title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  clearError("title");
+                }}
                 placeholder="e.g. Design & Analysis of Algorithms"
                 aria-invalid={Boolean(errors.title)}
               />
@@ -429,7 +437,10 @@ function EditCourseForm({
               <Input
                 id="course-code"
                 value={courseCode}
-                onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setCourseCode(e.target.value.toUpperCase());
+                  clearError("courseCode");
+                }}
                 placeholder="e.g. CS401"
                 className="font-mono uppercase placeholder:normal-case placeholder:font-sans"
                 aria-invalid={Boolean(errors.courseCode)}
@@ -515,7 +526,10 @@ function EditCourseForm({
                 >
                   <Select
                     value={semester}
-                    onValueChange={(val) => setSemester(val || "")}
+                    onValueChange={(val) => {
+                      setSemester(val || "");
+                      clearError("semester");
+                    }}
                     modal={false}
                   >
                     <SelectTrigger
@@ -557,7 +571,10 @@ function EditCourseForm({
                     max="10"
                     value={credits}
                     placeholder="e.g. 4"
-                    onChange={(e) => setCredits(e.target.value)}
+                    onChange={(e) => {
+                      setCredits(e.target.value);
+                      clearError("credits");
+                    }}
                     aria-invalid={Boolean(errors.credits)}
                   />
                 </Field>
@@ -701,7 +718,10 @@ function EditCourseForm({
                 max="52"
                 value={durationWeeks}
                 placeholder="e.g. 16"
-                onChange={(e) => setDurationWeeks(e.target.value)}
+                onChange={(e) => {
+                  setDurationWeeks(e.target.value);
+                  clearError("durationWeeks");
+                }}
                 aria-invalid={Boolean(errors.durationWeeks)}
               />
             </Field>
@@ -721,7 +741,10 @@ function EditCourseForm({
                 max="500"
                 value={totalHours}
                 placeholder="e.g. 60"
-                onChange={(e) => setTotalHours(e.target.value)}
+                onChange={(e) => {
+                  setTotalHours(e.target.value);
+                  clearError("totalHours");
+                }}
                 aria-invalid={Boolean(errors.totalHours)}
               />
             </Field>

@@ -149,6 +149,19 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       return;
     }
 
+    const effectiveVisibility = overrideVisibility ?? visibility;
+    if (effectiveVisibility === ContentVisibility.VisibleToStudents) {
+      const strippedInstructions = description.replace(/<[^>]*>/g, " ").trim();
+      if (!strippedInstructions) {
+        toast.error("Assignment instructions are required before publishing.");
+        return;
+      }
+      if (!dueDate) {
+        toast.error("A due date is required before publishing an assignment.");
+        return;
+      }
+    }
+
     const payload = {
       courseSlug: slug,
       assignmentCode: parsed.data.assignmentCode,
@@ -156,7 +169,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
       description: description.trim() || null,
       totalPoints: parsed.data.totalPoints,
       dueDate: dueDate ? dueDate.toISOString() : null,
-      visibility: overrideVisibility ?? visibility,
+      visibility: effectiveVisibility,
       moduleId: parsed.data.moduleId,
       lectureId: selectedLectureId || null,
     };
@@ -293,7 +306,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
             {/* Target Module Selector */}
             <div className="flex flex-col gap-1.5 pt-2">
               <label className="text-sm font-medium text-foreground">
-                Target Curriculum Module
+                Target Curriculum Module <span className="text-destructive">*</span>
               </label>
               <Select
                 value={selectedModuleId}
@@ -397,7 +410,7 @@ export function AddAssignmentPage({ slug, assignmentId }: Props) {
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-foreground">
-                  Total Points
+                  Total Points <span className="text-destructive">*</span>
                 </label>
                 <div className="relative">
                   <Input

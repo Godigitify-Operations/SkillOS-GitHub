@@ -158,6 +158,8 @@ export const queryKeys = {
     all: () => ["learner-submissions"] as const,
     overview: () => [...queryKeys.learnerSubmissions.all(), "overview"] as const,
     detail: (id: string) => [...queryKeys.learnerSubmissions.all(), "detail", id] as const,
+    contestResult: (contestId: string) =>
+      [...queryKeys.learnerSubmissions.all(), "contest", contestId] as const,
   },
   learnerCourses: {
     all: () => ["learner-courses"] as const,
@@ -175,6 +177,10 @@ export const queryKeys = {
   instituteDashboard: {
     all: () => ["institute-dashboard"] as const,
     overview: () => [...queryKeys.instituteDashboard.all(), "overview"] as const,
+  },
+  instituteReports: {
+    all: () => ["institute-reports"] as const,
+    studentPerformance: () => [...queryKeys.instituteReports.all(), "student-performance"] as const,
   },
   instituteSubmissions: {
     all: () => ["institute-submissions"] as const,
@@ -197,6 +203,10 @@ export const queryKeys = {
     stats: () => [...queryKeys.adminInstitutes.all(), "stats"] as const,
     list: (params: Record<string, unknown> = {}) => [...queryKeys.adminInstitutes.all(), "list", params] as const,
     detail: (id: string) => [...queryKeys.adminInstitutes.all(), "detail", id] as const,
+  },
+  adminMentors: {
+    all: () => ["admin-mentors"] as const,
+    list: (params: Record<string, unknown> = {}) => [...queryKeys.adminMentors.all(), "list", params] as const,
   },
   activityLogs: {
     all: () => ["activity-logs"] as const,

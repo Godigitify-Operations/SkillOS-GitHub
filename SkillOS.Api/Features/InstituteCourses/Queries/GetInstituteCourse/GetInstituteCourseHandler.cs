@@ -3,6 +3,7 @@ using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Configuration;
@@ -10,6 +11,7 @@ using SkillOS.Services.Errors;
 using SkillOS.Services.Storage.Interfaces;
 using SkillOS.Api.Features.InstituteCourses.DTOs;
 using SkillOS.Api.Features.InstituteCourses.Shared;
+using SkillOS.Api.Shared;
 
 namespace SkillOS.Api.Features.InstituteCourses.Queries.GetInstituteCourse;
 
@@ -18,6 +20,9 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
     private readonly ICourseDetailRepository _courses;
     private readonly ILearnerSubmissionRepository _submissions;
     private readonly ICohortMemberRepository _cohortMembers;
+    private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
+    private readonly UserContext _userContext;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _publicContainer;
     private readonly string _privateContainer;
@@ -27,6 +32,9 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         ICourseDetailRepository courses,
         ILearnerSubmissionRepository submissions,
         ICohortMemberRepository cohortMembers,
+        IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
+        UserContext userContext,
         IBlobStorageService blobStorage,
         AppConfiguration configuration,
         IStringLocalizer localizer)
@@ -34,6 +42,9 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         _courses = courses;
         _submissions = submissions;
         _cohortMembers = cohortMembers;
+        _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
+        _userContext = userContext;
         _blobStorage = blobStorage;
         _publicContainer = configuration.Storage.PublicContainer;
         _privateContainer = configuration.Storage.PrivateContainer;
@@ -49,6 +60,7 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         var course = await _courses.Get()
             .AsNoTracking()
             .AsSplitQuery()
+            .Include(c => c.Instructor)
             .Include(c => c.ProgrammeCourses.Where(pc => !pc.IsDeleted && pc.IsActive))
                 .ThenInclude(pc => pc.Programme)
                     .ThenInclude(p => p!.FieldOfStudy)
@@ -77,7 +89,38 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
                 _localizer[ErrorCodes.Course.NotFound, request.CourseSlug]);
         }
 
+        var isSkillOsMentor = await _userRoles.ExistsAsync(
+            ur => ur.UserId == _userContext.UserId && ur.RoleId == SystemRoles.SkillOSMentor && !ur.IsDeleted && ur.IsActive,
+            cancellationToken);
+        var isHigherRole = await _userRoles.ExistsAsync(
+            ur => ur.UserId == _userContext.UserId
+                  && (ur.RoleId == SystemRoles.Administrator || ur.RoleId == SystemRoles.InstituteAdmin || ur.RoleId == SystemRoles.Instructor)
+                  && !ur.IsDeleted
+                  && ur.IsActive,
+            cancellationToken);
+
+        if (isSkillOsMentor && !isHigherRole && course.Instructor?.UserId != _userContext.UserId)
+        {
+            return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+        }
+
+        var batchScope = await _instructorBatchScope.ResolveAsync(_userContext.UniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped)
+        {
+            var hasBatchCourseAccess = course.ProgrammeCourses.Any(pc =>
+                !pc.IsDeleted &&
+                (!_userContext.UniversityId.HasValue || pc.Programme?.UniversityId == _userContext.UniversityId.Value) &&
+                ((pc.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(pc.CohortId.Value)) ||
+                 (!pc.CohortId.HasValue && batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId))));
+
+            if (!hasBatchCourseAccess)
+            {
+                return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+            }
+        }
+
         var programmeMapping = course.ProgrammeCourses
+            .Where(pc => !pc.IsDeleted)
             .OrderBy(pc => pc.Semester)
             .ThenBy(pc => pc.DisplayOrder)
             .FirstOrDefault();
@@ -101,12 +144,20 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
         var assignmentIds = activeModules.SelectMany(m => m.Assignments).Select(a => a.Id).ToList();
         var programmeCourseIds = course.ProgrammeCourses.Select(pc => pc.Id).ToList();
 
-        var submissions = await _submissions.Get()
+        var submissionsQuery = _submissions.Get()
             .AsNoTracking()
             .Where(s => !s.IsDeleted && s.IsActive &&
                 ((s.ProgrammeCourseId.HasValue && programmeCourseIds.Contains(s.ProgrammeCourseId.Value)) ||
                  (s.CourseLabId.HasValue && labIds.Contains(s.CourseLabId.Value)) ||
-                 (s.CourseAssignmentId.HasValue && assignmentIds.Contains(s.CourseAssignmentId.Value))))
+                 (s.CourseAssignmentId.HasValue && assignmentIds.Contains(s.CourseAssignmentId.Value))));
+
+        if (batchScope.IsBatchScoped)
+        {
+            submissionsQuery = submissionsQuery.Where(s =>
+                batchScope.AssignedLearnerIds.Contains(s.LearnerId));
+        }
+
+        var submissions = await submissionsQuery
             .Select(s => new { s.Status, s.CourseLabId, s.CourseAssignmentId })
             .ToListAsync(cancellationToken);
 
@@ -137,6 +188,11 @@ public class GetInstituteCourseHandler : IRequestHandler<GetInstituteCourseQuery
             memberQuery = programmeMapping.CohortId.HasValue
                 ? memberQuery.Where(m => m.CohortId == programmeMapping.CohortId.Value)
                 : memberQuery.Where(m => m.Cohort != null && !m.Cohort.IsDeleted && m.Cohort.IsActive && m.Cohort.ProgrammeId == programmeMapping.ProgrammeId);
+
+            if (batchScope.IsBatchScoped)
+            {
+                memberQuery = memberQuery.Where(m => batchScope.AssignedCohortIds.Contains(m.CohortId));
+            }
 
             totalStudentsCount = await memberQuery.Select(m => m.LearnerId).Distinct().CountAsync(cancellationToken);
         }

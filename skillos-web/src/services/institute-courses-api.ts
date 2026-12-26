@@ -643,6 +643,8 @@ export function createInstituteCoursesApi(http: Http) {
     announcements: (id: string) => http.getById<ManagedCourseAnnouncement[]>(API_PATH.COURSE_MANAGEMENT.ANNOUNCEMENT_LIST, id),
     saveAnnouncement: (body: { programmeCourseId: string; id?: string; title: string; body: string; isPinned: boolean; isPublished: boolean }) =>
       http.post<string>(API_PATH.COURSE_MANAGEMENT.ANNOUNCEMENTS, body),
+    deleteAnnouncement: (id: string) =>
+      http.del(API_PATH.COURSE_MANAGEMENT.ANNOUNCEMENT_BY_ID, id),
     getTable: (params: InstituteCoursesQueryParams = {}, signal?: AbortSignal) =>
       http.get<PagedResult<InstituteCourseTableRowDto>>(
         API_PATH.INSTITUTE_COURSES.LIST,
@@ -772,6 +774,18 @@ export function createInstituteCoursesApi(http: Http) {
         bySlug(API_PATH.INSTITUTE_COURSES.LECTURE_BY_ID, slug) as PathWithId,
         lectureId,
         payload,
+      ),
+
+    deleteLecture: (slug: string, lectureId: string) =>
+      http.del(
+        bySlug(API_PATH.INSTITUTE_COURSES.LECTURE_BY_ID, slug) as PathWithId,
+        lectureId,
+      ),
+
+    deleteModule: (slug: string, moduleId: string) =>
+      http.del(
+        bySlug(API_PATH.INSTITUTE_COURSES.MODULE_BY_ID, slug) as PathWithId,
+        moduleId,
       ),
 
     createCourse: (payload: CreateInstituteCourseRequest) =>

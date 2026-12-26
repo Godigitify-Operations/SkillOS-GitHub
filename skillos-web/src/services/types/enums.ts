@@ -34,6 +34,7 @@ export const MenuType = {
   ManageLearners: 107,
   ManageInstitutes: 108,
   ManageBatches: 109,
+  ManageMentors: 110,
 
   // Learner (2)
   LearnerDashboard: 201,
@@ -42,6 +43,7 @@ export const MenuType = {
   StudentContests: 204,
   StudentLeaderboard: 205,
   CodeStudio: 206,
+  StudentSubmissions: 207,
 
   // Settings (3)
   Settings: 301,

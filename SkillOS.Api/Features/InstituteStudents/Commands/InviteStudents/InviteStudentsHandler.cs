@@ -31,6 +31,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
     private readonly IUserRepository _userRepository;
     private readonly ILearnerRepository _learnerRepository;
     private readonly ICohortMemberRepository _cohortMemberRepository;
+    private readonly SkillOS.Api.Shared.IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
     private readonly IServiceScopeFactory _serviceScopeFactory;
@@ -44,6 +45,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         IUserRepository userRepository,
         ILearnerRepository learnerRepository,
         ICohortMemberRepository cohortMemberRepository,
+        SkillOS.Api.Shared.IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         AppConfiguration configuration,
         IServiceScopeFactory serviceScopeFactory,
@@ -56,6 +58,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         _userRepository = userRepository;
         _learnerRepository = learnerRepository;
         _cohortMemberRepository = cohortMemberRepository;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _configuration = configuration;
         _serviceScopeFactory = serviceScopeFactory;
@@ -104,8 +107,12 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         var invitingUser = await _userRepository.Get().Include(u => u.UserRoles)
             .FirstOrDefaultAsync(u => u.Id == _userContext.UserId && u.IsActive, cancellationToken);
         if (invitingUser == null || (!invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.Administrator) &&
-            !(invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin) && university != null && invitingUser.UniversityId == university.Id)))
-            return Error.Forbidden("Courses.InviteForbidden", "You cannot invite students to this university.");
+            !((invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin) ||
+               invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.Instructor)) &&
+              university != null && invitingUser.UniversityId == university.Id)))
+            return Error.Forbidden(ErrorCodes.Course.InviteForbidden, _localizer[ErrorCodes.Course.InviteForbidden]);
+
+        var batchScope = await _instructorBatchScope.ResolveAsync(university?.Id, cancellationToken);
 
         var baseUrl = !string.IsNullOrWhiteSpace(_configuration.SiteUrl)
             ? _configuration.SiteUrl.TrimEnd('/')
@@ -143,6 +150,11 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             {
                 batchName = resolvedCohort.Name;
             }
+        }
+
+        if (batchScope.IsBatchScoped && (resolvedCohort == null || !batchScope.HasCohort(resolvedCohort.Id)))
+        {
+            return Error.Forbidden(ErrorCodes.Course.InviteBatchForbidden, _localizer[ErrorCodes.Course.InviteBatchForbidden]);
         }
 
         if (resolvedCohort != null &&
@@ -184,6 +196,43 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             .Select(s => s.Email.Trim().ToLowerInvariant())
             .Distinct()
             .ToList();
+
+        if (resolvedCohort != null && resolvedCohort.MaxSeats.HasValue)
+        {
+            var activeMemberEmails = (await _cohortMemberRepository.Get()
+                .AsNoTracking()
+                .Where(m => m.CohortId == resolvedCohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active)
+                .Select(m => m.Learner != null && m.Learner.User != null ? m.Learner.User.Email : null)
+                .ToListAsync(cancellationToken))
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim().ToLowerInvariant())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var activeMemberCount = await _cohortMemberRepository.Get()
+                .AsNoTracking()
+                .CountAsync(m => m.CohortId == resolvedCohort.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active, cancellationToken);
+
+            var pendingInviteEmails = (await _studentInvitationRepository.Get()
+                .AsNoTracking()
+                .Where(si => si.CohortId == resolvedCohort.Id && !si.IsDeleted && si.Status == InvitationStatus.Pending)
+                .Select(si => si.Email)
+                .ToListAsync(cancellationToken))
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e.Trim().ToLowerInvariant())
+                .Where(e => !activeMemberEmails.Contains(e))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var currentOccupiedSeats = activeMemberCount + pendingInviteEmails.Count;
+            var netNewSeats = candidateEmails.Count(e => !activeMemberEmails.Contains(e) && !pendingInviteEmails.Contains(e));
+
+            if (currentOccupiedSeats + netNewSeats > resolvedCohort.MaxSeats.Value)
+            {
+                var remainingSeats = Math.Max(0, resolvedCohort.MaxSeats.Value - currentOccupiedSeats);
+                return Error.Validation(
+                    ErrorCodes.Cohort.Full,
+                    $"Batch '{resolvedCohort.Name}' has {remainingSeats} seat(s) remaining (max capacity {resolvedCohort.MaxSeats.Value}), cannot add {netNewSeats} new student(s).");
+            }
+        }
 
         // Fetch existing invitations for these emails in this university (or global pool) to avoid duplicate records
         var targetUniversityId = university?.Id;

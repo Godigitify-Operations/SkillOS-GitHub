@@ -46,3 +46,29 @@ export function browserTimeZone(): string | undefined {
     return undefined;
   }
 }
+
+/** Formats a contest UTC start/end ISO range in the user's local timezone. */
+export function formatLocalScheduleSummary(
+  startIso?: string | null,
+  endIso?: string | null,
+  fallback = "—",
+): string {
+  if (!startIso) return fallback;
+  const start = new Date(startIso);
+  if (Number.isNaN(start.getTime())) return fallback;
+  const datePart = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const startTime = start.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+  if (!endIso) return `${datePart}, ${startTime}`;
+  const end = new Date(endIso);
+  if (Number.isNaN(end.getTime())) return `${datePart}, ${startTime}`;
+  const sameDay =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate();
+  const endTime = end.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+  if (sameDay) {
+    return `${datePart}, ${startTime} – ${endTime}`;
+  }
+  const endDatePart = end.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${datePart}, ${startTime} – ${endDatePart}, ${endTime}`;
+}

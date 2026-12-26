@@ -11,6 +11,8 @@ public class MyPermissionsResponse
 {
     public Guid UserId { get; set; }
     public string UserName { get; set; } = string.Empty;
+    public bool IsBatchScopedInstructor { get; set; }
+    public bool IsSkillOsMentor { get; set; }
 
     /// <summary>Only modules and menus the caller can access, so this is also the navigation.</summary>
     public List<ModulePermissionResponse> Modules { get; set; } = new();

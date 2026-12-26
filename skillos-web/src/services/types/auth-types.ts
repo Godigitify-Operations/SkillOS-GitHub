@@ -57,6 +57,37 @@ export interface UserRoleResponse {
   name: string;
 }
 
+export interface InstituteProfileDto {
+  id: string;
+  name: string;
+  shortName?: string | null;
+  code?: string | null;
+  shortDescription: string;
+  websiteUrl?: string | null;
+  logoUrl?: string | null;
+  city: string;
+  region?: string | null;
+  country: string;
+  address?: string | null;
+  foundedYear?: number | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+}
+
+export interface UpdateMyInstituteRequest {
+  name: string;
+  shortName?: string | null;
+  shortDescription?: string | null;
+  websiteUrl?: string | null;
+  city: string;
+  region?: string | null;
+  country: string;
+  address?: string | null;
+  foundedYear?: number | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+}
+
 export interface UserResponse {
   id: string;
   userName: string;
@@ -77,6 +108,7 @@ export interface UserResponse {
   /** ISO-8601 UTC. */
   createdAt: string;
   updatedAt: string | null;
+  institute?: InstituteProfileDto | null;
   roles: UserRoleResponse[];
 }
 
@@ -150,6 +182,8 @@ export interface ModulePermissionResponse {
 export interface MyPermissionsResponse {
   userId: string;
   userName: string;
+  isBatchScopedInstructor?: boolean;
+  isSkillOsMentor?: boolean;
   /** Both the permission set and the navigation — see lib/auth/navigation.ts. */
   modules: ModulePermissionResponse[];
 }

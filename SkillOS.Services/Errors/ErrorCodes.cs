@@ -184,6 +184,9 @@ public static class ErrorCodes
         public const string InvalidRunnerTemplateOverride = "COURSE_023";
         public const string InvalidFunctionSignature = "COURSE_024";
         public const string InvalidFunctionLabConfiguration = "COURSE_025";
+        public const string MentorAlreadyAssigned = "COURSE_026";
+        public const string InviteForbidden = "COURSE_027";
+        public const string InviteBatchForbidden = "COURSE_028";
     }
 
     // Institute and Student Invitation errors
@@ -397,6 +400,13 @@ public static class ErrorCodes
         public const string LearnerNotFound = "ADMLRN_004";
         public const string RollNumberTooLong = "ADMLRN_005";
         public const string RollNumberRequiresInvite = "ADMLRN_006";
+    }
+
+    public static class AdminMentor
+    {
+        public const string InviteNotFound = "ADMMNT_001";
+        public const string MentorNotFound = "ADMMNT_002";
+        public const string DefaultInstructorProtected = "ADMMNT_003";
     }
 
     public static class CareerRoadmap

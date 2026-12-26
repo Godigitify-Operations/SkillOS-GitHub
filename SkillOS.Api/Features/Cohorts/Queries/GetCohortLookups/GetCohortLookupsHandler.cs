@@ -49,7 +49,7 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
 
         var programmes = await _programmeRepository.Get()
             .AsNoTracking()
-            .Where(p => !p.IsDeleted && p.UniversityId == scopedUniversityId)
+            .Where(p => !p.IsDeleted && p.Status == ProgrammeStatus.Active && p.UniversityId == scopedUniversityId)
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
 
@@ -62,6 +62,10 @@ public class GetCohortLookupsHandler : IRequestHandler<GetCohortLookupsQuery, Er
                     Id = p.Id,
                     Name = p.Name,
                     Code = p.Code,
+                    DurationYears = p.DurationYears,
+                    MaxSemesters = p.DurationYears.HasValue
+                        ? Math.Clamp((int)Math.Ceiling(p.DurationYears.Value * 2m), 1, CohortMapper.MaxSemester)
+                        : CohortMapper.MaxSemester,
                 }).ToList());
 
         var courses = await _courseRepository.Get()

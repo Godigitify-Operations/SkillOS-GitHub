@@ -8,6 +8,7 @@ import {
   DASHBOARD_PATH,
   INSTITUTE_ADMIN_PATH,
   LEGACY_STUDENTS_PREFIX,
+  MENTOR_PATH,
 } from "@/lib/routes";
 
 /**
@@ -40,6 +41,7 @@ export default function robots(): MetadataRoute.Robots {
         COLLABORATE_PATH,
         `${LEGACY_STUDENTS_PREFIX}/`,
         `${INSTITUTE_ADMIN_PATH}/`,
+        `${MENTOR_PATH}/`,
       ],
     },
     sitemap: `${env.siteUrl}/sitemap.xml`,

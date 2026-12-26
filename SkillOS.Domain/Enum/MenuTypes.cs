@@ -16,6 +16,7 @@ public enum MenuTypes
     ManageLearners = 107,
     ManageInstitutes = 108,
     ManageBatches = 109,
+    ManageMentors = 110,
 
     // Learner Module (2)
     LearnerDashboard = 201,
@@ -24,6 +25,7 @@ public enum MenuTypes
     StudentContests = 204,
     StudentLeaderboard = 205,
     CodeStudio = 206,
+    StudentSubmissions = 207,
 
     // Settings Module (3)
     Settings = 301,

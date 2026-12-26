@@ -12456,9 +12456,13 @@ namespace SkillOS.Persistance.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("accepted_at");
 
-                    b.Property<Guid>("CohortId")
+                    b.Property<Guid?>("CohortId")
                         .HasColumnType("uuid")
                         .HasColumnName("cohort_id");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -12482,6 +12486,10 @@ namespace SkillOS.Persistance.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
                         .HasColumnName("full_name");
+
+                    b.Property<Guid?>("InstructorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_id");
 
                     b.Property<string>("InvitationTokenHash")
                         .IsRequired()
@@ -12538,6 +12546,8 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("CohortId")
                         .HasDatabaseName("ix_tbl_mentor_invitations_cohort_id");
 
+                    b.HasIndex("CourseId");
+
                     b.HasIndex("CreatedBy");
 
                     b.HasIndex("Email");
@@ -12552,6 +12562,8 @@ namespace SkillOS.Persistance.Migrations
                     b.HasIndex("UpdatedBy");
 
                     b.HasIndex("CohortId", "Email");
+
+                    b.HasIndex("CourseId", "Email");
 
                     b.ToTable("tbl_mentor_invitations");
                 });
@@ -13555,6 +13567,20 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
+                            Id = 110,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Invite and manage SkillOS course mentors",
+                            DisplayOrder = 10,
+                            Icon = "UserCheck",
+                            IsDeleted = false,
+                            ModuleId = 1,
+                            Name = "Mentors",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/admin/mentors"
+                        },
+                        new
+                        {
                             Id = 201,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "The learner portal's landing screen",
@@ -13636,6 +13662,20 @@ namespace SkillOS.Persistance.Migrations
                             NavSection = 1,
                             PermissionsSupported = new[] { 1 },
                             Route = "/code-studio"
+                        },
+                        new
+                        {
+                            Id = 207,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Track your lab, assignment, and assessment submissions",
+                            DisplayOrder = 7,
+                            Icon = "FileText",
+                            IsDeleted = false,
+                            ModuleId = 2,
+                            Name = "Submissions",
+                            NavSection = 1,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/submissions"
                         },
                         new
                         {
@@ -13725,24 +13765,10 @@ namespace SkillOS.Persistance.Migrations
                         },
                         new
                         {
-                            Id = 402,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Manage college courses and interactive labs",
-                            DisplayOrder = 3,
-                            Icon = "BookOpen",
-                            IsDeleted = false,
-                            ModuleId = 4,
-                            Name = "Courses",
-                            NavSection = 2,
-                            PermissionsSupported = new[] { 1, 2, 3, 4 },
-                            Route = "/institute-admin/courses"
-                        },
-                        new
-                        {
                             Id = 403,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Manage enrolled students and roll numbers",
-                            DisplayOrder = 4,
+                            DisplayOrder = 3,
                             Icon = "Users",
                             IsDeleted = false,
                             ModuleId = 4,
@@ -13750,6 +13776,20 @@ namespace SkillOS.Persistance.Migrations
                             NavSection = 2,
                             PermissionsSupported = new[] { 1, 2, 3, 4 },
                             Route = "/institute-admin/students"
+                        },
+                        new
+                        {
+                            Id = 402,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manage college courses and interactive labs",
+                            DisplayOrder = 4,
+                            Icon = "BookOpen",
+                            IsDeleted = false,
+                            ModuleId = 4,
+                            Name = "Courses",
+                            NavSection = 2,
+                            PermissionsSupported = new[] { 1, 2, 3, 4 },
+                            Route = "/institute-admin/courses"
                         },
                         new
                         {
@@ -13985,6 +14025,15 @@ namespace SkillOS.Persistance.Migrations
                             IsActive = true,
                             IsDeleted = false,
                             Name = "Instructor"
+                        },
+                        new
+                        {
+                            Id = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70"),
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Mentor/instructor assigned to individual SkillOS catalog courses",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "SkillOSMentor"
                         });
                 });
 
@@ -14326,7 +14375,7 @@ namespace SkillOS.Persistance.Migrations
                             IsActive = true,
                             IsDeleted = false,
                             MenuId = 403,
-                            Permissions = new[] { 1 },
+                            Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
                         },
                         new
@@ -14476,6 +14525,116 @@ namespace SkillOS.Persistance.Migrations
                             IsActive = true,
                             IsDeleted = false,
                             MenuId = 109,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
+                        },
+                        new
+                        {
+                            Id = 52,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 207,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("9d2b6f81-4c35-4a7e-b8f0-1e6a3c95d824")
+                        },
+                        new
+                        {
+                            Id = 53,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 406,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
+                        },
+                        new
+                        {
+                            Id = 54,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 407,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
+                        },
+                        new
+                        {
+                            Id = 55,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 408,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("5a8d1c73-9e42-4b6f-a315-7c2e9f04b618")
+                        },
+                        new
+                        {
+                            Id = 56,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 402,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70")
+                        },
+                        new
+                        {
+                            Id = 57,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 404,
+                            Permissions = new[] { 1, 2, 3, 4 },
+                            RoleId = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70")
+                        },
+                        new
+                        {
+                            Id = 58,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 301,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70")
+                        },
+                        new
+                        {
+                            Id = 59,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 302,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70")
+                        },
+                        new
+                        {
+                            Id = 60,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 303,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70")
+                        },
+                        new
+                        {
+                            Id = 61,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 304,
+                            Permissions = new[] { 1 },
+                            RoleId = new Guid("8b3f4e12-6c9a-4d7e-b201-4a5d8e9c3f70")
+                        },
+                        new
+                        {
+                            Id = 62,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            MenuId = 110,
                             Permissions = new[] { 1, 2, 3, 4 },
                             RoleId = new Guid("3c7e9a54-8b2d-4f16-a0e8-6d9b1c4f27a3")
                         });
@@ -16418,7 +16577,6 @@ namespace SkillOS.Persistance.Migrations
                         .WithMany("MentorInvitations")
                         .HasForeignKey("CohortId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_tbl_mentor_invitations_tbl_cohorts_cohort_id");
 
                     b.HasOne("SkillOS.Domain.User.User", "CreatedByUser")

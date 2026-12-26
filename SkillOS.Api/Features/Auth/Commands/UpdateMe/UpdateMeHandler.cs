@@ -17,6 +17,7 @@ namespace SkillOS.Api.Features.Auth.Commands.UpdateMe;
 public sealed class UpdateMeHandler : IRequestHandler<UpdateMeCommand, ErrorOr<UserResponse>>
 {
     private readonly IUserRepository _userRepository;
+    private readonly IInstituteAdminInvitationRepository _instituteAdminInvitations;
     private readonly UserContext _userContext;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _privateContainer;
@@ -24,12 +25,14 @@ public sealed class UpdateMeHandler : IRequestHandler<UpdateMeCommand, ErrorOr<U
 
     public UpdateMeHandler(
         IUserRepository userRepository,
+        IInstituteAdminInvitationRepository instituteAdminInvitations,
         UserContext userContext,
         IBlobStorageService blobStorage,
         AppConfiguration configuration,
         IStringLocalizer localizer)
     {
         _userRepository = userRepository;
+        _instituteAdminInvitations = instituteAdminInvitations;
         _userContext = userContext;
         _blobStorage = blobStorage;
         _privateContainer = configuration.Storage.PrivateContainer;
@@ -89,6 +92,29 @@ public sealed class UpdateMeHandler : IRequestHandler<UpdateMeCommand, ErrorOr<U
             user.Learner.Location = location;
             user.Learner.State = state;
         }
+        else
+        {
+            var combinedName = $"{first} {last}".Trim();
+            if (!string.IsNullOrWhiteSpace(combinedName))
+            {
+                user.UserName = combinedName;
+            }
+
+            var adminInvite = await _instituteAdminInvitations.Get()
+                .AsTracking()
+                .Where(ai => !ai.IsDeleted && (ai.UserId == userId || (!string.IsNullOrEmpty(user.Email) && ai.Email == user.Email)))
+                .OrderByDescending(ai => ai.AcceptedAt ?? ai.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (adminInvite != null)
+            {
+                if (!string.IsNullOrWhiteSpace(combinedName))
+                {
+                    adminInvite.FullName = combinedName;
+                }
+                adminInvite.Phone = normalizedPhone;
+            }
+        }
 
         await _userRepository.SaveChangesAsync(cancellationToken);
 
@@ -96,6 +122,25 @@ public sealed class UpdateMeHandler : IRequestHandler<UpdateMeCommand, ErrorOr<U
             .Where(u => u.Id == userId)
             .ProjectToType<UserResponse>()
             .FirstAsync(cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(updated.FullName) || string.IsNullOrWhiteSpace(updated.FirstName))
+        {
+            var adminInvite = await _instituteAdminInvitations.Get()
+                .AsNoTracking()
+                .Where(ai => !ai.IsDeleted && (ai.UserId == userId || (!string.IsNullOrEmpty(updated.Email) && ai.Email == updated.Email)))
+                .OrderByDescending(ai => ai.AcceptedAt ?? ai.CreatedAt)
+                .Select(ai => new { ai.FullName, ai.Phone })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (adminInvite != null && !string.IsNullOrWhiteSpace(adminInvite.FullName))
+            {
+                var trimmed = adminInvite.FullName.Trim();
+                updated.FullName ??= trimmed;
+                var parts = trimmed.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                updated.FirstName ??= parts.Length > 0 ? parts[0] : null;
+                updated.LastName ??= parts.Length > 1 ? parts[1] : null;
+            }
+        }
 
         ProfileImageHelper.ResolveUrl(updated, _blobStorage, _privateContainer);
         return updated;

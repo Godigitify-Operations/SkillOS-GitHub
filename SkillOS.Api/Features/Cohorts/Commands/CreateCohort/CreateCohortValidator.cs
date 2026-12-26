@@ -36,9 +36,7 @@ public class CreateCohortValidator : LocalizedValidatorBase<CreateCohortCommand>
         RuleFor(x => x.Visibility).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
         RuleFor(x => x.Status).IsInEnum().WithErrorCode(ErrorCodes.Validation.InvalidRange);
 
-        NotEmpty(x => x.StartDate)
-            .Must(d => d.Date >= DateTime.UtcNow.Date)
-            .WithErrorCode(ErrorCodes.Validation.InvalidRange);
+        NotEmpty(x => x.StartDate);
         NotEmpty(x => x.EndDate)
             .GreaterThan(x => x.StartDate)
             .WithErrorCode(ErrorCodes.Validation.InvalidRange);

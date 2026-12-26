@@ -22,6 +22,32 @@ internal static partial class SkillOsCourseHelper
             cancellationToken);
     }
 
+    public static Task<bool> IsSkillOSMentorAsync(
+        IUserRoleRepository userRoles,
+        UserContext userContext,
+        CancellationToken cancellationToken)
+    {
+        return userRoles.ExistsAsync(
+            ur => ur.UserId == userContext.UserId
+                  && ur.RoleId == SystemRoles.SkillOSMentor
+                  && !ur.IsDeleted
+                  && ur.IsActive,
+            cancellationToken);
+    }
+
+    public static Task<bool> IsSuperAdminOrSkillOSMentorAsync(
+        IUserRoleRepository userRoles,
+        UserContext userContext,
+        CancellationToken cancellationToken)
+    {
+        return userRoles.ExistsAsync(
+            ur => ur.UserId == userContext.UserId
+                  && (ur.RoleId == SystemRoles.Administrator || ur.RoleId == SystemRoles.SkillOSMentor)
+                  && !ur.IsDeleted
+                  && ur.IsActive,
+            cancellationToken);
+    }
+
     public static Instructor BuildInstructor(CourseInstructorInputDto input, DateTime now)
     {
         return new Instructor

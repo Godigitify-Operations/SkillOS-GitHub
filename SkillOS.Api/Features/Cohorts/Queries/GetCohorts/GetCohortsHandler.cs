@@ -12,6 +12,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
 {
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMemberRepository _memberRepository;
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
     private readonly IProgrammeCourseRepository _programmeCourseRepository;
@@ -20,6 +21,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
     public GetCohortsHandler(
         ICohortRepository cohortRepository,
         ICohortMemberRepository memberRepository,
+        IStudentInvitationRepository studentInvitationRepository,
         ICohortMentorRepository cohortMentorRepository,
         IMentorInvitationRepository mentorInvitationRepository,
         IProgrammeCourseRepository programmeCourseRepository,
@@ -27,6 +29,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
     {
         _cohortRepository = cohortRepository;
         _memberRepository = memberRepository;
+        _studentInvitationRepository = studentInvitationRepository;
         _cohortMentorRepository = cohortMentorRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
         _programmeCourseRepository = programmeCourseRepository;
@@ -43,24 +46,41 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             return scopeResult.Errors;
         }
         var tenant = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(tenant.UniversityId, cancellationToken);
 
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
             .Where(c => !c.IsDeleted && (tenant.IsSuperAdmin || c.UniversityId == tenant.UniversityId));
+
+        if (batchScope.IsBatchScoped)
+        {
+            baseQuery = baseQuery.Where(c => batchScope.AssignedCohortIds.Contains(c.Id));
+        }
 
         var statusCounts = await baseQuery
             .GroupBy(c => c.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
         var totalBatches = statusCounts.Values.Sum();
-        var totalStudents = await _memberRepository.Get()
+        var activeMembersCount = await _memberRepository.Get()
             .AsNoTracking()
             .Where(m => !m.IsDeleted &&
                 m.Status == CohortMemberStatus.Active &&
                 m.Cohort != null &&
                 !m.Cohort.IsDeleted &&
-                (tenant.IsSuperAdmin || m.Cohort.UniversityId == tenant.UniversityId))
+                (tenant.IsSuperAdmin || m.Cohort.UniversityId == tenant.UniversityId) &&
+                (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(m.CohortId)))
             .CountAsync(cancellationToken);
+        var pendingStudentInvitesCount = await _studentInvitationRepository.Get()
+            .AsNoTracking()
+            .Where(si => !si.IsDeleted &&
+                si.Status == InvitationStatus.Pending &&
+                si.Cohort != null &&
+                !si.Cohort.IsDeleted &&
+                (tenant.IsSuperAdmin || si.Cohort.UniversityId == tenant.UniversityId) &&
+                (!batchScope.IsBatchScoped || (si.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(si.CohortId.Value))))
+            .CountAsync(cancellationToken);
+        var totalStudents = activeMembersCount + pendingStudentInvitesCount;
         var leadInstructorIds = await baseQuery
             .Where(c => c.LeadInstructorId.HasValue)
             .Select(c => c.LeadInstructorId!.Value)
@@ -71,19 +91,20 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .Where(cm => !cm.IsDeleted &&
                 cm.Cohort != null &&
                 !cm.Cohort.IsDeleted &&
-                (tenant.IsSuperAdmin || cm.Cohort.UniversityId == tenant.UniversityId))
+                (tenant.IsSuperAdmin || cm.Cohort.UniversityId == tenant.UniversityId) &&
+                (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(cm.CohortId)))
             .Select(cm => cm.InstructorId)
             .Distinct()
             .ToListAsync(cancellationToken);
         var assignedFaculty = leadInstructorIds.Union(cohortMentorInstructorIds).Count();
         var semesterRows = await baseQuery
-            .Where(c => c.Status != CohortStatus.Cancelled)
+            .Where(c => c.Status == CohortStatus.Open || c.Status == CohortStatus.InProgress)
             .Select(c => new { c.CurrentSemester, c.Semesters })
             .ToListAsync(cancellationToken);
         var activeSemesters = semesterRows
-            .SelectMany(r => r.Semesters.Count > 0
-                ? r.Semesters
-                : (r.CurrentSemester.HasValue ? [r.CurrentSemester.Value] : new List<int>()))
+            .Select(r => r.CurrentSemester ?? (r.Semesters.Count > 0 ? r.Semesters[0] : (int?)null))
+            .Where(s => s.HasValue)
+            .Select(s => s!.Value)
             .Distinct()
             .Count();
 
@@ -244,6 +265,15 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 .Select(g => new { CohortId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
 
+        var pendingStudentInviteCounts = pagedCohortIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _studentInvitationRepository.Get()
+                .AsNoTracking()
+                .Where(si => !si.IsDeleted && si.Status == InvitationStatus.Pending && si.CohortId.HasValue && pagedCohortIds.Contains(si.CohortId.Value))
+                .GroupBy(si => si.CohortId!.Value)
+                .Select(g => new { CohortId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
+
         var assignedMentorsByCohort = pagedCohortIds.Count == 0
             ? new Dictionary<Guid, HashSet<Guid>>()
             : (await _cohortMentorRepository.Get()
@@ -258,8 +288,8 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             ? new Dictionary<Guid, int>()
             : await _mentorInvitationRepository.Get()
                 .AsNoTracking()
-                .Where(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && pagedCohortIds.Contains(mi.CohortId))
-                .GroupBy(mi => mi.CohortId)
+                .Where(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && mi.CohortId.HasValue && pagedCohortIds.Contains(mi.CohortId.Value))
+                .GroupBy(mi => mi.CohortId!.Value)
                 .Select(g => new { CohortId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
 
@@ -297,7 +327,10 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
         var items = pagedCohorts
             .Select(c =>
             {
-                var dto = CohortMapper.ToListItemDto(c, activeCounts.GetValueOrDefault(c.Id, 0), utcNow);
+                var pendingInvites = pendingStudentInviteCounts.GetValueOrDefault(c.Id, 0);
+                var occupiedSeats = activeCounts.GetValueOrDefault(c.Id, 0) + pendingInvites;
+                var dto = CohortMapper.ToListItemDto(c, occupiedSeats, utcNow);
+                dto.PendingInviteCount = pendingInvites;
                 var instructorSet = assignedMentorsByCohort.TryGetValue(c.Id, out var set)
                     ? new HashSet<Guid>(set)
                     : new HashSet<Guid>();
@@ -316,6 +349,7 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                         dto.CourseName = linkedCourses[0].Title;
                     }
                 }
+                dto.HasAttachedData = occupiedSeats > 0 || dto.MentorCount > 0 || dto.Courses.Count > 0 || c.CourseId.HasValue;
                 return dto;
             })
             .ToList();

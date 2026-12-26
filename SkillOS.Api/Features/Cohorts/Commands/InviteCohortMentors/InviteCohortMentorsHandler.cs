@@ -31,6 +31,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
     private readonly ICohortRepository _cohortRepository;
     private readonly ICohortMentorRepository _cohortMentorRepository;
     private readonly IMentorInvitationRepository _mentorInvitationRepository;
+    private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IUserRepository _userRepository;
     private readonly IInstructorRepository _instructorRepository;
     private readonly ICohortTenantScope _tenantScope;
@@ -44,6 +45,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         ICohortRepository cohortRepository,
         ICohortMentorRepository cohortMentorRepository,
         IMentorInvitationRepository mentorInvitationRepository,
+        IStudentInvitationRepository studentInvitationRepository,
         IUserRepository userRepository,
         IInstructorRepository instructorRepository,
         ICohortTenantScope tenantScope,
@@ -56,6 +58,7 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         _cohortRepository = cohortRepository;
         _cohortMentorRepository = cohortMentorRepository;
         _mentorInvitationRepository = mentorInvitationRepository;
+        _studentInvitationRepository = studentInvitationRepository;
         _userRepository = userRepository;
         _instructorRepository = instructorRepository;
         _tenantScope = tenantScope;
@@ -76,6 +79,11 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.CohortId))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
+        }
 
         var cohort = await _cohortRepository.Get()
             .Include(c => c.University)
@@ -158,6 +166,17 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         var pendingByEmail = existingPendingInvites
             .ToDictionary(mi => mi.Email.Trim().ToLowerInvariant(), mi => mi);
 
+        var studentInviteEmails = (await _studentInvitationRepository.Get()
+            .AsNoTracking()
+            .Where(si => !si.IsDeleted &&
+                si.Status != InvitationStatus.Revoked &&
+                normalizedEmails.Contains(si.Email.ToLower()))
+            .Select(si => si.Email)
+            .ToListAsync(cancellationToken))
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e.Trim().ToLowerInvariant())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var results = new List<MentorInvitationDto>();
         var invitationsToAdd = new List<MentorInvitation>();
         var emailDispatchJobs = new List<(string Email, string? FullName, string ActivationUrl)>();
@@ -167,6 +186,24 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         {
             foreach (var email in normalizedEmails)
             {
+                if (studentInviteEmails.Contains(email))
+                {
+                    results.Add(new MentorInvitationDto
+                    {
+                        Id = Guid.Empty,
+                        Email = email,
+                        FullName = email.Split('@')[0],
+                        Status = nameof(MentorInviteDispatchStatus.Skipped),
+                        DispatchStatus = MentorInviteDispatchStatus.Skipped,
+                        Code = ErrorCodes.Cohort.CannotInviteLearnerAsMentor,
+                        Message = _localizer[ErrorCodes.Cohort.CannotInviteLearnerAsMentor],
+                        ActivationUrl = string.Empty,
+                        ExpiresAt = now,
+                        CreatedAt = now
+                    });
+                    continue;
+                }
+
                 if (usersByEmail.TryGetValue(email, out var existingUser))
                 {
                     if (cohort.UniversityId.HasValue &&
@@ -222,6 +259,13 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                             CreatedAt = now
                         });
                         continue;
+                    }
+
+                    // Ensure Instructor user has UniversityId set
+                    if (!existingUser.UniversityId.HasValue || existingUser.UniversityId.Value == Guid.Empty)
+                    {
+                        existingUser.UniversityId = cohort.UniversityId;
+                        await _userRepository.UpdateAsync(existingUser, cancellationToken);
                     }
 
                     // Ensure Instructor profile exists
@@ -371,45 +415,50 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
         {
             var universityName = cohort.University?.Name ?? "SkillOS";
             var batchName = cohort.Name;
+            var scopeFactory = _serviceScopeFactory;
+            var logger = _logger;
 
-            using var scope = _serviceScopeFactory.CreateScope();
-            var templateService = scope.ServiceProvider.GetRequiredService<INotificationTemplateService>();
-            var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
-
-            foreach (var job in emailDispatchJobs)
+            _ = Task.Run(async () =>
             {
-                try
+                using var scope = scopeFactory.CreateScope();
+                var templateService = scope.ServiceProvider.GetRequiredService<INotificationTemplateService>();
+                var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+
+                foreach (var job in emailDispatchJobs)
                 {
-                    var values = new Dictionary<string, object>
+                    try
                     {
-                        ["MentorName"] = job.FullName ?? "Mentor",
-                        ["UniversityName"] = universityName,
-                        ["BatchName"] = batchName,
-                        ["ActivationLink"] = job.ActivationUrl
-                    };
+                        var values = new Dictionary<string, object>
+                        {
+                            ["MentorName"] = job.FullName ?? "Mentor",
+                            ["UniversityName"] = universityName,
+                            ["BatchName"] = batchName,
+                            ["ActivationLink"] = job.ActivationUrl
+                        };
 
-                    var rendered = await templateService.RenderForChannelsAsync(
-                        NotificationTemplateKeys.MentorInvitation,
-                        NotificationChannelFlags.Email,
-                        values,
-                        cancellationToken);
+                        var rendered = await templateService.RenderForChannelsAsync(
+                            NotificationTemplateKeys.MentorInvitation,
+                            NotificationChannelFlags.Email,
+                            values,
+                            CancellationToken.None);
 
-                    if (rendered.TryGetValue(NotificationChannel.Email, out var emailTemplate) &&
-                        !string.IsNullOrWhiteSpace(emailTemplate.Content))
+                        if (rendered.TryGetValue(NotificationChannel.Email, out var emailTemplate) &&
+                            !string.IsNullOrWhiteSpace(emailTemplate.Content))
+                        {
+                            await emailSender.SendAsync(
+                                job.Email,
+                                job.FullName,
+                                emailTemplate.Subject ?? $"You are invited as a Mentor to {universityName}",
+                                emailTemplate.Content,
+                                cancellationToken: CancellationToken.None);
+                        }
+                    }
+                    catch (Exception ex)
                     {
-                        await emailSender.SendAsync(
-                            job.Email,
-                            job.FullName,
-                            emailTemplate.Subject ?? $"You are invited as a Mentor to {universityName}",
-                            emailTemplate.Content,
-                            cancellationToken: cancellationToken);
+                        logger.LogError(ex, "Failed to send mentor invitation email to {Email}", job.Email);
                     }
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to send mentor invitation email to {Email}", job.Email);
-                }
-            }
+            });
         }
 
         return results;

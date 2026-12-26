@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Activity, BookOpen, Code2, FileCheck2, Layers, UserPlus } from "lucide-react";
-import { comingSoon } from "@/lib/coming-soon";
 
 export interface ActivityItem {
   id: string;
@@ -40,13 +40,12 @@ export function RecentActivityCard({ items = [] }: { items?: ActivityItem[] }) {
         </div>
 
         {items.length > 0 && (
-          <button
-            type="button"
-            onClick={() => comingSoon("Activity log")}
-            className="text-xs font-semibold text-[#3546CA] transition-colors hover:text-[#2A38A8] cursor-pointer"
+          <Link
+            href="/institute-admin/activity"
+            className="text-xs font-semibold text-[#3546CA] transition-colors hover:text-[#2A38A8]"
           >
             View All →
-          </button>
+          </Link>
         )}
       </div>
 

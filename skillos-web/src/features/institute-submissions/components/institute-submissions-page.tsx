@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import {
   AlertCircle,
@@ -24,7 +24,11 @@ import {
   type ColumnFilterConfig,
 } from "@/components/ui/data-table";
 import { useSession } from "@/lib/auth/use-session";
-import { INSTITUTE_SUBMISSIONS_PATH, instituteSubmissionPath } from "@/lib/routes";
+import {
+  INSTITUTE_SUBMISSIONS_PATH,
+  MENTOR_PATH,
+  MENTOR_SUBMISSIONS_PATH,
+} from "@/lib/routes";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
@@ -62,7 +66,11 @@ function toEndOfLocalDayIso(date: Date): string {
 
 export function InstituteSubmissionsPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const submissionsBasePath = pathname.startsWith(MENTOR_PATH)
+    ? MENTOR_SUBMISSIONS_PATH
+    : INSTITUTE_SUBMISSIONS_PATH;
   const { can } = useSession();
   const canEdit = can(MenuType.InstituteSubmissions, PermissionType.Edit);
 
@@ -113,7 +121,7 @@ export function InstituteSubmissionsPage() {
   function updateUrl(patch: Partial<ListUrlState>) {
     const next: ListUrlState = { ...urlState, ...patch };
     const qs = buildListQueryString(next);
-    router.replace(qs ? `${INSTITUTE_SUBMISSIONS_PATH}?${qs}` : INSTITUTE_SUBMISSIONS_PATH, {
+    router.replace(qs ? `${submissionsBasePath}?${qs}` : submissionsBasePath, {
       scroll: false,
     });
   }
@@ -151,11 +159,11 @@ export function InstituteSubmissionsPage() {
 
   const currentListQueryString = buildListQueryString(urlState);
   const currentListHref = currentListQueryString
-    ? `${INSTITUTE_SUBMISSIONS_PATH}?${currentListQueryString}`
-    : INSTITUTE_SUBMISSIONS_PATH;
+    ? `${submissionsBasePath}?${currentListQueryString}`
+    : submissionsBasePath;
 
   function buildReviewHref(submissionId: string, source: "LearnerWork" | "Contest" = "LearnerWork") {
-    const base = instituteSubmissionPath(submissionId);
+    const base = `${submissionsBasePath}/${encodeURIComponent(submissionId)}`;
     const params = new URLSearchParams({ source });
     if (currentListHref) params.set("from", currentListHref);
     return `${base}?${params.toString()}`;

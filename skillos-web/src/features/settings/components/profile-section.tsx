@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
+import { City, Country, State } from "country-state-city";
 import { Camera, Check, ChevronsUpDown, Eye, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { comingSoon } from "@/lib/coming-soon";
@@ -11,6 +12,7 @@ import {
   useDeleteProfileImageMutation,
   useMyProfile,
   useStateOptions,
+  useUpdateMyInstituteMutation,
   useUpdateMyProfileMutation,
   useUploadProfileImageMutation,
 } from "@/features/account/data/queries";
@@ -21,7 +23,8 @@ import {
 } from "@/features/skill-passport/data/queries";
 import { Field, fieldAria } from "@/components/form/field";
 import { Input } from "@/components/ui/input";
-import type { UserResponse } from "@/services/types/auth-types";
+import { Textarea } from "@/components/ui/textarea";
+import type { InstituteProfileDto, UserResponse } from "@/services/types/auth-types";
 import type { CompleteOnboardingPayload } from "@/features/onboarding/schemas/onboarding";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -60,6 +63,7 @@ const PHONE_HELP = "Phone verification is coming soon.";
 interface ProfileForm {
   first: string;
   last: string;
+  fullName: string;
   phone: string;
   state: string;
   city: string;
@@ -133,6 +137,7 @@ function ProfileForm({
   const ids = {
     first: useId(),
     last: useId(),
+    fullName: useId(),
     email: useId(),
     phone: useId(),
     state: useId(),
@@ -140,9 +145,11 @@ function ProfileForm({
     headline: useId(),
   };
   const name = splitName(profile.fullName);
+  const resolvedFullName = (profile.fullName ?? `${profile.firstName ?? name.first} ${profile.lastName ?? name.last}`).trim();
   const [base, setBase] = useState<ProfileForm>({
     first: profile.firstName ?? name.first,
     last: profile.lastName ?? name.last,
+    fullName: resolvedFullName,
     phone: profile.phone ?? "",
     state: profile.state ?? "",
     city: profile.location ?? "",
@@ -158,12 +165,14 @@ function ProfileForm({
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const save = async () => {
-    const profileChanged =
-      form.first.trim() !== base.first ||
-      form.last.trim() !== base.last ||
-      form.phone.trim() !== base.phone ||
-      form.state.trim() !== base.state ||
-      form.city.trim() !== base.city;
+    const nextSplit = portalMode ? splitName(form.fullName) : { first: form.first.trim(), last: form.last.trim() };
+    const profileChanged = portalMode
+      ? form.fullName.trim() !== base.fullName || form.phone.trim() !== base.phone
+      : form.first.trim() !== base.first ||
+        form.last.trim() !== base.last ||
+        form.phone.trim() !== base.phone ||
+        form.state.trim() !== base.state ||
+        form.city.trim() !== base.city;
     const headlineChanged = form.headline.trim() !== base.headline.trim();
 
     if (!profileChanged && !headlineChanged) return;
@@ -171,11 +180,11 @@ function ProfileForm({
     if (profileChanged) {
       try {
         await updateProfile.mutateAsync({
-          firstName: form.first.trim() || null,
-          lastName: form.last.trim() || null,
+          firstName: nextSplit.first || null,
+          lastName: nextSplit.last || null,
           phone: form.phone.trim() || null,
-          location: form.city.trim() || null,
-          state: form.state.trim() || null,
+          location: portalMode ? null : (form.city.trim() || null),
+          state: portalMode ? null : (form.state.trim() || null),
         });
       } catch (error) {
         toast.error(getErrorMessage(error, "We couldn't save your profile details."));
@@ -193,8 +202,9 @@ function ProfileForm({
     }
 
     const saved: ProfileForm = {
-      first: form.first.trim(),
-      last: form.last.trim(),
+      first: nextSplit.first,
+      last: nextSplit.last,
+      fullName: portalMode ? form.fullName.trim() : `${nextSplit.first} ${nextSplit.last}`.trim(),
       phone: form.phone.trim(),
       state: form.state.trim(),
       city: form.city.trim(),
@@ -388,7 +398,18 @@ function ProfileForm({
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
-            {!portalMode && (
+            {portalMode ? (
+              <Field label="Full name" htmlFor={ids.fullName} className="sm:col-span-2">
+                <Input
+                  id={ids.fullName}
+                  className={CONTROL_SIZE}
+                  value={form.fullName}
+                  onChange={set("fullName")}
+                  maxLength={NAME_MAX * 2}
+                  autoComplete="name"
+                />
+              </Field>
+            ) : (
               <>
                 <Field label="First name" htmlFor={ids.first}>
                   <Input id={ids.first} className={CONTROL_SIZE} value={form.first} onChange={set("first")} maxLength={NAME_MAX} autoComplete="given-name" />
@@ -411,13 +432,11 @@ function ProfileForm({
                 {...fieldAria(ids.email, undefined, EMAIL_HELP)}
               />
             </Field>
-            {!portalMode && (
-              <>
-                <Field
-                  label="Phone"
-                  htmlFor={ids.phone}
-                  description={PHONE_HELP}
-                >
+            <Field
+              label="Phone"
+              htmlFor={ids.phone}
+              description={PHONE_HELP}
+            >
               <Input
                 id={ids.phone}
                 type="tel"
@@ -429,6 +448,8 @@ function ProfileForm({
                 {...fieldAria(ids.phone, undefined, PHONE_HELP)}
               />
             </Field>
+            {!portalMode && (
+              <>
             <Field label="State" htmlFor={ids.state}>
               <Popover open={stateOpen} onOpenChange={setStateOpen}>
                 <PopoverTrigger
@@ -634,30 +655,344 @@ function ProfileForm({
             )}
           </div>
 
-          {!portalMode && (
-            <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 rounded-lg px-5 text-sm"
-                onClick={() => setForm(base)}
-                disabled={!dirty || isSaving}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                className="h-10 rounded-lg px-5 text-sm"
-                onClick={() => void save()}
-                disabled={!dirty || isSaving}
-              >
-                {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
-              </Button>
-            </div>
-          )}
+          <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-lg px-5 text-sm"
+              onClick={() => setForm(base)}
+              disabled={!dirty || isSaving}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="h-10 rounded-lg px-5 text-sm"
+              onClick={() => void save()}
+              disabled={!dirty || isSaving}
+            >
+              {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </>
+  );
+}
+
+function InstituteProfileCard({ institute }: { institute: InstituteProfileDto }) {
+  const [base, setBase] = useState({
+    name: institute.name ?? "",
+    shortName: institute.shortName ?? "",
+    shortDescription: institute.shortDescription ?? "",
+    websiteUrl: institute.websiteUrl ?? "",
+    city: institute.city ?? "",
+    region: institute.region ?? "",
+    country: institute.country ?? "India",
+    address: institute.address ?? "",
+    foundedYear: institute.foundedYear ? String(institute.foundedYear) : "",
+    contactEmail: institute.contactEmail ?? "",
+    contactPhone: institute.contactPhone ?? "",
+  });
+  const [form, setForm] = useState(base);
+  const [countryOpen, setCountryOpen] = useState(false);
+  const [regionOpen, setRegionOpen] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const updateInstitute = useUpdateMyInstituteMutation();
+
+  const countries = useMemo(() => Country.getAllCountries(), []);
+  const selectedCountryObj = useMemo(
+    () =>
+      countries.find(
+        (c) => c.name.toLowerCase() === form.country.trim().toLowerCase() || c.isoCode === form.country.trim().toUpperCase(),
+      ),
+    [countries, form.country],
+  );
+  const states = useMemo(
+    () => (selectedCountryObj ? State.getStatesOfCountry(selectedCountryObj.isoCode) : []),
+    [selectedCountryObj],
+  );
+  const selectedStateObj = useMemo(
+    () =>
+      states.find(
+        (s) => s.name.toLowerCase() === form.region.trim().toLowerCase() || s.isoCode === form.region.trim().toUpperCase(),
+      ),
+    [states, form.region],
+  );
+  const cities = useMemo(
+    () =>
+      selectedCountryObj && selectedStateObj
+        ? City.getCitiesOfState(selectedCountryObj.isoCode, selectedStateObj.isoCode)
+        : selectedCountryObj
+          ? City.getCitiesOfCountry(selectedCountryObj.isoCode) ?? []
+          : [],
+    [selectedCountryObj, selectedStateObj],
+  );
+
+  const dirty = (Object.keys(base) as (keyof typeof base)[]).some((k) => base[k] !== form[k]);
+  const setField = (key: keyof typeof base) => (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const handleSave = async () => {
+    if (!form.name.trim()) {
+      toast.error("Institute name is required.");
+      return;
+    }
+    if (!form.city.trim()) {
+      toast.error("City is required.");
+      return;
+    }
+    const yearNum = form.foundedYear.trim() ? Number(form.foundedYear.trim()) : null;
+    if (yearNum !== null && (!Number.isInteger(yearNum) || yearNum < 1000 || yearNum > new Date().getFullYear())) {
+      toast.error("Enter a valid founded year.");
+      return;
+    }
+
+    try {
+      await updateInstitute.mutateAsync({
+        name: form.name.trim(),
+        shortName: form.shortName.trim() || null,
+        shortDescription: form.shortDescription.trim() || null,
+        websiteUrl: form.websiteUrl.trim() || null,
+        city: form.city.trim(),
+        region: form.region.trim() || null,
+        country: form.country.trim() || "India",
+        address: form.address.trim() || null,
+        foundedYear: yearNum,
+        contactEmail: form.contactEmail.trim() || null,
+        contactPhone: form.contactPhone.trim() || null,
+      });
+      const saved = {
+        ...form,
+        name: form.name.trim(),
+        shortName: form.shortName.trim(),
+        shortDescription: form.shortDescription.trim(),
+        websiteUrl: form.websiteUrl.trim(),
+        city: form.city.trim(),
+        region: form.region.trim(),
+        country: form.country.trim() || "India",
+        address: form.address.trim(),
+        foundedYear: yearNum ? String(yearNum) : "",
+        contactEmail: form.contactEmail.trim(),
+        contactPhone: form.contactPhone.trim(),
+      };
+      setBase(saved);
+      setForm(saved);
+      toast.success("Institute details saved");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update institute details."));
+    }
+  };
+
+  return (
+    <Card className={SECTION_CARD}>
+      <CardHeader>
+        <CardTitle>Institute details</CardTitle>
+        <CardDescription>
+          Manage your institution&apos;s public profile, contact information, and location.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+          <Field label="Institute Name" htmlFor="inst-name">
+            <Input id="inst-name" className={CONTROL_SIZE} value={form.name} onChange={setField("name")} maxLength={200} />
+          </Field>
+          <Field label="Short Name" htmlFor="inst-short-name">
+            <Input id="inst-short-name" className={CONTROL_SIZE} value={form.shortName} onChange={setField("shortName")} maxLength={60} placeholder="e.g. IKGPTU" />
+          </Field>
+          <Field label="Institute Code" htmlFor="inst-code">
+            <Input id="inst-code" className={CONTROL_SIZE} value={institute.code ?? "—"} disabled />
+          </Field>
+          <Field label="Founded Year" htmlFor="inst-founded">
+            <Input id="inst-founded" type="number" className={CONTROL_SIZE} value={form.foundedYear} onChange={setField("foundedYear")} placeholder="e.g. 1997" />
+          </Field>
+          <Field label="Contact Email" htmlFor="inst-email">
+            <Input id="inst-email" type="email" className={CONTROL_SIZE} value={form.contactEmail} onChange={setField("contactEmail")} placeholder="admissions@institute.edu" />
+          </Field>
+          <Field label="Contact Phone" htmlFor="inst-phone">
+            <Input id="inst-phone" type="tel" className={CONTROL_SIZE} value={form.contactPhone} onChange={setField("contactPhone")} maxLength={30} />
+          </Field>
+          <Field label="Website URL" htmlFor="inst-website">
+            <Input id="inst-website" type="url" className={CONTROL_SIZE} value={form.websiteUrl} onChange={setField("websiteUrl")} placeholder="https://..." />
+          </Field>
+          <Field label="Country" htmlFor="inst-country">
+            <Popover open={countryOpen} onOpenChange={setCountryOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    id="inst-country"
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={countryOpen}
+                    className={cn(
+                      CONTROL_SIZE,
+                      "w-full justify-between font-normal",
+                      !form.country && "text-muted-foreground",
+                    )}
+                  />
+                }
+              >
+                <span className="truncate">{form.country || "Select country"}</span>
+                <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-72 p-0">
+                <Command>
+                  <CommandInput placeholder="Search country..." />
+                  <CommandList>
+                    <CommandEmpty>No country found.</CommandEmpty>
+                    <CommandGroup>
+                      {countries.map((c) => (
+                        <CommandItem
+                          key={c.isoCode}
+                          value={c.name}
+                          onSelect={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              country: c.name,
+                              region: prev.country.toLowerCase() === c.name.toLowerCase() ? prev.region : "",
+                              city: prev.country.toLowerCase() === c.name.toLowerCase() ? prev.city : "",
+                            }));
+                            setCountryOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 size-4",
+                              form.country.toLowerCase() === c.name.toLowerCase() ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                          {c.name}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </Field>
+          <Field label="State / Region" htmlFor="inst-region">
+            <Popover open={regionOpen} onOpenChange={setRegionOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    id="inst-region"
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={regionOpen}
+                    className={cn(
+                      CONTROL_SIZE,
+                      "w-full justify-between font-normal",
+                      !form.region && "text-muted-foreground",
+                    )}
+                  />
+                }
+              >
+                <span className="truncate">{form.region || "Select state / region"}</span>
+                <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-72 p-0">
+                <Command>
+                  <CommandInput placeholder="Search state / region..." />
+                  <CommandList>
+                    <CommandEmpty>No state found.</CommandEmpty>
+                    <CommandGroup>
+                      {states.map((s) => (
+                        <CommandItem
+                          key={s.isoCode}
+                          value={s.name}
+                          onSelect={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              region: s.name,
+                              city: prev.region.toLowerCase() === s.name.toLowerCase() ? prev.city : "",
+                            }));
+                            setRegionOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 size-4",
+                              form.region.toLowerCase() === s.name.toLowerCase() ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                          {s.name}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </Field>
+          <Field label="City" htmlFor="inst-city">
+            <Popover open={cityOpen} onOpenChange={setCityOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    id="inst-city"
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={cityOpen}
+                    className={cn(
+                      CONTROL_SIZE,
+                      "w-full justify-between font-normal",
+                      !form.city && "text-muted-foreground",
+                    )}
+                  />
+                }
+              >
+                <span className="truncate">{form.city || "Select city"}</span>
+                <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-72 p-0">
+                <Command>
+                  <CommandInput placeholder="Search city..." />
+                  <CommandList>
+                    <CommandEmpty>No city found.</CommandEmpty>
+                    <CommandGroup>
+                      {cities.map((c, idx) => (
+                        <CommandItem
+                          key={`${c.name}-${c.stateCode}-${idx}`}
+                          value={c.name}
+                          onSelect={() => {
+                            setForm((prev) => ({ ...prev, city: c.name }));
+                            setCityOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 size-4",
+                              form.city.toLowerCase() === c.name.toLowerCase() ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                          {c.name}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </Field>
+          <Field label="Address" htmlFor="inst-address" className="sm:col-span-2">
+            <Input id="inst-address" className={CONTROL_SIZE} value={form.address} onChange={setField("address")} maxLength={300} />
+          </Field>
+          <Field label="About Institute" htmlFor="inst-desc" className="sm:col-span-2">
+            <Textarea id="inst-desc" rows={3} value={form.shortDescription} onChange={setField("shortDescription")} maxLength={1000} />
+          </Field>
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <Button type="button" onClick={handleSave} disabled={!dirty || updateInstitute.isPending}>
+            {updateInstitute.isPending ? "Saving..." : "Save institute details"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -670,14 +1005,19 @@ export function PortalProfileSection() {
   }
 
   return (
-    <ProfileForm
-      key={profile.data.id}
-      profile={profile.data}
-      headline=""
-      headlineAvailable={false}
-      showHeadline={false}
-      portalMode
-    />
+    <div className="flex flex-col gap-5">
+      <ProfileForm
+        key={profile.data.id}
+        profile={profile.data}
+        headline=""
+        headlineAvailable={false}
+        showHeadline={false}
+        portalMode
+      />
+      {profile.data.institute && (
+        <InstituteProfileCard key={profile.data.institute.id} institute={profile.data.institute} />
+      )}
+    </div>
   );
 }
 

@@ -21,6 +21,7 @@ public sealed class ResendAdminLearnerInviteHandler(
     IStudentInvitationRepository invitations,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer,
     AppConfiguration configuration,
@@ -55,6 +56,14 @@ public sealed class ResendAdminLearnerInviteHandler(
         if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, invite.UniversityId, localizer) is { } forbidden)
         {
             return forbidden;
+        }
+
+        var batchScope = await instructorBatchScope.ResolveAsync(invite.UniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+        {
+            return Error.NotFound(
+                ErrorCodes.AdminLearner.InviteNotFound,
+                localizer[ErrorCodes.AdminLearner.InviteNotFound]);
         }
 
         if (invite.Status == InvitationStatus.Accepted)

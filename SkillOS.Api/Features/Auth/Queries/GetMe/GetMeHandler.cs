@@ -16,6 +16,7 @@ namespace SkillOS.Api.Features.Auth.Queries.GetMe;
 public class GetMeHandler : IRequestHandler<GetMeQuery, ErrorOr<UserResponse>>
 {
     private readonly IUserRepository _userRepository;
+    private readonly IInstituteAdminInvitationRepository _instituteAdminInvitations;
     private readonly UserContext _userContext;
     private readonly IBlobStorageService _blobStorage;
     private readonly string _privateContainer;
@@ -24,6 +25,7 @@ public class GetMeHandler : IRequestHandler<GetMeQuery, ErrorOr<UserResponse>>
 
     public GetMeHandler(
         IUserRepository userRepository,
+        IInstituteAdminInvitationRepository instituteAdminInvitations,
         UserContext userContext,
         IBlobStorageService blobStorage,
         AppConfiguration configuration,
@@ -31,6 +33,7 @@ public class GetMeHandler : IRequestHandler<GetMeQuery, ErrorOr<UserResponse>>
         ILogger<GetMeHandler> logger)
     {
         _userRepository = userRepository;
+        _instituteAdminInvitations = instituteAdminInvitations;
         _userContext = userContext;
         _blobStorage = blobStorage;
         _privateContainer = configuration.Storage.PrivateContainer;
@@ -51,6 +54,29 @@ public class GetMeHandler : IRequestHandler<GetMeQuery, ErrorOr<UserResponse>>
 
         if (user is null)
             return Error.NotFound(ErrorCodes.User.NotFound, _localizer[ErrorCodes.User.NotFound, userId]);
+
+        if (string.IsNullOrWhiteSpace(user.FullName) || string.IsNullOrWhiteSpace(user.FirstName))
+        {
+            var adminInvite = await _instituteAdminInvitations.Get()
+                .AsNoTracking()
+                .Where(ai => !ai.IsDeleted && (ai.UserId == userId || (!string.IsNullOrEmpty(user.Email) && ai.Email == user.Email)))
+                .OrderByDescending(ai => ai.AcceptedAt ?? ai.CreatedAt)
+                .Select(ai => new { ai.FullName, ai.Phone })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (adminInvite != null && !string.IsNullOrWhiteSpace(adminInvite.FullName))
+            {
+                var trimmed = adminInvite.FullName.Trim();
+                user.FullName ??= trimmed;
+                var parts = trimmed.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                user.FirstName ??= parts.Length > 0 ? parts[0] : null;
+                user.LastName ??= parts.Length > 1 ? parts[1] : null;
+                if (string.IsNullOrWhiteSpace(user.Phone) && !string.IsNullOrWhiteSpace(adminInvite.Phone))
+                {
+                    user.Phone = adminInvite.Phone;
+                }
+            }
+        }
 
         ProfileImageHelper.ResolveUrl(user, _blobStorage, _privateContainer);
         return user;

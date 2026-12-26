@@ -1,5 +1,9 @@
 import type { Http } from "@/api/core/http";
-import type { SubmissionDetail, SubmissionsOverview } from "./types/learner-submissions";
+import type {
+  LearnerContestResult,
+  SubmissionDetail,
+  SubmissionsOverview,
+} from "./types/learner-submissions";
 import { API_PATH } from "./apipath";
 
 export interface SubmissionUploadUrlResponse {
@@ -66,6 +70,8 @@ export function createLearnerSubmissionsApi(http: Http) {
       http.get<SubmissionsOverview>(API_PATH.LEARNER_SUBMISSIONS.OVERVIEW, undefined, signal),
     detail: (id: string, signal?: AbortSignal) =>
       http.getById<SubmissionDetail>(API_PATH.LEARNER_SUBMISSIONS.DETAIL, id, undefined, signal),
+    contestResult: (contestId: string, signal?: AbortSignal) =>
+      http.getById<LearnerContestResult>(API_PATH.LEARNER_SUBMISSIONS.CONTEST_RESULT, contestId, undefined, signal),
     requestUploadUrl: (id: string, fileName: string, fileSizeBytes: number) =>
       http.post<SubmissionUploadUrlResponse>(
         API_PATH.LEARNER_SUBMISSIONS.UPLOAD_URL.replace("{id}", id),

@@ -15,6 +15,7 @@ public class GetInstituteDepartmentsHandler : IRequestHandler<GetInstituteDepart
     private readonly IProgrammeRepository _programmes;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -22,12 +23,14 @@ public class GetInstituteDepartmentsHandler : IRequestHandler<GetInstituteDepart
         IProgrammeRepository programmes,
         IUserRepository users,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer)
     {
         _programmes = programmes;
         _users = users;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -55,6 +58,12 @@ public class GetInstituteDepartmentsHandler : IRequestHandler<GetInstituteDepart
         if (effectiveUniversityId.HasValue && effectiveUniversityId.Value != Guid.Empty)
         {
             query = query.Where(p => p.UniversityId == effectiveUniversityId.Value);
+        }
+
+        var batchScope = await _instructorBatchScope.ResolveAsync(effectiveUniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped)
+        {
+            query = query.Where(p => batchScope.AssignedProgrammeIds.Contains(p.Id));
         }
 
         return await query

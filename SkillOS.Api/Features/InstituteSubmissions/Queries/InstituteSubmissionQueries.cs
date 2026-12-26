@@ -31,30 +31,75 @@ internal static class InstituteSubmissionAccess
             .FirstOrDefaultAsync(x => x.Id == userId && x.IsActive, ct);
         if (account == null) return null;
 
-        var roles = account.UserRoles.Where(x => x.IsActive).Select(x => x.RoleId).ToList();
+        var roles = account.UserRoles.Where(x => x.IsActive && !x.IsDeleted).Select(x => x.RoleId).ToList();
         var baseQuery = submissions.Get()
-            .Where(x => x.IsActive && x.ProgrammeCourse != null && x.ProgrammeCourse.IsActive);
+            .Where(x => x.IsActive);
 
         if (roles.Contains(SystemRoles.Administrator))
             return baseQuery;
 
-        if (roles.Contains(SystemRoles.InstituteAdmin) && account.UniversityId.HasValue)
-            return baseQuery.Where(x => x.ProgrammeCourse!.Programme != null &&
-                x.ProgrammeCourse.Programme.UniversityId == account.UniversityId.Value);
+        var hasInstituteAdmin = roles.Contains(SystemRoles.InstituteAdmin) && account.UniversityId.HasValue;
+        var hasInstructor = roles.Contains(SystemRoles.Instructor) && account.UniversityId.HasValue;
+        var hasSkillOsMentor = roles.Contains(SystemRoles.SkillOSMentor);
 
-        if (roles.Contains(SystemRoles.Instructor))
-        {
-            var mentorCohorts = cohortMentors.Get()
-                .Where(m => m.IsActive && m.Instructor != null && m.Instructor.IsActive && m.Instructor.UserId == userId)
-                .Select(m => new { m.CohortId, m.Semester });
+        if (!hasInstituteAdmin && !hasInstructor && !hasSkillOsMentor)
+            return null;
 
-            return baseQuery.Where(x =>
-                x.ProgrammeCourse!.CohortId.HasValue &&
-                mentorCohorts.Any(mc => mc.CohortId == x.ProgrammeCourse.CohortId &&
-                    (!mc.Semester.HasValue || mc.Semester == x.ProgrammeCourse.Semester)));
-        }
+        var universityId = account.UniversityId ?? Guid.Empty;
+        var mentorCohorts = cohortMentors.Get()
+            .Where(cm => !cm.IsDeleted &&
+                         cm.IsActive &&
+                         cm.Instructor != null &&
+                         !cm.Instructor.IsDeleted &&
+                         cm.Instructor.IsActive &&
+                         cm.Instructor.UserId == userId &&
+                         cm.Cohort != null &&
+                         !cm.Cohort.IsDeleted &&
+                         cm.Cohort.UniversityId == universityId)
+            .Select(cm => new { cm.CohortId, cm.Semester });
 
-        return null;
+        return baseQuery.Where(x =>
+            (hasInstituteAdmin &&
+             x.ProgrammeCourse != null &&
+             x.ProgrammeCourse.IsActive &&
+             x.ProgrammeCourse.Programme != null &&
+             x.ProgrammeCourse.Programme.UniversityId == universityId) ||
+            (hasInstructor &&
+             x.ProgrammeCourse != null &&
+             x.ProgrammeCourse.IsActive &&
+             x.ProgrammeCourse.Programme != null &&
+             x.ProgrammeCourse.Programme.UniversityId == universityId &&
+             x.Learner != null &&
+             !x.Learner.IsDeleted &&
+             x.Learner.CohortId.HasValue &&
+             (mentorCohorts.Any(mc =>
+                  mc.CohortId == x.Learner.CohortId.Value &&
+                  (!mc.Semester.HasValue || mc.Semester == x.ProgrammeCourse.Semester)) ||
+              (x.Learner.Cohort != null &&
+               !x.Learner.Cohort.IsDeleted &&
+               x.Learner.Cohort.LeadInstructor != null &&
+               !x.Learner.Cohort.LeadInstructor.IsDeleted &&
+               x.Learner.Cohort.LeadInstructor.IsActive &&
+               x.Learner.Cohort.LeadInstructor.UserId == userId))) ||
+            (hasSkillOsMentor &&
+             ((x.ProgrammeCourse != null &&
+               x.ProgrammeCourse.IsActive &&
+               x.ProgrammeCourse.Course != null &&
+               x.ProgrammeCourse.Course.Instructor != null &&
+               x.ProgrammeCourse.Course.Instructor.IsActive &&
+               x.ProgrammeCourse.Course.Instructor.UserId == userId) ||
+              (x.CourseLab != null &&
+               x.CourseLab.Module != null &&
+               x.CourseLab.Module.Course != null &&
+               x.CourseLab.Module.Course.Instructor != null &&
+               x.CourseLab.Module.Course.Instructor.IsActive &&
+               x.CourseLab.Module.Course.Instructor.UserId == userId) ||
+              (x.CourseAssignment != null &&
+               x.CourseAssignment.Module != null &&
+               x.CourseAssignment.Module.Course != null &&
+               x.CourseAssignment.Module.Course.Instructor != null &&
+               x.CourseAssignment.Module.Course.Instructor.IsActive &&
+               x.CourseAssignment.Module.Course.Instructor.UserId == userId))));
     }
 
     public static IQueryable<LearnerSubmission> ApplyScopeFilters(
@@ -79,9 +124,11 @@ internal static class InstituteSubmissionAccess
 
             query = query.Where(x =>
                 (isGuid && x.Id == submissionGuid) ||
-                (x.Learner != null && x.Learner.User != null &&
-                    ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
-                     (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term)))) ||
+                (x.Learner != null &&
+                    ((x.Learner.FullName != null && x.Learner.FullName.ToLower().Contains(term)) ||
+                     (x.Learner.User != null &&
+                        ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
+                         (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term)))))) ||
                 (x.CourseLab != null && (x.CourseLab.Title.ToLower().Contains(term) || x.CourseLab.LabCode.ToLower().Contains(term))) ||
                 (x.CourseAssignment != null && (x.CourseAssignment.Title.ToLower().Contains(term) || x.CourseAssignment.AssignmentCode.ToLower().Contains(term))) ||
                 (x.ProgrammeCourse != null &&
@@ -107,9 +154,11 @@ internal static class InstituteSubmissionAccess
         {
             var term = studentSearch.Trim().ToLowerInvariant();
             query = query.Where(x =>
-                x.Learner != null && x.Learner.User != null &&
-                ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
-                 (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))));
+                x.Learner != null &&
+                ((x.Learner.FullName != null && x.Learner.FullName.ToLower().Contains(term)) ||
+                 (x.Learner.User != null &&
+                    ((x.Learner.User.UserName != null && x.Learner.User.UserName.ToLower().Contains(term)) ||
+                     (x.Learner.User.Email != null && x.Learner.User.Email.ToLower().Contains(term))))));
         }
 
         if (!string.IsNullOrWhiteSpace(workItemSearch))
@@ -137,8 +186,8 @@ internal static class InstituteSubmissionAccess
         return (sortBy ?? "lastSubmittedAt").ToLowerInvariant() switch
         {
             "learnername" => asc
-                ? query.OrderBy(x => EF.Functions.Collate(x.Learner!.User!.UserName ?? "Learner", "C")).ThenBy(x => x.Id)
-                : query.OrderByDescending(x => EF.Functions.Collate(x.Learner!.User!.UserName ?? "Learner", "C")).ThenByDescending(x => x.Id),
+                ? query.OrderBy(x => EF.Functions.Collate(x.Learner!.FullName != "" ? x.Learner!.FullName : (x.Learner!.User!.UserName ?? "Learner"), "C")).ThenBy(x => x.Id)
+                : query.OrderByDescending(x => EF.Functions.Collate(x.Learner!.FullName != "" ? x.Learner!.FullName : (x.Learner!.User!.UserName ?? "Learner"), "C")).ThenByDescending(x => x.Id),
             "score" => asc
                 ? query.OrderBy(x => x.Score == null ? 1 : 0).ThenBy(x => x.Score).ThenBy(x => x.Id)
                 : query.OrderBy(x => x.Score == null ? 1 : 0).ThenByDescending(x => x.Score).ThenByDescending(x => x.Id),
@@ -153,7 +202,11 @@ internal static class InstituteSubmissionAccess
         SubmissionId = x.Id,
         Source = InstituteSubmissionSources.LearnerWork,
         LearnerId = x.LearnerId,
-        LearnerName = x.Learner != null && x.Learner.User != null ? x.Learner.User.UserName ?? "Learner" : "Learner",
+        LearnerName = x.Learner != null
+            ? (!string.IsNullOrWhiteSpace(x.Learner.FullName)
+                ? x.Learner.FullName
+                : (x.Learner.User != null ? x.Learner.User.UserName ?? "Learner" : "Learner"))
+            : "Learner",
         LearnerEmail = x.Learner != null && x.Learner.User != null ? x.Learner.User.Email ?? string.Empty : string.Empty,
         CohortId = x.ProgrammeCourse != null ? x.ProgrammeCourse.CohortId : null,
         ProgrammeCourseId = x.ProgrammeCourseId ?? Guid.Empty,
@@ -550,6 +603,7 @@ public sealed class GetInstituteSubmissionFiltersHandler(
     ILearnerSubmissionRepository submissions,
     IInstituteContestRepository contests,
     ICohortMentorRepository cohortMentors,
+    SkillOS.Api.Shared.IInstructorBatchScope instructorBatchScope,
     UserContext user)
     : IRequestHandler<GetInstituteSubmissionFiltersQuery, ErrorOr<PagedResult<InstituteSubmissionFilterOptionDto>>>
 {
@@ -601,11 +655,27 @@ public sealed class GetInstituteSubmissionFiltersHandler(
             var activeRoles = account?.UserRoles.Where(r => r.IsActive).Select(r => r.RoleId).ToList() ?? [];
             var isAdmin = activeRoles.Contains(SystemRoles.Administrator);
             var isInstituteAdmin = activeRoles.Contains(SystemRoles.InstituteAdmin);
+            var isInstructor = activeRoles.Contains(SystemRoles.Instructor);
             var contestQuery = contests.Get().Where(c => !c.IsDeleted);
             if (!isAdmin)
-                contestQuery = isInstituteAdmin && account?.UniversityId is Guid universityId
-                    ? contestQuery.Where(c => c.UniversityId == universityId)
-                    : contestQuery.Where(_ => false);
+            {
+                if (isInstituteAdmin && account?.UniversityId is Guid adminUniversityId)
+                {
+                    contestQuery = contestQuery.Where(c => c.UniversityId == adminUniversityId);
+                }
+                else if (isInstructor && account?.UniversityId is Guid instructorUniversityId)
+                {
+                    var batchScope = await instructorBatchScope.ResolveAsync(instructorUniversityId, ct);
+                    contestQuery = contestQuery.Where(c =>
+                        c.UniversityId == instructorUniversityId &&
+                        (!c.Cohorts.Any(cc => !cc.IsDeleted) ||
+                         c.Cohorts.Any(cc => !cc.IsDeleted && batchScope.AssignedCohortIds.Contains(cc.CohortId))));
+                }
+                else
+                {
+                    contestQuery = contestQuery.Where(_ => false);
+                }
+            }
 
             optionsQuery = contestQuery.Select(c => new InstituteSubmissionFilterOptionDto
             {
@@ -738,8 +808,6 @@ public sealed class GetInstituteSubmissionDetailHandler(
     ICohortMentorRepository cohortMentors,
     ICourseResourceRepository resources,
     UserContext user,
-    IBlobStorageService storage,
-    AppConfiguration config,
     IStringLocalizer localizer)
     : IRequestHandler<GetInstituteSubmissionDetailQuery, ErrorOr<InstituteSubmissionDetailDto>>
 {

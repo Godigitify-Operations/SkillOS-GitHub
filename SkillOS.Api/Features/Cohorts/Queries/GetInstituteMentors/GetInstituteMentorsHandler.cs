@@ -42,11 +42,17 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
 
         var now = DateTime.UtcNow;
 
         var cohortsQuery = _cohortRepository.Get()
             .Where(c => !c.IsDeleted && c.UniversityId == scopedUniversityId);
+
+        if (batchScope.IsBatchScoped)
+        {
+            cohortsQuery = cohortsQuery.Where(c => batchScope.AssignedCohortIds.Contains(c.Id));
+        }
 
         if (request.CohortId.HasValue)
         {
@@ -78,6 +84,11 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
                 && cm.Instructor != null
                 && (cm.Cohort.LeadInstructorId == null || cm.Cohort.LeadInstructorId != cm.InstructorId));
 
+        if (batchScope.IsBatchScoped)
+        {
+            cohortMentorsQuery = cohortMentorsQuery.Where(cm => batchScope.AssignedCohortIds.Contains(cm.CohortId));
+        }
+
         if (request.CohortId.HasValue)
         {
             cohortMentorsQuery = cohortMentorsQuery.Where(cm => cm.CohortId == request.CohortId.Value);
@@ -100,11 +111,17 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
 
         var invitationsQuery = _mentorInvitationRepository.Get()
             .IgnoreQueryFilters()
-            .Where(mi => mi.Cohort != null
+            .Where(mi => mi.CohortId.HasValue
+                && mi.Cohort != null
                 && !mi.Cohort.IsDeleted
                 && mi.Cohort.UniversityId == scopedUniversityId
                 && ((!mi.IsDeleted && mi.Status != InvitationStatus.Accepted)
                     || (mi.IsDeleted && mi.Status == InvitationStatus.Revoked)));
+
+        if (batchScope.IsBatchScoped)
+        {
+            invitationsQuery = invitationsQuery.Where(mi => batchScope.AssignedCohortIds.Contains(mi.CohortId!.Value));
+        }
 
         if (request.CohortId.HasValue)
         {
@@ -116,7 +133,7 @@ public class GetInstituteMentorsHandler : IRequestHandler<GetInstituteMentorsQue
             RowKind = "invite",
             PrimaryId = mi.Id,
             InstructorId = (Guid?)null,
-            CohortId = mi.CohortId,
+            CohortId = mi.CohortId!.Value,
             CohortName = mi.Cohort!.Name,
             FullName = !string.IsNullOrWhiteSpace(mi.FullName) ? mi.FullName : mi.Email,
             Email = mi.Email,

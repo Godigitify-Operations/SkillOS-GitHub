@@ -4,7 +4,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiAs } from "@/api/server";
 import { refreshSession } from "@/lib/auth/refresh";
 import { isAccessTokenExpired, sessionFromLogin, writeSessionCookie, type Session } from "@/lib/auth/session";
-import { ADMIN_PATH, DASHBOARD_PATH, HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
+import {
+  ADMIN_PATH,
+  DASHBOARD_PATH,
+  HOME_PATH,
+  INSTITUTE_ADMIN_PATH,
+  MENTOR_PATH,
+  ONBOARDING_PATH,
+  toMentorPortalRoute,
+} from "@/lib/routes";
 import { MenuType, NavSection, PermissionType } from "@/services/types/enums";
 
 /** Resolve the signed-in entry routes without adding API calls to every page navigation. */
@@ -35,22 +43,33 @@ export async function routeSignedInLanding(req: NextRequest, session: Session): 
 
 /** Choose the landing page from effective permissions. */
 async function landingPath(token: string): Promise<string> {
-  let modules;
+  let permissionsData;
   try {
-    modules = (await apiAs(token).auth.myPermissions()).data?.modules ?? [];
+    permissionsData = (await apiAs(token).auth.myPermissions()).data;
   } catch {
     return DASHBOARD_PATH;
   }
 
+  const modules = permissionsData?.modules ?? [];
+  const isMentorPortal = Boolean(
+    permissionsData?.isSkillOsMentor || permissionsData?.isBatchScopedInstructor,
+  );
   const menus = modules.flatMap((module) => module.menus);
   if (menus.some((menu) =>
     menu.menuId === MenuType.AdminDashboard && menu.permissions.includes(PermissionType.View))) {
     return ADMIN_PATH;
   }
 
+  if (menus.some((menu) =>
+    menu.menuId === MenuType.InstituteDashboard && menu.permissions.includes(PermissionType.View))) {
+    return isMentorPortal ? MENTOR_PATH : INSTITUTE_ADMIN_PATH;
+  }
+
   const consoleRoute = menus.find((menu) =>
     menu.navSection === NavSection.Console && menu.permissions.length > 0 && menu.route)?.route;
-  if (consoleRoute) return consoleRoute;
+  if (consoleRoute) {
+    return isMentorPortal ? toMentorPortalRoute(consoleRoute) : consoleRoute;
+  }
 
   // Learners who left signup before finishing should resume onboarding after their next sign-in.
   // Admin and console users return above; non-learners receive 403 here and keep the normal home.
@@ -71,7 +90,7 @@ function safeNext(next: string | null, origin: string): string | null {
   try {
     const url = new URL(next, origin);
     if (url.origin !== origin ||
-        /^\/(?:admin|signin|register|dashboard|students\/dashboard)(?:\/|$)/.test(url.pathname)) return null;
+      /^\/(?:admin|signin|register|dashboard|students\/dashboard)(?:\/|$)/.test(url.pathname)) return null;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return null;

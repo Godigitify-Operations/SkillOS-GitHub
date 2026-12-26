@@ -3,6 +3,7 @@ using Ganss.Xss;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SkillOS.Api.Features.LearnerCourses;
+using SkillOS.Domain.Common;
 using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 
@@ -16,6 +17,9 @@ public sealed class GetLearnerSubmissionsHandler(
     ICourseAssignmentRepository assignmentsRepo,
     ILearnerSubmissionRepository submissionsRepo,
     ILearnerCourseEnrollmentRepository enrollmentsRepo,
+    IInstituteContestRepository contestsRepo,
+    IInstituteContestParticipantRepository contestParticipantsRepo,
+    UserContext user,
     LearnerCourseAccessService access)
     : IRequestHandler<GetLearnerSubmissions, ErrorOr<SubmissionsOverviewDto>>
 {
@@ -63,6 +67,8 @@ public sealed class GetLearnerSubmissionsHandler(
             TermLabel = !academic.IsError ? $"Semester {academic.Value.Semester}" : "Enrolled Courses",
         };
 
+        if (courseEntries.Count == 0)
+            await AppendContestSubmissionsAsync(overview, ct);
         if (courseEntries.Count == 0)
             return overview;
 
@@ -191,6 +197,118 @@ public sealed class GetLearnerSubmissionsHandler(
             overview.Items.AddRange(courseItems);
         }
 
+        await AppendContestSubmissionsAsync(overview, ct);
+
         return overview;
+    }
+
+    private async Task AppendContestSubmissionsAsync(SubmissionsOverviewDto overview, CancellationToken ct)
+    {
+        if (user.UserId == Guid.Empty) return;
+
+        var participations = await contestParticipantsRepo.Get()
+            .AsNoTracking()
+            .Include(p => p.Contest)
+            .Include(p => p.Submissions.Where(s => !s.IsDeleted))
+            .Where(p => p.UserId == user.UserId && !p.IsDeleted &&
+                p.Contest != null && !p.Contest.IsDeleted)
+            .OrderByDescending(p => p.CompletedAtUtc ?? p.LastActiveAtUtc)
+            .ToListAsync(ct);
+
+        if (participations.Count == 0) return;
+
+        var now = DateTime.UtcNow;
+        var contestIds = participations.Select(p => p.ContestId).Distinct().ToArray();
+        var problemTotals = await contestsRepo.Get()
+            .AsNoTracking()
+            .Where(c => contestIds.Contains(c.Id) && !c.IsDeleted)
+            .Select(c => new
+            {
+                ContestId = c.Id,
+                TotalPoints = c.Problems.Where(pr => !pr.IsDeleted).Sum(pr => pr.Points),
+                ProblemCount = c.Problems.Count(pr => !pr.IsDeleted),
+            })
+            .ToDictionaryAsync(x => x.ContestId, ct);
+
+        const string contestsCourseId = "contests";
+        var contestPcts = new List<double>();
+        var contestItems = new List<SubmissionItemDto>();
+
+        foreach (var p in participations)
+        {
+            var contest = p.Contest!;
+            problemTotals.TryGetValue(contest.Id, out var totals);
+            var totalPoints = totals?.TotalPoints ?? 0;
+            var problemCount = totals?.ProblemCount ?? 0;
+            var activeSubmissions = p.Submissions.Where(s => !s.IsDeleted).ToList();
+            var hasSubmissions = activeSubmissions.Count > 0;
+            var isCompleted = p.CompletedAtUtc.HasValue || hasSubmissions;
+            var latestPerProblem = activeSubmissions
+                .GroupBy(s => s.ProblemId)
+                .Select(g => g.OrderByDescending(s => s.SubmittedAtUtc).First())
+                .ToList();
+            var hasPending = latestPerProblem.Any(s => string.Equals(s.Verdict, "Pending", StringComparison.OrdinalIgnoreCase));
+            var solvedCount = activeSubmissions
+                .Where(s => string.Equals(s.Verdict, "Accepted", StringComparison.OrdinalIgnoreCase))
+                .Select(s => s.ProblemId)
+                .Distinct()
+                .Count();
+            var submittedAt = isCompleted
+                ? (p.CompletedAtUtc ?? activeSubmissions.Max(s => (DateTime?)s.SubmittedAtUtc) ?? p.LastActiveAtUtc)
+                : (DateTime?)null;
+
+            string status;
+            if (hasPending)
+                status = "awaiting";
+            else if (isCompleted)
+                status = "graded";
+            else if (contest.EndAtUtc.HasValue && contest.EndAtUtc.Value < now)
+                status = "overdue";
+            else
+                status = "todo";
+
+            if (status == "graded" && totalPoints > 0)
+                contestPcts.Add(p.TotalScore * 100.0 / totalPoints);
+
+            contestItems.Add(new SubmissionItemDto
+            {
+                Id = contest.Id.ToString(),
+                Code = contest.Code,
+                Title = contest.Title,
+                CourseId = contestsCourseId,
+                Module = string.IsNullOrWhiteSpace(contest.Category) ? "Contest" : contest.Category,
+                Kind = "contest",
+                Status = status,
+                Points = totalPoints,
+                Brief = contest.Subtitle,
+                DueAt = contest.EndAtUtc,
+                SubmittedAt = submittedAt,
+                Score = isCompleted ? p.TotalScore : null,
+                AttemptsUsed = isCompleted ? 1 : 0,
+                MaxAttempts = 1,
+                TestsPassed = solvedCount,
+                TestsTotal = problemCount,
+            });
+        }
+
+        var completedCount = contestItems.Count(x => x.Status is "graded" or "awaiting");
+        var progressPct = contestItems.Count > 0
+            ? (int)Math.Round(completedCount * 100.0 / contestItems.Count)
+            : 0;
+
+        overview.Courses.Add(new SubmissionCourseDto
+        {
+            Id = contestsCourseId,
+            Code = "CONTESTS",
+            Name = "Contests & Assessments",
+            Color = "#3546CA",
+            Instructor = "Institute",
+            LabsPassed = contestItems.Count(x => x.Status == "graded"),
+            LabsTotal = contestItems.Count,
+            GradedAveragePct = contestPcts.Count > 0 ? (int)Math.Round(contestPcts.Average()) : null,
+            ProgressPct = progressPct,
+        });
+
+        overview.Items.AddRange(contestItems);
     }
 }

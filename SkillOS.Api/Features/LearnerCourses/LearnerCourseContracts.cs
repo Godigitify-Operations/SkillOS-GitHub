@@ -69,6 +69,7 @@ public sealed class GetManagedCourseAnnouncements : IRequest<ErrorOr<List<Manage
     public Guid ProgrammeCourseId { get; set; }
 }
 public sealed record ManagedAnnouncementDto(Guid Id, string Title, string Body, bool IsPinned, bool IsPublished);
+public sealed record DeleteCourseAnnouncement(Guid AnnouncementId) : IRequest<ErrorOr<Success>>;
 
 public sealed class EnrollLearnerCourse : IRequest<ErrorOr<EnrollCourseResultDto>>
 {
