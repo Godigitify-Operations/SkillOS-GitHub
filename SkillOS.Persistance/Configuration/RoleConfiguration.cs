@@ -52,6 +52,15 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
                 IsActive = true,
                 CreatedAt = SeedData.SeedDate,
                 IsDeleted = false
+            },
+            new Role
+            {
+                Id = SeedData.SkillOSMentorRoleId,
+                Name = "SkillOSMentor",
+                Description = "Mentor/instructor assigned to individual SkillOS catalog courses",
+                IsActive = true,
+                CreatedAt = SeedData.SeedDate,
+                IsDeleted = false
             }
         );
     }

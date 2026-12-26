@@ -1,7 +1,9 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Domain.Enum;
 using SkillOS.Domain.InstituteContests;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -153,4 +155,30 @@ public static class InstituteContestTenantHelper
                   && l.UniversityId == contest.UniversityId!.Value,
                 ct);
     }
+
+    public static bool IsContestVisibleToBatchScope(
+        InstituteContest contest,
+        InstructorBatchScopeResult batchScope)
+    {
+        if (!batchScope.IsBatchScoped)
+        {
+            return true;
+        }
+
+        var activeCohortIds = contest.Cohorts
+            .Where(cc => !cc.IsDeleted)
+            .Select(cc => cc.CohortId)
+            .ToList();
+
+        return activeCohortIds.Count == 0 ||
+               activeCohortIds.Any(id => batchScope.AssignedCohortIds.Contains(id));
+    }
+
+    public static IQueryable<Guid> GetBatchLearnerUserIdsQuery(
+        ILearnerRepository learners,
+        InstructorBatchScopeResult batchScope) =>
+        learners.Get()
+            .AsNoTracking()
+            .Where(l => !l.IsDeleted && batchScope.AssignedLearnerIds.Contains(l.Id))
+            .Select(l => l.UserId);
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -20,6 +21,7 @@ public sealed class GetInstituteContestMonitorHandler
     private readonly ILearnerRepository _learners;
     private readonly IStudentInvitationRepository _invitations;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -30,6 +32,7 @@ public sealed class GetInstituteContestMonitorHandler
         ILearnerRepository learners,
         IStudentInvitationRepository invitations,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         IStringLocalizer localizer,
         UserContext userContext)
     {
@@ -39,6 +42,7 @@ public sealed class GetInstituteContestMonitorHandler
         _learners = learners;
         _invitations = invitations;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -81,9 +85,28 @@ public sealed class GetInstituteContestMonitorHandler
         }
 
         var contest = contestResult.Value;
+        var batchScope = await _instructorBatchScope.ResolveAsync(contest.UniversityId ?? tenant.UniversityId, cancellationToken);
+        if (!InstituteContestTenantHelper.IsContestVisibleToBatchScope(contest, batchScope))
+        {
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+        }
+
+        var batchLearnerUserIds = batchScope.AssignedLearnerUserIds;
+
+        if (batchScope.IsBatchScoped)
+        {
+            var allowedUserIds = batchLearnerUserIds.ToHashSet();
+            contest.Participants = contest.Participants
+                .Where(p => allowedUserIds.Contains(p.UserId))
+                .ToList();
+            var allowedParticipantIds = contest.Participants.Select(p => p.Id).ToHashSet();
+            contest.IntegrityAlerts = contest.IntegrityAlerts
+                .Where(a => allowedParticipantIds.Contains(a.ParticipantId))
+                .ToList();
+        }
 
         var cohortIds = contest.Cohorts
-            .Where(cc => !cc.IsDeleted)
+            .Where(cc => !cc.IsDeleted && (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(cc.CohortId)))
             .Select(cc => cc.CohortId)
             .Distinct()
             .ToList();
@@ -98,16 +121,20 @@ public sealed class GetInstituteContestMonitorHandler
 
         var isPublic = string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase);
         var isGlobal = !contest.UniversityId.HasValue;
-        var totalInstituteLearners = await InstituteContestTenantHelper.CountEligibleLearnersAsync(
-            _learners,
-            _userRoles,
-            contest,
-            cohortIds.Count,
-            cancellationToken);
+        var totalInstituteLearners = batchScope.IsBatchScoped
+            ? (contest.Cohorts.Any(cc => !cc.IsDeleted) || isPublic || isGlobal
+                ? (int?)null
+                : batchLearnerUserIds.Count)
+            : await InstituteContestTenantHelper.CountEligibleLearnersAsync(
+                _learners,
+                _userRoles,
+                contest,
+                cohortIds.Count,
+                cancellationToken);
 
         var recentSubmissions = await _submissions.Get()
             .AsNoTracking()
-            .Where(s => s.ContestId == contest.Id && !s.IsDeleted)
+            .Where(s => s.ContestId == contest.Id && !s.IsDeleted && (!batchScope.IsBatchScoped || batchLearnerUserIds.Contains(s.UserId)))
             .OrderByDescending(s => s.SubmittedAtUtc)
             .Take(200)
             .Select(s => new

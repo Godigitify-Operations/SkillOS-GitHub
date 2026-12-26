@@ -24,6 +24,7 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
     private readonly IStudentInvitationRepository _studentInvitationRepository;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -34,6 +35,7 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
         IStudentInvitationRepository studentInvitationRepository,
         IUserRepository users,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer)
     {
@@ -43,6 +45,7 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
         _studentInvitationRepository = studentInvitationRepository;
         _users = users;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -80,11 +83,20 @@ public class GetInstituteBatchesHandler : IRequestHandler<GetInstituteBatchesQue
             return Error.NotFound(ErrorCodes.Institute.NotFound, "No university found for the current institute administrator.");
         }
 
+        var batchScope = await _instructorBatchScope.ResolveAsync(university.Id, cancellationToken);
+
         // 2. Fetch configured cohorts from tbl_cohorts
-        var configuredCohorts = await _cohortRepository.Get()
+        var cohortsQuery = _cohortRepository.Get()
             .Where(c => c.UniversityId == university.Id && !c.IsDeleted && c.IsActive &&
                 c.Status != CohortStatus.Cancelled &&
-                c.Status != CohortStatus.Completed)
+                c.Status != CohortStatus.Completed);
+
+        if (batchScope.IsBatchScoped)
+        {
+            cohortsQuery = cohortsQuery.Where(c => batchScope.AssignedCohortIds.Contains(c.Id));
+        }
+
+        var configuredCohorts = await cohortsQuery
             .OrderBy(c => c.Name)
             .ToListAsync(cancellationToken);
 

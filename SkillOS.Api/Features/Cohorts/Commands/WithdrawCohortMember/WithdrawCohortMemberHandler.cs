@@ -36,6 +36,11 @@ public class WithdrawCohortMemberHandler : IRequestHandler<WithdrawCohortMemberC
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.CohortId))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.MemberNotFound, _localizer[ErrorCodes.Cohort.MemberNotFound]);
+        }
 
         var member = await _memberRepository.Get()
             .AsTracking()

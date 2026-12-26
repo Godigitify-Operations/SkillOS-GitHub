@@ -54,7 +54,7 @@ export function InstituteCoursesTablePage() {
   const router = useRouter();
   const coursesBasePath = useCoursesBasePath();
   const isAdminView = coursesBasePath === ADMIN_COURSES_PATH;
-  const { can } = useSession();
+  const { can, isSkillOsMentor } = useSession();
   const canDelete = can(MenuType.InstituteCourses, PermissionType.Delete);
 
   const [search, setSearch] = useState("");
@@ -86,16 +86,18 @@ export function InstituteCoursesTablePage() {
   // Paging and sorting are server-side: the API orders across the full catalogue before slicing the page.
   const queryParams = useMemo(() => ({
     search: effectiveSearch,
-    fieldOfStudyId: courseType !== "skillos" && departmentId !== "all" ? Number(departmentId) : undefined,
-    semester: courseType !== "skillos" && semester !== "all" ? Number(semester) : undefined,
-    courseType: isAdminView
-      ? (courseType !== "all" ? courseType : undefined)
-      : "university",
+    fieldOfStudyId: !isSkillOsMentor && courseType !== "skillos" && departmentId !== "all" ? Number(departmentId) : undefined,
+    semester: !isSkillOsMentor && courseType !== "skillos" && semester !== "all" ? Number(semester) : undefined,
+    courseType: isSkillOsMentor
+      ? "skillos"
+      : isAdminView
+        ? (courseType !== "all" ? courseType : undefined)
+        : "university",
     sortBy: activeSort?.id,
     sortDirection: activeSort ? (activeSort.desc ? ("desc" as const) : ("asc" as const)) : undefined,
     page,
     pageSize,
-  }), [effectiveSearch, departmentId, semester, isAdminView, courseType, activeSort, page, pageSize]);
+  }), [effectiveSearch, departmentId, semester, isAdminView, isSkillOsMentor, courseType, activeSort, page, pageSize]);
 
   const { data, isLoading, isError, error } = useInstituteCoursesTable(queryParams);
   const { data: departments = [] } = useInstituteDepartments();
@@ -146,7 +148,7 @@ export function InstituteCoursesTablePage() {
     setPage(1);
   };
 
-  const hasActiveFilters = search || (isAdminView && courseType !== "all") || departmentId !== "all" || semester !== "all";
+    const hasActiveFilters = search || (isAdminView && courseType !== "all") || (!isSkillOsMentor && (departmentId !== "all" || semester !== "all"));
 
   const departmentLabel = useMemo(() => {
     if (!departmentId || departmentId === "all") return "Select Department";
@@ -325,7 +327,7 @@ export function InstituteCoursesTablePage() {
               >
                 <Pencil className="size-4" />
               </Link>
-              {canDelete && (isAdminView || !(course.isSkillOsCourse || course.semester === 0)) && (
+              {canDelete && (isAdminView || isSkillOsMentor || !(course.isSkillOsCourse || course.semester === 0)) && (
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(course)}
@@ -341,7 +343,7 @@ export function InstituteCoursesTablePage() {
         },
       },
     ],
-    [coursesBasePath, isAdminView, canDelete],
+    [coursesBasePath, isAdminView, isSkillOsMentor, canDelete],
   );
 
   const toolbarActions = (
@@ -356,7 +358,7 @@ export function InstituteCoursesTablePage() {
         />
       </div>
 
-      {(!isAdminView || courseType !== "skillos") && (
+      {!isSkillOsMentor && (!isAdminView || courseType !== "skillos") && (
         <>
           <div className="shrink-0">
             <Select value={departmentId} onValueChange={(val) => changeDepartment(val || "all")} modal={false}>
@@ -430,18 +432,20 @@ export function InstituteCoursesTablePage() {
         <div>
           <div className="flex flex-wrap items-end gap-2.5">
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-              {isAdminView ? "Courses" : "Institute Courses"}
+              {isSkillOsMentor ? "SkillOS Courses" : isAdminView ? "Courses" : "Institute Courses"}
             </h1>
-            {!isAdminView && (
+            {!isAdminView && !isSkillOsMentor && (
               <span className="mb-0.5 rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
                 College Portal
               </span>
             )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isAdminView
-              ? "Manage university and SkillOS courses, curriculum modules, interactive coding labs, and assignments."
-              : "Manage your college course curriculum, interactive coding labs, and student submissions."}
+            {isSkillOsMentor
+              ? "Manage your SkillOS courses, curriculum modules, interactive coding labs, and assignments."
+              : isAdminView
+                ? "Manage university and SkillOS courses, curriculum modules, interactive coding labs, and assignments."
+                : "Manage your college course curriculum, interactive coding labs, and student submissions."}
           </p>
         </div>
 
@@ -533,13 +537,15 @@ export function InstituteCoursesTablePage() {
           enableDensity={true}
           defaultDensity="comfortable"
           enableExport={true}
-          exportFilename="institute-courses.csv"
+          exportFilename={isSkillOsMentor ? "skillos-courses.csv" : "institute-courses.csv"}
           emptyStateEntityName="courses"
           emptyStateHeading="No courses found"
           emptyStateDescription={
             hasActiveFilters
               ? "No courses match your active search or filters."
-              : "No courses have been created for your institute yet."
+              : isSkillOsMentor
+                ? "No SkillOS courses have been assigned or created yet."
+                : "No courses have been created for your institute yet."
           }
           emptyStateActionLabel={hasActiveFilters ? "Reset Filters" : "Add Course"}
           onEmptyStateAction={

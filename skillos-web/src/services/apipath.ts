@@ -289,6 +289,12 @@ export const API_PATH = {
     RESEND_INVITATION: "admin/institutes/{id}/invitations/{invitationId}/resend",
     REVOKE_INVITATION: "admin/institutes/{id}/invitations/{invitationId}/revoke",
   },
+  ADMIN_MENTORS: {
+    LIST: "admin/mentors",
+    INVITE: "admin/mentors/invite",
+    RESEND: "admin/mentors/{id}/resend",
+    BY_ID: "admin/mentors/{id}",
+  },
   ACTIVITY_LOGS: {
     LIST: "activity-logs",
   },

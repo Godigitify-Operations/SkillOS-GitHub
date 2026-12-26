@@ -34,6 +34,7 @@ public sealed class GetStudentPerformanceReportHandler(
     ICourseLabRepository labs,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer)
     : IRequestHandler<GetStudentPerformanceReportQuery, ErrorOr<List<StudentPerformanceRowDto>>>
@@ -56,12 +57,20 @@ public sealed class GetStudentPerformanceReportHandler(
         }
 
         var universityId = tenant.UniversityId.Value;
+        var batchScope = await instructorBatchScope.ResolveAsync(universityId, cancellationToken);
 
-        var universityLearners = await learners.Get()
+        var learnersQuery = learners.Get()
             .AsNoTracking()
             .Include(l => l.User)
             .Include(l => l.Cohort)
-            .Where(l => !l.IsDeleted && l.UniversityId == universityId)
+            .Where(l => !l.IsDeleted && l.UniversityId == universityId);
+
+        if (batchScope.IsBatchScoped)
+        {
+            learnersQuery = learnersQuery.Where(l => batchScope.AssignedLearnerIds.Contains(l.Id));
+        }
+
+        var universityLearners = await learnersQuery
             .OrderBy(l => l.FullName)
             .ToListAsync(cancellationToken);
 
@@ -95,7 +104,10 @@ public sealed class GetStudentPerformanceReportHandler(
 
         var universityCourseIds = await programmeCourses.Get()
             .AsNoTracking()
-            .Where(pc => !pc.IsDeleted && pc.Programme != null && pc.Programme.UniversityId == universityId)
+            .Where(pc => !pc.IsDeleted && pc.Programme != null && pc.Programme.UniversityId == universityId &&
+                (!batchScope.IsBatchScoped ||
+                 (pc.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(pc.CohortId.Value)) ||
+                 (!pc.CohortId.HasValue && batchScope.AssignedProgrammeIds.Contains(pc.ProgrammeId))))
             .Select(pc => pc.CourseId)
             .Distinct()
             .ToListAsync(cancellationToken);

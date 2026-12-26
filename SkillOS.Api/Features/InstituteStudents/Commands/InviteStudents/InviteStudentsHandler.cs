@@ -31,6 +31,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
     private readonly IUserRepository _userRepository;
     private readonly ILearnerRepository _learnerRepository;
     private readonly ICohortMemberRepository _cohortMemberRepository;
+    private readonly SkillOS.Api.Shared.IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly AppConfiguration _configuration;
     private readonly IServiceScopeFactory _serviceScopeFactory;
@@ -44,6 +45,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         IUserRepository userRepository,
         ILearnerRepository learnerRepository,
         ICohortMemberRepository cohortMemberRepository,
+        SkillOS.Api.Shared.IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         AppConfiguration configuration,
         IServiceScopeFactory serviceScopeFactory,
@@ -56,6 +58,7 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         _userRepository = userRepository;
         _learnerRepository = learnerRepository;
         _cohortMemberRepository = cohortMemberRepository;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _configuration = configuration;
         _serviceScopeFactory = serviceScopeFactory;
@@ -104,8 +107,12 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
         var invitingUser = await _userRepository.Get().Include(u => u.UserRoles)
             .FirstOrDefaultAsync(u => u.Id == _userContext.UserId && u.IsActive, cancellationToken);
         if (invitingUser == null || (!invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.Administrator) &&
-            !(invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin) && university != null && invitingUser.UniversityId == university.Id)))
-            return Error.Forbidden("Courses.InviteForbidden", "You cannot invite students to this university.");
+            !((invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.InstituteAdmin) ||
+               invitingUser.UserRoles.Any(r => r.RoleId == SystemRoles.Instructor)) &&
+              university != null && invitingUser.UniversityId == university.Id)))
+            return Error.Forbidden(ErrorCodes.Course.InviteForbidden, _localizer[ErrorCodes.Course.InviteForbidden]);
+
+        var batchScope = await _instructorBatchScope.ResolveAsync(university?.Id, cancellationToken);
 
         var baseUrl = !string.IsNullOrWhiteSpace(_configuration.SiteUrl)
             ? _configuration.SiteUrl.TrimEnd('/')
@@ -143,6 +150,11 @@ public class InviteStudentsHandler : IRequestHandler<InviteStudentsCommand, Erro
             {
                 batchName = resolvedCohort.Name;
             }
+        }
+
+        if (batchScope.IsBatchScoped && (resolvedCohort == null || !batchScope.HasCohort(resolvedCohort.Id)))
+        {
+            return Error.Forbidden(ErrorCodes.Course.InviteBatchForbidden, _localizer[ErrorCodes.Course.InviteBatchForbidden]);
         }
 
         if (resolvedCohort != null &&

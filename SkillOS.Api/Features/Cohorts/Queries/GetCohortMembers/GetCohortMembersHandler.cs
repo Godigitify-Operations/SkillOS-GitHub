@@ -42,6 +42,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             return scopeResult.Errors;
         }
         var tenant = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(tenant.UniversityId, cancellationToken);
 
         var cohort = await _cohortRepository.Get()
             .AsNoTracking()
@@ -49,7 +50,7 @@ public class GetCohortMembersHandler : IRequestHandler<GetCohortMembersQuery, Er
             .Select(c => new { c.Id, c.UniversityId })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId))
+        if (cohort == null || (!tenant.IsSuperAdmin && cohort.UniversityId != tenant.UniversityId) || !batchScope.HasCohort(cohort.Id))
         {
             return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
         }

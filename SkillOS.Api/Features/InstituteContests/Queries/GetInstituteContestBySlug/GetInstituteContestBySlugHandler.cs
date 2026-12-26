@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.InstituteContests.DTOs;
 using SkillOS.Api.Features.InstituteContests.Shared;
+using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
@@ -17,6 +18,7 @@ public sealed class GetInstituteContestBySlugHandler
     private readonly IUserRepository _users;
     private readonly ILearnerRepository _learners;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly IStringLocalizer _localizer;
     private readonly UserContext _userContext;
 
@@ -25,6 +27,7 @@ public sealed class GetInstituteContestBySlugHandler
         IUserRepository users,
         ILearnerRepository learners,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         IStringLocalizer localizer,
         UserContext userContext)
     {
@@ -32,6 +35,7 @@ public sealed class GetInstituteContestBySlugHandler
         _users = users;
         _learners = learners;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _localizer = localizer;
         _userContext = userContext;
     }
@@ -75,9 +79,30 @@ public sealed class GetInstituteContestBySlugHandler
         }
 
         var contest = contestResult.Value;
+        var batchScope = await _instructorBatchScope.ResolveAsync(contest.UniversityId ?? tenant.UniversityId, cancellationToken);
+        if (!InstituteContestTenantHelper.IsContestVisibleToBatchScope(contest, batchScope))
+        {
+            return Error.NotFound(ErrorCodes.Contest.NotFound, _localizer[ErrorCodes.Contest.NotFound]);
+        }
+
+        if (batchScope.IsBatchScoped)
+        {
+            var allowedUserIds = batchScope.AssignedLearnerUserIds.ToHashSet();
+
+            contest.Participants = contest.Participants
+                .Where(p => allowedUserIds.Contains(p.UserId))
+                .ToList();
+            contest.Submissions = contest.Submissions
+                .Where(s => allowedUserIds.Contains(s.UserId))
+                .ToList();
+            var allowedParticipantIds = contest.Participants.Select(p => p.Id).ToHashSet();
+            contest.IntegrityAlerts = contest.IntegrityAlerts
+                .Where(a => allowedParticipantIds.Contains(a.ParticipantId))
+                .ToList();
+        }
 
         var cohortIds = contest.Cohorts
-            .Where(cc => !cc.IsDeleted)
+            .Where(cc => !cc.IsDeleted && (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(cc.CohortId)))
             .Select(cc => cc.CohortId)
             .Distinct()
             .ToList();
@@ -90,12 +115,16 @@ public sealed class GetInstituteContestBySlugHandler
                 .GroupBy(l => l.CohortId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
 
-        var totalInstituteLearners = await InstituteContestTenantHelper.CountEligibleLearnersAsync(
-            _learners,
-            _userRoles,
-            contest,
-            cohortIds.Count,
-            cancellationToken);
+        var totalInstituteLearners = batchScope.IsBatchScoped
+            ? (contest.Cohorts.Any(cc => !cc.IsDeleted) || string.Equals(contest.Scope, "public", StringComparison.OrdinalIgnoreCase) || !contest.UniversityId.HasValue
+                ? (int?)null
+                : await InstituteContestTenantHelper.GetBatchLearnerUserIdsQuery(_learners, batchScope).Distinct().CountAsync(cancellationToken))
+            : await InstituteContestTenantHelper.CountEligibleLearnersAsync(
+                _learners,
+                _userRoles,
+                contest,
+                cohortIds.Count,
+                cancellationToken);
 
         return InstituteContestMapper.ToDto(contest, cohortCounts, instituteTotalLearners: totalInstituteLearners);
     }

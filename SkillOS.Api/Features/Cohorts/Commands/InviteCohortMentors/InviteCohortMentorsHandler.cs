@@ -79,6 +79,11 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.CohortId))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
+        }
 
         var cohort = await _cohortRepository.Get()
             .Include(c => c.University)
@@ -254,6 +259,13 @@ public class InviteCohortMentorsHandler : IRequestHandler<InviteCohortMentorsCom
                             CreatedAt = now
                         });
                         continue;
+                    }
+
+                    // Ensure Instructor user has UniversityId set
+                    if (!existingUser.UniversityId.HasValue || existingUser.UniversityId.Value == Guid.Empty)
+                    {
+                        existingUser.UniversityId = cohort.UniversityId;
+                        await _userRepository.UpdateAsync(existingUser, cancellationToken);
                     }
 
                     // Ensure Instructor profile exists

@@ -22,13 +22,16 @@ public class MentorInvitationConfiguration : IEntityTypeConfiguration<MentorInvi
         builder.HasIndex(x => x.Email);
         builder.HasIndex(x => x.UniversityId);
         builder.HasIndex(x => x.CohortId);
+        builder.HasIndex(x => x.CourseId);
         builder.HasIndex(x => x.Status);
         builder.HasIndex(x => x.InvitationTokenHash);
         builder.HasIndex(x => new { x.CohortId, x.Email });
+        builder.HasIndex(x => new { x.CourseId, x.Email });
 
         builder.HasOne(x => x.Cohort)
             .WithMany(c => c.MentorInvitations)
             .HasForeignKey(x => x.CohortId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(x => x.University)

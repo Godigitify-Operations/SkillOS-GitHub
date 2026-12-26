@@ -2,6 +2,7 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using SkillOS.Api.Features.Courses.Shared;
 using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
 using SkillOS.Persistance.Interfaces;
@@ -51,22 +52,15 @@ public class DeleteCourseModuleHandler : IRequestHandler<DeleteCourseModuleComma
 
     public async Task<ErrorOr<Success>> Handle(DeleteCourseModuleCommand request, CancellationToken cancellationToken)
     {
-        var tenantResult = await InstituteTenantHelper.ResolveTenantContextAsync(
-            _userContext,
-            _users,
-            _userRoles,
-            _localizer,
-            cancellationToken);
-        if (tenantResult.IsError)
-        {
-            return tenantResult.Errors;
-        }
+        var isSuperAdmin = await SkillOsCourseHelper.IsSuperAdminAsync(_userRoles, _userContext, cancellationToken);
+        var isSkillOsMentor = !isSuperAdmin && await SkillOsCourseHelper.IsSkillOSMentorAsync(_userRoles, _userContext, cancellationToken);
 
-        var tenant = tenantResult.Value;
         var normalizedSlug = request.CourseSlug.Trim().ToLowerInvariant();
 
         var module = await _modules.Get()
             .AsTracking()
+            .Include(m => m.Course)
+                .ThenInclude(c => c!.Instructor)
             .Include(m => m.Course)
                 .ThenInclude(c => c!.ProgrammeCourses.Where(pc => !pc.IsDeleted))
                     .ThenInclude(pc => pc.Programme)
@@ -78,10 +72,28 @@ public class DeleteCourseModuleHandler : IRequestHandler<DeleteCourseModuleComma
             return Error.NotFound(ErrorCodes.Course.ModuleNotFound, _localizer[ErrorCodes.Course.ModuleNotFound]);
 
         var activeProgrammeCourses = module.Course?.ProgrammeCourses.Where(pc => !pc.IsDeleted).ToList() ?? [];
-        if (!tenant.IsSuperAdmin &&
-            (activeProgrammeCourses.Count == 0 || activeProgrammeCourses.Any(pc => pc.Programme?.UniversityId != tenant.UniversityId)))
+        var isAssignedSkillOsMentor = isSkillOsMentor &&
+            activeProgrammeCourses.Count == 0 &&
+            module.Course?.Instructor?.UserId == _userContext.UserId;
+
+        if (!isSuperAdmin && !isAssignedSkillOsMentor)
         {
-            return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+            var tenantResult = await InstituteTenantHelper.ResolveTenantContextAsync(
+                _userContext,
+                _users,
+                _userRoles,
+                _localizer,
+                cancellationToken);
+            if (tenantResult.IsError)
+            {
+                return tenantResult.Errors;
+            }
+
+            var tenant = tenantResult.Value;
+            if (activeProgrammeCourses.Count == 0 || activeProgrammeCourses.Any(pc => pc.Programme?.UniversityId != tenant.UniversityId))
+            {
+                return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+            }
         }
 
         var now = DateTime.UtcNow;

@@ -41,6 +41,11 @@ public class RemoveCohortMentorHandler : IRequestHandler<RemoveCohortMentorComma
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (!batchScope.HasCohort(request.CohortId))
+        {
+            return Error.NotFound(ErrorCodes.Cohort.NotFound, _localizer[ErrorCodes.Cohort.NotFound]);
+        }
 
         var cohort = await _cohortRepository.Get()
             .AsNoTracking()

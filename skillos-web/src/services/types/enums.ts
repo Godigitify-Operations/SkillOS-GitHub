@@ -34,6 +34,7 @@ export const MenuType = {
   ManageLearners: 107,
   ManageInstitutes: 108,
   ManageBatches: 109,
+  ManageMentors: 110,
 
   // Learner (2)
   LearnerDashboard: 201,

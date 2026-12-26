@@ -7,6 +7,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.Auth.DTOs;
+using SkillOS.Api.Shared;
 
 namespace SkillOS.Api.Features.Auth.Queries.GetMyPermissions;
 
@@ -21,6 +22,7 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
     private readonly IRolePermissionRepository _rolePermissionRepository;
     private readonly IUserPermissionRepository _userPermissionRepository;
     private readonly IMenuRepository _menuRepository;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
     private readonly ILogger<GetMyPermissionsHandler> _logger;
@@ -30,6 +32,7 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
         IRolePermissionRepository rolePermissionRepository,
         IUserPermissionRepository userPermissionRepository,
         IMenuRepository menuRepository,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer,
         ILogger<GetMyPermissionsHandler> logger)
@@ -38,6 +41,7 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
         _rolePermissionRepository = rolePermissionRepository;
         _userPermissionRepository = userPermissionRepository;
         _menuRepository = menuRepository;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
         _logger = logger;
@@ -96,6 +100,32 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
             foreach (var granted in perms.Where(p => p.IsGranted == PermissionStatus.Granted))
                 Grant(menuId, granted.Permission);
 
+        var isSkillOsMentor = roleIds.Contains(SystemRoles.SkillOSMentor)
+            && !roleIds.Contains(SystemRoles.Administrator)
+            && !roleIds.Contains(SystemRoles.InstituteAdmin)
+            && !roleIds.Contains(SystemRoles.Instructor);
+
+        var batchScope = await _instructorBatchScope.ResolveAsync(null, cancellationToken);
+        if (batchScope.IsBatchScoped &&
+            effective.TryGetValue((int)MenuTypes.InstituteProgrammes, out var programmePerms))
+        {
+            programmePerms.RemoveWhere(p => p != PermissionType.View);
+            if (programmePerms.Count == 0)
+            {
+                effective.Remove((int)MenuTypes.InstituteProgrammes);
+            }
+        }
+
+        if (isSkillOsMentor)
+        {
+            effective.Remove((int)MenuTypes.InstituteDashboard);
+            effective.Remove((int)MenuTypes.InstituteProgrammes);
+            effective.Remove((int)MenuTypes.InstituteStudents);
+            effective.Remove((int)MenuTypes.InstituteContests);
+            effective.Remove((int)MenuTypes.InstituteReports);
+            effective.Remove((int)MenuTypes.InstituteSettings);
+        }
+
         var menuIds = effective.Keys.ToList();
         var rows = menuIds.Count == 0
             ? new List<MenuRow>()
@@ -144,6 +174,8 @@ public class GetMyPermissionsHandler : IRequestHandler<GetMyPermissionsQuery, Er
         {
             UserId = userId,
             UserName = _userContext.UserName,
+            IsBatchScopedInstructor = batchScope.IsBatchScoped,
+            IsSkillOsMentor = isSkillOsMentor,
             Modules = modules
         };
     }

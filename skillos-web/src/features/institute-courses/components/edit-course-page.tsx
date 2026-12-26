@@ -32,7 +32,7 @@ import { ImageDropZone } from "@/components/shared/image-drop-zone";
 import { useCoursesBasePath } from "../hooks/use-courses-base-path";
 import { SkillOsCourseForm } from "@/features/courses/components/admin/skillos-course-form";
 import { useAdminCourseDetail } from "@/features/courses/hooks/use-courses";
-import { ADMIN_COURSES_PATH } from "@/lib/routes";
+import { ADMIN_COURSES_PATH, MENTOR_COURSES_PATH } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
 import { CohortStatus } from "@/services/cohorts-api";
 import { useCohorts } from "@/features/cohorts/data/queries";
@@ -80,7 +80,9 @@ export function EditCoursePage({ slug }: EditCoursePageProps) {
   const { data: metadata } = useCourseMetadata();
 
   const isSkillOsCourse =
-    coursesBasePath === ADMIN_COURSES_PATH && Boolean(course) && !course?.departmentId;
+    (coursesBasePath === ADMIN_COURSES_PATH || coursesBasePath === MENTOR_COURSES_PATH) &&
+    Boolean(course) &&
+    !course?.departmentId;
   const {
     data: adminCourse,
     isLoading: isAdminCourseLoading,
@@ -277,20 +279,20 @@ function EditCourseForm({
 
     const parsed = isSkillOsCourse
       ? baseCourseSchema.safeParse({
-          title,
-          courseCode,
-          durationWeeks: Number(durationWeeks) || 0,
-          totalHours: Number(totalHours) || 0,
-        })
+        title,
+        courseCode,
+        durationWeeks: Number(durationWeeks) || 0,
+        totalHours: Number(totalHours) || 0,
+      })
       : universityCourseSchema.safeParse({
-          title,
-          courseCode,
-          departmentId: Number(departmentId) || 0,
-          semester: Number(semester) || 0,
-          credits: Number(credits) || 0,
-          durationWeeks: Number(durationWeeks) || 0,
-          totalHours: Number(totalHours) || 0,
-        });
+        title,
+        courseCode,
+        departmentId: Number(departmentId) || 0,
+        semester: Number(semester) || 0,
+        credits: Number(credits) || 0,
+        durationWeeks: Number(durationWeeks) || 0,
+        totalHours: Number(totalHours) || 0,
+      });
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};

@@ -1,6 +1,7 @@
 import { createActivityLogsApi } from "@/services/activity-logs-api";
 import { createAdminInstitutesApi } from "@/services/admin-institutes-api";
 import { createAdminLearnersApi } from "@/services/admin-learners-api";
+import { createAdminMentorsApi } from "@/services/admin-mentors-api";
 import { createAuthApi } from "@/services/auth-api";
 import { createCodeStudioApi } from "@/services/code-studio-api";
 import { createCohortsApi } from "@/services/cohorts-api";
@@ -55,6 +56,7 @@ export const api = {
   instituteReports: createInstituteReportsApi(directHttp),
   instituteSubmissions: createInstituteSubmissionsApi(directHttp),
   adminInstitutes: createAdminInstitutesApi(directHttp),
+  adminMentors: createAdminMentorsApi(directHttp),
   activityLogs: createActivityLogsApi(directHttp),
   instituteStudents: createInstituteStudentsApi(directHttp),
   adminLearners: createAdminLearnersApi(directHttp),

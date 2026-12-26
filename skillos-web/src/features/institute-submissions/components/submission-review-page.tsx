@@ -23,7 +23,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/lib/auth/use-session";
-import { ADMIN_SUBMISSIONS_PATH, INSTITUTE_SUBMISSIONS_PATH, adminSubmissionPath, instituteSubmissionPath } from "@/lib/routes";
+import {
+  ADMIN_SUBMISSIONS_PATH,
+  INSTITUTE_SUBMISSIONS_PATH,
+  MENTOR_PATH,
+  MENTOR_SUBMISSIONS_PATH,
+  adminSubmissionPath,
+  instituteSubmissionPath,
+  mentorSubmissionPath,
+} from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/errors";
 import { MenuType, PermissionType } from "@/services/types/enums";
@@ -53,6 +61,7 @@ export function SubmissionReviewPage({ submissionId }: { submissionId: string })
   const router = useRouter();
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith(ADMIN_SUBMISSIONS_PATH);
+  const isMentorRoute = pathname.startsWith(MENTOR_PATH);
   const searchParams = useSearchParams();
   const requestedSource = searchParams.get("source");
   const source: InstituteSubmissionSource = requestedSource === "Contest" ? "Contest" : "LearnerWork";
@@ -126,9 +135,18 @@ export function SubmissionReviewPage({ submissionId }: { submissionId: string })
       onReloadLatest={async () => (await detailQuery.refetch()).data}
       isReloading={detailQuery.isFetching}
       onNavigateNext={(nextId, nextSource) => {
-        const target = isAdminRoute ? adminSubmissionPath(nextId) : instituteSubmissionPath(nextId);
+        const target = isAdminRoute
+          ? adminSubmissionPath(nextId)
+          : isMentorRoute
+            ? mentorSubmissionPath(nextId)
+            : instituteSubmissionPath(nextId);
+        const defaultBackPath = isAdminRoute
+          ? ADMIN_SUBMISSIONS_PATH
+          : isMentorRoute
+            ? MENTOR_SUBMISSIONS_PATH
+            : INSTITUTE_SUBMISSIONS_PATH;
         const params = new URLSearchParams({ source: nextSource });
-        if (backHref !== (isAdminRoute ? ADMIN_SUBMISSIONS_PATH : INSTITUTE_SUBMISSIONS_PATH)) params.set("from", backHref);
+        if (backHref !== defaultBackPath) params.set("from", backHref);
         router.push(
           `${target}?${params.toString()}`,
         );

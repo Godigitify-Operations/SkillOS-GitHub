@@ -22,6 +22,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
     private readonly IStudentInvitationRepository _studentInvitations;
     private readonly IUserRepository _users;
     private readonly IUserRoleRepository _userRoles;
+    private readonly IInstructorBatchScope _instructorBatchScope;
     private readonly UserContext _userContext;
     private readonly IStringLocalizer _localizer;
 
@@ -35,6 +36,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         IStudentInvitationRepository studentInvitations,
         IUserRepository users,
         IUserRoleRepository userRoles,
+        IInstructorBatchScope instructorBatchScope,
         UserContext userContext,
         IStringLocalizer localizer)
     {
@@ -47,6 +49,7 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         _studentInvitations = studentInvitations;
         _users = users;
         _userRoles = userRoles;
+        _instructorBatchScope = instructorBatchScope;
         _userContext = userContext;
         _localizer = localizer;
     }
@@ -63,6 +66,11 @@ public class UpdateProgrammeHandler : IRequestHandler<UpdateProgrammeCommand, Er
         }
 
         var tenant = tenantResult.Value;
+        var batchScope = await _instructorBatchScope.ResolveAsync(tenant.UniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped)
+        {
+            return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+        }
 
         var entity = await _programmes.Get()
             .AsTracking()

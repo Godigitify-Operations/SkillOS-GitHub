@@ -124,8 +124,28 @@ export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
 export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
 export const INSTITUTE_REPORTS_PATH = "/institute-admin/reports";
 export const INSTITUTE_SUBMISSIONS_PATH = "/institute-admin/submissions";
+
+export const MENTOR_PATH = "/mentor";
+export const MENTOR_PROGRAMMES_PATH = "/mentor/programmes";
+export const MENTOR_COURSES_PATH = "/mentor/courses";
+export const MENTOR_NEW_COURSE_PATH = "/mentor/courses/new";
+export const MENTOR_STUDENTS_PATH = "/mentor/students";
+export const MENTOR_CONTESTS_PATH = "/mentor/contests";
+export const MENTOR_REPORTS_PATH = "/mentor/reports";
+export const MENTOR_SUBMISSIONS_PATH = "/mentor/submissions";
+
+export function toMentorPortalRoute(route: string): string {
+  if (route === INSTITUTE_ADMIN_PATH) return MENTOR_PATH;
+  if (route.startsWith(`${INSTITUTE_ADMIN_PATH}/`)) {
+    return `${MENTOR_PATH}${route.slice(INSTITUTE_ADMIN_PATH.length)}`;
+  }
+  return route;
+}
 export function instituteSubmissionPath(id: string): string {
   return `${INSTITUTE_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
+}
+export function mentorSubmissionPath(id: string): string {
+  return `${MENTOR_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`;
 }
 
 export function instituteReportPath(reportId: string): string {

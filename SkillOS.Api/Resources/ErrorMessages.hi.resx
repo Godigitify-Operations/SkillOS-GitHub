@@ -860,4 +860,22 @@
   <data name="ADMLRN_006" xml:space="preserve">
     <value>रोल नंबर केवल संस्थान द्वारा आमंत्रित छात्रों को ही दिया जा सकता है।</value>
   </data>
+  <data name="COURSE_026" xml:space="preserve">
+    <value>इस कोर्स में पहले से ही एक मेंटर नियुक्त है। SkillOS कोर्स में केवल एक मेंटर नियुक्त किया जा सकता है।</value>
+  </data>
+  <data name="COURSE_027" xml:space="preserve">
+    <value>आप इस विश्वविद्यालय में छात्रों को आमंत्रित नहीं कर सकते।</value>
+  </data>
+  <data name="COURSE_028" xml:space="preserve">
+    <value>आप केवल अपने निर्धारित बैच में ही छात्रों को आमंत्रित कर सकते हैं।</value>
+  </data>
+  <data name="ADMMNT_001" xml:space="preserve">
+    <value>मेंटर आमंत्रण नहीं मिला।</value>
+  </data>
+  <data name="ADMMNT_002" xml:space="preserve">
+    <value>मेंटर नहीं मिला।</value>
+  </data>
+  <data name="ADMMNT_003" xml:space="preserve">
+    <value>डिफ़ॉल्ट SkillOS प्रशिक्षक को हटाया नहीं जा सकता।</value>
+  </data>
 </root>

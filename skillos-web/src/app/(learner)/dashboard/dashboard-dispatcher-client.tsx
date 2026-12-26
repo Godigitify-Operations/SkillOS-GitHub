@@ -10,7 +10,13 @@ import { useSession } from "@/lib/auth/use-session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { MenuType } from "@/services/types/enums";
-import { ADMIN_PATH, INSTITUTE_COURSES_PATH, ONBOARDING_PATH } from "@/lib/routes";
+import {
+  ADMIN_PATH,
+  INSTITUTE_ADMIN_PATH,
+  INSTITUTE_COURSES_PATH,
+  ONBOARDING_PATH,
+  toMentorPortalRoute,
+} from "@/lib/routes";
 
 function DashboardSkeleton() {
   return (
@@ -128,10 +134,11 @@ function DashboardSkeleton() {
  */
 export function DashboardDispatcherClient() {
   const router = useRouter();
-  const { user, navigation, canSeeMenu, isPending } = useSession();
+  const { user, navigation, canSeeMenu, isBatchScopedInstructor, isSkillOsMentor, isPending } = useSession();
 
   // 1. Role & Permission Discovery from effective permissions
   const isAdmin = canSeeMenu(MenuType.AdminDashboard);
+  const isMentorPortal = !isAdmin && (isBatchScopedInstructor || isSkillOsMentor);
   const consoleRoute = navigation.console
     .flatMap((group) => group.rows)
     .find((row) => row.route)?.route;
@@ -170,14 +177,17 @@ export function DashboardDispatcherClient() {
     }
 
     if (isInstituteUser) {
-      router.replace(consoleRoute || INSTITUTE_COURSES_PATH);
+      const target = canSeeMenu(MenuType.InstituteDashboard)
+        ? INSTITUTE_ADMIN_PATH
+        : consoleRoute || INSTITUTE_COURSES_PATH;
+      router.replace(isMentorPortal ? toMentorPortalRoute(target) : target);
       return;
     }
 
     if (shouldResumeOnboarding) {
       router.replace(ONBOARDING_PATH);
     }
-  }, [isLoading, isAdmin, isInstituteUser, consoleRoute, shouldResumeOnboarding, router]);
+  }, [isLoading, isAdmin, isInstituteUser, isMentorPortal, consoleRoute, shouldResumeOnboarding, canSeeMenu, router]);
 
   // While loading or performing role/onboarding dispatch, show the layout skeleton
   if (isLoading || isAdmin || isInstituteUser || shouldResumeOnboarding) {

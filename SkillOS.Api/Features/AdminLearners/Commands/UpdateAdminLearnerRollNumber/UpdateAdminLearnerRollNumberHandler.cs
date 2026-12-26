@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using SkillOS.Api.Features.AdminLearners.Shared;
 using SkillOS.Api.Shared;
 using SkillOS.Domain.Common;
+using SkillOS.Domain.Enum;
 using SkillOS.Persistance.Interfaces;
 using SkillOS.Services.Errors;
 
@@ -12,9 +13,11 @@ namespace SkillOS.Api.Features.AdminLearners.Commands.UpdateAdminLearnerRollNumb
 
 public sealed class UpdateAdminLearnerRollNumberHandler(
     ILearnerRepository learners,
+    ICohortMemberRepository cohortMembers,
     IStudentInvitationRepository invitations,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer)
     : IRequestHandler<UpdateAdminLearnerRollNumberCommand, ErrorOr<Success>>
@@ -30,6 +33,8 @@ public sealed class UpdateAdminLearnerRollNumberHandler(
             return tenantResult.Errors;
         }
 
+        var batchScope = await instructorBatchScope.ResolveAsync(tenantResult.Value.UniversityId, cancellationToken);
+
         var trimmedRoll = string.IsNullOrWhiteSpace(request.RollNumber)
             ? null
             : request.RollNumber.Trim();
@@ -42,6 +47,13 @@ public sealed class UpdateAdminLearnerRollNumberHandler(
             AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, invite.UniversityId, localizer) is { } inviteForbidden)
         {
             return inviteForbidden;
+        }
+
+        if (invite is not null && batchScope.IsBatchScoped && (!invite.CohortId.HasValue || !batchScope.HasCohort(invite.CohortId.Value)))
+        {
+            return Error.NotFound(
+                ErrorCodes.AdminLearner.LearnerNotFound,
+                localizer[ErrorCodes.AdminLearner.LearnerNotFound]);
         }
 
         if (invite is null)
@@ -61,6 +73,22 @@ public sealed class UpdateAdminLearnerRollNumberHandler(
             if (AdminLearnerTenantGuard.CheckUniversityAccess(tenantResult.Value, learner.UniversityId, localizer) is { } learnerForbidden)
             {
                 return learnerForbidden;
+            }
+
+            if (batchScope.IsBatchScoped)
+            {
+                var inAssignedBatch =
+                    (learner.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(learner.CohortId.Value)) ||
+                    await cohortMembers.Get().AnyAsync(
+                        m => m.LearnerId == learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active &&
+                             batchScope.AssignedCohortIds.Contains(m.CohortId),
+                        cancellationToken);
+                if (!inAssignedBatch)
+                {
+                    return Error.NotFound(
+                        ErrorCodes.AdminLearner.LearnerNotFound,
+                        localizer[ErrorCodes.AdminLearner.LearnerNotFound]);
+                }
             }
 
             var email = learner.User?.Email?.ToLowerInvariant();

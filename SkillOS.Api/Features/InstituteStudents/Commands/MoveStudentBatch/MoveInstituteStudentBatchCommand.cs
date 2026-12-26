@@ -20,6 +20,7 @@ public sealed class MoveInstituteStudentBatchHandler(
     IStudentInvitationRepository invitations,
     IUserRepository users,
     IUserRoleRepository userRoles,
+    IInstructorBatchScope instructorBatchScope,
     UserContext userContext,
     IStringLocalizer localizer)
     : IRequestHandler<MoveInstituteStudentBatchCommand, ErrorOr<Success>>
@@ -35,11 +36,12 @@ public sealed class MoveInstituteStudentBatchHandler(
             return tenantResult.Errors;
         }
         var tenant = tenantResult.Value;
+        var batchScope = await instructorBatchScope.ResolveAsync(tenant.UniversityId, cancellationToken);
 
         var targetCohort = await cohorts.Get()
             .FirstOrDefaultAsync(c => c.Id == request.TargetCohortId && !c.IsDeleted, cancellationToken);
 
-        if (targetCohort == null)
+        if (targetCohort == null || !batchScope.HasCohort(targetCohort.Id))
         {
             return Error.NotFound(ErrorCodes.Cohort.TargetNotFound, localizer[ErrorCodes.Cohort.TargetNotFound]);
         }
@@ -68,6 +70,20 @@ public sealed class MoveInstituteStudentBatchHandler(
                 return Error.Forbidden(
                     ErrorCodes.Tenant.AccountNotAssociatedWithInstitute,
                     localizer[ErrorCodes.Tenant.AccountNotAssociatedWithInstitute]);
+            }
+
+            if (batchScope.IsBatchScoped)
+            {
+                var inAssignedBatch =
+                    (learner.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(learner.CohortId.Value)) ||
+                    await cohortMembers.Get().AnyAsync(
+                        m => m.LearnerId == learner.Id && !m.IsDeleted && m.Status == CohortMemberStatus.Active &&
+                             batchScope.AssignedCohortIds.Contains(m.CohortId),
+                        cancellationToken);
+                if (!inAssignedBatch)
+                {
+                    return Error.NotFound(ErrorCodes.User.NotFound, "Student record not found.");
+                }
             }
 
             if (learner.CohortId == targetCohort.Id)
@@ -139,6 +155,11 @@ public sealed class MoveInstituteStudentBatchHandler(
             return Error.Forbidden(
                 ErrorCodes.Tenant.AccountNotAssociatedWithInstitute,
                 localizer[ErrorCodes.Tenant.AccountNotAssociatedWithInstitute]);
+        }
+
+        if (batchScope.IsBatchScoped && (!invitation.CohortId.HasValue || !batchScope.HasCohort(invitation.CohortId.Value)))
+        {
+            return Error.NotFound("InstituteStudents.NotFound", "Student or invitation not found.");
         }
 
         if (invitation.CohortId == targetCohort.Id)

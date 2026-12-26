@@ -40,6 +40,11 @@ public class CreateCohortHandler : IRequestHandler<CreateCohortCommand, ErrorOr<
             return scopeResult.Errors;
         }
         var scopedUniversityId = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(scopedUniversityId, cancellationToken);
+        if (batchScope.IsBatchScoped)
+        {
+            return Error.Forbidden(ErrorCodes.User.Forbidden, _localizer[ErrorCodes.User.Forbidden]);
+        }
 
         // Every caller is pinned to one university, so only University cohorts in that
         // university can be created here; public cohorts have no institute to belong to.

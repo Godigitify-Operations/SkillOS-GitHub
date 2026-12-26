@@ -28,6 +28,7 @@ import {
   INSTITUTE_STUDENTS_PATH,
   INSTITUTE_SUBMISSIONS_PATH,
   STUDENT_SUBMISSIONS_PATH,
+  toMentorPortalRoute,
 } from "@/lib/routes";
 import { MenuType } from "@/services/types/enums";
 import type { NavRow } from "@/lib/auth/navigation";
@@ -63,6 +64,7 @@ const SUPER_ADMIN_MENU_ORDER: readonly number[] = [
   MenuType.ManageBatches,
   MenuType.InstituteProgrammes,
   MenuType.InstituteCourses,
+  MenuType.ManageMentors,
   MenuType.InstituteContests,
   MenuType.InstituteSubmissions,
   MenuType.ManageRoles,
@@ -227,8 +229,9 @@ function NavSkeleton() {
 }
 
 export function SidebarNav({ onNavigate }: Props) {
-  const { navigation, canSeeMenu, isLoading } = useSession();
+  const { navigation, canSeeMenu, isBatchScopedInstructor, isSkillOsMentor, isLoading } = useSession();
   const isSuperAdmin = canSeeMenu(MenuType.AdminDashboard);
+  const isMentorPortal = !isSuperAdmin && (isBatchScopedInstructor || isSkillOsMentor);
 
   const isHiddenRow = (row: NavRow) =>
     row.route === "/code-studio" ||
@@ -252,7 +255,9 @@ export function SidebarNav({ onNavigate }: Props) {
                 ? ADMIN_CONTESTS_PATH
                 : isSuperAdmin && row.route === INSTITUTE_SUBMISSIONS_PATH
                   ? ADMIN_SUBMISSIONS_PATH
-                  : row.route,
+                  : isMentorPortal && row.route
+                    ? toMentorPortalRoute(row.route)
+                    : row.route,
         children: resolveRows(row.children),
       }));
 

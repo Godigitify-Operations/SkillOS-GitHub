@@ -46,10 +46,16 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             return scopeResult.Errors;
         }
         var tenant = scopeResult.Value;
+        var batchScope = await _tenantScope.ResolveInstructorBatchScopeAsync(tenant.UniversityId, cancellationToken);
 
         var baseQuery = _cohortRepository.Get()
             .AsNoTracking()
             .Where(c => !c.IsDeleted && (tenant.IsSuperAdmin || c.UniversityId == tenant.UniversityId));
+
+        if (batchScope.IsBatchScoped)
+        {
+            baseQuery = baseQuery.Where(c => batchScope.AssignedCohortIds.Contains(c.Id));
+        }
 
         var statusCounts = await baseQuery
             .GroupBy(c => c.Status)
@@ -62,7 +68,8 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 m.Status == CohortMemberStatus.Active &&
                 m.Cohort != null &&
                 !m.Cohort.IsDeleted &&
-                (tenant.IsSuperAdmin || m.Cohort.UniversityId == tenant.UniversityId))
+                (tenant.IsSuperAdmin || m.Cohort.UniversityId == tenant.UniversityId) &&
+                (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(m.CohortId)))
             .CountAsync(cancellationToken);
         var pendingStudentInvitesCount = await _studentInvitationRepository.Get()
             .AsNoTracking()
@@ -70,7 +77,8 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
                 si.Status == InvitationStatus.Pending &&
                 si.Cohort != null &&
                 !si.Cohort.IsDeleted &&
-                (tenant.IsSuperAdmin || si.Cohort.UniversityId == tenant.UniversityId))
+                (tenant.IsSuperAdmin || si.Cohort.UniversityId == tenant.UniversityId) &&
+                (!batchScope.IsBatchScoped || (si.CohortId.HasValue && batchScope.AssignedCohortIds.Contains(si.CohortId.Value))))
             .CountAsync(cancellationToken);
         var totalStudents = activeMembersCount + pendingStudentInvitesCount;
         var leadInstructorIds = await baseQuery
@@ -83,7 +91,8 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             .Where(cm => !cm.IsDeleted &&
                 cm.Cohort != null &&
                 !cm.Cohort.IsDeleted &&
-                (tenant.IsSuperAdmin || cm.Cohort.UniversityId == tenant.UniversityId))
+                (tenant.IsSuperAdmin || cm.Cohort.UniversityId == tenant.UniversityId) &&
+                (!batchScope.IsBatchScoped || batchScope.AssignedCohortIds.Contains(cm.CohortId)))
             .Select(cm => cm.InstructorId)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -279,8 +288,8 @@ public class GetCohortsHandler : IRequestHandler<GetCohortsQuery, ErrorOr<Cohort
             ? new Dictionary<Guid, int>()
             : await _mentorInvitationRepository.Get()
                 .AsNoTracking()
-                .Where(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && pagedCohortIds.Contains(mi.CohortId))
-                .GroupBy(mi => mi.CohortId)
+                .Where(mi => !mi.IsDeleted && mi.Status == InvitationStatus.Pending && mi.CohortId.HasValue && pagedCohortIds.Contains(mi.CohortId.Value))
+                .GroupBy(mi => mi.CohortId!.Value)
                 .Select(g => new { CohortId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.CohortId, x => x.Count, cancellationToken);
 

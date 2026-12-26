@@ -46,7 +46,7 @@ interface Props {
   onGlobalFilterChange: OnChangeFn<string>;
   columnFilters: ColumnFiltersState;
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
-  onCreateBatch: () => void;
+  onCreateBatch?: () => void;
   onAddStudent: (item: CohortListItemDto) => void;
   onAddMentor?: (item: CohortListItemDto) => void;
   onEditBatch: (item: CohortListItemDto) => void;
@@ -511,8 +511,12 @@ export function BatchesDataTable({
       headerClassName="bg-brand-tint/75 dark:bg-muted/40 [&_th]:!bg-transparent"
       emptyStateEntityName="batches"
       emptyStateHeading="No cohorts yet"
-      emptyStateDescription="Create your first academic batch or cohort to start enrolling students and assigning courses."
-      emptyStateActionLabel="Create a Batch"
+      emptyStateDescription={
+        onCreateBatch
+          ? "Create your first academic batch or cohort to start enrolling students and assigning courses."
+          : "No batches are assigned to you yet."
+      }
+      emptyStateActionLabel={onCreateBatch ? "Create a Batch" : undefined}
       onEmptyStateAction={onCreateBatch}
       renderMobileItem={(item) => (
         <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40">

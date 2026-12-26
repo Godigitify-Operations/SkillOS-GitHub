@@ -200,6 +200,10 @@ export const queryKeys = {
     list: (params: Record<string, unknown> = {}) => [...queryKeys.adminInstitutes.all(), "list", params] as const,
     detail: (id: string) => [...queryKeys.adminInstitutes.all(), "detail", id] as const,
   },
+  adminMentors: {
+    all: () => ["admin-mentors"] as const,
+    list: (params: Record<string, unknown> = {}) => [...queryKeys.adminMentors.all(), "list", params] as const,
+  },
   activityLogs: {
     all: () => ["activity-logs"] as const,
     list: (params: { page?: number; pageSize?: number } = {}) =>

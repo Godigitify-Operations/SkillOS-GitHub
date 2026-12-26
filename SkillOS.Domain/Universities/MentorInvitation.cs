@@ -11,9 +11,12 @@ public class MentorInvitation : AuditableGuidBase
     public Guid? UniversityId { get; set; }
     public University? University { get; set; }
 
-    public Guid CohortId { get; set; }
+    public Guid? CohortId { get; set; }
     public Cohort? Cohort { get; set; }
     public int? Semester { get; set; }
+
+    public Guid? CourseId { get; set; }
+    public Guid? InstructorId { get; set; }
 
     public string Email { get; set; } = string.Empty;
     public string? FullName { get; set; }
