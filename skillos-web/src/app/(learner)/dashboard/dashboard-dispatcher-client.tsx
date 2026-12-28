@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 import { useRouter } from "next/navigation";
 import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
@@ -134,12 +136,12 @@ function DashboardSkeleton() {
  */
 export function DashboardDispatcherClient() {
   const router = useRouter();
-  const [hasMounted, setHasMounted] = useState(false);
+  const hasMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const { user, navigation, canSeeMenu, isBatchScopedInstructor, isSkillOsMentor, isPending } = useSession();
-
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
 
   // 1. Role & Permission Discovery from effective permissions
   const isAdmin = canSeeMenu(MenuType.AdminDashboard);
