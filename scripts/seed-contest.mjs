@@ -11,9 +11,10 @@
 const API_BASE = (process.env.API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const WEB_BASE = (process.env.WEB_URL || "http://localhost:3000").replace(/\/+$/, "");
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "institute.admin@techlearns.com";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Institute#SkillOS@2026";
 const CONTEST_STATUS = process.env.CONTEST_STATUS || "upcoming";
+const CONTEST_SCOPE = process.env.CONTEST_SCOPE || "";
 let ACCESS_TOKEN = process.env.ACCESS_TOKEN || "";
 
 if (!ACCESS_TOKEN && (!ADMIN_EMAIL || !ADMIN_PASSWORD)) {
@@ -78,31 +79,36 @@ async function main() {
   let firstCohortId = batches[0]?.id || null;
   const firstBatchName = batches[0]?.name || "CSE-2026-A";
 
-  // 2. Invite a student into the institute (also creates the batch/cohort if none exist yet)
+  // 2. Invite a student into the institute (optional; skipped if caller has no university context)
   const studentEmail = `contest.student.${suffix}@example.com`;
-  console.log(`Inviting student ${studentEmail} (batch: ${firstBatchName})...`);
-  const inviteRes = await request("/institute/students/invite", {
-    method: "POST",
-    token,
-    body: {
-      cohortId: firstCohortId || undefined,
-      batchName: firstBatchName,
-      students: [
-        {
-          fullName: `Aarav Sharma ${suffix}`,
-          email: studentEmail,
-          rollNumber: `22CS${suffix}`,
-        },
-      ],
-    },
-  });
-  const invitedStudent = Array.isArray(inviteRes?.data) ? inviteRes.data[0] : inviteRes?.data;
+  let invitedStudent = null;
+  try {
+    console.log(`Inviting student ${studentEmail} (batch: ${firstBatchName})...`);
+    const inviteRes = await request("/institute/students/invite", {
+      method: "POST",
+      token,
+      body: {
+        cohortId: firstCohortId || undefined,
+        batchName: firstBatchName,
+        students: [
+          {
+            fullName: `Aarav Sharma ${suffix}`,
+            email: studentEmail,
+            rollNumber: `22CS${suffix}`,
+          },
+        ],
+      },
+    });
+    invitedStudent = Array.isArray(inviteRes?.data) ? inviteRes.data[0] : inviteRes?.data;
 
-  // Re-fetch cohorts if none existed prior to inviting
-  if (!firstCohortId) {
-    const refreshedBatches = await request("/institute/students/batches", { token });
-    batches = Array.isArray(refreshedBatches?.data) ? refreshedBatches.data : [];
-    firstCohortId = batches.find((b) => b.name === firstBatchName)?.id || batches[0]?.id || null;
+    // Re-fetch cohorts if none existed prior to inviting
+    if (!firstCohortId) {
+      const refreshedBatches = await request("/institute/students/batches", { token });
+      batches = Array.isArray(refreshedBatches?.data) ? refreshedBatches.data : [];
+      firstCohortId = batches.find((b) => b.name === firstBatchName)?.id || batches[0]?.id || null;
+    }
+  } catch (err) {
+    console.warn(`Skipping student invite (${err.message}).`);
   }
 
   // 3. Create a contest with ALL fields filled as per the Create Contest Wizard UI
@@ -122,7 +128,7 @@ async function main() {
       "1. Solve all 3 problems independently.\n2. Do not switch tabs or exit fullscreen.\n3. Partial credit is enabled for hidden test suites.",
     category: "placement",
     competencyTier: "Intermediate",
-    scope: "private",
+    scope: CONTEST_SCOPE || (firstCohortId ? "private" : "public"),
     domains: ["Data Structures & Algorithms", "Full Stack Web & APIs"],
     environments: ["Coding Sandbox", "SQL & Database Runner"],
     cohortIds: firstCohortId ? [firstCohortId] : [],
@@ -209,9 +215,12 @@ async function main() {
   console.log("Contest ID   :", createdContest?.id);
   console.log("Contest Slug :", createdContest?.slug || slug);
   console.log("Status       :", createdContest?.status || CONTEST_STATUS);
+  console.log("Learner URL  :", `${WEB_BASE}/contests/${createdContest?.slug || slug}`);
   console.log("Monitor URL  :", `${WEB_BASE}/institute-admin/contests/${createdContest?.slug || slug}`);
   console.log("Details URL  :", `${WEB_BASE}/institute-admin/contests/${createdContest?.slug || slug}/details`);
-  console.log("Student Email:", invitedStudent?.email || studentEmail);
+  if (invitedStudent?.email) {
+    console.log("Student Email:", invitedStudent.email);
+  }
   if (invitedStudent?.activationUrl) {
     console.log("Activation   :", invitedStudent.activationUrl);
   }
