@@ -14,7 +14,7 @@ export function SavedCoursesCard({ courses }: Props) {
   const course = courses[0];
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF7E6] p-5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(245,158,11,0.25)] sm:p-6">
+    <div className="flex h-full flex-col justify-between rounded-lg border border-[#DEE3FA] bg-[#FFF7E6] p-5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(245,158,11,0.25)] sm:p-6">
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">

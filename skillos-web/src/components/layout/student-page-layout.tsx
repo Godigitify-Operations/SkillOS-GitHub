@@ -18,8 +18,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useSession } from "@/lib/auth/use-session";
 import { comingSoon } from "@/lib/coming-soon";
 import {
-  CODE_STUDIO_PATH,
-  COLLABORATE_PATH,
   COMPILER_PATH,
   COURSES_PATH,
   DASHBOARD_PATH,
@@ -43,6 +41,7 @@ interface StudentPageLayoutProps {
   headerLeft?: React.ReactNode;
   fullWidth?: boolean;
   noPadding?: boolean;
+  lockViewport?: boolean;
   className?: string;
 }
 
@@ -70,11 +69,7 @@ const STUDENT_NAV_ITEMS: StudentNavItem[] = [
 
 function isStudentRouteActive(pathname: string, route: string): boolean {
   if (route === COURSES_PATH) {
-    return (
-      pathname.startsWith(COURSES_PATH) ||
-      pathname.startsWith(CODE_STUDIO_PATH) ||
-      pathname.startsWith(COLLABORATE_PATH)
-    );
+    return pathname.startsWith(COURSES_PATH);
   }
   if (route === STUDENT_CONTESTS_PATH) {
     return (
@@ -100,6 +95,7 @@ export function StudentPageLayout({
   headerLeft,
   fullWidth = false,
   noPadding = false,
+  lockViewport = false,
   className,
 }: StudentPageLayoutProps) {
   const pathname = usePathname();
@@ -110,13 +106,18 @@ export function StudentPageLayout({
   const visibleNavItems = isLoading
     ? STUDENT_NAV_ITEMS
     : STUDENT_NAV_ITEMS.filter(
-        (item) => item.menuType === undefined || canSeeMenu(item.menuType),
-      );
+      (item) => item.menuType === undefined || canSeeMenu(item.menuType),
+    );
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white font-sans text-slate-800 antialiased">
+    <div
+      className={cn(
+        "flex w-full flex-col overflow-x-clip bg-white font-sans text-slate-800 antialiased",
+        lockViewport ? "h-dvh overflow-hidden" : "min-h-screen",
+      )}
+    >
       {/* Top Horizontal Navbar */}
-      <header className="relative z-50 w-full shrink-0 bg-white py-2.5 shadow-[0_4px_20px_-6px_rgba(15,23,42,0.12)]">
+      <header className="relative z-50 w-full shrink-0 border-b border-slate-200/70 bg-white/95 py-2.5 backdrop-blur-sm">
         <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
           {/* Left: Mobile trigger + Brand Logo + Horizontal Nav Links */}
           <div className="flex min-w-0 items-center gap-3 lg:gap-6">
@@ -130,7 +131,7 @@ export function StudentPageLayout({
               <SheetContent side="left" className="w-72 bg-white p-0">
                 <SheetHeader className="border-b border-slate-200/80 px-5 py-4">
                   <SheetTitle className="flex items-center">
-                    <SkillOSLogo className="h-8" />
+                    <SkillOSLogo variant="emerald" className="h-8" />
                   </SheetTitle>
                 </SheetHeader>
                 <nav aria-label="Mobile Navigation" className="flex flex-col gap-1 p-3">
@@ -160,9 +161,9 @@ export function StudentPageLayout({
                         onClick={() => setMobileOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
+                          "flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors",
                           active
-                            ? "border-l-2 border-[#3546CA] bg-[#EEF2FF]/60 font-semibold text-[#3546CA]"
+                            ? "bg-[#E6F4EF] font-semibold text-[#0A4A3A]"
                             : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                         )}
                       >
@@ -180,7 +181,7 @@ export function StudentPageLayout({
               className="flex shrink-0 items-center transition-opacity hover:opacity-90"
               aria-label="SkillOS — home"
             >
-              <SkillOSLogo className="h-8 sm:h-9" />
+              <SkillOSLogo variant="emerald" className="h-8 sm:h-9" />
             </Link>
 
             {headerLeft ? (
@@ -188,7 +189,7 @@ export function StudentPageLayout({
             ) : (
               <nav
                 aria-label="Student Navigation"
-                className="hidden items-center gap-5 lg:ml-6 lg:flex"
+                className="hidden items-center gap-6 lg:ml-6 lg:flex"
               >
                 {visibleNavItems.map((item) => {
                   const active = isStudentRouteActive(pathname, item.route);
@@ -201,7 +202,7 @@ export function StudentPageLayout({
                         key={item.id}
                         type="button"
                         onClick={() => comingSoon(item.label)}
-                        className="inline-flex cursor-pointer items-center border-b-2 border-transparent px-1 py-1.5 text-[14px] font-medium whitespace-nowrap text-slate-600 transition-colors hover:text-[#3546CA]"
+                        className="inline-flex cursor-pointer items-center px-2 py-1.5 text-[14px] font-medium whitespace-nowrap text-slate-600 transition-colors hover:text-[#0A4A3A]"
                       >
                         {item.label}
                       </button>
@@ -213,10 +214,10 @@ export function StudentPageLayout({
                       href={item.route}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex items-center border-b-2 px-1 py-1.5 text-[14px] whitespace-nowrap transition-colors",
+                        "inline-flex items-center px-2 py-1.5 text-[14px] whitespace-nowrap transition-colors",
                         active
-                          ? "border-[#3546CA] font-semibold text-[#3546CA]"
-                          : "border-transparent font-medium text-slate-600 hover:text-[#3546CA]",
+                          ? "font-semibold text-[#0A4A3A]"
+                          : "font-medium text-slate-600 hover:text-[#0A4A3A]",
                       )}
                     >
                       {item.label}
@@ -233,16 +234,16 @@ export function StudentPageLayout({
               type="button"
               aria-label={searchPlaceholder}
               onClick={() => setSearchOpen(true)}
-              className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-[#E6F4EF] hover:text-[#0A4A3A]"
             >
-              <Search className="size-4 text-slate-700" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="size-4" strokeWidth={1.85} aria-hidden="true" />
             </button>
             <Link
               href={NOTIFICATIONS_PATH}
-              className="relative flex size-9 items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-slate-200/70"
+              className="relative flex size-9 items-center justify-center rounded-full bg-slate-100/80 text-slate-700 transition-colors hover:bg-[#E6F4EF] hover:text-[#0A4A3A]"
               aria-label="Notifications"
             >
-              <Bell className="size-4 text-slate-700" strokeWidth={1.75} />
+              <Bell className="size-4" strokeWidth={1.85} />
             </Link>
 
             <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true" />
@@ -256,6 +257,7 @@ export function StudentPageLayout({
       <main
         className={cn(
           "min-w-0 flex-1",
+          lockViewport && "min-h-0 overflow-hidden",
           noPadding ? "" : "px-4 py-6 sm:px-6",
           className,
         )}

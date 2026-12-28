@@ -1,10 +1,12 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { LearnerCourseResponse } from "@/services/learner-courses-api";
 import type { CourseDetailsDto, LessonDto } from "@/services/courses-api";
 import { useCourses, useUniversityCourses } from "@/features/courses/hooks/use-courses";
+import { CourseCertificateCard } from "@/features/courses/components/details/course-certificate-card";
+import { CourseDetailHeroBanner } from "@/features/courses/components/details/course-detail-hero-banner";
+import { CourseSidebarTestimonialCard } from "@/features/courses/components/details/course-sidebar-testimonial-card";
 import { ProfessionalFaqSection } from "@/features/courses/components/professional/professional-faq-section";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,14 +17,11 @@ import { COURSE_LEARNING_FAQS } from "../data/course-learning-faqs";
 import { useCourseLearningQuery } from "../hooks/use-course-learning";
 import { sortedModules } from "../utils/course-learning";
 import { CourseCarouselSection, toCourseCardModel } from "./course-carousel-section";
-import { CourseHeroBanner } from "./course-hero-banner";
 import { CurriculumTab } from "./curriculum-tab";
 import { AnnouncementsTab, AssignmentsTab, GradesTab, LabsTab, ResourcesTab } from "./course-work-tabs";
-import { FloatingCourseCard } from "./floating-course-card";
 import { LessonPlayer } from "./lesson-player";
 import { TestimonialsSection } from "./testimonials-section";
 import { WhatYouWillLearnBox } from "./what-you-will-learn-box";
-import { FluidArrowRight } from "@/utils/fluid_arrow";
 
 type TabKey = "curriculum" | "labs" | "assignments" | "resources" | "grades" | "announcements";
 
@@ -75,8 +74,8 @@ function BodySkeleton() {
                   <Skeleton className="mt-1.5 w-7 flex-1 rounded-sm opacity-60" />
                 )}
               </div>
-              <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#E1E7FA] bg-[#F7F9FF]">
-                <div className="flex items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-3.5">
+              <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#D5ECE3] bg-[#F4FAF7]">
+                <div className="flex items-center justify-between gap-3 border-b border-[#E0F0E9] px-5 py-3.5">
                   <div className="space-y-1.5">
                     <Skeleton className="h-4 w-32 rounded-md" />
                     <Skeleton className="h-3 w-44 rounded-md" />
@@ -134,11 +133,6 @@ export function CourseLearningPage({
   const { data: skillOsCatalog } = useCourses({ page: 1, pageSize: 12 });
   const { data: universityCatalog } = useUniversityCourses({ page: 1, pageSize: 12 }, isUniversity);
 
-  const recommendedSkillOsCourse = useMemo(() => {
-    const items = skillOsCatalog?.items ?? [];
-    return items.find((c) => c.slug !== course.slug);
-  }, [skillOsCatalog, course.slug]);
-
   const otherUniversityCourses = useMemo(() => {
     const items = universityCatalog?.items?.items ?? [];
     const uniName = universityCatalog?.universityName || course.universityName || "University";
@@ -156,22 +150,6 @@ export function CourseLearningPage({
 
   const [tab, setTab] = useState<TabKey>("curriculum");
   const modules = useMemo(() => sortedModules(course.modules), [course.modules]);
-  const heroRef = useRef<HTMLDivElement>(null);
-  const [heroLift, setHeroLift] = useState(270);
-
-  useEffect(() => {
-    const el = heroRef.current;
-    if (!el) return;
-    const update = () => {
-      // Anchor card top slightly below the breadcrumb / aligned with the hero heading (~92px below top)
-      // tab bar (52px) + grid pt-6 (24px) - desired top gap (92px) = -16px
-      setHeroLift(Math.max(0, Math.round(el.getBoundingClientRect().height - 16)));
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   const { allLessons, completedCount, nextLesson, progressPct } = useMemo(() => {
     const lessons = modules.flatMap((m) => m.lessons ?? []);
@@ -207,53 +185,95 @@ export function CourseLearningPage({
 
   return (
     <div className="flex flex-col pb-12">
-      <div ref={heroRef}>
-        <CourseHeroBanner
-          course={course}
-          modulesCount={modules.length}
-          actions={
-            learning && (
-              <div className="flex flex-wrap items-center gap-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (nextLesson) {
-                      setPlaying(nextLesson);
-                    } else {
-                      setTab("curriculum");
-                    }
-                  }}
-                  className="group/cta inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#c2410c] to-[#ea580c] px-7 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-95"
-                >
-                  <span>
-                    {completedCount === 0
-                      ? "Start learning"
-                      : completedCount >= allLessons.length
-                        ? "Review course"
-                        : "Continue learning"}
-                  </span>
-                  <FluidArrowRight
-                    size={16}
-                    strokeWidth={2.2}
-                    className="transition-transform group-hover/cta:translate-x-0.5"
-                  />
-                </button>
+      <div className="mx-auto w-full max-w-[1220px] px-4 pt-10 sm:px-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-5">
+            <CourseDetailHeroBanner
+              course={course}
+              modulesCount={modules.length}
+              lessonsCount={allLessons.length}
+              problemsCount={labsCount + assignmentsCount || undefined}
+              progressPct={progressPct}
+              showProgress={true}
+              ctaLabel={
+                allLessons.length > 0 && completedCount >= allLessons.length
+                  ? "Review"
+                  : "Resume"
+              }
+              onCtaClick={() => {
+                if (nextLesson) {
+                  setPlaying(nextLesson);
+                } else {
+                  setTab("curriculum");
+                }
+              }}
+            />
 
-                <div className="flex flex-col leading-snug">
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-400">
-                    <Check className="size-3.5" strokeWidth={2.75} aria-hidden="true" />
-                    You&apos;re enrolled
-                  </span>
-                  <span className="text-xs text-slate-300/90">
-                    {allLessons.length > 0 && completedCount > 0
-                      ? `Lifetime access · ${progressPct}% complete (${completedCount}/${allLessons.length})`
-                      : "Lifetime access"}
-                  </span>
+            {isPending ? (
+              <BodySkeleton />
+            ) : isError || !learning ? (
+              <QueryErrorState
+                what="your progress in this course"
+                onRetry={() => refetch()}
+                isRetrying={isRefetching}
+              />
+            ) : (
+              <Tabs
+                value={tab}
+                onValueChange={(value) => setTab(value as TabKey)}
+                className="w-full gap-5"
+              >
+                <div className="border-b border-[#E6EBF0]">
+                  <TabsList
+                    variant="line"
+                    aria-label="Course sections"
+                    className="flex h-auto w-full flex-nowrap items-center justify-start gap-6 overflow-x-auto rounded-none border-0 bg-transparent p-0 shadow-none group-data-horizontal/tabs:h-auto"
+                  >
+                    {tabs.map((t) => (
+                      <TabsTrigger
+                        key={t.key}
+                        value={t.key}
+                        className="relative h-11 shrink-0 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-0 text-[14px] font-medium whitespace-nowrap text-[#5A6661] shadow-none outline-none ring-0 transition-colors after:hidden hover:text-[#1C2421] focus-visible:ring-0 data-active:border-[#0F7A5F] data-active:border-t-0 data-active:border-x-0 data-active:bg-transparent data-active:font-semibold data-active:text-[#0F7A5F] data-active:shadow-none data-active:ring-0"
+                      >
+                        {t.label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
                 </div>
-              </div>
-            )
-          }
-        />
+
+                <div className="min-w-0">
+                  <TabsContent value="curriculum" className="mt-0 flex flex-col gap-6">
+                    <WhatYouWillLearnBox course={course} />
+                    <CurriculumTab modules={modules} learning={learning} onPlay={setPlaying} />
+                  </TabsContent>
+                  <TabsContent value="labs" className="mt-0">
+                    <LabsTab items={learning.items} />
+                  </TabsContent>
+                  <TabsContent value="assignments" className="mt-0">
+                    <AssignmentsTab items={learning.items} />
+                  </TabsContent>
+                  <TabsContent value="resources" className="mt-0">
+                    <ResourcesTab resources={learning.resources} modules={modules} />
+                  </TabsContent>
+                  <TabsContent value="grades" className="mt-0">
+                    <GradesTab items={learning.items} />
+                  </TabsContent>
+                  <TabsContent value="announcements" className="mt-0">
+                    <AnnouncementsTab announcements={learning.announcements} />
+                  </TabsContent>
+                </div>
+              </Tabs>
+            )}
+          </div>
+
+          <aside className="flex flex-col gap-5">
+            <CourseCertificateCard
+              badgeText={isUniversity ? "Included in program" : "Included in premium"}
+              hiringCourse={!isUniversity ? course : undefined}
+            />
+            <CourseSidebarTestimonialCard course={course} />
+          </aside>
+        </div>
       </div>
 
       <Dialog
@@ -279,123 +299,32 @@ export function CourseLearningPage({
         </DialogContent>
       </Dialog>
 
-      {isPending ? (
-        <div className="mx-auto w-full max-w-[1220px] px-4 pt-6 sm:px-6">
-          <BodySkeleton />
-        </div>
-      ) : isError || !learning ? (
-        <div className="mx-auto w-full max-w-[1220px] px-4 pt-6 sm:px-6">
-          <QueryErrorState what="your progress in this course" onRetry={() => refetch()} isRetrying={isRefetching} />
-        </div>
-      ) : (
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value as TabKey)}
-          className="w-full gap-0"
-        >
-          {/* Full-width flat single-row underline tab bar */}
-          <div className="relative z-10 w-full bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,0.16)]">
-            <TabsList
-              variant="line"
-              aria-label="Course sections"
-              className="mx-auto flex h-auto w-full max-w-[1220px] flex-nowrap items-center justify-start gap-7 overflow-x-auto rounded-none border-0 bg-transparent px-4 py-0 shadow-none sm:px-6 group-data-horizontal/tabs:h-auto"
-            >
-              {tabs.map((t) => (
-                <TabsTrigger
-                  key={t.key}
-                  value={t.key}
-                  className="group/tab relative h-13 shrink-0 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-0 text-[14px] font-medium whitespace-nowrap text-slate-600 shadow-none outline-none ring-0 transition-colors after:hidden hover:text-slate-900 focus-visible:ring-0 data-active:border-[#364DD2] data-active:border-t-0 data-active:border-x-0 data-active:bg-transparent data-active:font-semibold data-active:text-[#364DD2] data-active:shadow-none data-active:ring-0"
-                >
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-
-          <div className="mx-auto flex w-full max-w-[1220px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8">
-            <div className="min-w-0">
-              <TabsContent value="curriculum" className="mt-0 flex flex-col gap-7">
-                <WhatYouWillLearnBox course={course} />
-                <CurriculumTab modules={modules} learning={learning} onPlay={setPlaying} />
-              </TabsContent>
-              <TabsContent value="labs" className="mt-0">
-                <LabsTab items={learning.items} />
-              </TabsContent>
-              <TabsContent value="assignments" className="mt-0">
-                <AssignmentsTab items={learning.items} />
-              </TabsContent>
-              <TabsContent value="resources" className="mt-0">
-                <ResourcesTab resources={learning.resources} modules={modules} />
-              </TabsContent>
-              <TabsContent value="grades" className="mt-0">
-                <GradesTab items={learning.items} />
-              </TabsContent>
-              <TabsContent value="announcements" className="mt-0">
-                <AnnouncementsTab announcements={learning.announcements} />
-              </TabsContent>
-            </div>
-
-            {recommendedSkillOsCourse && (
-              <aside
-                aria-label="Recommended course"
-                style={{ "--card-lift": `${heroLift}px` } as React.CSSProperties}
-                className="relative z-20 flex w-full flex-col gap-4 lg:mt-[calc(var(--card-lift)*-1)] lg:self-stretch"
-              >
-                <FloatingCourseCard course={course} recommended={recommendedSkillOsCourse} />
-              </aside>
-            )}
-          </div>
-
+      {!isPending && !isError && learning && (
+        <>
           {((isUniversity && otherUniversityCourses.length > 0) || skillOsCarouselCourses.length > 0) && (
-            <div className="mt-12 flex w-full flex-col">
+            <div className="mt-10 flex w-full flex-col gap-8">
               {isUniversity && otherUniversityCourses.length > 0 && (
-                <div className="relative w-full overflow-hidden border-y border-indigo-100/80 py-8">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        "linear-gradient(118deg, #e9efff 0%, #f5f3ff 42%, #ffffff 68%, #fff1e6 100%)",
-                    }}
+                <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6">
+                  <CourseCarouselSection
+                    titlePrefix="Other"
+                    titleHighlight="Courses"
+                    subtitle="More courses from your university curriculum."
+                    courses={otherUniversityCourses}
+                    fallbackThumbnailUrl="/courses/default-course-banner-alt.jpg"
+                    logoUrl={universityCatalog?.universityLogoUrl}
+                    logoAlt={universityCatalog?.universityName || course.universityName || "University logo"}
                   />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-24 -left-16 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-[18%] -bottom-24 h-64 w-64 rounded-full bg-violet-300/20 blur-3xl"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-16 -right-12 h-72 w-72 rounded-full bg-orange-300/25 blur-3xl"
-                  />
-                  <div className="relative mx-auto w-full max-w-[1220px] px-4 sm:px-6">
-                    <CourseCarouselSection
-                      titlePrefix="Other"
-                      titleHighlight="Courses"
-                      highlightClass="text-orange-500"
-                      subtitle="More courses from your university curriculum."
-                      courses={otherUniversityCourses}
-                      fallbackThumbnailUrl="/courses/default-course-banner-alt.jpg"
-                      logoUrl={universityCatalog?.universityLogoUrl}
-                      logoAlt={universityCatalog?.universityName || course.universityName || "University logo"}
-                    />
-                  </div>
                 </div>
               )}
               {skillOsCarouselCourses.length > 0 && (
-                <div className="w-full bg-white pt-8">
-                  <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6">
-                    <CourseCarouselSection
-                      titlePrefix="SkillOS"
-                      titleHighlight="Courses"
-                      highlightClass="text-[#364DD2]"
-                      subtitle="Industry-ready programs to level up your skills."
-                      courses={skillOsCarouselCourses}
-                      fallbackThumbnailUrl="/courses/default-course-banner.jpg"
-                    />
-                  </div>
+                <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6">
+                  <CourseCarouselSection
+                    titlePrefix="SkillOS"
+                    titleHighlight="Courses"
+                    subtitle="Industry-ready programs to level up your skills."
+                    courses={skillOsCarouselCourses}
+                    fallbackThumbnailUrl="/courses/default-course-banner.jpg"
+                  />
                 </div>
               )}
             </div>
@@ -409,7 +338,7 @@ export function CourseLearningPage({
               description="Quick answers about lessons, hands-on labs, assignments, grades, and studying on SkillOS."
             />
           </div>
-        </Tabs>
+        </>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ interface Props {
  * Skill Passport™ Card
  * Pixel-accurate to Figma #959:253:
  * - Background: #E5F8EF (soft mint)
- * - Border: #DEE3FA, borderRadius: 16px (rounded-2xl)
+ * - Border: #DEE3FA, borderRadius: 16px (rounded-lg)
  * - Green document icon in #0A8138 container
  * - 3D Learning Platform Illustration (C++, JS, HTML blocks)
  * - Verified skills checklist (Python, REST APIs, SQL) + "+3 more" badge
@@ -30,7 +30,7 @@ export function SkillPassportCard({ passport }: Props) {
   };
 
   return (
-    <div className="flex h-full min-h-[255px] flex-col justify-between rounded-2xl border border-[#E1E7FA] bg-white p-5 sm:p-5.5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
+    <div className="flex h-full min-h-[255px] flex-col justify-between rounded-lg border border-[#E1E7FA] bg-white p-5 sm:p-5.5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* 1. Header */}
       <div className="flex items-center gap-3">
         <div className="relative size-[34px] shrink-0">

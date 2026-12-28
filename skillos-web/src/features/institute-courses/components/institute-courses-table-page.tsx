@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Column, ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
+import { safeSessionStorage } from "@/lib/safe-storage";
 import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import { StatusPill } from "@/components/shared/status-pill";
 import { Badge } from "@/components/ui/badge";
@@ -63,14 +64,10 @@ export function InstituteCoursesTablePage() {
 
   useEffect(() => {
     if (!isAdminView) return;
-    try {
-      const saved = window.sessionStorage.getItem(ADMIN_COURSE_TYPE_STORAGE_KEY);
-      if (saved === "all" || saved === "skillos" || saved === "university") {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- restore selected tab across navigation
-        setCourseType(saved);
-      }
-    } catch {
-      // ignore storage errors
+    const saved = safeSessionStorage.getItem(ADMIN_COURSE_TYPE_STORAGE_KEY);
+    if (saved === "all" || saved === "skillos" || saved === "university") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore selected tab across navigation
+      setCourseType(saved);
     }
   }, [isAdminView]);
   const [semester, setSemester] = useState<string>("all");
@@ -119,11 +116,7 @@ export function InstituteCoursesTablePage() {
   const changeCourseType = (value: "all" | "skillos" | "university") => {
     setCourseType(value);
     if (isAdminView) {
-      try {
-        window.sessionStorage.setItem(ADMIN_COURSE_TYPE_STORAGE_KEY, value);
-      } catch {
-        // ignore storage errors
-      }
+      safeSessionStorage.setItem(ADMIN_COURSE_TYPE_STORAGE_KEY, value);
     }
     if (value === "skillos") {
       setDepartmentId("all");

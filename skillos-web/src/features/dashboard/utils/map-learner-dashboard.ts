@@ -1,8 +1,7 @@
 import {
-  CODE_STUDIO_PROBLEM_SOLVING_PATH,
+  COMPILER_PATH,
   STUDENT_CONTESTS_PATH,
   courseDetailsPath,
-  problemSolvingPath,
 } from "@/lib/routes";
 import type { CourseSummaryDto } from "@/services/courses-api";
 import type {
@@ -210,7 +209,7 @@ function deriveAiCoach(
       recommendedProblemsCount: 5,
       targetTopic: weakest.skill,
       ctaLabel: `Practice ${weakest.skill}`,
-      ctaHref: problemSolvingPath({ topic: weakest.skill.toLowerCase() }),
+      ctaHref: COMPILER_PATH,
     };
   }
 
@@ -221,7 +220,7 @@ function deriveAiCoach(
     recommendedProblemsCount: 5,
     targetTopic: goal,
     ctaLabel: "Start Practicing",
-    ctaHref: CODE_STUDIO_PROBLEM_SOLVING_PATH,
+    ctaHref: COMPILER_PATH,
   };
 }
 
@@ -331,7 +330,7 @@ export function buildProfessionalDashboardData(params: {
           id: "practice-studio",
           title: "Explore Problem Solving Arena",
           category: activeGoalLabel || "Algorithms",
-          solveHref: CODE_STUDIO_PROBLEM_SOLVING_PATH,
+          solveHref: COMPILER_PATH,
         },
     portfolioProjects: [],
     leaderboard: {

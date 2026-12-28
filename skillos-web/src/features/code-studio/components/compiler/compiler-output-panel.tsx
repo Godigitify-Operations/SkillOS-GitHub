@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from "react";
 import {
   Clock,
   HardDrive,
-  Terminal,
   Check,
   X,
   Maximize2,
@@ -14,6 +13,7 @@ import {
   Trash2,
   Copy,
   History,
+  Terminal,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { CodeStudioRunResponse } from "@/services/code-studio-api";
@@ -109,24 +109,16 @@ export function CompilerOutputPanel({
   if (viewState === "collapsed") {
     return (
       <div
-        className={cn(
-          "flex h-10 lg:h-full lg:w-10 shrink-0 flex-row lg:flex-col items-center justify-between border-t lg:border-t-0 lg:border-l px-3 lg:px-0 lg:py-3",
-          isDark
-            ? "border-studio-panel-border bg-studio-card-header text-slate-200"
-            : "border-slate-200 bg-[#F8FAFC] text-slate-700"
-        )}
+        className="flex h-10 lg:h-full lg:w-10 shrink-0 flex-row lg:flex-col items-center justify-between bg-[#06221B] px-3 lg:px-0 lg:py-3 text-white"
       >
         <button
           type="button"
           onClick={() => onViewStateChange("normal")}
-          className={cn(
-            "flex items-center gap-2 lg:flex-col lg:gap-3 text-xs font-semibold transition-colors cursor-pointer",
-            isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
-          )}
+          className="flex items-center gap-2 lg:flex-col lg:gap-3 text-xs font-semibold text-white/80 transition-colors hover:text-white cursor-pointer"
           title="Expand Terminal"
           aria-label="Expand Terminal"
         >
-          <PanelRightOpen className={cn("size-4 shrink-0", isDark ? "text-purple-300" : "text-ai-accent")} />
+          <PanelRightOpen className="size-4 shrink-0 text-[#A7E8C9]" />
           <span className="lg:[writing-mode:vertical-rl] lg:rotate-180 tracking-wide">
             Terminal
           </span>
@@ -135,7 +127,7 @@ export function CompilerOutputPanel({
         {runResult && (
           <span
             className={`size-2 rounded-full ${
-              runResult.verdict === "Accepted" ? "bg-emerald-500" : "bg-rose-500"
+              runResult.verdict === "Accepted" ? "bg-[#6EE7B7]" : "bg-rose-400"
             }`}
             title={runResult.verdict}
           />
@@ -149,43 +141,26 @@ export function CompilerOutputPanel({
     runResult && (runResult.stdout || runResult.stderr || runResult.compileOutput)
   );
 
-  const iconBtnCls = isDark
-    ? "flex size-7 items-center justify-center rounded-md text-slate-400 hover:bg-studio-control-hover hover:text-slate-200 transition-colors cursor-pointer"
-    : "flex size-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition-colors cursor-pointer";
+  const iconBtnCls =
+    "flex size-7 items-center justify-center rounded-md text-white/65 hover:bg-white/10 hover:text-white transition-colors cursor-pointer";
 
   return (
-    <div
-      className={cn(
-        "flex h-full min-h-0 flex-col overflow-hidden",
-        isDark ? "bg-[#0E0C1D] text-slate-200" : "bg-white text-slate-800"
-      )}
-    >
+    <div className="font-fustat flex h-full min-h-0 flex-col overflow-hidden bg-[#06221B] text-white">
       {/* Terminal Header Bar */}
-      <div
-        className={cn(
-          "flex h-12 shrink-0 items-center justify-between border-b px-2.5 sm:px-3 text-xs font-semibold",
-          isDark
-            ? "border-studio-panel-border bg-studio-card-header"
-            : "border-slate-200 bg-[#F8FAFC]"
-        )}
-      >
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex h-14 shrink-0 items-center justify-between px-3 text-xs font-semibold">
+        <div className="flex items-center gap-1 rounded-lg bg-[#041913] p-1 min-w-0">
           {/* Terminal / History Tabs */}
           <button
             type="button"
             onClick={() => setActiveTab("terminal")}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors cursor-pointer",
               activeTab === "terminal"
-                ? isDark
-                  ? "bg-studio-control text-white"
-                  : "bg-white text-slate-900 border border-slate-200/80 shadow-2xs"
-                : isDark
-                  ? "text-slate-400 hover:text-slate-200"
-                  : "text-slate-500 hover:text-slate-900"
+                ? "bg-[#A7E8C9] text-[#06221B]"
+                : "text-white/75 hover:text-white"
             )}
           >
-            <Terminal className={cn("size-3.5 shrink-0", isDark ? "text-purple-300" : "text-ai-accent")} />
+            <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Terminal</span>
           </button>
 
@@ -193,68 +168,27 @@ export function CompilerOutputPanel({
             type="button"
             onClick={() => setActiveTab("history")}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors cursor-pointer",
               activeTab === "history"
-                ? isDark
-                  ? "bg-studio-control text-white"
-                  : "bg-white text-slate-900 border border-slate-200/80 shadow-2xs"
-                : isDark
-                  ? "text-slate-400 hover:text-slate-200"
-                  : "text-slate-500 hover:text-slate-900"
+                ? "bg-[#A7E8C9] text-[#06221B]"
+                : "text-white/75 hover:text-white"
             )}
           >
-            <History className="size-3.5 shrink-0" />
-            <span className="hidden sm:inline">History</span>
+            <History className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>History</span>
             {runHistory.length > 0 && (
               <span
                 className={cn(
                   "rounded-full px-1.5 text-[10px] font-medium",
-                  isDark ? "bg-white/10 text-slate-300" : "bg-slate-200/80 text-slate-600"
+                  activeTab === "history"
+                    ? "bg-[#06221B]/15 text-[#06221B]"
+                    : "bg-white/15 text-white/80"
                 )}
               >
                 {runHistory.length}
               </span>
             )}
           </button>
-
-          {activeTab === "terminal" && runResult && (
-            <span
-              className={`ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold border ${
-                runResult.verdict === "Accepted"
-                  ? isDark
-                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : isDark
-                    ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                    : "bg-rose-50 text-rose-700 border-rose-200"
-              }`}
-            >
-              {runResult.verdict === "Accepted" ? (
-                <Check className="size-3 stroke-[2.5]" />
-              ) : (
-                <X className="size-3 stroke-[2.5]" />
-              )}
-              <span className="truncate">{runResult.verdict}</span>
-            </span>
-          )}
-
-          {activeTab === "terminal" && runResult && (
-            <div
-              className={cn(
-                "hidden md:flex items-center gap-2.5 text-[11px] font-normal ml-1",
-                isDark ? "text-slate-400" : "text-slate-500"
-              )}
-            >
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-3" />
-                {runResult.runtimeMs} ms
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <HardDrive className="size-3" />
-                {(runResult.memoryKb / 1024).toFixed(1)} MB
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Right Controls: Copy, Clear, Expand/Restore, Collapse */}
@@ -326,14 +260,9 @@ export function CompilerOutputPanel({
       </div>
 
       {activeTab === "history" ? (
-        <div
-          className={cn(
-            "flex-1 min-h-0 overflow-y-auto p-3",
-            isDark && "custom-dark-scrollbar"
-          )}
-        >
+        <div className="flex-1 min-h-0 overflow-y-auto p-3">
           {runHistory.length === 0 ? (
-            <p className={cn("py-6 text-center font-mono text-xs", isDark ? "text-slate-500" : "text-slate-400")}>
+            <p className="py-6 text-center font-mono text-xs text-white/55">
               No runs yet. Execute code to see your history.
             </p>
           ) : (
@@ -348,37 +277,27 @@ export function CompilerOutputPanel({
                       onSelectHistory?.(entry);
                       setActiveTab("terminal");
                     }}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer",
-                      isDark
-                        ? "border-studio-panel-border bg-studio-card-header/60 hover:bg-studio-control"
-                        : "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                    )}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0C3128] px-3 py-2 text-left text-xs transition-colors hover:bg-white/10 cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={cn(
                           "size-2 shrink-0 rounded-full",
-                          isOk ? "bg-emerald-500" : "bg-rose-500"
+                          isOk ? "bg-[#6EE7B7]" : "bg-rose-400"
                         )}
                       />
-                      <span className={cn("truncate font-semibold", isDark ? "text-slate-200" : "text-slate-800")}>
+                      <span className="truncate font-semibold text-white">
                         {entry.result.verdict}
                       </span>
-                      <span
-                        className={cn(
-                          "rounded px-1.5 py-0.5 font-mono text-[10px] uppercase",
-                          isDark ? "bg-white/5 text-slate-400" : "bg-slate-200/80 text-slate-600"
-                        )}
-                      >
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-white/80">
                         {entry.language}
                       </span>
                     </div>
 
-                    <div className={cn("flex items-center gap-2.5 shrink-0 font-mono text-[10px]", isDark ? "text-slate-400" : "text-slate-500")}>
+                    <div className="flex items-center gap-2.5 shrink-0 font-mono text-[10px] text-white/65">
                       <span>{entry.result.runtimeMs}ms</span>
                       <span>{(entry.result.memoryKb / 1024).toFixed(1)}MB</span>
-                      <span className={isDark ? "text-slate-500" : "text-slate-400"}>{entry.timestamp}</span>
+                      <span className="text-white/50">{entry.timestamp}</span>
                     </div>
                   </button>
                 );
@@ -387,48 +306,115 @@ export function CompilerOutputPanel({
           )}
         </div>
       ) : (
-        <div ref={bodyRef} className="flex flex-1 min-h-0 flex-col overflow-hidden">
-          {/* Output Stream (Resizable, defaults to ~74% height) */}
-          <div
-            className={cn(
-              "flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 font-mono text-xs space-y-2.5",
-              isDark && "custom-dark-scrollbar"
-            )}
-          >
-            {isRunning ? (
-              <p className={isDark ? "text-slate-400" : "text-slate-500"}>$ running...</p>
-            ) : !runResult ? (
-              <p className={isDark ? "text-slate-500" : "text-slate-400"}>
-                $ Click &quot;Run Code&quot; or press Ctrl+Enter to execute your program.
-              </p>
-            ) : (
-              <>
-                {runResult.compileOutput && (
-                  <pre className={cn("whitespace-pre-wrap break-words", isDark ? "text-amber-300" : "text-amber-700")}>
-                    {runResult.compileOutput}
-                  </pre>
+        <div ref={bodyRef} className="flex flex-1 min-h-0 flex-col overflow-hidden px-3 pb-3">
+          {/* Output Card */}
+          <div className="flex flex-1 min-h-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#041913]/85">
+            {/* Output Card Header */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-[12.5px] font-semibold text-white">
+                  Output
+                </span>
+                {runResult && (
+                  <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-normal text-white/55">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="size-3" />
+                      {runResult.runtimeMs} ms
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <HardDrive className="size-3" />
+                      {(runResult.memoryKb / 1024).toFixed(1)} MB
+                    </span>
+                  </div>
                 )}
+              </div>
 
-                {runResult.stderr && (
-                  <pre className={cn("whitespace-pre-wrap break-words", isDark ? "text-rose-300" : "text-rose-600")}>
-                    {runResult.stderr}
-                  </pre>
-                )}
+              {isRunning ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                  <span className="size-1.5 rounded-full bg-amber-300 animate-pulse" />
+                  Running
+                </span>
+              ) : runResult ? (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                    runResult.verdict === "Accepted"
+                      ? "bg-emerald-500/15 text-[#6EE7B7]"
+                      : "bg-rose-500/15 text-rose-300"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      runResult.verdict === "Accepted" ? "bg-[#6EE7B7]" : "bg-rose-400"
+                    )}
+                  />
+                  {runResult.verdict}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#6EE7B7]">
+                  <span className="size-1.5 rounded-full bg-[#6EE7B7]" />
+                  Ready
+                </span>
+              )}
+            </div>
 
-                {runResult.stdout ? (
-                  <pre className={cn("whitespace-pre-wrap break-words", isDark ? "text-slate-100" : "text-slate-900")}>
-                    {runResult.stdout}
-                  </pre>
-                ) : (
-                  !runResult.stderr &&
-                  !runResult.compileOutput && (
-                    <p className={isDark ? "text-slate-500" : "text-slate-400"}>
-                      (Process exited with no output)
+            {/* Output Stream */}
+            <div className="flex flex-1 min-h-0 flex-col overflow-y-auto p-4 font-mono text-xs space-y-2.5">
+              {isRunning ? (
+                <p className="text-[#A7E8C9]">$ running...</p>
+              ) : !runResult ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center font-fustat">
+                  <div className="flex size-11 items-center justify-center rounded-xl bg-white/8 text-[#A7E8C9]">
+                    <Terminal className="size-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="m-0 text-[14px] font-bold text-white">
+                      No output yet
                     </p>
-                  )
-                )}
-              </>
-            )}
+                    <p className="m-0 mt-1 text-[12px] text-white/60">
+                      Run your code to see the result here.
+                    </p>
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5 font-mono text-[10.5px] text-white/80">
+                    <kbd className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5">
+                      Ctrl
+                    </kbd>
+                    <span className="text-white/40">+</span>
+                    <kbd className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5">
+                      Enter
+                    </kbd>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {runResult.compileOutput && (
+                    <pre className="whitespace-pre-wrap break-words text-amber-300">
+                      {runResult.compileOutput}
+                    </pre>
+                  )}
+
+                  {runResult.stderr && (
+                    <pre className="whitespace-pre-wrap break-words text-rose-300">
+                      {runResult.stderr}
+                    </pre>
+                  )}
+
+                  {runResult.stdout ? (
+                    <pre className="whitespace-pre-wrap break-words text-white/95">
+                      {runResult.stdout}
+                    </pre>
+                  ) : (
+                    !runResult.stderr &&
+                    !runResult.compileOutput && (
+                      <p className="text-white/55">
+                        (Process exited with no output)
+                      </p>
+                    )
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* Horizontal Resizable Splitter between Output and stdin */}
@@ -437,55 +423,47 @@ export function CompilerOutputPanel({
             aria-orientation="horizontal"
             aria-label="Resize input panel"
             onMouseDown={() => setIsDraggingSplit(true)}
-            className={cn(
-              "flex h-1.5 shrink-0 cursor-row-resize items-center justify-center border-y transition-colors",
-              isDraggingSplit
-                ? "border-ai-accent bg-ai-accent"
-                : isDark
-                  ? "border-studio-panel-border bg-studio-card-header hover:bg-ai-accent/70"
-                  : "border-slate-200 bg-slate-100 hover:bg-ai-accent/40"
-            )}
+            className="flex h-2.5 shrink-0 cursor-row-resize items-center justify-center"
           >
-            <div className={cn("h-0.5 w-8 rounded-full", isDark ? "bg-slate-500/70" : "bg-slate-400/70")} />
+            <div
+              className={cn(
+                "h-0.5 w-8 rounded-full transition-colors",
+                isDraggingSplit ? "bg-[#6EE7B7]" : "bg-white/15 hover:bg-white/30"
+              )}
+            />
           </div>
 
-          {/* Bottom Stdin Input Area */}
+          {/* Bottom Stdin Input Card */}
           <div
             style={{ height: `${stdinHeightPercent}%` }}
-            className={cn(
-              "flex min-h-[84px] shrink-0 flex-col px-3.5 py-2",
-              isDark ? "bg-studio-card-header/50" : "bg-[#F8FAFC]"
-            )}
+            className="flex min-h-[112px] shrink-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#041913]/85"
           >
-            <div className="mb-1 flex shrink-0 items-center justify-between">
-              <span className={cn("font-mono text-[11px] font-medium", isDark ? "text-slate-400" : "text-slate-500")}>
-                stdin &gt;
+            <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2.5">
+              <span className="text-[12.5px] font-semibold text-white">
+                Input (stdin)
               </span>
-              {stdin.length > 0 && (
+              {stdin.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => onStdinChange("")}
-                  className={cn(
-                    "text-[11px] transition-colors cursor-pointer",
-                    isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-900"
-                  )}
+                  className="text-[11.5px] text-white/60 transition-colors hover:text-white cursor-pointer"
                 >
                   Clear
                 </button>
+              ) : (
+                <span className="text-[11.5px] text-white/45">Optional</span>
               )}
             </div>
-            <textarea
-              value={stdin}
-              onChange={(e) => onStdinChange(e.target.value)}
-              placeholder="Optional program input..."
-              spellCheck={false}
-              className={cn(
-                "flex-1 min-h-0 w-full resize-none bg-transparent font-mono text-xs focus:outline-hidden",
-                isDark
-                  ? "text-slate-100 placeholder:text-slate-600 custom-dark-scrollbar"
-                  : "text-slate-800 placeholder:text-slate-400"
-              )}
-            />
+            <div className="flex flex-1 min-h-0 items-start gap-2 px-4 py-3 font-mono text-xs">
+              <span className="shrink-0 select-none text-[#6EE7B7]">&gt;</span>
+              <textarea
+                value={stdin}
+                onChange={(e) => onStdinChange(e.target.value)}
+                placeholder="Type program input here..."
+                spellCheck={false}
+                className="flex-1 h-full min-h-0 w-full resize-none bg-transparent font-mono text-xs text-white placeholder:text-white/45 focus:outline-hidden"
+              />
+            </div>
           </div>
         </div>
       )}

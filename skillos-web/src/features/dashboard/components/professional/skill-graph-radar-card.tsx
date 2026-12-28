@@ -19,7 +19,7 @@ export function SkillGraphRadarCard({ skills }: Props) {
   const listSkills = radarSkills;
 
   return (
-    <div className="relative flex h-full min-h-[255px] flex-col justify-between rounded-2xl border border-[#E1E7FA] bg-white p-5 sm:p-5.5 shadow-xs transition-all hover:border-[#C7D2FE] hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
+    <div className="relative flex h-full min-h-[255px] flex-col justify-between rounded-lg border border-[#E1E7FA] bg-white p-5 sm:p-5.5 shadow-xs transition-all hover:border-[#C7D2FE] hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* 1. Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -46,7 +46,7 @@ export function SkillGraphRadarCard({ skills }: Props) {
 
         <Link
           href={STUDENT_SKILL_PASSPORT_PATH}
-          className="text-xs font-semibold text-[#3546CA] transition-colors hover:underline after:absolute after:inset-0 after:rounded-2xl"
+          className="text-xs font-semibold text-[#3546CA] transition-colors hover:underline after:absolute after:inset-0 after:rounded-lg"
         >
           View Details →
         </Link>

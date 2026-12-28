@@ -16,6 +16,7 @@ import {
   SiTypescript,
 } from "react-icons/si";
 import { toast } from "sonner";
+import { safeSessionStorage } from "@/lib/safe-storage";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -447,10 +448,11 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
   const [remainingMs, setRemainingMs] = useState<number | null>(null);
   const timeoutSubmittedRef = useRef(false);
   const cachedLocalDrafts = useMemo<Record<string, string>>(() => {
-    if (!draftStorageKey || typeof window === "undefined") return {};
+    if (!draftStorageKey) return {};
+    const raw = safeSessionStorage.getItem(draftStorageKey);
+    if (!raw) return {};
     try {
-      const raw = window.localStorage.getItem(draftStorageKey);
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+      return JSON.parse(raw) as Record<string, string>;
     } catch {
       return {};
     }
@@ -531,14 +533,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
     const persistDrafts = async () => {
       const currentDrafts = draftsRef.current;
       if (draftStorageKey) {
-        try {
-          window.localStorage.setItem(
-            draftStorageKey,
-            JSON.stringify(currentDrafts),
-          );
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeSessionStorage.setItem(draftStorageKey, JSON.stringify(currentDrafts));
       }
       try {
         await api.learnerContests.saveDrafts(slug, {
@@ -563,7 +558,7 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
       window.clearTimeout(debounceTimer);
       window.clearInterval(intervalTimer);
     };
-    }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem, contest?.id, proctoring.isStarted, slug]);
+    }, [effectiveCodeByProblemAndLanguage, effectiveLanguageByProblem, contest?.id, draftStorageKey, proctoring.isStarted, slug]);
 
   useEffect(() => {
     if (!contest || contest.phase === "ended" || contest.hasSubmitted || contest.isTestCancelled) {
@@ -755,20 +750,16 @@ export function ContestWorkspacePage({ slug }: { slug: string }) {
       legendCounts.visited + legendCounts.unvisited - extraSubmitted,
     );
 
-    try {
-      window.sessionStorage.setItem(
-        `contest-attempt-summary:${slug}`,
-        JSON.stringify({
-          answered: totalAnswered,
-          unanswered: totalUnanswered,
-          review: legendCounts.review,
-        }),
-      );
-      if (draftStorageKey) {
-        window.localStorage.removeItem(draftStorageKey);
-      }
-    } catch {
-      // Ignore storage errors
+    safeSessionStorage.setItem(
+      `contest-attempt-summary:${slug}`,
+      JSON.stringify({
+        answered: totalAnswered,
+        unanswered: totalUnanswered,
+        review: legendCounts.review,
+      }),
+    );
+    if (draftStorageKey) {
+      safeSessionStorage.removeItem(draftStorageKey);
     }
     proctoring.stopProctoring();
     toast.success("Assessment responses saved!");

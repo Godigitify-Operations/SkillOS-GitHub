@@ -8,6 +8,7 @@ import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { FluidArrowLeft, FluidArrowRight } from "@/components/ui/fluid-arrow";
 import { ADMIN_CONTESTS_PATH, contestMonitorPath } from "@/lib/routes";
+import { safeSessionStorage } from "@/lib/safe-storage";
 import { useContestsBasePath } from "../hooks/use-contests-base-path";
 import { cn } from "@/lib/utils";
 import { useInstituteCoursesTable } from "@/features/institute-courses/hooks/use-institute-courses";
@@ -194,14 +195,13 @@ export function CreateContestPage({
   const [savingTarget, setSavingTarget] = useState<"draft" | "upcoming" | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const [currentStep, setCurrentStep] = useState(() => {
-    if (isEditMode || typeof window === "undefined") return 1;
+    if (isEditMode) return 1;
+    const raw = safeSessionStorage.getItem(storageKey);
+    if (!raw) return 1;
     try {
-      const raw = window.sessionStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { currentStep?: number };
-        if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 5) {
-          return parsed.currentStep;
-        }
+      const parsed = JSON.parse(raw) as { currentStep?: number };
+      if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 5) {
+        return parsed.currentStep;
       }
     } catch {
       // Ignore malformed draft storage
@@ -242,15 +242,13 @@ export function CreateContestPage({
               }
             : {};
     const withTemplate = { ...initial, ...templatePatch };
-    if (isEditMode || typeof window === "undefined") return withTemplate;
-    if (templateParam) return withTemplate;
+    if (isEditMode || templateParam) return withTemplate;
+    const raw = safeSessionStorage.getItem(storageKey);
+    if (!raw) return withTemplate;
     try {
-      const raw = window.sessionStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
-        if (parsed.state) {
-          return { ...withTemplate, ...parsed.state };
-        }
+      const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
+      if (parsed.state) {
+        return { ...withTemplate, ...parsed.state };
       }
     } catch {
       // Ignore malformed draft storage
@@ -266,13 +264,12 @@ export function CreateContestPage({
     [existingContest],
   );
   const [hasSavedDraftCode] = useState(() => {
-    if (isEditMode || typeof window === "undefined") return false;
+    if (isEditMode) return false;
+    const raw = safeSessionStorage.getItem(storageKey);
+    if (!raw) return false;
     try {
-      const raw = window.sessionStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
-        return Boolean(parsed.state?.contestCode && parsed.state.contestCode !== "CONTEST-25");
-      }
+      const parsed = JSON.parse(raw) as { state?: Partial<ContestWizardState> };
+      return Boolean(parsed.state?.contestCode && parsed.state.contestCode !== "CONTEST-25");
     } catch {
       // Ignore malformed draft storage
     }
@@ -321,11 +318,7 @@ export function CreateContestPage({
 
   useEffect(() => {
     if (isEditMode) return;
-    try {
-      window.sessionStorage.setItem(storageKey, JSON.stringify({ currentStep, state }));
-    } catch {
-      // Ignore storage quota errors
-    }
+    safeSessionStorage.setItem(storageKey, JSON.stringify({ currentStep, state }));
   }, [isEditMode, storageKey, currentStep, state]);
 
   const shouldLoadCourses = !isAdminConsole || Boolean(state.universityId);
@@ -658,11 +651,7 @@ export function CreateContestPage({
 
       const createdSlug = response.data?.slug ?? uniqueSlug;
       const createdId = response.data?.id;
-      try {
-        window.sessionStorage.removeItem(storageKey);
-      } catch {
-        // Ignore storage errors
-      }
+      safeSessionStorage.removeItem(storageKey);
       toast.success(
         targetStatus === "draft"
           ? `Saved "${state.title.trim()}" as draft.`

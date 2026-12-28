@@ -15,10 +15,6 @@ export const DASHBOARD_PATH = "/dashboard";
  */
 export const HOME_PATH = DASHBOARD_PATH;
 
-/** Legacy alias preserved for backwards compatibility */
-export const LEGACY_STUDENT_DASHBOARD_PATH = "/students/dashboard";
-export const LEGACY_STUDENTS_PREFIX = "/students";
-
 /** Unified Authentication root path */
 export const AUTH_PATH = "/auth";
 
@@ -39,11 +35,7 @@ export function onboardingStepPath(step: "education" | "skills" | "ready"): stri
 
 export const AUTH_ACTIVATE_API_PATH = "/api/auth/activate";
 export const COURSES_PATH = "/courses";
-export const CODE_STUDIO_PATH = "/code-studio";
-export const CODE_STUDIO_PROBLEM_SOLVING_PATH = "/code-studio/problem-solving";
 export const COMPILER_PATH = "/compiler";
-export const CODE_STUDIO_COLLABORATORS_PATH = "/code-studio/collaborators";
-export const COLLABORATE_PATH = "/collaborate";
 export const STUDENT_SKILL_PASSPORT_PATH = "/skill-passport";
 export const STUDENT_CONTESTS_PATH = "/contests";
 export const STUDENT_LEADERBOARD_PATH = "/leaderboard";
@@ -60,27 +52,9 @@ export function courseDetailsPath(slug?: string | null): string {
   return slug ? `${COURSES_PATH}/${slug}` : COURSES_PATH;
 }
 
-/** Builds `/code-studio/problem-solving` with optional query parameters. */
-export function problemSolvingPath(params?: Record<string, string | undefined>): string {
-  if (!params) return CODE_STUDIO_PROBLEM_SOLVING_PATH;
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== "") {
-      search.set(key, value);
-    }
-  }
-  const query = search.toString();
-  return query ? `${CODE_STUDIO_PROBLEM_SOLVING_PATH}?${query}` : CODE_STUDIO_PROBLEM_SOLVING_PATH;
-}
-
 /** Dedicated Password Recovery Routes */
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const CREATE_PASSWORD_PATH = "/create-password";
-
-/** Legacy route aliases preserved for backwards compatibility */
-export const LEGACY_SIGN_IN_PATH = "/signin";
-export const LEGACY_REGISTER_PATH = "/register";
-export const LEGACY_FORGOT_PASSWORD_PATH = "/forget-password";
 
 /**
  * The marketing landing page. Both signed-out and signed-in visitors may see it — it is the first
@@ -124,6 +98,8 @@ export const INSTITUTE_STUDENTS_PATH = "/institute-admin/students";
 export const INSTITUTE_CONTESTS_PATH = "/institute-admin/contests";
 export const INSTITUTE_REPORTS_PATH = "/institute-admin/reports";
 export const INSTITUTE_SUBMISSIONS_PATH = "/institute-admin/submissions";
+export const INSTITUTE_ACTIVITY_PATH = "/institute-admin/activity";
+export const INSTITUTE_SETTINGS_PATH = "/institute-admin/settings";
 
 export const MENTOR_PATH = "/mentor";
 export const MENTOR_PROGRAMMES_PATH = "/mentor/programmes";

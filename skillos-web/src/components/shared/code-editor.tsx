@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => (
-    <div className="flex size-full items-center justify-center bg-studio-card text-xs text-slate-400">
+    <div className="flex size-full items-center justify-center bg-[#FAFAFA] text-xs text-slate-500">
       Loading Code Editor...
     </div>
   ),
@@ -63,6 +63,35 @@ export function defineTechlearnsTheme(monaco: Monaco) {
       "editorGutter.background": THEME_COLORS.studio.card,
     },
   });
+
+  monaco.editor.defineTheme("skillos-light", {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "7B9188", fontStyle: "italic" },
+      { token: "keyword", foreground: "0A4A3A", fontStyle: "bold" },
+      { token: "identifier", foreground: "1C2421" },
+      { token: "string", foreground: "B45309" },
+      { token: "number", foreground: "0D9488" },
+      { token: "type", foreground: "115E59" },
+      { token: "delimiter", foreground: "4B5E56" },
+      { token: "operator", foreground: "0F7A5F" },
+    ],
+    colors: {
+      "editor.background": "#FFFFFF",
+      "editor.foreground": "#1C2421",
+      "editorGutter.background": "#F4F8F6",
+      "editorLineNumber.foreground": "#8EA39A",
+      "editorLineNumber.activeForeground": "#0F7A5F",
+      "editor.lineHighlightBackground": "#EFF8F4",
+      "editor.lineHighlightBorder": "#00000000",
+      "editorCursor.foreground": "#0F7A5F",
+      "editor.selectionBackground": "#D3EBE3",
+      "editor.inactiveSelectionBackground": "#E6F4EF",
+      "editorIndentGuide.background": "#E6EFEA",
+      "editorIndentGuide.activeBackground": "#B8D8CA",
+    },
+  });
 }
 
 const DEFAULT_EDITOR_OPTIONS: EditorProps["options"] = {
@@ -79,6 +108,8 @@ const DEFAULT_EDITOR_OPTIONS: EditorProps["options"] = {
   tabSize: 4,
   renderLineHighlight: "all",
   overviewRulerBorder: false,
+  overviewRulerLanes: 0,
+  hideCursorInOverviewRuler: true,
   cursorBlinking: "smooth",
   smoothScrolling: true,
   padding: { top: 12, bottom: 12 },
@@ -141,7 +172,14 @@ export function CodeEditor({
         options={mergedOptions}
         loading={
           loading ?? (
-            <div className="flex size-full items-center justify-center bg-studio-card text-xs text-slate-400">
+            <div
+              className={cn(
+                "flex size-full items-center justify-center text-xs",
+                theme === "skillos-light" || theme === "vs"
+                  ? "bg-white text-slate-500"
+                  : "bg-studio-card text-slate-400",
+              )}
+            >
               Loading Code Editor...
             </div>
           )

@@ -5,9 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
-  --font-heading: var(--font-plus-jakarta-sans, sans-serif);
+  --font-sans: var(--font-fustat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --font-heading: var(--font-fustat, sans-serif);
   --font-plus-jakarta: var(--font-plus-jakarta-sans, sans-serif);
+  --font-fustat: var(--font-fustat, sans-serif);
   --font-mono: var(--font-geist-mono, monospace);
 
   --color-background: var(--background);
@@ -149,6 +150,28 @@
   --color-course-green-btn-hover: var(--course-green-btn-hover, #00704A);
   --color-course-peach-border: var(--course-peach-border, #FFE7DC);
   --color-course-peach-bg: var(--course-peach-bg, #FFF8F5);
+
+  /* Repeated Feature Palette Tokens (Dashboard, Courses, Labs, Contests) */
+  --color-action-indigo: var(--action-indigo, #3546CA);
+  --color-action-indigo-hover: var(--action-indigo-hover, #2C3BB0);
+  --color-action-royal: var(--action-royal, #435EEA);
+  --color-action-cobalt: var(--action-cobalt, #2546D5);
+  --color-surface-indigo: var(--surface-indigo, #EEF2FF);
+  --color-ink-navy: var(--ink-navy, #0D1538);
+  --color-ink-slate-muted: var(--ink-slate-muted, #5E6789);
+  --color-ink-midnight: var(--ink-midnight, #111027);
+  --color-ink-plum-muted: var(--ink-plum-muted, #4B4A63);
+  --color-ink-obsidian: var(--ink-obsidian, #0D0F12);
+  --color-border-lavender: var(--border-lavender, #EEEDF5);
+  --color-emerald-primary: var(--emerald-primary, #0F7A5F);
+  --color-emerald-deep: var(--emerald-deep, #0A4A3A);
+  --color-emerald-soft: var(--emerald-soft, #E6F4EF);
+  --color-ink-forest: var(--ink-forest, #1C2421);
+  --color-ink-forest-muted: var(--ink-forest-muted, #5A6661);
+  --color-surface-mist: var(--surface-mist, #EDF1F5);
+  --color-border-cool: var(--border-cool, #E6EBF0);
+  --color-status-amber-ink: var(--status-amber-ink, #B45309);
+  --color-accent-gold: var(--accent-gold, #FFD45C);
 
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
   --animate-ring-pop: ring-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -442,6 +465,28 @@
   --course-green-btn-hover: #00704A;
   --course-peach-border: #FFE7DC;
   --course-peach-bg: #FFF8F5;
+
+  /* Repeated Feature Palette Tokens */
+  --action-indigo: #3546CA;
+  --action-indigo-hover: #2C3BB0;
+  --action-royal: #435EEA;
+  --action-cobalt: #2546D5;
+  --surface-indigo: #EEF2FF;
+  --ink-navy: #0D1538;
+  --ink-slate-muted: #5E6789;
+  --ink-midnight: #111027;
+  --ink-plum-muted: #4B4A63;
+  --ink-obsidian: #0D0F12;
+  --border-lavender: #EEEDF5;
+  --emerald-primary: #0F7A5F;
+  --emerald-deep: #0A4A3A;
+  --emerald-soft: #E6F4EF;
+  --ink-forest: #1C2421;
+  --ink-forest-muted: #5A6661;
+  --surface-mist: #EDF1F5;
+  --border-cool: #E6EBF0;
+  --status-amber-ink: #B45309;
+  --accent-gold: #FFD45C;
 }
 
 .dark {
@@ -590,7 +635,7 @@
   html,
   body {
     @apply bg-background text-foreground font-sans;
-    font-family: var(--font-plus-jakarta-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    font-family: var(--font-fustat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   }
 
   html {
@@ -648,7 +693,7 @@
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #364DD2;
+    accent-color: var(--brand);
     cursor: pointer;
   }
 
@@ -690,7 +735,7 @@
 }
 
 :root {
-  --font-sans: var(--font-plus-jakarta-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --font-sans: var(--font-fustat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   --marketing-header: 5.5rem;
 }
 

@@ -41,7 +41,7 @@ const PUBLIC_PATHS = [
  * which for `"/"` is every URL in the app — it would turn the guard off site-wide. Marketing pages
  * are therefore listed one by one; add each new one here as it ships.
  */
-const MARKETING_PATHS: readonly string[] = ["/home", "/privacy", "/terms"];
+const MARKETING_PATHS: readonly string[] = ["/privacy", "/terms"];
 
 
 export async function proxy(req: NextRequest) {

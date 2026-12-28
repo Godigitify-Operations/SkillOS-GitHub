@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Activity, BookOpen, Code2, FileCheck2, Layers, UserPlus } from "lucide-react";
+import { INSTITUTE_ACTIVITY_PATH } from "@/lib/routes";
 
 export interface ActivityItem {
   id: string;
@@ -41,7 +42,7 @@ export function RecentActivityCard({ items = [] }: { items?: ActivityItem[] }) {
 
         {items.length > 0 && (
           <Link
-            href="/institute-admin/activity"
+            href={INSTITUTE_ACTIVITY_PATH}
             className="text-xs font-semibold text-[#3546CA] transition-colors hover:text-[#2A38A8]"
           >
             View All →

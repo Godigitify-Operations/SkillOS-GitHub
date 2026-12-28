@@ -1,0 +1,40 @@
+/**
+ * Experimental Dashboard Color Palette
+ *
+ * Role                Colour
+ * -----------------------------
+ * Primary (btns/links) #0F7A5F
+ * Text                 #1C2421
+ * Banner gradient      #141C19 -> #1F4A3A
+ * Accent               #FFD45C
+ * Page background      #F7F6F2
+ *
+ * To try this palette on the dashboard:
+ *   1. Import this file in professional-dashboard-view.tsx:
+ *        import "../../styles/dashboard-theme.css";
+ *   2. Add the `dashboard-theme` class to the root container.
+ */
+
+.dashboard-theme {
+  /* Core Palette */
+  --dash-primary: #0f7a5f;
+  --dash-primary-hover: #0b634d;
+  --dash-primary-soft: #e6f4ef;
+  --dash-primary-soft-hover: #d3ebe3;
+
+  --dash-text: #1c2421;
+  --dash-text-muted: #5a6661;
+
+  --dash-banner-from: #141c19;
+  --dash-banner-to: #1f4a3a;
+
+  --dash-accent: #ffd45c;
+  --dash-accent-dark: #c99714;
+  --dash-accent-soft: #fff9e6;
+  --dash-accent-border: #f5df9c;
+
+  --dash-bg: #fafafa;
+  --dash-surface: #ffffff;
+  --dash-border: #e6ebf0;
+  --dash-border-subtle: #edf1f5;
+}

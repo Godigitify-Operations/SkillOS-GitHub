@@ -1,33 +1,38 @@
 /**
- * Safe sessionStorage utilities that guard against SSR, private/incognito browsing
+ * Safe Web Storage utilities that guard against SSR, private/incognito browsing
  * restrictions, and storage quota exceptions.
  */
-export const safeSessionStorage = {
-  getItem(key: string): string | null {
-    try {
-      return typeof window !== "undefined" ? window.sessionStorage.getItem(key) : null;
-    } catch {
-      return null;
-    }
-  },
-
-  setItem(key: string, value: string): void {
-    try {
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(key, value);
+function createSafeStorage(getStorage: () => Storage) {
+  return {
+    getItem(key: string): string | null {
+      try {
+        return typeof window !== "undefined" ? getStorage().getItem(key) : null;
+      } catch {
+        return null;
       }
-    } catch {
-      // Ignore quota or disabled storage errors
-    }
-  },
+    },
 
-  removeItem(key: string): void {
-    try {
-      if (typeof window !== "undefined") {
-        window.sessionStorage.removeItem(key);
+    setItem(key: string, value: string): void {
+      try {
+        if (typeof window !== "undefined") {
+          getStorage().setItem(key, value);
+        }
+      } catch {
+        // Ignore quota or disabled storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
-  },
-};
+    },
+
+    removeItem(key: string): void {
+      try {
+        if (typeof window !== "undefined") {
+          getStorage().removeItem(key);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    },
+  };
+}
+
+export const safeSessionStorage = createSafeStorage(() => window.sessionStorage);
+export const safeLocalStorage = createSafeStorage(() => window.localStorage);

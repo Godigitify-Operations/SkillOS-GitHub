@@ -69,20 +69,20 @@ export function ProfessionalFaqSection({
   };
 
   return (
-    <section aria-label="Frequently Asked Questions" className="space-y-8 pt-4">
+    <section aria-label="Frequently Asked Questions" className="font-fustat space-y-8 pt-4">
       {/* Centered Header */}
       <div className="mx-auto flex max-w-xl flex-col items-center text-center">
         <div className="inline-flex items-center gap-3">
-          <h2 className="text-2xl font-bold tracking-tight text-[#0D0F12] sm:text-[32px] sm:leading-tight">
+          <h2 className="text-2xl font-bold tracking-tight text-[#1C2421] sm:text-[32px] sm:leading-tight">
             Frequently Asked{" "}
-            <span className="relative inline-block">
+            <span className="relative inline-block text-[#0F7A5F]">
               Questions
               <svg
                 viewBox="0 0 120 12"
                 fill="none"
                 preserveAspectRatio="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-full -rotate-2 text-orange-500"
+                className="pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-full -rotate-2 text-[#0F7A5F]"
               >
                 <path
                   d="M2 10C38 3.5 82 2 118 6.5"
@@ -94,18 +94,23 @@ export function ProfessionalFaqSection({
             </span>
           </h2>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-slate-500">
+        <p className="mt-3 text-sm leading-relaxed text-[#5A6661]">
           {description}
         </p>
       </div>
 
       {/* Minimal Divider Accordion */}
-      <div className="w-full divide-y divide-slate-200 border-y border-slate-200">
+      <div className="w-full divide-y divide-[#DCECE5] border-y border-[#DCECE5]">
         {items.map((faq) => {
           const isOpen = openIds.includes(faq.id);
 
           return (
-            <div key={faq.id} className="transition-colors hover:bg-slate-50/50">
+            <div
+              key={faq.id}
+              className={`px-4 transition-colors sm:px-5 ${
+                isOpen ? "bg-[#F4FAF7]" : "hover:bg-[#F4FAF7]/60"
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => toggleItem(faq.id)}
@@ -115,8 +120,8 @@ export function ProfessionalFaqSection({
                 <span
                   className={`text-[15px] font-semibold transition-colors sm:text-base ${
                     isOpen
-                      ? "text-[#3546CA]"
-                      : "text-[#0D0F12] group-hover:text-[#3546CA]"
+                      ? "text-[#0F7A5F]"
+                      : "text-[#1C2421] group-hover:text-[#0F7A5F]"
                   }`}
                 >
                   {faq.question}
@@ -125,8 +130,8 @@ export function ProfessionalFaqSection({
                 <span
                   className={`flex size-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${
                     isOpen
-                      ? "border-[#3546CA] bg-transparent text-[#3546CA]"
-                      : "border-slate-200 bg-transparent text-slate-500 group-hover:border-[#3546CA]/50 group-hover:text-[#3546CA]"
+                      ? "border-[#0F7A5F] bg-[#E6F4EF] text-[#0F7A5F]"
+                      : "border-[#DCECE5] bg-transparent text-[#5A6661] group-hover:border-[#0F7A5F]/50 group-hover:bg-[#E6F4EF]/60 group-hover:text-[#0F7A5F]"
                   }`}
                 >
                   <Plus
@@ -146,7 +151,7 @@ export function ProfessionalFaqSection({
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="pb-6 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                  <div className="pb-6 text-sm leading-relaxed text-[#4B5853] sm:text-[15px]">
                     {faq.answer}
                   </div>
                 </div>

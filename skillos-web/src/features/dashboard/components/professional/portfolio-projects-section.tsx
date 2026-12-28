@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { CODE_STUDIO_COLLABORATORS_PATH } from "@/lib/routes";
+import { STUDENT_SKILL_PASSPORT_PATH } from "@/lib/routes";
 import type { PortfolioProject } from "../../types/professional-dashboard";
 import { comingSoon } from "@/lib/coming-soon";
 
@@ -53,7 +53,7 @@ export function PortfolioProjectsSection({ projects }: Props) {
         </div>
 
         <Link
-          href={CODE_STUDIO_COLLABORATORS_PATH}
+          href={STUDENT_SKILL_PASSPORT_PATH}
           className="text-[13px] font-semibold text-[#3749E8] hover:underline"
         >
           View All Projects

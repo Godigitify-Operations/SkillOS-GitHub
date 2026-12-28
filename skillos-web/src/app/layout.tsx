@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Geist_Mono, Fustat } from "next/font/google";
 import { env } from "@/env";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -12,6 +12,12 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const fustat = Fustat({
+  variable: "--font-fustat",
   subsets: ["latin"],
   display: "swap",
 });
@@ -79,7 +85,7 @@ export default function RootLayout({
   return (
     <html
       lang="en-IN"
-      className={`${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased font-sans`}
+      className={`${plusJakartaSans.variable} ${geistMono.variable} ${fustat.variable} h-full antialiased font-sans`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans" suppressHydrationWarning>

@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { safeSessionStorage } from "@/lib/safe-storage";
+import { cn } from "@/lib/utils";
 import { useRunCode } from "@/features/code-studio/data/queries";
 import type { CodeStudioRunResponse } from "@/services/code-studio-api";
 import {
@@ -36,23 +38,15 @@ export function CompilerScreen() {
   const isDark = editorTheme === "dark";
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("skillos-compiler-theme");
-      if (saved === "dark" || saved === "light") {
-        window.setTimeout(() => setEditorTheme(saved), 0);
-      }
-    } catch {
-      // ignore
-    }
+    const saved = safeSessionStorage.getItem("skillos-compiler-theme");
+    if (saved !== "dark" && saved !== "light") return;
+    const timer = window.setTimeout(() => setEditorTheme(saved), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleThemeChange = (next: "light" | "dark") => {
     setEditorTheme(next);
-    try {
-      window.localStorage.setItem("skillos-compiler-theme", next);
-    } catch {
-      // ignore
-    }
+    safeSessionStorage.setItem("skillos-compiler-theme", next);
   };
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -134,21 +128,21 @@ export function CompilerScreen() {
 
   return (
     <div
-      className={`flex h-[calc(100dvh-53px)] sm:h-[calc(100dvh-57px)] min-h-[480px] w-full p-2.5 ${
-        isDark ? "bg-[#090814]" : "bg-[#F1F5F9]"
+      className={`font-fustat flex flex-1 min-h-0 w-full overflow-hidden ${
+        isDark ? "bg-[#090814]" : "bg-white"
       }`}
     >
       <div
         ref={containerRef}
-        className={`flex flex-1 min-h-0 w-full flex-col lg:flex-row overflow-hidden rounded-xl border shadow-xs ${
-          isDark
-            ? "border-studio-panel-border bg-studio-card"
-            : "border-slate-200/90 bg-white"
-        }`}
+        className="flex flex-1 min-h-0 w-full flex-col lg:flex-row overflow-hidden"
       >
         {/* Left: Code Editor Panel */}
         {consoleView !== "expanded" && (
-          <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
+          <div
+            className={`flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden ${
+              isDark ? "bg-studio-card" : "bg-white"
+            }`}
+          >
             <CompilerEditorPanel
               onRunCode={handleRunCode}
               isRunning={isRunning}
@@ -161,30 +155,35 @@ export function CompilerScreen() {
           </div>
         )}
 
-        {/* Draggable Slider / Splitter between Editor and Terminal */}
+        {/* Draggable Dotted Resize Splitter between Editor and Terminal */}
         {consoleView === "normal" && (
           <div
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize terminal"
+            title="Drag to resize"
             onMouseDown={() => setIsDragging(true)}
-            className={`hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x transition-colors ${
+            className={cn(
+              "hidden lg:flex w-2 shrink-0 cursor-col-resize flex-col items-center justify-center gap-1 border-x transition-colors",
               isDragging
-                ? "border-ai-accent bg-ai-accent"
-                : isDark
-                  ? "border-studio-panel-border bg-studio-card-header hover:bg-ai-accent/70"
-                  : "border-slate-200 bg-slate-100 hover:bg-ai-accent/40"
-            }`}
+                ? "border-[#0F7A5F] bg-[#E6F4EF]"
+                : "border-slate-200/80 bg-[#F4F8F6] hover:bg-[#E6F4EF]",
+            )}
           >
-            <div
-              className={`h-8 w-0.5 rounded-full ${
-                isDark ? "bg-slate-500/70" : "bg-slate-400/70"
-              }`}
-            />
+            {[0, 1, 2, 3, 4].map((dot) => (
+              <span
+                key={dot}
+                aria-hidden="true"
+                className={cn(
+                  "size-[3px] rounded-full transition-colors",
+                  isDragging ? "bg-[#0F7A5F]" : "bg-[#7B9188]/70",
+                )}
+              />
+            ))}
           </div>
         )}
 
-        {/* Right: Simple Collapsible & Expandable Terminal */}
+        {/* Right: Dark Emerald Terminal Card */}
         <div
           style={
             consoleView === "normal"
@@ -196,9 +195,7 @@ export function CompilerScreen() {
               ? "flex flex-col min-h-0 shrink-0 overflow-hidden"
               : consoleView === "expanded"
                 ? "flex flex-1 w-full min-h-0 flex-col overflow-hidden"
-                : `flex h-[42%] lg:h-full lg:w-[var(--console-w)] shrink-0 flex-col min-h-0 overflow-hidden border-t lg:border-t-0 ${
-                    isDark ? "border-studio-panel-border" : "border-slate-200"
-                  }`
+                : "flex h-[42%] lg:h-full lg:w-[var(--console-w)] shrink-0 flex-col min-h-0 overflow-hidden"
           }
         >
           <CompilerOutputPanel

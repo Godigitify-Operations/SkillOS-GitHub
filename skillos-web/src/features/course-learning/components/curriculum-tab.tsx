@@ -100,7 +100,7 @@ function RoadmapBlock({
         <span
           className={cn(
             "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-white ring-4 ring-white shadow-sm",
-            done ? "bg-emerald-600" : "bg-[#364DD2]",
+            done ? "bg-emerald-600" : "bg-[#0F7A5F]",
           )}
         >
           {done ? (
@@ -114,7 +114,7 @@ function RoadmapBlock({
             <div
               className="h-full w-full"
               style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='44' viewBox='0 0 36 44'%3E%3Cpath d='M0 0 L18 11 L36 0 L36 40 L18 51 L0 40 Z' fill='${done ? "%236ee7b7" : "%23818cf8"}' fill-opacity='0.28'/%3E%3Cpath d='M0 -44 L18 -33 L36 -44 L36 -4 L18 7 L0 -4 Z' fill='${done ? "%236ee7b7" : "%23818cf8"}' fill-opacity='0.28'/%3E%3C/svg%3E")`,
+                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='44' viewBox='0 0 36 44'%3E%3Cpath d='M0 0 L18 11 L36 0 L36 40 L18 51 L0 40 Z' fill='${done ? "%23059669" : "%230F7A5F"}' fill-opacity='0.42'/%3E%3Cpath d='M0 -44 L18 -33 L36 -44 L36 -4 L18 7 L0 -4 Z' fill='${done ? "%23059669" : "%230F7A5F"}' fill-opacity='0.42'/%3E%3C/svg%3E")`,
                 backgroundRepeat: "repeat-y",
                 backgroundPosition: "center top",
                 maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 75%, rgba(0,0,0,0.25) 100%)",
@@ -126,14 +126,14 @@ function RoadmapBlock({
       </div>
 
       {/* Right card */}
-      <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#E1E7FA] bg-[#F7F9FF]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-3.5">
+      <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#D5ECE3] bg-[#F4FAF7]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0F0E9] px-5 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span
                 className={cn(
                   "text-[16px] font-semibold",
-                  done ? "text-emerald-700" : "text-[#364DD2]",
+                  done ? "text-emerald-700" : "text-[#0A4A3A]",
                 )}
               >
                 {title}
@@ -141,7 +141,7 @@ function RoadmapBlock({
               <span
                 className={cn(
                   "flex size-5 items-center justify-center rounded-full",
-                  done ? "bg-emerald-50 text-emerald-600" : "bg-indigo-50 text-[#364DD2]",
+                  done ? "bg-emerald-50 text-emerald-600" : "bg-[#E6F4EF] text-[#0F7A5F]",
                 )}
               >
                 <ArrowUpRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
@@ -202,7 +202,15 @@ function LessonRow({
       title={`${lesson.lessonNumber} · ${lesson.title}`}
       badge={
         state !== "not-started" ? (
-          <DotPill tone={badge.tone} label={badge.label} dot={false} className="font-semibold whitespace-nowrap" />
+          <DotPill
+            tone={badge.tone}
+            label={badge.label}
+            dot={false}
+            className={cn(
+              "font-semibold whitespace-nowrap",
+              state === "in-progress" && "border-[#D5ECE3] bg-[#E6F4EF] text-[#0F7A5F]",
+            )}
+          />
         ) : undefined
       }
       action={
@@ -212,7 +220,7 @@ function LessonRow({
           className={cn(
             "h-7.5 rounded-md px-2.5 text-[12px] font-semibold",
             resume
-              ? "bg-[#3b6ff5] text-white hover:bg-[#2d5ce0]"
+              ? "bg-[#0F7A5F] text-white hover:bg-[#0A4A3A]"
               : "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
           )}
           onClick={() => onPlay(lesson)}
@@ -248,7 +256,7 @@ function ItemRow({ item }: { item: SubmissionItem }) {
           className={cn(
             "h-7.5 rounded-md px-2.5 text-[12px] font-semibold",
             highlightAction
-              ? "bg-[#3b6ff5] text-white hover:bg-[#2d5ce0]"
+              ? "bg-[#0F7A5F] text-white hover:bg-[#0A4A3A]"
               : "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
           )}
           render={<Link href={studentSubmissionPath(item.id)} />}
@@ -319,7 +327,7 @@ export function CurriculumTab({
         </div>
         <button
           type="button"
-          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[#364DD2] transition-colors hover:text-[#2838A6]"
+          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[#0F7A5F] transition-colors hover:text-[#0A4A3A]"
           onClick={() => setOpen(allOpen ? [] : modules.map((m) => m.id))}
         >
           {allOpen ? "Collapse all sections" : "Expand all sections"}
@@ -375,7 +383,7 @@ export function CurriculumTab({
                       "flex size-12 shrink-0 items-center justify-center rounded-full text-[20px] font-bold tabular-nums",
                       isDone
                         ? "bg-emerald-50 text-emerald-700"
-                        : "bg-[#edf2fc] text-[#1e293b]",
+                        : "bg-[#E6F4EF] text-[#0A4A3A]",
                     )}
                     aria-hidden="true"
                   >
@@ -394,6 +402,7 @@ export function CurriculumTab({
                         <ProgressBar
                           value={progress.pct}
                           label={`${module.title} progress`}
+                          color="#0F7A5F"
                           className="h-1.5 w-36 flex-none"
                         />
                         <span
@@ -412,7 +421,7 @@ export function CurriculumTab({
                 <ChevronDown
                   className={cn(
                     "mt-1 size-4.5 shrink-0 text-slate-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    isOpen && "rotate-180 text-[#3546CA]",
+                    isOpen && "rotate-180 text-[#0F7A5F]",
                   )}
                   aria-hidden="true"
                 />
@@ -443,7 +452,7 @@ export function CurriculumTab({
                         onPlay && firstUnwatched ? (
                           <Button
                             size="sm"
-                            className="h-8.5 rounded-lg bg-[#364DD2] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2c3fb0]"
+                            className="h-8.5 rounded-md bg-[#0F7A5F] px-4 text-[12.5px] font-semibold text-white hover:bg-[#0A4A3A]"
                             onClick={() => onPlay(firstUnwatched)}
                           >
                             {progress?.state === "active"
@@ -493,7 +502,7 @@ export function CurriculumTab({
                           size="sm"
                           nativeButton={false}
                           render={<Link href={studentSubmissionPath(labs[0].id)} />}
-                          className="h-8.5 rounded-lg bg-[#364DD2] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2c3fb0]"
+                          className="h-8.5 rounded-md bg-[#0F7A5F] px-4 text-[12.5px] font-semibold text-white hover:bg-[#0A4A3A]"
                         >
                           Start
                         </Button>

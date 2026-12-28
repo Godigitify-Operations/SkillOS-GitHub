@@ -84,8 +84,26 @@ export function useLogout() {
         try {
           for (let i = window.localStorage.length - 1; i >= 0; i--) {
             const key = window.localStorage.key(i);
-            if (key?.startsWith("contest-drafts:")) {
+            if (
+              key &&
+              (key.startsWith("contest-drafts:") ||
+                key.startsWith("skillos-compiler-draft:") ||
+                key === "skillos.institute-reports.recent")
+            ) {
               window.localStorage.removeItem(key);
+            }
+          }
+          for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+            const key = window.sessionStorage.key(i);
+            if (
+              key &&
+              (key.startsWith("contest-drafts:") ||
+                key.startsWith("skillos-compiler-draft:") ||
+                key === "skillos.institute-reports.recent" ||
+                key.startsWith("skillos_contest_wizard_draft_") ||
+                key.startsWith("contest-attempt-summary:"))
+            ) {
+              window.sessionStorage.removeItem(key);
             }
           }
         } catch {

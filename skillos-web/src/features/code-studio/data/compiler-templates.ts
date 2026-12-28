@@ -10,7 +10,7 @@ import {
   GoIcon,
   RustIcon,
   SqlIcon,
-} from "@/features/code-studio/components/problem-solving/language-icons";
+} from "@/features/code-studio/components/compiler/language-icons";
 
 export type CompilerLanguage =
   | "python"

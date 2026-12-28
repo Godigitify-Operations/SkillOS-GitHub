@@ -18,14 +18,13 @@ import { appLogin } from "@/services/app-auth-api";
 import { appRegister } from "@/services/app-registration-api";
 import { ErrorCode, getErrorMessage, isApiError } from "@/services/errors";
 import {
-  GOOGLE_DRAFT_STORAGE_KEY,
   GoogleAuthMode,
   type GoogleRegistrationDraft,
 } from "@/services/google-api";
 import {
-  GITHUB_DRAFT_STORAGE_KEY,
   type GitHubRegistrationDraft,
 } from "@/services/github-api";
+import { consumeSocialRegistrationDraft } from "../utils/social-draft";
 
 import { SocialSignIn } from "./social-sign-in";
 import { SignInForm } from "./sign-in-form";
@@ -139,33 +138,10 @@ export function AuthCard({
     if (hasReadStoredDraft.current) return;
     hasReadStoredDraft.current = true;
 
-    let raw: string | null = null;
-    let source: "google" | "github" = "google";
-    try {
-      const githubRaw = sessionStorage.getItem(GITHUB_DRAFT_STORAGE_KEY);
-      const googleRaw = sessionStorage.getItem(GOOGLE_DRAFT_STORAGE_KEY);
-      sessionStorage.removeItem(GOOGLE_DRAFT_STORAGE_KEY);
-      sessionStorage.removeItem(GITHUB_DRAFT_STORAGE_KEY);
-      if (githubRaw) {
-        raw = githubRaw;
-        source = "github";
-      } else if (googleRaw) {
-        raw = googleRaw;
-        source = "google";
-      }
-    } catch {
-      return;
-    }
-    if (!raw) return;
-
-    try {
-      const draft = JSON.parse(raw) as GoogleRegistrationDraft | GitHubRegistrationDraft;
-      if (draft?.email && draft.emailVerificationToken) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot read of external sessionStorage draft
-        applySocialDraft(draft, source);
-      }
-    } catch {
-      // Malformed draft
+    const stored = consumeSocialRegistrationDraft();
+    if (stored) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot read of external sessionStorage draft
+      applySocialDraft(stored.draft, stored.source);
     }
   }, [applySocialDraft]);
 
