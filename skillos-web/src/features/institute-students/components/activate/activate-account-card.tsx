@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { AUTH_ACTIVATE_API_PATH, SIGN_IN_PATH, DASHBOARD_PATH } from "@/lib/routes";
+import { routesHttp } from "@/api/transports/app-routes";
+import { SIGN_IN_PATH, DASHBOARD_PATH } from "@/lib/routes";
 import { getErrorMessage } from "@/services/errors";
 
 import type { ValidateInvitationResponseDto } from "@/services/institute-students-api";
@@ -99,21 +100,12 @@ export function ActivateAccountCard({ token, invitationData }: Props) {
     setIsSubmitting(true);
     try {
       // Post to Next.js route so session cookie (skillos_session) is written for the student
-      const res = await fetch(AUTH_ACTIVATE_API_PATH, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          password,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-        }),
+      await routesHttp.post("/auth/activate", {
+        token,
+        password,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || ACTIVATION_FAILED_MESSAGE);
-      }
 
       // Hard redirect ensures full session cookie reload into the student dashboard
       window.location.href = DASHBOARD_PATH;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { safeSessionStorage } from "@/lib/safe-storage";
 
 /**
  * The reports this browser opened most recently, newest first — the hub's "Recently viewed" rail.
@@ -19,12 +20,7 @@ let cachedRaw: string | null = null;
 let cachedIds: readonly string[] = EMPTY;
 
 function read(): readonly string[] {
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return EMPTY;
-  }
+  const raw = safeSessionStorage.getItem(STORAGE_KEY);
   // Same string → same array, or useSyncExternalStore re-renders forever.
   if (raw === cachedRaw) return cachedIds;
   cachedRaw = raw;
@@ -54,11 +50,7 @@ export function useRecentReports() {
 
   const remember = useCallback((reportId: string) => {
     const next = [reportId, ...read().filter((id) => id !== reportId)].slice(0, MAX_RECENT);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      return;
-    }
+    safeSessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     listeners.forEach((listener) => listener());
   }, []);
 

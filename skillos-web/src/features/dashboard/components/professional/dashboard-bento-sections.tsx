@@ -13,7 +13,6 @@ import {
 import { TodaysFocusCard } from "./todays-focus-card";
 import { SkillRadarChart } from "@/components/shared/skill-radar-chart";
 import {
-  CODE_STUDIO_PROBLEM_SOLVING_PATH,
   COMPILER_PATH,
   STUDENT_CONTESTS_PATH,
   STUDENT_SETTINGS_PATH,
@@ -168,7 +167,7 @@ export function ReadinessAndActivityBento({
   return (
     <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 lg:gap-6">
       {/* Left (7 cols): Unified 3-column Dark Navy KPI Card */}
-      <div className="relative grid grid-cols-1 divide-y divide-white/12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1437] via-[#1B2E7A] to-[#3047C4] shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:col-span-7">
+      <div className="relative grid grid-cols-1 divide-y divide-white/12 overflow-hidden rounded-lg bg-gradient-to-br from-[#0B1437] via-[#1B2E7A] to-[#3047C4] shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:col-span-7">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-14 -bottom-16 h-48 w-64 rounded-full bg-orange-500/22 blur-[72px]"
@@ -280,7 +279,7 @@ export function ReadinessAndActivityBento({
       </div>
 
       {/* Right (5 cols): Submissions per Week Chart */}
-      <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
+      <div className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#0F172A]">Submissions per week</h2>
           <div className="flex items-center gap-4 text-[11.5px] text-[#64748B]">
@@ -453,7 +452,7 @@ export function VerdictsDonutCard({
   }, [segments, total, circumference]);
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-white p-5 sm:p-6 shadow-xs">
+    <div className="flex h-full flex-col justify-between rounded-lg border border-[#DEE3FA] bg-white p-5 sm:p-6 shadow-xs">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-[#0D1538]">Verdicts</h2>
@@ -565,7 +564,7 @@ export function ContinueSkillSpotlightRow({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr] items-stretch">
       {/* 1. Skill Balance Radar */}
-      <div className="flex flex-col justify-between rounded-2xl border border-[#DEE3FA] bg-[#FFF7E6] p-5 sm:p-6 shadow-xs">
+      <div className="flex flex-col justify-between rounded-lg border border-[#DEE3FA] bg-[#FFF7E6] p-5 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#0D1538]">Skill balance</h2>
           <span className="text-xs text-[#5E6789]">vs. target</span>
@@ -663,7 +662,7 @@ export function RecentAndContestRow({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
       {/* Left (7 cols): Recent Submissions / Attempts */}
-      <div className="flex flex-col rounded-2xl border border-[#E1E7FA] bg-white p-5 shadow-xs lg:col-span-7">
+      <div className="flex flex-col rounded-lg border border-[#E1E7FA] bg-white p-5 shadow-xs lg:col-span-7">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#0D1538]">Recent submissions</h2>
           <Link
@@ -730,7 +729,7 @@ export function RecentAndContestRow({
       </div>
 
       {/* Right (5 cols): Next Contest Countdown */}
-      <div className="flex flex-col justify-between rounded-2xl border border-[#E1E7FA] bg-white p-5 shadow-xs lg:col-span-5">
+      <div className="flex flex-col justify-between rounded-lg border border-[#E1E7FA] bg-white p-5 shadow-xs lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[#5E6789]">Next contest</span>
           <span className="flex size-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#3546CA]">

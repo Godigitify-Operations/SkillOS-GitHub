@@ -7,23 +7,22 @@ import { TodaysFocusCard } from "./todays-focus-card";
 import { AICoachCard } from "./ai-coach-card";
 import { SkillGraphRadarCard } from "./skill-graph-radar-card";
 import { SkillPassportCard } from "./skill-passport-card";
-import { PracticeStreakCard } from "./practice-streak-card";
 import { PortfolioProjectsSection } from "./portfolio-projects-section";
 import { LeaderboardCard } from "./leaderboard-card";
-import { SavedCoursesCard } from "./saved-courses-card";
-import { CertificatesEarnedCard } from "./certificates-earned-card";
-import { ReferFriendCard } from "./refer-friend-card";
-import { FooterActivityTrio } from "./footer-activity-trio";
+import { StreakSidebarCard } from "./streak-sidebar-card";
 import {
-  ContinueSkillSpotlightRow,
-  QuickShortcutsCard,
-  ReadinessAndActivityBento,
-} from "./dashboard-bento-sections";
+  CertificatesSidebarCard,
+  CommunityDiscussionSidebarCard,
+  SavedCoursesSidebarCard,
+} from "./sidebar-quick-cards";
+import "../../styles/dashboard-theme.css";
 import {
   ContestsForYouCard,
-  LastActivityCard,
+  ContinueLearningCard,
+  SuggestedCoursesCard,
 } from "./last-activity-and-contests";
 import { CareerRoadmapCard } from "./career-roadmap-card";
+import { TestYourselfSection } from "./test-yourself-section";
 import { useCareerRoadmap } from "../../hooks/use-career-roadmap";
 import { useSaveOnboardingStepMutation } from "@/features/onboarding/data/queries";
 import { useMySkillPassport } from "@/features/skill-passport/data/queries";
@@ -56,11 +55,11 @@ export function ProfessionalDashboardView({
   const passportQuery = useMySkillPassport();
   const analyticsQuery = useLearnerContestAnalyticsQuery({ range: "6m" });
   const contestsQuery = useLearnerContestsQuery({ pageSize: 6 });
-  const coursesQuery = useCourses({ page: 1, pageSize: 3 });
+  const coursesQuery = useCourses({ page: 1, pageSize: 12 });
   const enrolledCoursesQuery = useEnrolledCourses();
   const learningProgressQuery = useLearningProgressSummary();
   const universityCoursesQuery = useUniversityCourses(
-    { universityId: universityId ?? undefined, page: 1, pageSize: 1 },
+    { universityId: universityId ?? undefined, page: 1, pageSize: 20 },
     Boolean(universityId),
   );
 
@@ -152,113 +151,69 @@ export function ProfessionalDashboardView({
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col">
-      {/* 1. Full-width Hero Greeting, Career Goal, Readiness Score & Streak Strip */}
-      <section aria-label="Overview & Career Goal" className="w-full min-w-0">
-        <ProfessionalHeroBanner
-          learnerName={learnerName || data.learnerName}
-          careerGoals={careerGoals}
-          selectedGoalId={activeGoalId}
-          onGoalChange={handleGoalChange}
-          readinessScore={data.readinessScore}
-          isUniversityStudent={Boolean(universityId)}
-          programName={universityCoursesQuery.data?.programmeName}
-        />
-      </section>
-
-      <div className="mx-auto flex w-full max-w-[1260px] min-w-0 flex-col gap-6 sm:gap-7 px-4 py-6 sm:px-6 pb-12 overflow-x-hidden">
-
-        {/* 1.5 & 2. Asymmetric Bento Grid: Left (Roadmap + Last Activity) | Right (Taller Contests + Boxless Shortcuts) */}
-        <section
-          aria-label="Roadmap, activity, contests, and quick shortcuts"
-          className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 min-w-0"
-        >
-          {/* Left column */}
-          <div className="flex min-w-0 flex-col gap-6">
-            <div className="shrink-0">
-              <CareerRoadmapCard
-                goalLabel={activeGoalLabel}
-                roadmap={roadmapQuery.data}
-                isLoading={roadmapQuery.isLoading}
-                skills={data.skillGraph}
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <LastActivityCard
-                enrolledCourses={enrolledCoursesQuery.data ?? []}
-                suggestedCourses={coursesQuery.data?.items ?? []}
-                progressPercent={learningProgressQuery.data?.progressPercent ?? 0}
-                isCoursesLoading={enrolledCoursesQuery.isLoading}
-              />
-            </div>
-          </div>
-
-          {/* Right column */}
-          <div className="flex min-w-0 flex-col justify-between gap-6">
-            <div className="shrink-0 min-w-0">
-              <ContestsForYouCard
-                contests={contestsQuery.data?.items ?? []}
-                isContestsLoading={contestsQuery.isLoading}
-              />
-            </div>
-            <div className="shrink-0 min-w-0">
-              <QuickShortcutsCard />
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Dark Navy KPIs + Quick Shortcuts + Today's Focus + Weekly Line Chart */}
-        <section aria-label="Today's Focus and Activity Overview" className="min-w-0">
-          <ReadinessAndActivityBento
-            tasks={data.focusTasks}
-            streak={data.streak}
-            certificatesCount={data.certificates.totalCount}
-            analytics={analyticsQuery.data}
+    <div className="dashboard-theme font-fustat min-h-full w-full bg-[var(--dash-bg)] text-[var(--dash-text)]">
+      <div className="mx-auto flex w-full max-w-[1260px] min-w-0 flex-col gap-6 sm:gap-8 px-4 py-6 sm:px-6 pb-12 overflow-x-hidden">
+      {/* 1. Primary 2-Column Dashboard Layout */}
+      <section
+        aria-label="Overview, Roadmap, Streak, Leaderboard and Contests"
+        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14 xl:gap-20 min-w-0"
+      >
+        {/* Left Column: Hero Greeting + Roadmap + Recommended / Last Activity */}
+        <div className="flex min-w-0 flex-col gap-7">
+          <ProfessionalHeroBanner
+            learnerName={learnerName || data.learnerName}
+            careerGoals={careerGoals}
+            selectedGoalId={activeGoalId}
+            onGoalChange={handleGoalChange}
+            readinessScore={data.readinessScore}
+            isUniversityStudent={Boolean(universityId)}
+            programName={universityCoursesQuery.data?.programmeName}
           />
-        </section>
 
-        {/* 4. Full-width Dark Navy Activity Heatmap */}
-        <section aria-label="Activity Heatmap" className="min-w-0">
-          <PracticeStreakCard streak={data.streak} />
-        </section>
-
-        {/* 5. Balanced 2-Column Row: Skill Balance + Verdicts */}
-        <section aria-label="Skills and Verdicts" className="min-w-0">
-          <ContinueSkillSpotlightRow
+          <CareerRoadmapCard
+            goalLabel={activeGoalLabel}
+            roadmap={roadmapQuery.data}
+            isLoading={roadmapQuery.isLoading}
             skills={data.skillGraph}
-            analytics={analyticsQuery.data}
+            isUniversityStudent={Boolean(universityId)}
+            universityCourses={universityCoursesQuery.data?.items?.items ?? []}
+            isUniversityLoading={universityCoursesQuery.isLoading}
+            programName={universityCoursesQuery.data?.programmeName}
           />
-        </section>
 
-        {/* 6. Leaderboard & Saved Courses (spacious 2-column row) */}
-        <section
-          aria-label="Leaderboard & Bookmarked Courses"
-          className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6"
-        >
+          <SuggestedCoursesCard
+            courses={coursesQuery.data?.items ?? []}
+            skills={data.skillGraph}
+            goalLabel={activeGoalLabel}
+            roadmap={roadmapQuery.data}
+            isLoading={coursesQuery.isLoading}
+          />
+
+          <ContinueLearningCard
+            enrolledCourses={enrolledCoursesQuery.data ?? []}
+            progressPercent={learningProgressQuery.data?.progressPercent ?? 0}
+            isLoading={enrolledCoursesQuery.isLoading}
+          />
+
+          <TestYourselfSection />
+        </div>
+
+        {/* Right Column: Streak + Contests + Leaderboard */}
+        <div className="flex min-w-0 flex-col gap-5">
+          <StreakSidebarCard streak={data.streak} />
+          <ContestsForYouCard
+            contests={contestsQuery.data?.items ?? []}
+            isContestsLoading={contestsQuery.isLoading}
+          />
           <LeaderboardCard
             globalRank={data.leaderboard.globalRank}
             friendsRank={data.leaderboard.friendsRank}
           />
-          <SavedCoursesCard courses={data.savedCourses} />
-        </section>
-
-        {/* 7. Certificates Earned & Refer a Friend (spacious 2-column row) */}
-        <section
-          aria-label="Achievements & Referral"
-          className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6"
-        >
-          <CertificatesEarnedCard certificates={data.certificates} />
-          <ReferFriendCard referral={data.referral} />
-        </section>
-
-        {/* 8. Bottom Trio: Community Discussions, Upcoming Events & Learning Stats */}
-        <section aria-label="Community, Events and Learning Overview">
-          <FooterActivityTrio
-            communityTopics={data.communityTopics}
-            upcomingEvents={data.upcomingEvents}
-            learningStats={data.learningStats}
-          />
-        </section>
+          <SavedCoursesSidebarCard courses={data.savedCourses} />
+          <CertificatesSidebarCard certificates={data.certificates} />
+          <CommunityDiscussionSidebarCard />
+        </div>
+      </section>
       </div>
     </div>
   );

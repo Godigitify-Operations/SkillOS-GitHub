@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
-  Play,
   RotateCcw,
   Maximize2,
   Minimize2,
@@ -21,6 +20,7 @@ import {
   COMPILER_TEMPLATES,
   type CompilerLanguage,
 } from "@/features/code-studio/data/compiler-templates";
+import { safeSessionStorage } from "@/lib/safe-storage";
 import { cn } from "@/lib/utils";
 
 interface CompilerEditorPanelProps {
@@ -68,20 +68,14 @@ const FONT_SIZES = [12, 13, 14, 15, 16, 18] as const;
 const LINE_HEIGHTS = [1.2, 1.4, 1.5, 1.6, 1.8, 2.0] as const;
 
 function loadDraft(lang: CompilerLanguage): string {
-  if (typeof window === "undefined") return COMPILER_TEMPLATES[lang];
-  try {
-    const saved = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}`);
-    return saved !== null ? saved : COMPILER_TEMPLATES[lang];
-  } catch {
-    return COMPILER_TEMPLATES[lang];
-  }
+  const saved = safeSessionStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}`);
+  return saved !== null ? saved : COMPILER_TEMPLATES[lang];
 }
 
 function loadSettings(): EditorSettings {
-  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  const raw = safeSessionStorage.getItem(SETTINGS_KEY);
+  if (!raw) return DEFAULT_SETTINGS;
   try {
-    const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
     return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
   } catch {
     return DEFAULT_SETTINGS;
@@ -91,12 +85,12 @@ function loadSettings(): EditorSettings {
 function CaretDownIcon({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 12 8"
+      viewBox="0 0 10 6"
       fill="currentColor"
       aria-hidden="true"
-      className={cn("size-2.5 shrink-0", className)}
+      className={cn("h-1.5 w-2 shrink-0 translate-y-[0.5px]", className)}
     >
-      <path d="M6 8L0 0h12L6 8z" />
+      <path d="M5 6L0 0h10L5 6z" />
     </svg>
   );
 }
@@ -172,11 +166,7 @@ export function CompilerEditorPanel({
   const updateSettings = (patch: Partial<EditorSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      try {
-        window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
-      }
+      safeSessionStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       return next;
     });
   };
@@ -184,11 +174,7 @@ export function CompilerEditorPanel({
   const resetSettings = () => {
     setSettings(DEFAULT_SETTINGS);
     onThemeChange?.("light");
-    try {
-      window.localStorage.removeItem(SETTINGS_KEY);
-    } catch {
-      // ignore
-    }
+    safeSessionStorage.removeItem(SETTINGS_KEY);
     toast.info("Editor settings reset to default");
   };
 
@@ -216,11 +202,7 @@ export function CompilerEditorPanel({
     const fileConfig =
       COMPILER_LANGUAGES.find((l) => l.id === currentLang) || COMPILER_LANGUAGES[0];
     setIsSavingDraft(true);
-    try {
-      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${currentLang}`, currentCode);
-    } catch {
-      // ignore storage quota errors
-    }
+    safeSessionStorage.setItem(`${DRAFT_KEY_PREFIX}${currentLang}`, currentCode);
     window.setTimeout(() => {
       setSavedSnapshot(currentCode);
       setIsSavingDraft(false);
@@ -278,11 +260,7 @@ export function CompilerEditorPanel({
     const template = COMPILER_TEMPLATES[selectedLang] || "";
     setCode(template);
     setSavedSnapshot(template);
-    try {
-      window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${selectedLang}`);
-    } catch {
-      // ignore
-    }
+    safeSessionStorage.removeItem(`${DRAFT_KEY_PREFIX}${selectedLang}`);
     toast.info("Editor reset to starter template");
   };
 
@@ -315,7 +293,7 @@ export function CompilerEditorPanel({
   return (
     <div
       className={cn(
-        "flex flex-col overflow-hidden",
+        "font-fustat flex flex-col overflow-hidden",
         isDark ? "bg-studio-card" : "bg-white",
         isFullscreen
           ? cn(
@@ -328,21 +306,21 @@ export function CompilerEditorPanel({
       {/* Editor Control Bar */}
       <div
         className={cn(
-          "flex h-12 shrink-0 items-center justify-between border-b px-3 sm:px-4",
+          "flex h-14 shrink-0 items-center justify-between border-b px-4 sm:px-5",
           isDark
             ? "border-studio-panel-border bg-studio-card-header"
-            : "border-slate-200 bg-[#F8FAFC]"
+            : "border-slate-200/80 bg-white"
         )}
       >
-        {/* Left: Language Selector + Actions */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Left: Language Selector + Filename */}
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* Language Selector Dropdown */}
           <div ref={langDropdownRef} className="relative">
             <button
               type="button"
               onClick={() => setLangDropdownOpen((o) => !o)}
               className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer",
+                "inline-flex h-8 items-center gap-1.5 rounded-[5px] border px-3 text-xs font-semibold leading-none transition-colors cursor-pointer",
                 isDark
                   ? "border-studio-control-border bg-studio-control text-slate-200 hover:bg-studio-control-hover"
                   : "border-slate-200 bg-white text-slate-800 shadow-2xs hover:bg-slate-50"
@@ -398,99 +376,67 @@ export function CompilerEditorPanel({
 
           <span
             className={cn(
-              "hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono",
-              isDark ? "text-slate-400" : "text-slate-500"
-            )}
-          >
-            <span>{activeLangConfig.file}</span>
-            {isDirty && (
-              <span
-                className="size-1.5 rounded-full bg-amber-400"
-                title="Unsaved changes"
-              />
-            )}
-          </span>
-
-          {/* Save Draft */}
-          <button
-            type="button"
-            onClick={handleSaveDraft}
-            disabled={isSavingDraft}
-            title="Save Draft (Ctrl+S)"
-            className={cn(
-              "hidden sm:inline-flex h-8 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-medium disabled:opacity-60 transition-colors cursor-pointer",
+              "hidden md:inline-flex h-8 items-center rounded-[5px] px-2.5 text-[11.5px] font-mono font-medium",
               isDark
-                ? "border-studio-control-border bg-studio-control text-slate-200 hover:bg-studio-control-hover"
-                : "border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50"
+                ? "bg-white/10 text-slate-200"
+                : "bg-[#E6F4EF] text-[#0A4A3A]"
             )}
+            title={isDirty ? "Unsaved changes" : undefined}
           >
-            {isSavingDraft ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : savedDraft ? (
-              <Check className="size-3 text-emerald-500" />
-            ) : null}
-            <span>{isSavingDraft ? "Saving..." : savedDraft ? "Saved!" : "Save Draft"}</span>
-          </button>
-
-          {/* Run Code */}
-          <button
-            type="button"
-            onClick={() => onRunCode(code, selectedLang)}
-            disabled={isRunning}
-            title="Run Code (Ctrl+Enter)"
-            className="inline-flex h-8 items-center gap-2 rounded-full bg-ai-accent px-4 text-xs font-semibold text-white shadow-[0px_1px_3px_rgba(107,66,246,0.35)] transition-all hover:bg-ai-accent-hover active:scale-95 disabled:opacity-60 cursor-pointer"
-          >
-            {isRunning ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <Play className="size-3 fill-white" />
-            )}
-            <span>{isRunning ? "Running..." : "Run Code"}</span>
-          </button>
+            {activeLangConfig.file}
+          </span>
         </div>
 
-        {/* Right: Console Expand (if collapsed), Copy, Download, Settings, Reset & Fullscreen */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        {/* Right: Utility Icons Group + Save Draft + Run Code */}
+        <div className="flex items-center gap-2">
           {isConsoleCollapsed && onExpandConsole && (
             <button
               type="button"
               onClick={onExpandConsole}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer",
+                "inline-flex h-8 items-center gap-1.5 rounded-[5px] border px-3 text-xs font-medium transition-colors cursor-pointer",
                 isDark
                   ? "border-studio-control-border bg-studio-control text-slate-200 hover:bg-studio-control-hover"
                   : "border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50"
               )}
               title="Open Terminal"
             >
-              <Terminal className={cn("size-3.5", isDark ? "text-purple-300" : "text-ai-accent")} />
+              <Terminal className="size-3.5 text-[#0F7A5F]" />
               <span className="hidden sm:inline">Terminal</span>
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={handleCopyCode}
-            className={cn("hidden sm:flex", iconBtnCls)}
-            title="Copy code"
-            aria-label="Copy code"
-          >
-            {copiedCode ? (
-              <Check className="size-3.5 text-emerald-500" />
-            ) : (
-              <Copy className="size-3.5" />
+          <div
+            className={cn(
+              "hidden sm:inline-flex items-center rounded-[5px] border p-0.5 shadow-2xs",
+              isDark
+                ? "border-studio-control-border bg-studio-control"
+                : "border-slate-200/80 bg-white"
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadCode}
-            className={cn("hidden sm:flex", iconBtnCls)}
-            title={`Download ${activeLangConfig.file}`}
-            aria-label={`Download ${activeLangConfig.file}`}
           >
-            <Download className="size-3.5" />
-          </button>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className={iconBtnCls}
+              title="Copy code"
+              aria-label="Copy code"
+            >
+              {copiedCode ? (
+                <Check className="size-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="size-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadCode}
+              className={iconBtnCls}
+              title={`Download ${activeLangConfig.file}`}
+              aria-label={`Download ${activeLangConfig.file}`}
+            >
+              <Download className="size-3.5" />
+            </button>
 
           {/* Editor Settings Popover */}
           <div ref={settingsRef} className="relative">
@@ -530,7 +476,7 @@ export function CompilerEditorPanel({
                     onClick={resetSettings}
                     className={cn(
                       "text-[11px] font-medium cursor-pointer",
-                      isDark ? "text-purple-300 hover:text-purple-200" : "text-ai-accent hover:underline"
+                      isDark ? "text-[#6EE7B7] hover:text-[#A7E8C9]" : "text-[#0F7A5F] hover:underline"
                     )}
                   >
                     Reset
@@ -554,7 +500,7 @@ export function CompilerEditorPanel({
                           onClick={() => onThemeChange?.(t.id)}
                           className={cn(
                             "h-6 rounded-full px-3 text-[11px] font-medium transition-colors cursor-pointer",
-                            theme === t.id ? "bg-ai-accent text-white" : inactiveOptionBtnCls
+                            theme === t.id ? "bg-[#0F7A5F] text-white" : inactiveOptionBtnCls
                           )}
                         >
                           {t.label}
@@ -574,7 +520,7 @@ export function CompilerEditorPanel({
                           onClick={() => updateSettings({ fontFamily: f.key })}
                           className={cn(
                             "h-6 rounded-full px-2 text-[10px] font-medium transition-colors cursor-pointer",
-                            settings.fontFamily === f.key ? "bg-ai-accent text-white" : inactiveOptionBtnCls
+                            settings.fontFamily === f.key ? "bg-[#0F7A5F] text-white" : inactiveOptionBtnCls
                           )}
                         >
                           {f.label}
@@ -594,7 +540,7 @@ export function CompilerEditorPanel({
                           onClick={() => updateSettings({ fontSize: sz })}
                           className={cn(
                             "h-6 w-6 rounded-full text-[10px] font-medium transition-colors cursor-pointer",
-                            settings.fontSize === sz ? "bg-ai-accent text-white" : inactiveOptionBtnCls
+                            settings.fontSize === sz ? "bg-[#0F7A5F] text-white" : inactiveOptionBtnCls
                           )}
                         >
                           {sz}
@@ -614,7 +560,7 @@ export function CompilerEditorPanel({
                           onClick={() => updateSettings({ lineHeight: lh })}
                           className={cn(
                             "h-6 rounded-full px-1.5 text-[10px] font-medium transition-colors cursor-pointer",
-                            settings.lineHeight === lh ? "bg-ai-accent text-white" : inactiveOptionBtnCls
+                            settings.lineHeight === lh ? "bg-[#0F7A5F] text-white" : inactiveOptionBtnCls
                           )}
                         >
                           {lh}
@@ -634,7 +580,7 @@ export function CompilerEditorPanel({
                           onClick={() => updateSettings({ tabSize: tab })}
                           className={cn(
                             "h-6 rounded-full px-3 text-[11px] font-medium transition-colors cursor-pointer",
-                            settings.tabSize === tab ? "bg-ai-accent text-white" : inactiveOptionBtnCls
+                            settings.tabSize === tab ? "bg-[#0F7A5F] text-white" : inactiveOptionBtnCls
                           )}
                         >
                           {tab}
@@ -650,7 +596,7 @@ export function CompilerEditorPanel({
                       type="checkbox"
                       checked={settings.wordWrap}
                       onChange={(e) => updateSettings({ wordWrap: e.target.checked })}
-                      className="size-3.5 accent-[#6B42F6] cursor-pointer"
+                      className="size-3.5 accent-[#0F7A5F] cursor-pointer"
                     />
                   </label>
 
@@ -661,7 +607,7 @@ export function CompilerEditorPanel({
                       type="checkbox"
                       checked={settings.lineNumbers}
                       onChange={(e) => updateSettings({ lineNumbers: e.target.checked })}
-                      className="size-3.5 accent-[#6B42F6] cursor-pointer"
+                      className="size-3.5 accent-[#0F7A5F] cursor-pointer"
                     />
                   </label>
 
@@ -672,7 +618,7 @@ export function CompilerEditorPanel({
                       type="checkbox"
                       checked={settings.minimap}
                       onChange={(e) => updateSettings({ minimap: e.target.checked })}
-                      className="size-3.5 accent-[#6B42F6] cursor-pointer"
+                      className="size-3.5 accent-[#0F7A5F] cursor-pointer"
                     />
                   </label>
                 </div>
@@ -698,9 +644,48 @@ export function CompilerEditorPanel({
             aria-label="Toggle fullscreen"
           >
             {isFullscreen ? (
-              <Minimize2 className="size-4" />
+              <Minimize2 className="size-3.5" />
             ) : (
-              <Maximize2 className="size-4" />
+              <Maximize2 className="size-3.5" />
+            )}
+          </button>
+          </div>
+
+          {/* Save draft */}
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            disabled={isSavingDraft}
+            title="Save draft (Ctrl+S)"
+            className={cn(
+              "hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-4 text-[13.5px] font-semibold disabled:opacity-60 transition-colors cursor-pointer",
+              isDark
+                ? "border-studio-control-border bg-studio-control text-slate-200 hover:bg-studio-control-hover"
+                : "border-slate-200 bg-white text-slate-800 shadow-2xs hover:bg-slate-50"
+            )}
+          >
+            {isSavingDraft ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : savedDraft ? (
+              <Check className="size-3.5 text-emerald-500" />
+            ) : null}
+            <span>{isSavingDraft ? "Saving..." : savedDraft ? "Saved!" : "Save draft"}</span>
+          </button>
+
+          {/* Run code */}
+          <button
+            type="button"
+            onClick={() => onRunCode(code, selectedLang)}
+            disabled={isRunning}
+            title="Run code (Ctrl+Enter)"
+            className="font-fustat inline-flex h-10 items-center gap-2 rounded-lg bg-[#0F7A5F] px-5 text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#0B634D] active:scale-95 disabled:opacity-60 cursor-pointer"
+          >
+            {isRunning && <Loader2 className="size-3.5 animate-spin" />}
+            <span>{isRunning ? "Running..." : "Run code"}</span>
+            {!isRunning && (
+              <kbd className="ml-0.5 hidden sm:inline-flex items-center rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-white/95">
+                Ctrl ↵
+              </kbd>
             )}
           </button>
         </div>
@@ -709,16 +694,26 @@ export function CompilerEditorPanel({
       {/* Monaco Editor Area */}
       <div
         className={cn(
-          "relative flex-1 min-h-0 w-full h-full overflow-hidden",
+          "relative flex-1 min-h-0 w-full h-full overflow-hidden [&_.monaco-editor_.line-numbers]:!left-0 [&_.monaco-editor_.line-numbers]:!w-full [&_.monaco-editor_.line-numbers]:!text-center",
           isDark ? "bg-studio-card" : "bg-white"
         )}
       >
         <CodeEditor
           language={activeLangConfig.monacoLanguage}
-          theme={isDark ? "techlearns-dark" : "vs"}
+          theme={isDark ? "techlearns-dark" : "skillos-light"}
           value={code}
           onChange={(value) => setCode(value || "")}
           onMount={handleEditorMount}
+          loading={
+            <div
+              className={cn(
+                "flex size-full items-center justify-center text-xs font-fustat",
+                isDark ? "bg-studio-card text-slate-400" : "bg-white text-slate-500"
+              )}
+            >
+              Loading Code Editor...
+            </div>
+          }
           options={{
             fontFamily: activeFont.css,
             fontSize: settings.fontSize,
@@ -727,6 +722,15 @@ export function CompilerEditorPanel({
             wordWrap: settings.wordWrap ? "on" : "off",
             lineNumbers: settings.lineNumbers ? "on" : "off",
             minimap: { enabled: settings.minimap },
+            padding: { top: 14, bottom: 14 },
+            scrollBeyondLastLine: false,
+            smoothScrolling: true,
+            cursorSmoothCaretAnimation: "on",
+            fontLigatures: true,
+            renderLineHighlight: "line",
+            folding: false,
+            lineDecorationsWidth: 22,
+            lineNumbersMinChars: 4,
           }}
         />
       </div>
@@ -734,10 +738,10 @@ export function CompilerEditorPanel({
       {/* Compact Editor Status Bar */}
       <div
         className={cn(
-          "flex h-6 shrink-0 items-center justify-between border-t px-3 font-mono text-[10px] select-none",
+          "flex h-7 shrink-0 items-center justify-between border-t px-4 sm:px-5 font-mono text-[10.5px] select-none",
           isDark
             ? "border-studio-panel-border bg-studio-card-header text-slate-400"
-            : "border-slate-200 bg-[#F8FAFC] text-slate-500"
+            : "border-slate-200/80 bg-[#FAFAFA] text-slate-500"
         )}
       >
         <div className="flex items-center gap-3">

@@ -48,34 +48,29 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/forget-password",
-        destination: "/forgot-password",
-        permanent: true,
+        source: "/settings/notifications",
+        destination: "/settings?tab=notify",
+        permanent: false,
       },
       {
-        source: "/students",
-        destination: "/dashboard",
-        permanent: true,
+        source: "/settings/account",
+        destination: "/settings?tab=profile",
+        permanent: false,
       },
       {
-        source: "/students/:path*",
-        destination: "/:path*",
-        permanent: true,
+        source: "/settings/privacy",
+        destination: "/settings?tab=security",
+        permanent: false,
+      },
+      {
+        source: "/mentor/settings",
+        destination: "/profile",
+        permanent: false,
       },
       {
         // Manage Learners was renamed Manage Students (menu 107's route moved with it).
         source: "/admin/learners",
         destination: "/admin/students",
-        permanent: true,
-      },
-      {
-        source: "/explore/universities",
-        destination: "/universities",
-        permanent: true,
-      },
-      {
-        source: "/explore/universities/:path*",
-        destination: "/universities/:path*",
         permanent: true,
       },
       {

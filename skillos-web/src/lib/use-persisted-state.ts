@@ -1,4 +1,5 @@
 import * as React from "react"
+import { safeSessionStorage } from "@/lib/safe-storage"
 
 /** Narrow to a spreadable object — excludes arrays and null. */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -45,7 +46,7 @@ export function usePersistedState<T>(
     if (!storageKey) return initialValue
 
     try {
-      const item = localStorage.getItem(storageKey)
+      const item = safeSessionStorage.getItem(storageKey)
       if (!item) return initialValue
 
       const parsed = JSON.parse(item)
@@ -70,11 +71,7 @@ export function usePersistedState<T>(
     if (!storageKey) return
 
     const timeoutId = setTimeout(() => {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(state))
-      } catch (error) {
-        console.warn(`Error writing localStorage key "${storageKey}":`, error)
-      }
+      safeSessionStorage.setItem(storageKey, JSON.stringify(state))
     }, 300)
 
     return () => clearTimeout(timeoutId)
@@ -107,7 +104,7 @@ export function usePersistedComplexState<T extends Record<string, unknown>>(
   const resetState = React.useCallback(() => {
     if (key) {
       const storageKey = appId ? `${appId}-${key}` : key
-      localStorage.removeItem(storageKey)
+      safeSessionStorage.removeItem(storageKey)
     }
     setState(initialValue)
   }, [key, appId, initialValue, setState])

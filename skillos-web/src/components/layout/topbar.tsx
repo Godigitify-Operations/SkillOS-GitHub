@@ -7,7 +7,12 @@ import { useSession } from "@/lib/auth/use-session";
 import { useActivityLogs } from "@/features/activity-logs/data/queries";
 import { useMyProfile } from "@/features/account/data/queries";
 import { useInstituteBatches } from "@/features/institute-students/data/queries";
-import { INSTITUTE_ADMIN_PATH } from "@/lib/routes";
+import {
+  INSTITUTE_ACTIVITY_PATH,
+  INSTITUTE_ADMIN_PATH,
+  INSTITUTE_SETTINGS_PATH,
+  STUDENT_SETTINGS_PATH,
+} from "@/lib/routes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -72,7 +77,7 @@ function NotificationsButton() {
         <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
           <span className="text-xs font-bold text-foreground">Notifications &amp; Activity</span>
           <Link
-            href="/settings/notifications"
+            href={`${STUDENT_SETTINGS_PATH}?tab=notify`}
             className="text-[11px] font-semibold text-brand hover:underline"
           >
             Preferences
@@ -97,7 +102,7 @@ function NotificationsButton() {
         {isInstitutePortal && (
           <div className="border-t border-border px-3.5 py-2 text-center">
             <Link
-              href="/institute-admin/activity"
+              href={INSTITUTE_ACTIVITY_PATH}
               className="text-xs font-semibold text-brand hover:underline"
             >
               View all activity →
@@ -127,7 +132,7 @@ function InstitutePill() {
 
   return (
     <Link
-      href="/institute-admin/settings"
+      href={INSTITUTE_SETTINGS_PATH}
       className="hidden md:inline-flex h-[50px] max-w-[242px] shrink-0 items-center gap-2.5 rounded-xl border border-brand bg-[#E9F3FF] px-4 text-base font-semibold text-brand transition-colors hover:bg-[#dcebff]"
       title={`${name} — Institute Settings`}
     >

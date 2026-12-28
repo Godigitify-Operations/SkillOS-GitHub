@@ -55,7 +55,7 @@ export function StudentProfilePill() {
   if (isPending && isProfileLoading) {
     return (
       <div className="flex items-center gap-1.5">
-        <Skeleton className="size-9 rounded-full bg-[#D2DAFE]/60" />
+        <Skeleton className="size-9 rounded-full bg-[#E6F4EF]" />
       </div>
     );
   }
@@ -95,13 +95,13 @@ export function StudentProfilePill() {
     >
       <DropdownMenuTrigger
         suppressHydrationWarning
-        className="group flex cursor-pointer items-center gap-1.5 rounded-full p-1 text-left transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3546CA]/30"
+        className="group flex cursor-pointer items-center gap-1.5 rounded-full p-1 text-left transition-colors hover:bg-[#E6F4EF]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A4A3A]/30"
         aria-label="Student profile menu"
       >
         {/* User Initials Avatar */}
-        <Avatar className="size-9 shadow-2xs ring-1 ring-[#D6DFFF]">
+        <Avatar className="size-9 shadow-2xs ring-1 ring-[#D3EBE3]">
           <AvatarImage src={profile?.profileImageUrl ?? undefined} alt={name} />
-          <AvatarFallback className="bg-[#364DD2] text-[12.5px] font-semibold tracking-wide text-white">
+          <AvatarFallback className="bg-[#0A4A3A] text-[12.5px] font-semibold tracking-wide text-white">
             {initials}
           </AvatarFallback>
         </Avatar>
@@ -118,19 +118,19 @@ export function StudentProfilePill() {
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-60 overflow-hidden rounded-lg border border-indigo-100/90 bg-gradient-to-b from-white via-[#F7F8FF] to-[#EEF2FF]/70 p-0 shadow-lg"
+        className="w-60 overflow-hidden rounded-lg border border-[#E6EBF0] bg-white p-0 shadow-lg"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="truncate border-b border-indigo-100/80 bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#FFF1E6] px-6 py-4 text-[14px] font-semibold text-slate-800">
+          <DropdownMenuLabel className="truncate border-b border-[#EDF1F5] bg-[#FAFAFA] px-5 py-3.5 text-[14px] font-semibold text-[#1C2421]">
             {name}
           </DropdownMenuLabel>
 
-          <div className="py-2">
+          <div className="py-1.5">
             {STUDENT_MENU_LINKS.map((item) => (
               <DropdownMenuItem
                 key={item.label}
                 render={<Link href={item.href} />}
-                className="cursor-pointer rounded-none px-6 py-2.5 text-[14px] font-normal text-slate-700 transition-colors hover:bg-gradient-to-r hover:from-[#EEF2FF] hover:to-transparent hover:text-[#3546CA] focus:bg-gradient-to-r focus:from-[#EEF2FF] focus:to-transparent focus:text-[#3546CA]"
+                className="cursor-pointer rounded-none px-5 py-2.5 text-[13.5px] font-medium text-[#1C2421]/85 transition-colors hover:bg-[#E6F4EF]/70 hover:text-[#0A4A3A] focus:bg-[#E6F4EF]/70 focus:text-[#0A4A3A]"
               >
                 {item.label}
               </DropdownMenuItem>
@@ -138,14 +138,14 @@ export function StudentProfilePill() {
           </div>
         </DropdownMenuGroup>
 
-        <DropdownMenuSeparator className="mx-5 my-0 bg-indigo-100/80" />
+        <DropdownMenuSeparator className="mx-4 my-0 bg-[#EDF1F5]" />
 
-        <div className="flex justify-center bg-gradient-to-r from-[#EEF2FF]/80 via-[#F5F3FF]/60 to-[#FFF4EB]/60 px-6 py-4">
+        <div className="flex justify-center bg-[#FAFAFA] px-5 py-3.5">
           <DropdownMenuItem
             closeOnClick={false}
             disabled={isLoggingOut}
             onClick={(e) => void handleLogout(e)}
-            className="w-full cursor-pointer justify-center gap-2 rounded-md border border-indigo-200/80 bg-white/90 px-6 py-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700 transition-all hover:border-transparent hover:bg-gradient-to-r hover:from-[#364DD2] hover:to-indigo-500 hover:text-white focus:border-transparent focus:bg-gradient-to-r focus:from-[#364DD2] focus:to-indigo-500 focus:text-white disabled:cursor-not-allowed disabled:opacity-70"
+            className="w-full cursor-pointer justify-center gap-2 rounded-md border border-[#E6EBF0] bg-white px-5 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[#1C2421] transition-all hover:border-transparent hover:bg-[#0A4A3A] hover:text-white focus:border-transparent focus:bg-[#0A4A3A] focus:text-white disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isLoggingOut && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
             {isLoggingOut ? "Logging out..." : "Logout"}

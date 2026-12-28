@@ -2,12 +2,9 @@ import type { MetadataRoute } from "next";
 import { env } from "@/env";
 import {
   AUTH_PATH,
-  CODE_STUDIO_PATH,
-  COLLABORATE_PATH,
   COURSES_PATH,
   DASHBOARD_PATH,
   INSTITUTE_ADMIN_PATH,
-  LEGACY_STUDENTS_PREFIX,
   MENTOR_PATH,
 } from "@/lib/routes";
 
@@ -34,12 +31,8 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         `${AUTH_PATH}/`,
-        "/users",
         DASHBOARD_PATH,
         COURSES_PATH,
-        CODE_STUDIO_PATH,
-        COLLABORATE_PATH,
-        `${LEGACY_STUDENTS_PREFIX}/`,
         `${INSTITUTE_ADMIN_PATH}/`,
         `${MENTOR_PATH}/`,
       ],

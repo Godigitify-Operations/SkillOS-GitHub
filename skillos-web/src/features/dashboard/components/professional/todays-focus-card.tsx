@@ -41,7 +41,7 @@ const BADGE_VARIANTS: Record<string, string> = {
  */
 export function TodaysFocusCard({ tasks }: Props) {
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-[#DEE3FA] bg-white p-5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
+    <div className="flex h-full flex-col rounded-lg border border-[#DEE3FA] bg-white p-5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* Header */}
       <div>
         <div className="flex items-center justify-between">

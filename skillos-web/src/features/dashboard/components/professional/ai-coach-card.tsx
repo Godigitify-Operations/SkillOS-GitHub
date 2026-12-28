@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { FluidArrowRight } from "@/components/ui/fluid-arrow";
-import { CODE_STUDIO_PROBLEM_SOLVING_PATH } from "@/lib/routes";
+import { COMPILER_PATH } from "@/lib/routes";
 import type { AICoachRecommendation } from "../../types/professional-dashboard";
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
  */
 export function AICoachCard({ recommendation }: Props) {
   return (
-    <div className="relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E1E7FA] bg-gradient-to-br from-white via-[#F7F9FF] to-[#EEF2FF] p-5 sm:p-5.5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
+    <div className="relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-lg border border-[#E1E7FA] bg-gradient-to-br from-white via-[#F7F9FF] to-[#EEF2FF] p-5 sm:p-5.5 shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(15,23,42,0.14)]">
       {/* 1. Header: AI Classify Icon + Title + Beta Badge */}
       <div className="flex items-center gap-2.5">
         <div className="relative size-6 shrink-0">
@@ -66,7 +66,7 @@ export function AICoachCard({ recommendation }: Props) {
       {/* 3. Bottom CTA Button */}
       <div className="z-10 pt-1">
         <Link
-          href={recommendation.ctaHref || CODE_STUDIO_PROBLEM_SOLVING_PATH}
+          href={recommendation.ctaHref || COMPILER_PATH}
           className="group flex h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#3546CA] text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#2a39b0]"
         >
           <span>{recommendation.ctaLabel || "Try Now"}</span>

@@ -205,7 +205,7 @@ export function PracticeStreakCard({ streak }: Props) {
   return (
     <div
       ref={cardRef}
-      className="relative rounded-2xl bg-gradient-to-br from-[#0B1437] via-[#0F1B4A] to-[#0B1437] p-5 text-white shadow-sm sm:p-[21px]"
+      className="relative rounded-lg bg-gradient-to-br from-[#0B1437] via-[#0F1B4A] to-[#0B1437] p-5 text-white shadow-sm sm:p-[21px]"
     >
       {/* Header Row: Total submissions, filters & LeetCode-style streak stats */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -275,7 +275,7 @@ export function PracticeStreakCard({ streak }: Props) {
             <SelectContent
               align="end"
               sideOffset={8}
-              className="min-w-[140px] rounded-2xl border border-[#DEE3FA] bg-white p-1.5 shadow-lg"
+              className="min-w-[140px] rounded-lg border border-[#DEE3FA] bg-white p-1.5 shadow-lg"
             >
               <SelectItem
                 value="rolling"

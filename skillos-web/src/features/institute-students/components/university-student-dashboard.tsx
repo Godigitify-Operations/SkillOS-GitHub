@@ -11,7 +11,7 @@ import {
 import { useMySkillPassport } from "@/features/skill-passport/data/queries";
 import { QueryErrorBanner } from "@/components/shared/query-error-banner";
 import {
-  CODE_STUDIO_PROBLEM_SOLVING_PATH,
+  COMPILER_PATH,
   COURSES_PATH,
   STUDENT_CONTESTS_PATH,
   STUDENT_SKILL_PASSPORT_PATH,
@@ -301,7 +301,7 @@ export function UniversityStudentDashboard({ profile, userName }: Props) {
             </p>
             <div className="mt-4">
               <Link
-                href={CODE_STUDIO_PROBLEM_SOLVING_PATH}
+                href={COMPILER_PATH}
                 className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand/90"
               >
                 Open Code Studio →

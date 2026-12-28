@@ -188,9 +188,9 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
             key={course.id}
             href={courseDetailsPath(course.slug)}
             onClick={() => setOpen(false)}
-            className="group flex items-center justify-between gap-4 rounded-md px-2.5 py-3 transition-colors hover:bg-[#F4F6FE]"
+            className="group flex items-center justify-between gap-4 rounded-md px-2.5 py-3 transition-colors hover:bg-[#E6F4EF]/60"
           >
-            <span className="truncate text-[13.5px] font-medium text-slate-700 transition-colors group-hover:text-[#3546CA]">
+            <span className="truncate text-[13.5px] font-medium text-slate-700 transition-colors group-hover:text-[#0A4A3A]">
               {course.title}
             </span>
           </Link>
@@ -215,12 +215,12 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
         aria-expanded={open}
         aria-haspopup="true"
         className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 px-1 py-1.5 text-[14px] leading-none whitespace-nowrap transition-colors",
+          "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1.5 text-[14px] leading-none whitespace-nowrap transition-colors",
           active
-            ? "font-semibold text-[#3546CA]"
+            ? "font-semibold text-[#0A4A3A]"
             : open
-              ? "font-medium text-[#3546CA]"
-              : "font-medium text-slate-600 hover:text-[#3546CA]",
+              ? "font-medium text-[#0A4A3A]"
+              : "font-medium text-slate-600 hover:text-[#0A4A3A]",
         )}
       >
         <span>Courses</span>
@@ -253,7 +253,7 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
                       className={cn(
                         "flex w-full cursor-pointer flex-col rounded-md px-3.5 py-3.5 text-left transition-colors",
                         isSelected
-                          ? "bg-[#EEF2FF] text-[#3546CA]"
+                          ? "bg-[#E6F4EF] text-[#0A4A3A]"
                           : "bg-transparent text-slate-700 hover:bg-white",
                       )}
                     >
@@ -261,7 +261,7 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
                         <span
                           className={cn(
                             "text-[13.5px] font-semibold leading-5",
-                            isSelected ? "text-[#3546CA]" : "text-slate-900",
+                            isSelected ? "text-[#0A4A3A]" : "text-slate-900",
                           )}
                         >
                           {tab.label}
@@ -271,7 +271,7 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
                             className={cn(
                               "rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
                               isSelected
-                                ? "bg-white/90 text-[#3546CA]"
+                                ? "bg-white/90 text-[#0A4A3A]"
                                 : "bg-slate-200/70 text-slate-500",
                             )}
                           >
@@ -309,10 +309,10 @@ export function CoursesNavDropdown({ active }: CoursesNavDropdownProps) {
                 <Link
                   href={COURSES_PATH}
                   onClick={() => setOpen(false)}
-                  className="group inline-flex items-center gap-2.5 text-[13px] font-semibold leading-none text-[#3546CA] transition-colors hover:text-[#2a39b0]"
+                  className="group inline-flex items-center gap-2.5 text-[13px] font-semibold leading-none text-[#0A4A3A] transition-colors hover:text-[#083B2E]"
                 >
                   <span>Explore courses</span>
-                  <span className="flex size-6 items-center justify-center rounded-full bg-[#EEF2FF] text-[#3546CA] transition-transform duration-150 group-hover:translate-x-0.5">
+                  <span className="flex size-6 items-center justify-center rounded-full bg-[#E6F4EF] text-[#0A4A3A] transition-transform duration-150 group-hover:translate-x-0.5">
                     <FluidArrowRight size={13} strokeWidth={2.2} />
                   </span>
                 </Link>

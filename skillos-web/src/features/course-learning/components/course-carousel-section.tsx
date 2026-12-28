@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { CourseSummaryDto, UniversityCourseSummaryDto } from "@/services/courses-api";
-import { CourseCard } from "@/features/courses/components/course-card";
+import { CatalogCourseCard } from "@/features/courses/components/catalog-course-card";
 import type { Course } from "@/features/courses/types/course";
 
 function normalizeLevel(level: string | undefined): Course["level"] {
@@ -34,7 +34,10 @@ export function toCourseCardModel(
     rating: dto.averageRating ?? 0,
     ratingsCount: dto.totalRatings > 0 ? String(dto.totalRatings) : "0",
     totalHours: dto.totalHours > 0 ? `${dto.totalHours}h` : "",
-    lecturesCount: dto.totalLessons > 0 ? `${dto.totalLessons} lessons` : "",
+    lecturesCount:
+      dto.totalLessons > 0
+        ? `${dto.totalLessons} ${dto.totalLessons === 1 ? "lesson" : "lessons"}`
+        : "",
     level: normalizeLevel(dto.difficultyLevel),
     language: dto.language ?? "English",
     thumbnailUrl: dto.thumbnailUrl ?? undefined,
@@ -49,10 +52,8 @@ export function toCourseCardModel(
 export function CourseCarouselSection({
   titlePrefix,
   titleHighlight,
-  highlightClass = "text-orange-500",
   subtitle,
   courses,
-  fallbackThumbnailUrl,
   logoUrl,
   logoAlt,
 }: {
@@ -61,7 +62,7 @@ export function CourseCarouselSection({
   highlightClass?: string;
   subtitle: string;
   courses: Course[];
-  fallbackThumbnailUrl: string;
+  fallbackThumbnailUrl?: string;
   logoUrl?: string | null;
   logoAlt?: string;
 }) {
@@ -98,7 +99,7 @@ export function CourseCarouselSection({
   const fullTitle = `${titlePrefix} ${titleHighlight}`;
 
   return (
-    <section aria-label={fullTitle} className="flex w-full flex-col gap-5">
+    <section aria-label={fullTitle} className="font-fustat flex w-full flex-col gap-5">
       <div>
         <div className="flex items-center gap-3">
           {logoUrl && (
@@ -112,27 +113,10 @@ export function CourseCarouselSection({
             </div>
           )}
           <h2 className="m-0 text-[22px] font-bold tracking-tight text-slate-900 sm:text-[24px]">
-            {titlePrefix}{" "}
-            <span className="relative inline-block">
-              {titleHighlight}
-              <svg
-                viewBox="0 0 120 12"
-                fill="none"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-                className={`pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-full -rotate-2 ${highlightClass}`}
-              >
-                <path
-                  d="M2 10C38 3.5 82 2 118 6.5"
-                  stroke="currentColor"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
+            {fullTitle}
           </h2>
         </div>
-        <p className="mt-2.5 mb-0 text-[13px] text-slate-500">{subtitle}</p>
+        <p className="mt-1.5 mb-0 text-[13px] text-slate-500">{subtitle}</p>
       </div>
 
       <div className="relative">
@@ -151,14 +135,14 @@ export function CourseCarouselSection({
 
         <div
           ref={railRef}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pt-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {courses.map((item) => (
+          {courses.map((item, idx) => (
             <div
               key={item.id}
               className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-16px)/2)] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-48px)/4)]"
             >
-              <CourseCard course={item} fallbackThumbnailUrl={fallbackThumbnailUrl} />
+              <CatalogCourseCard course={item} index={idx} />
             </div>
           ))}
         </div>

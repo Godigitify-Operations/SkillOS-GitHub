@@ -16,7 +16,7 @@ export function CertificatesEarnedCard({ certificates }: Props) {
   };
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#DEE3FA] bg-[#FFE6F7] p-5 sm:p-6 min-h-[235px] sm:h-[248px] shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(151,0,103,0.22)]">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-lg border border-[#DEE3FA] bg-[#FFE6F7] p-5 sm:p-6 min-h-[235px] sm:h-[248px] shadow-xs transition-shadow hover:shadow-[0_6px_22px_-14px_rgba(151,0,103,0.22)]">
       {/* Header */}
       <div className="relative z-10 flex items-center gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#970067] text-white shadow-xs">

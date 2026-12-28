@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa6";
+import { safeSessionStorage } from "@/lib/safe-storage";
 import { cn } from "@/lib/utils";
 import { HOME_PATH, REGISTER_PATH } from "@/lib/routes";
 import { appStartGoogleAuth, appStartGitHubAuth } from "@/services/app-auth-api";
@@ -117,15 +118,10 @@ export function SocialSignIn({
         if (onDraft) {
           onDraft(draft, source);
         } else {
-          try {
-            if (source === "github") {
-              sessionStorage.setItem(GITHUB_DRAFT_STORAGE_KEY, JSON.stringify(draft));
-            } else {
-              sessionStorage.setItem(GOOGLE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
-            }
-          } catch {
-            // Storage disabled or full
-          }
+          safeSessionStorage.setItem(
+            source === "github" ? GITHUB_DRAFT_STORAGE_KEY : GOOGLE_DRAFT_STORAGE_KEY,
+            JSON.stringify(draft),
+          );
           router.push(REGISTER_PATH);
         }
         return;

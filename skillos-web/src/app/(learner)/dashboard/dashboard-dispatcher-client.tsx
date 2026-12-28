@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 import { useRouter } from "next/navigation";
 import { StudentProfileError } from "@/components/shared/student-profile-error";
 import { ProfessionalDashboardView } from "@/features/dashboard/components/professional/professional-dashboard-view";
@@ -134,6 +136,11 @@ function DashboardSkeleton() {
  */
 export function DashboardDispatcherClient() {
   const router = useRouter();
+  const hasMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const { user, navigation, canSeeMenu, isBatchScopedInstructor, isSkillOsMentor, isPending } = useSession();
 
   // 1. Role & Permission Discovery from effective permissions
@@ -165,7 +172,7 @@ export function DashboardDispatcherClient() {
     Boolean(profile) &&
     !profile!.isComplete;
 
-  const isLoading = isPending || isWaitingForProfile || isMyProfileLoading;
+  const isLoading = !hasMounted || isPending || isWaitingForProfile || isMyProfileLoading;
 
   // 2. Dispatcher redirects for Admin, Institute consoles, and incomplete self-registered learners
   useEffect(() => {
