@@ -182,30 +182,20 @@ export function CatalogCourseCard({ course, index = 0 }: CatalogCourseCardProps)
   return (
     <article
       className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-[#E6EBF0] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F7A5F]/45 hover:shadow-[0_10px_24px_-12px_rgba(15,122,95,0.18)]"
-      style={
-        isUniversity
-          ? {
-              backgroundImage:
-                "radial-gradient(circle at 100% 0%, rgba(15, 122, 95, 0.08) 0%, rgba(15, 122, 95, 0.03) 38%, rgba(255, 255, 255, 0) 70%)",
-            }
-          : undefined
-      }
     >
-      {/* Top Row: Heading + Save Button (University) OR Pastel Framework Logo + Save Button (Global) */}
+      {/* Top Row: University Logo or Pastel Framework Logo + Save Button */}
       <div className="flex items-start justify-between gap-2">
-        {isUniversity ? (
-          <div className="min-w-0 flex-1">
-            {detailsHref ? (
-              <Link href={detailsHref} className="block after:absolute after:inset-0 after:content-['']">
-                <h3 className="line-clamp-2 text-[15.5px] leading-snug font-bold text-[#1C2421] transition-colors group-hover:text-[#0F7A5F]">
-                  {course.title}
-                </h3>
-              </Link>
-            ) : (
-              <h3 className="line-clamp-2 text-[15.5px] leading-snug font-bold text-[#1C2421]">
-                {course.title}
-              </h3>
-            )}
+        {isUniversity && course.universityLogo ? (
+          <div
+            title={course.universityName || "University"}
+            className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E6EBF0] bg-white p-1.5"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={course.universityLogo}
+              alt={course.universityName || "University logo"}
+              className="h-full w-full object-contain"
+            />
           </div>
         ) : (
           <div
@@ -236,64 +226,62 @@ export function CatalogCourseCard({ course, index = 0 }: CatalogCourseCardProps)
         </button>
       </div>
 
-      {/* Title (Global) & Description */}
-      <div className={cn(isUniversity ? "mt-1.5" : "mt-3")}>
-        {!isUniversity &&
-          (detailsHref ? (
-            <Link href={detailsHref} className="block after:absolute after:inset-0 after:content-['']">
-              <h3 className="line-clamp-2 text-[15.5px] leading-snug font-bold text-[#1C2421] transition-colors group-hover:text-[#0F7A5F]">
-                {course.title}
-              </h3>
-            </Link>
-          ) : (
-            <h3 className="line-clamp-2 text-[15.5px] leading-snug font-bold text-[#1C2421]">
+      {/* Title & Description */}
+      <div className="mt-3">
+        {detailsHref ? (
+          <Link href={detailsHref} className="block after:absolute after:inset-0 after:content-['']">
+            <h3 className="line-clamp-2 text-[15.5px] leading-snug font-bold text-[#1C2421] transition-colors group-hover:text-[#0F7A5F]">
               {course.title}
             </h3>
-          ))}
+          </Link>
+        ) : (
+          <h3 className="line-clamp-2 text-[15.5px] leading-snug font-bold text-[#1C2421]">
+            {course.title}
+          </h3>
+        )}
         {course.tagline && (
-          <p
-            className={cn(
-              "line-clamp-2 text-[12.5px] leading-relaxed text-[#5A6661]",
-              !isUniversity && "mt-1.5",
-            )}
-          >
+          <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-[#5A6661]">
             {course.tagline}
           </p>
         )}
       </div>
 
-      {/* Level Tag */}
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex rounded border border-[#D8E1DE] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1C2421]">
-          {course.level}
-        </span>
-        {isUniversity && course.semester > 0 && course.courseCode && (
-          <span className="inline-flex rounded bg-[#F3F6F5] px-2 py-0.5 text-[11px] font-medium text-[#5A6661]">
-            Sem {course.semester}
+      {/* Footer pinned to bottom so badges, rating, meta, and recruiters align across cards */}
+      <div className="mt-auto space-y-2 pt-3">
+        {/* Level Tag */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex rounded border border-[#D8E1DE] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1C2421]">
+            {course.level}
           </span>
-        )}
-      </div>
+          {isUniversity && course.semester > 0 && course.courseCode && (
+            <span className="inline-flex rounded bg-[#F3F6F5] px-2 py-0.5 text-[11px] font-medium text-[#5A6661]">
+              Sem {course.semester}
+            </span>
+          )}
+        </div>
 
-      {/* Rating & Meta */}
-      <div className="mt-auto space-y-1.5 pt-4">
-        {hasRating && (
-          <div className="flex items-center gap-1.5 text-[12px]">
-            <Star className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
-            <span className="font-bold text-[#1C2421]">{course.rating.toFixed(1)}</span>
-            {(course.totalRatings ?? 0) > 0 && (
-              <span className="text-[#5A6661]">
-                ({(course.totalRatings ?? 0).toLocaleString("en-IN")})
-              </span>
-            )}
-          </div>
-        )}
-        {metaParts.length > 0 && (
-          <p className="text-[12px] text-[#5A6661]">{metaParts.join(" • ")}</p>
-        )}
+        <div className="space-y-1.5 pt-1">
+          {hasRating && (
+            <div className="flex items-center gap-1.5 text-[12px]">
+              <Star className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+              <span className="font-bold text-[#1C2421]">{course.rating.toFixed(1)}</span>
+              {(course.totalRatings ?? 0) > 0 && (
+                <span className="text-[#5A6661]">
+                  ({(course.totalRatings ?? 0).toLocaleString("en-IN")})
+                </span>
+              )}
+            </div>
+          )}
+          {metaParts.length > 0 && (
+            <p className="text-[12px] text-[#5A6661]">{metaParts.join(" • ")}</p>
+          )}
+        </div>
 
         {!isUniversity && (
           <div className="flex items-center justify-between gap-2 border-t border-[#EDF1F5] pt-3">
-            <span className="text-[11.5px] font-medium text-[#5A6661]">Top recruiters</span>
+            <span className="shrink-0 whitespace-nowrap text-[11.5px] font-medium text-[#5A6661]">
+              Top recruiters
+            </span>
             <div className="flex items-center gap-1.5">
               {companies.map(({ Icon, name, color }) => (
                 <span

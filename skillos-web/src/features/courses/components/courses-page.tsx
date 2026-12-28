@@ -397,7 +397,7 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
   return (
     <div className="font-fustat min-h-[calc(100vh-4rem)] w-full bg-[#FAFAFA] text-[#1C2421]">
       {/* Main Content */}
-      <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-7 px-4 py-7 sm:px-6 pb-14">
+      <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-7 px-4 pt-10 pb-14 sm:px-6">
         {/* Top Banner: Returning Learner vs New Learner */}
         {bannerCourse && (
           <section
