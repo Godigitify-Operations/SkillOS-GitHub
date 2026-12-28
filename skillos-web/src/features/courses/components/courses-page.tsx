@@ -54,7 +54,6 @@ const ALL_COURSES_PARAMS: ListQueryParams = {
   sortDirection: "desc",
 };
 
-type LevelFilter = "all" | "Beginner" | "Intermediate" | "Advanced";
 type SortOption = "recommended" | "rating" | "hours" | "alphabetical" | "price_asc";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
@@ -191,14 +190,12 @@ function matchesCategory(course: Course, selectedCategory: string): boolean {
 
 function filterAndSortCourses(
   courses: Course[],
-  levelFilter: LevelFilter,
   categoryFilter: string,
   sortBy: SortOption,
   searchQuery: string,
 ): Course[] {
   const query = searchQuery.trim().toLowerCase();
   const filtered = courses.filter((course) => {
-    if (levelFilter !== "all" && course.level !== levelFilter) return false;
     if (!matchesCategory(course, categoryFilter)) return false;
     if (query) {
       const hay = `${course.title} ${course.tagline} ${course.category} ${course.courseCode ?? ""}`.toLowerCase();
@@ -258,7 +255,6 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
 
   const initialSearchQuery = searchParams.get("q") ?? "";
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery);
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
 
@@ -299,6 +295,8 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
   const {
     data: enrolledDtos = [],
     isLoading: isEnrolledLoading,
+    isError: isEnrolledError,
+    error: enrolledError,
   } = useEnrolledCourses(true);
 
   const enrolledCourseIds = useMemo(
@@ -348,9 +346,17 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
         : isUniversityLoading;
 
   const isError =
-    mode === "all" ? isAllError : mode === "university" ? isUniversityError : false;
+    mode === "all"
+      ? isAllError
+      : mode === "my"
+        ? isEnrolledError
+        : isUniversityError;
   const activeError =
-    mode === "all" ? allError : mode === "university" ? universityError : null;
+    mode === "all"
+      ? allError
+      : mode === "my"
+        ? enrolledError
+        : universityError;
 
   const { data: learningProgress } = useLearningProgressSummary();
   const resumeProgressPercent = Math.min(
@@ -359,8 +365,8 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
   );
 
   const visibleCourses = useMemo(
-    () => filterAndSortCourses(activeCourses, levelFilter, categoryFilter, sortBy, debouncedSearch),
-    [activeCourses, levelFilter, categoryFilter, sortBy, debouncedSearch],
+    () => filterAndSortCourses(activeCourses, categoryFilter, sortBy, debouncedSearch),
+    [activeCourses, categoryFilter, sortBy, debouncedSearch],
   );
 
   const returningCourse = enrolledCourses[0] ?? null;
@@ -481,7 +487,9 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
                       />
                     </div>
                     <span className="text-[12.5px] font-medium text-white/85">
-                      {resumeProgressPercent}% completed · {bannerCourse.lecturesCount}
+                      {enrolledCourses.length > 1
+                        ? `Overall: ${resumeProgressPercent}% completed · ${bannerCourse.lecturesCount}`
+                        : `${resumeProgressPercent}% completed · ${bannerCourse.lecturesCount}`}
                     </span>
                   </div>
                 </>
@@ -793,11 +801,10 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
                   Clear your filters, or jump to a topic we do teach.
                 </p>
 
-                {(levelFilter !== "all" || categoryFilter !== "all" || searchQuery.trim()) && (
+                {(categoryFilter !== "all" || searchQuery.trim()) && (
                   <button
                     type="button"
                     onClick={() => {
-                      setLevelFilter("all");
                       setCategoryFilter("all");
                       setSearchQuery("");
                     }}
@@ -824,7 +831,6 @@ export function CoursesPage({ isUniversityStudent = true }: CoursesPageProps) {
                           type="button"
                           onClick={() => {
                             setSearchQuery("");
-                            setLevelFilter("all");
                             setCategoryFilter(topic.label);
                           }}
                           className="cursor-pointer rounded-md border border-[#DCE4E1] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#1C2421] transition-colors hover:border-[#0F7A5F]/50 hover:bg-[#E6F4EF]/60 hover:text-[#0F7A5F]"

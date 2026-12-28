@@ -131,7 +131,7 @@ export function ContinueLearningCard({
                       {course.title}
                     </h3>
                     <div className="mt-0.5 text-[13px] font-semibold text-[var(--dash-primary)]">
-                      {pct}% Completed
+                      {enrolledCourses.length > 1 ? `Overall: ${pct}% Completed` : `${pct}% Completed`}
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-[var(--dash-text-muted)]">
                       {course.totalModules > 0 && (

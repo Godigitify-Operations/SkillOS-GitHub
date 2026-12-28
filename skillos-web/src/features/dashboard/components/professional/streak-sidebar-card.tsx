@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { COMPILER_PATH } from "@/lib/routes";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import type { StreakInfo } from "../../types/professional-dashboard";
 
@@ -155,9 +156,11 @@ function DayFlameBadge({ active, isToday }: { active: boolean; isToday: boolean 
 }
 
 export function StreakSidebarCard({ streak }: StreakSidebarCardProps) {
+  const nowMs = useNow();
   const days = useMemo(() => {
     const activity = streak.activityByDate ?? {};
-    const now = new Date();
+    if (nowMs === null) return [];
+    const now = new Date(nowMs);
     const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const daysSinceMonday = (todayLocal.getDay() + 6) % 7;
     const monday = new Date(todayLocal);
@@ -179,7 +182,7 @@ export function StreakSidebarCard({ streak }: StreakSidebarCardProps) {
         active,
       };
     });
-  }, [streak.activityByDate]);
+  }, [streak.activityByDate, nowMs]);
 
   const currentStreak = Math.max(0, streak.currentStreakDays);
   const goalDays = getNextMilestone(currentStreak);

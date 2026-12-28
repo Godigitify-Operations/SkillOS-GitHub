@@ -4,15 +4,6 @@ import { Star } from "lucide-react";
 import type { CourseDetailsDto } from "@/services/courses-api";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_TESTIMONIAL = {
-  authorName: "Rohan Sharma",
-  authorSubtitle: "B.Tech CSE · Semester 3",
-  authorAvatarUrl: null as string | null,
-  rating: 5,
-  comment:
-    "Having lectures, coding labs, and assignments organized cleanly inside each unit made revising for exams way faster. The structured roadmap keeps me consistent every week.",
-};
-
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "S";
@@ -26,15 +17,15 @@ export function CourseSidebarTestimonialCard({
   className?: string;
 }) {
   const firstReview = course.reviews?.[0];
-  const item = firstReview
-    ? {
-        authorName: firstReview.authorName,
-        authorSubtitle: firstReview.authorSubtitle || "Student",
-        authorAvatarUrl: firstReview.authorAvatarUrl,
-        rating: firstReview.rating > 0 ? Math.min(5, Math.round(firstReview.rating)) : 5,
-        comment: firstReview.comment,
-      }
-    : DEFAULT_TESTIMONIAL;
+  if (!firstReview) return null;
+
+  const item = {
+    authorName: firstReview.authorName,
+    authorSubtitle: firstReview.authorSubtitle || "Student",
+    authorAvatarUrl: firstReview.authorAvatarUrl,
+    rating: firstReview.rating > 0 ? Math.min(5, Math.round(firstReview.rating)) : 5,
+    comment: firstReview.comment,
+  };
 
   return (
     <article

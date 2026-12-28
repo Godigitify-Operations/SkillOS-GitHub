@@ -53,6 +53,21 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/settings/account",
+        destination: "/settings?tab=profile",
+        permanent: false,
+      },
+      {
+        source: "/settings/privacy",
+        destination: "/settings?tab=security",
+        permanent: false,
+      },
+      {
+        source: "/mentor/settings",
+        destination: "/profile",
+        permanent: false,
+      },
+      {
         // Manage Learners was renamed Manage Students (menu 107's route moved with it).
         source: "/admin/learners",
         destination: "/admin/students",

@@ -71,11 +71,7 @@ export function usePersistedState<T>(
     if (!storageKey) return
 
     const timeoutId = setTimeout(() => {
-      try {
-        safeSessionStorage.setItem(storageKey, JSON.stringify(state))
-      } catch (error) {
-        console.warn(`Error writing localStorage key "${storageKey}":`, error)
-      }
+      safeSessionStorage.setItem(storageKey, JSON.stringify(state))
     }, 300)
 
     return () => clearTimeout(timeoutId)
