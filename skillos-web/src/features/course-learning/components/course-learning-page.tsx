@@ -185,8 +185,8 @@ export function CourseLearningPage({
 
   return (
     <div className="flex flex-col pb-12">
-      <div className="mx-auto w-full max-w-[1220px] px-4 pt-10 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
+      <div className="mx-auto w-full max-w-[1300px] px-4 pt-10 sm:px-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
           <div className="flex min-w-0 flex-col gap-5">
             <CourseDetailHeroBanner
               course={course}
@@ -304,7 +304,7 @@ export function CourseLearningPage({
           {((isUniversity && otherUniversityCourses.length > 0) || skillOsCarouselCourses.length > 0) && (
             <div className="mt-10 flex w-full flex-col gap-8">
               {isUniversity && otherUniversityCourses.length > 0 && (
-                <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6">
+                <div className="mx-auto w-full max-w-[1300px] px-4 sm:px-6">
                   <CourseCarouselSection
                     titlePrefix="Other"
                     titleHighlight="Courses"
@@ -317,7 +317,7 @@ export function CourseLearningPage({
                 </div>
               )}
               {skillOsCarouselCourses.length > 0 && (
-                <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6">
+                <div className="mx-auto w-full max-w-[1300px] px-4 sm:px-6">
                   <CourseCarouselSection
                     titlePrefix="SkillOS"
                     titleHighlight="Courses"
@@ -332,7 +332,7 @@ export function CourseLearningPage({
 
           <TestimonialsSection course={course} />
 
-          <div className="mx-auto w-full max-w-[1220px] px-4 pt-4 pb-6 sm:px-6">
+          <div className="mx-auto w-full max-w-[1300px] px-4 pt-4 pb-6 sm:px-6">
             <ProfessionalFaqSection
               items={COURSE_LEARNING_FAQS}
               description="Quick answers about lessons, hands-on labs, assignments, grades, and studying on SkillOS."

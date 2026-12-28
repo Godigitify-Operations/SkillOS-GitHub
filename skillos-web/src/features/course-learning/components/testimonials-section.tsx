@@ -27,6 +27,14 @@ const FALLBACK_TESTIMONIALS = [
     comment:
       "Greatly designed by taking all the key points of learning into consideration. Tracking progress across my university courses and SkillOS programs in one place is super convenient.",
   },
+  {
+    id: "t4",
+    authorName: "Meera Nair",
+    authorSubtitle: "B.Tech ECE · Semester 5",
+    authorAvatarUrl: null as string | null,
+    comment:
+      "The clear unit breakdown and instant feedback on lab submissions helped me stay ahead of deadlines and feel much more confident before assessments.",
+  },
 ];
 
 function initialsOf(name: string): string {
@@ -37,7 +45,7 @@ function initialsOf(name: string): string {
 export function TestimonialsSection({ course }: { course: CourseDetailsDto }) {
   const reviews =
     course.reviews && course.reviews.length > 0
-      ? course.reviews.slice(0, 3)
+      ? course.reviews.slice(0, 4)
       : FALLBACK_TESTIMONIALS;
 
   return (
@@ -45,7 +53,7 @@ export function TestimonialsSection({ course }: { course: CourseDetailsDto }) {
       aria-label="What our learners are saying"
       className="font-fustat w-full py-12"
     >
-      <div className="mx-auto flex w-full max-w-[1220px] flex-col gap-7 px-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1300px] flex-col gap-7 px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="m-0 text-[22px] font-bold tracking-tight text-slate-900 sm:text-[24px]">
@@ -57,25 +65,27 @@ export function TestimonialsSection({ course }: { course: CourseDetailsDto }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {reviews.map((review, index) => {
             const avatarGradient =
-              index % 3 === 0
+              index % 4 === 0
                 ? "from-[#0A4A3A] to-[#0F7A5F]"
-                : index % 3 === 1
+                : index % 4 === 1
                   ? "from-orange-500 to-amber-500"
-                  : "from-slate-800 to-slate-600";
+                  : index % 4 === 2
+                    ? "from-slate-800 to-slate-600"
+                    : "from-[#3546CA] to-[#5B72F0]";
 
             return (
               <article
                 key={review.id}
-                className="flex min-h-[235px] flex-col justify-between gap-6 rounded-2xl border border-[#DCECE5] bg-[#F4FAF7] p-6 shadow-[0_6px_24px_-16px_rgba(15,23,42,0.1)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F7A5F]/40 hover:shadow-[0_14px_32px_-16px_rgba(15,122,95,0.2)]"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCECE5] bg-[#F4FAF7] p-4 shadow-[0_6px_24px_-16px_rgba(15,23,42,0.1)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F7A5F]/40 hover:shadow-[0_14px_32px_-16px_rgba(15,122,95,0.2)]"
               >
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <svg
-                      width="32"
-                      height="24"
+                      width="26"
+                      height="20"
                       viewBox="0 0 36 28"
                       fill="none"
                       aria-hidden="true"
@@ -92,12 +102,12 @@ export function TestimonialsSection({ course }: { course: CourseDetailsDto }) {
                     </svg>
                   </div>
 
-                  <p className="m-0 border-l-2 border-[#0F7A5F]/25 pl-3.5 text-[14px] leading-[1.65] text-slate-700">
+                  <p className="m-0 border-l-2 border-[#0F7A5F]/25 pl-3 text-[13px] leading-[1.55] text-slate-700">
                     {review.comment}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 border-t border-[#E0F0E9] pt-4">
+                <div className="flex items-center gap-2.5 border-t border-[#E0F0E9] pt-3">
                   {review.authorAvatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

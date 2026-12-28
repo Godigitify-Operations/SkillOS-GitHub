@@ -140,9 +140,12 @@ export function CourseCarouselSection({
           {courses.map((item, idx) => (
             <div
               key={item.id}
-              className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-16px)/2)] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-48px)/4)]"
+              className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-16px)/2)] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-48px)/4)] xl:w-[calc((100%-64px)/5)]"
             >
-              <CatalogCourseCard course={item} index={idx} />
+              <CatalogCourseCard
+                course={item.universityLogo || !logoUrl ? item : { ...item, universityLogo: logoUrl }}
+                index={idx}
+              />
             </div>
           ))}
         </div>
