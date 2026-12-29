@@ -126,7 +126,7 @@ function RoadmapBlock({
       </div>
 
       {/* Right card */}
-      <div className="min-w-0 max-w-[680px] flex-1 overflow-hidden rounded-xl border border-[#D5ECE3] bg-[#F4FAF7]">
+      <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-[#D5ECE3] bg-[#F4FAF7]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0F0E9] px-5 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
