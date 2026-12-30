@@ -3,18 +3,9 @@
 import { useState, type ComponentType } from "react";
 import Image from "next/image";
 import {
-  BarChart2,
-  Brain,
   Check,
   Code2,
-  Cpu,
-  FileText,
-  GitBranch,
-  Headphones,
   LayoutGrid,
-  LineChart,
-  Network,
-  Settings,
 } from "lucide-react";
 import { FaAws, FaJava } from "react-icons/fa6";
 import { RiOpenaiFill } from "react-icons/ri";
@@ -98,10 +89,12 @@ import {
 import { VscAzure } from "react-icons/vsc";
 import type {
   CareerOutcomeDto,
+  CourseDetailsDto,
   CourseHighlightDto,
   ModuleDto,
   ProjectDto,
 } from "@/services/courses-api";
+import { getCompaniesForCourse } from "./course-certificate-card";
 
 type IconComponent = ComponentType<{ className?: string }>;
 
@@ -212,34 +205,19 @@ function resolveTechStackIcon(tool: string): {
     }
   }
 
-  return { Icon: Code2, colorClass: "text-brand" };
+  return { Icon: Code2, colorClass: "text-[#0F7A5F]" };
 }
 
 function TechStackChip({ tool }: { tool: string }) {
   const { Icon, colorClass } = resolveTechStackIcon(tool);
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-ink-secondary">
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EDF1F5] bg-[#F7F9F8] px-2.5 py-1 text-[12px] font-medium text-[#1C2421]">
       <Icon aria-hidden="true" className={`size-3.5 shrink-0 ${colorClass}`} />
       <span>{tool}</span>
     </span>
   );
 }
-
-const CAREER_OUTCOME_STYLES = [
-  { Icon: Brain, badgeClass: "bg-brand-soft text-brand" },
-  { Icon: Cpu, badgeClass: "bg-tint-lavender text-brand-deep" },
-  { Icon: Settings, badgeClass: "bg-status-warning-soft text-brand-accent" },
-  { Icon: LineChart, badgeClass: "bg-brand-soft-20 text-brand" },
-  { Icon: GitBranch, badgeClass: "bg-status-success-soft text-status-success" },
-] as const;
-
-const PROJECT_CARD_STYLES = [
-  { Icon: FileText, badgeClass: "bg-brand-soft text-brand" },
-  { Icon: Headphones, badgeClass: "bg-tint-lavender text-brand-deep" },
-  { Icon: BarChart2, badgeClass: "bg-status-success-soft text-status-success" },
-  { Icon: Network, badgeClass: "bg-status-warning-soft text-brand-accent" },
-] as const;
 
 export function CourseWhatYouWillLearn({
   highlights,
@@ -350,48 +328,68 @@ export function CoursePromotionalBanner({
 
 export function CourseCareerOutcomesSection({
   outcomes,
+  course,
 }: {
   outcomes: CareerOutcomeDto[];
+  course?: Pick<CourseDetailsDto, "title" | "category">;
 }) {
   if (outcomes.length === 0) return null;
 
+  const companies = course ? getCompaniesForCourse(course) : [];
+
   return (
     <section id="career-outcomes" className="scroll-mt-40">
-      <h2 className="font-sans text-lg font-bold tracking-tight text-foreground sm:text-[20px]">
-        Career outcomes
-      </h2>
-      <p className="mt-1 text-xs text-slate-500 sm:text-[13px]">
-        Skills you&apos;ll gain and the opportunities you can unlock.
-      </p>
+      <div>
+        <h2 className="m-0 text-[22px] leading-tight font-bold tracking-tight text-[#1C2421]">
+          Career outcomes
+        </h2>
+        <p className="mt-1 mb-0 text-[13px] text-[#5A6661]">
+          Skills you&apos;ll gain and the opportunities you can unlock.
+        </p>
+      </div>
 
-      <div className="mt-4 flex flex-wrap gap-3">
-        {outcomes.map((outcome, idx) => {
-          const style =
-            CAREER_OUTCOME_STYLES[idx % CAREER_OUTCOME_STYLES.length] ??
-            CAREER_OUTCOME_STYLES[0];
-          const RoleIcon = style.Icon;
-
-          return (
-            <div
-              key={outcome.id}
-              title={
-                outcome.averageSalary
-                  ? `${outcome.roleTitle} (${outcome.averageSalary})`
-                  : outcome.roleTitle
-              }
-              className="inline-flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-card px-3.5 py-2.5 shadow-2xs transition-colors hover:border-brand-soft-50"
-            >
-              <span
-                className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${style.badgeClass}`}
-              >
-                <RoleIcon className="size-3.5" />
-              </span>
-              <span className="text-xs font-semibold text-foreground sm:text-[13px]">
+      <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        {outcomes.map((outcome) => (
+          <article
+            key={outcome.id}
+            className="flex h-full flex-col justify-between rounded-xl border border-[#E6EBF0] bg-white p-5 transition-colors hover:border-[#0F7A5F]/30"
+          >
+            <div className="min-w-0">
+              <h3 className="m-0 text-[15px] font-bold text-[#1C2421]">
                 {outcome.roleTitle}
-              </span>
+              </h3>
+              {outcome.description && (
+                <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-[#5A6661]">
+                  {outcome.description}
+                </p>
+              )}
             </div>
-          );
-        })}
+
+            {(outcome.averageSalary || companies.length > 0) && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EDF1F5] pt-3.5">
+                {outcome.averageSalary && (
+                  <span className="inline-flex shrink-0 items-center rounded-full border border-[#D5ECE3] bg-[#F4FAF7] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0F7A5F] tabular-nums">
+                    {outcome.averageSalary}
+                  </span>
+                )}
+                {companies.length > 0 && (
+                  <div className="flex items-center gap-1.5">
+                    {companies.map(({ name, Icon, color }) => (
+                      <span
+                        key={name}
+                        title={name}
+                        style={{ color }}
+                        className="flex size-7 items-center justify-center rounded-md border border-[#EDF1F5] bg-[#F7F9F8]"
+                      >
+                        <Icon className="size-3.5" aria-hidden={true} />
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -506,74 +504,48 @@ export function CourseProjectsSection({
   return (
     <section id="projects" className="scroll-mt-40">
       <div>
-        <h2 className="font-sans text-lg font-bold tracking-tight text-foreground sm:text-[20px]">
+        <h2 className="m-0 text-[22px] leading-tight font-bold tracking-tight text-[#1C2421]">
           Projects you&apos;ll build
         </h2>
-        <p className="mt-1 text-xs text-slate-500 sm:text-[13px]">
-          Apply your learning by building real-world, portfolio-ready
-          projects.
+        <p className="mt-1 mb-0 text-[13px] text-[#5A6661]">
+          Apply your learning by building real-world, portfolio-ready projects.
         </p>
       </div>
 
       {projects.length > 0 && (
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {projects.map((project, idx) => {
-          const style =
-            PROJECT_CARD_STYLES[idx % PROJECT_CARD_STYLES.length] ??
-            PROJECT_CARD_STYLES[0];
-          const ProjectIcon = style.Icon;
-
-          return (
+          {projects.map((project) => (
             <article
               key={project.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-card p-4 shadow-2xs transition-colors hover:border-brand-soft-50"
+              className="flex h-full flex-col justify-between rounded-xl border border-[#E6EBF0] bg-white p-5 transition-colors hover:border-[#0F7A5F]/30"
             >
-              <div className="flex items-start gap-3.5">
-                <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${style.badgeClass}`}
-                >
-                  {project.iconUrl ? (
-                    <Image
-                      src={project.iconUrl}
-                      alt=""
-                      width={18}
-                      height={18}
-                      className="size-4.5 object-contain"
-                    />
-                  ) : (
-                    <ProjectIcon className="size-4" />
-                  )}
-                </span>
-
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-foreground">
-                    {project.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {project.description}
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <h3 className="m-0 text-[15px] font-bold text-[#1C2421]">
+                  {project.title}
+                </h3>
+                <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-[#5A6661]">
+                  {project.description}
+                </p>
               </div>
 
               {project.toolsUsed.length > 0 && (
-                <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#EDF1F5] pt-3.5">
                   {project.toolsUsed.map((tool) => (
                     <TechStackChip key={tool} tool={tool} />
                   ))}
                 </div>
               )}
             </article>
-          );
-        })}
+          ))}
         </div>
       )}
 
       {isUniversityCourse && projects.length === 0 && (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center">
-          <p className="text-sm font-semibold text-slate-800">
+        <div className="mt-4 rounded-xl border border-dashed border-[#E6EBF0] bg-[#F7F9F8] p-6 text-center">
+          <p className="m-0 text-[14px] font-semibold text-[#1C2421]">
             Course Projects
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="m-0 mt-1 text-[13px] text-[#5A6661]">
             Project assignments for this syllabus course will appear here.
           </p>
         </div>

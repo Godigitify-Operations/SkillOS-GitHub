@@ -23,7 +23,7 @@ interface CompanyEntry {
   color: string;
 }
 
-function getCompaniesForCourse(
+export function getCompaniesForCourse(
   course: Pick<CourseDetailsDto, "title" | "category">,
 ): CompanyEntry[] {
   const hay = `${course.title} ${course.category}`.toLowerCase();

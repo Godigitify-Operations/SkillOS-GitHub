@@ -170,7 +170,7 @@ export function CourseDetailsView({ course }: CourseDetailsViewProps) {
                 </TabsContent>
                 {hasOutcomes && (
                   <TabsContent value="outcomes" className="mt-0">
-                    <CourseCareerOutcomesSection outcomes={course.careerOutcomes} />
+                    <CourseCareerOutcomesSection outcomes={course.careerOutcomes} course={course} />
                   </TabsContent>
                 )}
                 {hasProjects && (

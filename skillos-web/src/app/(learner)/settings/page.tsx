@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SettingsPage } from "@/features/settings/components/settings-page";
+import { SettingsPage, SettingsPageSkeleton } from "@/features/settings/components/settings-page";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function StudentSettingsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SettingsPageSkeleton />}>
       <SettingsPage />
     </Suspense>
   );

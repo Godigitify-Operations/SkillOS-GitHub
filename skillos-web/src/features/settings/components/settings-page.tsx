@@ -10,12 +10,15 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonScreen } from "@/components/shared/skeleton-screen";
 import { PortalProfileSection, ProfileSection } from "./profile-section";
 import { SecuritySection } from "./security-section";
 import { LearningSection } from "./learning-section";
 import { NotificationsSection } from "./notifications-section";
 import { PrivacySection } from "./privacy-section";
 import { LanguageSection } from "./language-section";
+import { SettingsSectionSkeleton } from "./settings-parts";
 
 type SectionKey = "profile" | "security" | "learning" | "notify" | "privacy" | "language";
 
@@ -72,6 +75,45 @@ const SECTIONS: {
 
 function isSectionKey(value: string | null): value is SectionKey {
   return SECTIONS.some((s) => s.key === value);
+}
+
+export function SettingsPageSkeleton({ portalMode = false }: { portalMode?: boolean }) {
+  const rowCount = portalMode ? 3 : 6;
+  return (
+    <SkeletonScreen label="Loading settings" className="flex w-full flex-col gap-6 pb-12">
+      {/* Header */}
+      <div className="min-w-0">
+        <Skeleton className="h-8 w-36 rounded-lg sm:h-9" />
+        <Skeleton className="mt-2 h-4 w-80 max-w-full rounded-md" />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[272px_minmax(0,1fr)]">
+        {/* Left Section Nav */}
+        <div className="flex flex-col gap-1 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xs md:sticky md:top-24">
+          {Array.from({ length: rowCount }).map((_, idx) => (
+            <div
+              key={idx}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2.5",
+                idx === 0 && "bg-[#E8EDFF]",
+              )}
+            >
+              <Skeleton className="size-8 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3.5 w-28 rounded" />
+                <Skeleton className="h-3 w-36 max-w-full rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Active Section Content */}
+        <div className="flex min-w-0 flex-col gap-5">
+          <SettingsSectionSkeleton variant="profile" />
+        </div>
+      </div>
+    </SkeletonScreen>
+  );
 }
 
 /**
