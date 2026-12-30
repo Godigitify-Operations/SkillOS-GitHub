@@ -34,3 +34,7 @@ nul
 Student · Course detail (institute course)-html
 Student · Labs & Assignments (list + detail)-html
 Student · Settings-html
+
+# Local seed scripts
+scripts/seed-contest.mjs
+scripts/seed-courses.mjs

@@ -1,5 +1,5 @@
-import { PageContentSkeleton } from "@/components/shared/page-content-skeleton";
+import { SettingsPageSkeleton } from "@/features/settings/components/settings-page";
 
 export default function SettingsLoading() {
-  return <PageContentSkeleton label="Loading settings" />;
+  return <SettingsPageSkeleton />;
 }
